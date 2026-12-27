@@ -5,6 +5,19 @@ use std.math;
 
 const maxF32: F64 = comptime 340282346638528859811704183484516925440.0;
 
+// Canales sin premultiplicar en el orden de la API de dibujo.
+pub struct Rgba {
+    pub R: F32;
+    pub G: F32;
+    pub B: F32;
+    pub A: F32;
+}
+
+pub fn RgbaFromBytes(r: view U8, g: view U8, b: view U8, a: view U8) -> Rgba with no_alloc, no_io {
+    let scale = F32(255);
+    return Rgba(F32(r) / scale, F32(g) / scale, F32(b) / scale, F32(a) / scale);
+}
+
 pub struct Point {
     pub X: F32;
     pub Y: F32;

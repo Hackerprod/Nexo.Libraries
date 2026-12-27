@@ -1,19 +1,20 @@
 """Comparación diferencial por etapa. Los F32 se comparan por sus bits salvo NaN."""
 import math
+import re
 import struct
 import sys
 from pathlib import Path
 
 
 def field(token, kind):
-    if kind in ("bits64", "bits32", "resolved"):
+    if kind in ("bits64", "bits32", "resolved", "channel"):
         if kind == "resolved" and token == "none":
             return None
         if not token.isascii() or not token.isdecimal():
             raise ValueError(token)
         bits = int(token)
         value = struct.unpack("!d", struct.pack("!Q", bits))[0]
-        if not math.isfinite(value):
+        if not math.isfinite(value) or (kind == "channel" and not 0 <= value <= 1):
             raise ValueError(token)
         if kind != "bits64" and struct.unpack("!f", struct.pack("!f", value))[0] != value:
             raise ValueError(token)
@@ -66,6 +67,18 @@ def length_catalog(path):
             bytes.fromhex(source).decode("utf-8")
         seen.add(case)
         yield case, op, nested
+
+
+def color_catalog(path):
+    seen = set()
+    for row in path.read_text().splitlines():
+        case, op, source = row.split()
+        text = "" if source == "_" else bytes.fromhex(source).decode("utf-8")
+        if (case in seen or op not in ("bytes", "rgba", "strict", "color")
+                or (op == "bytes" and not re.fullmatch(r"#[a-f0-9]{8}", text))):
+            raise SystemExit(f"Catálogo de colores incorrecto en {case}")
+        seen.add(case)
+        yield case, op
 
 
 class Comparison:
@@ -187,19 +200,38 @@ class Comparison:
             self.check(*prefix, "dimension", unit, *(["bits32"] * count), "resolved", "resolved", "resolved")
         print(f"etapa 3, {self.mode}, {self.row} filas idénticas")
 
+    def colors(self, cases):
+        self.start(4, "@colors")
+        for case, op in cases:
+            row = self.read(case)
+            if op != "bytes" and row[2:3] == ["err"]:
+                self.check(case, op, "err")
+                continue
+            # Un símbolo solo tiene canales tras resolverlo. Los valores de
+            # estilo se prueban en dos contextos, también para los concretos.
+            symbolic = op == "color" and row[3:4] == ["current"]
+            groups = (0 if symbolic else 1) + (2 if op == "color" else 0)
+            self.check(case, op, "ok", "current" if symbolic else "concrete",
+                       *(["channel"] * (4 * groups)))
+        print(f"etapa 4, {self.mode}, {self.row} filas idénticas")
+
 
 def main(root):
     cases = list(catalog(root / "flex-input"))
     lengths = list(length_catalog(root / "lengths-input"))
+    colors = list(color_catalog(root / "colors-input"))
     if not cases:
         raise SystemExit("No hay casos Flex")
     if not lengths:
         raise SystemExit("No hay casos de longitudes")
+    if not colors:
+        raise SystemExit("No hay casos de colores")
     for mode in ("run", "build"):
         comparison = Comparison(root, mode)
         comparison.geometry()
         comparison.flex(cases)
         comparison.lengths(lengths)
+        comparison.colors(colors)
         comparison.finish()
 
 

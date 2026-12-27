@@ -1,5 +1,77 @@
 # Validación de Nexo.UI
 
+## Etapa 4 · Colores CSS y `currentColor`
+
+### Ejecución de C
+
+[Plan aprobado por B](docs/etapas/04-color-plan.md). Base de Nexo.UI `9933b5fd21b4d97c1be7d44b8949f88ece8af3ca`. AetherUI en `8e40bce9006dee8a6cf98426c47b456ecbc02c25`. Nexo 0.9.0 en `b87b8031c08f1e1afec119aa438cf64d5ae7d989`, coincidente con `nexo.rev` y `origin/main` del clon de seguimiento tras actualizarlo. Linux 6.18.64 x86-64, glibc 2.41, GCC y G++ 14.2.0 y Python 3.12.14.
+
+Comandos desde la raíz. En `tests/nexo.lock` cambió solo la huella de `ui`. SHA-256 probado `9b9c151691c97fb360261cd228eb928cf490494bd462d48c6ba82cddbe06289b`.
+
+```bash
+export PATH=/workspace/scratch/target/release:$PATH
+NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
+(cd tests && nexo lock)
+git diff -- tests/nexo.lock
+nexo test
+nexo check --costs
+nexo check --trust
+nexo fmt ui.n css.n css/*.n tests/{main,flexcases,lengthcases,codec,colorcases}.n --check
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh --stress
+git -C ../Nexo status --porcelain
+git -C ../AetherUI status --porcelain
+```
+
+Cada modo se comparó por separado con los originales C++20. Los recuentos excluyen cabeceras y la serie ampliada incluye la habitual.
+
+| Etapa | Serie | Filas de `nexo run --no-hot` | Filas del ejecutable de `nexo build` | Diferencias por modo |
+| --- | --- | ---: | ---: | ---: |
+| 1 · Geometría y cajas | Ambas | 8 390 | 8 390 | 0 |
+| 2 · Flex | Habitual | 4 369 | 4 369 | 0 |
+| 2 · Flex | Ampliada | 89 795 | 89 795 | 0 |
+| 3 · Longitudes | Habitual | 3 415 | 3 415 | 0 |
+| 3 · Longitudes | Ampliada | 21 415 | 21 415 | 0 |
+| 4 · Colores | Habitual | 7 360 | 7 360 | 0 |
+| 4 · Colores | Ampliada | 34 351 | 34 351 | 0 |
+
+El [catálogo de color](scripts/color_cases.py) recorre los 256 valores de cada canal por separado, con 1 024 construcciones desde bytes. Las tres entradas recibieron los mismos 2 112 textos habituales y 11 109 en la serie ampliada. La serie habitual dio 3 547 éxitos y 3 813 rechazos. La ampliada dio 17 727 éxitos y 16 624 rechazos. Con semilla 48197 se añadieron 2 400 funciones válidas, 2 400 mutaciones, 400 grupos de empates y vecinos decimales y 1 800 tonos. Las otras semillas de `--stress` fueron 72134 para Flex y 39173 para longitudes.
+
+El [adaptador](tests/color_reference.cpp) comprueba la puesta a cero al fallar la API pública y la conservación de la salida al fallar la estricta. Consulta `bi_try_color` y `resolve_symbolic_colors` en las fuentes de estilo. El [consumidor](tests/colorcases.n) resolvió cada valor de estilo válido con los contextos `#12345680` y `#fe437600`. Comparó los canales concretos y los dos resultados por sus bits, incluido el signo de cero. El alfa de `rgba(10,20,30,0.5000000298023224)` dio `0x3f000001` y el empate `0.5000000298023223876953125` dio `0x3f000000`.
+
+Se ejecutaron sin cambios `test_flex_resolver.cpp` y `test_css_calc_trivia.cpp`. Los objetos originales de `color_rgba.cpp` y `css_variable_tokens.cpp` se compilaron una vez por serie para el adaptador y las cuatro pruebas siguientes.
+
+| Prueba original | Comprobaciones | Fallos |
+| --- | ---: | ---: |
+| `test_css_numeric_conversion.cpp` | 351 | 0 |
+| `test_named_colors.cpp` | 3 326 | 0 |
+| `test_rgb_tokens.cpp` | 497 | 0 |
+| `test_color_modern.cpp` | 299 | 0 |
+
+El comparador rechazó las once alteraciones en copias independientes de la salida directa, con etapa, modo, caso, fila y ambos resultados. Se conservaron los seis controles anteriores de signo de cero, congelación, objetivo, unidad, original y coeficiente. Los cinco nuevos se detallan a continuación.
+
+| Fila de color | Caso | Cambio rechazado |
+| ---: | --- | --- |
+| 3 770 | `symbol-rgba` | Fallo por éxito |
+| 3 772 | `symbol-color` | Símbolo por concreto |
+| 3 776 | `zero-alpha-rgba` | Verde de cero al menor subnormal positivo |
+| 6 348 | `round-alpha-strict` | Último bit del alfa de 1 a 0 |
+| 3 775 | `same-context-color` | Alfa de la segunda resolución de un concreto a cero |
+
+Fuera del catálogo, otras 20 700 consultas por modo con semilla 802741 dieron 8 006 éxitos y 12 694 rechazos idénticos a C++. Incluyeron tokens contiguos, decimales largos, tonos y comentarios exteriores. Ambos modos rechazaron cinco entradas incompletas al retirar por separado cada una de las tres secciones de datos o una de las dos marcas. También se comprobó el rechazo de cinco canales inválidos aun cuando fueran iguales en ambos archivos de salida, con valores 2, −1, infinito, NaN y el menor subnormal positivo de `F64`.
+
+Pasaron `nexo check` en biblioteca y consumidor, `nexo lock --check` en el consumidor y la revisión de formato de los 12 archivos Nexo. El análisis de costes comprobó que `RgbaFromBytes`, `ResolveColor`, la consulta de nombres y el cálculo de HSL no reservan memoria. La conversión decimal puede reservar. El informe de confianza de la biblioteca no detectó módulos de confianza ni bibliotecas de C. Los cuatro ejemplos del README dieron `20.0 8.0 160.0 64.0`, `0..<2 110.0 80.0`, `192.0` y `1.0 0.25 1.0 0.0` en los dos modos con una copia aislada del paquete. Ambos comandos de estado de los originales terminaron sin salida.
+
+### Corrección tras la revisión de D
+
+D encontró un caso de espacio auxiliar sin acotar. Si el punto de una fracción caía en el byte 127 de una función estricta, `text.NumberAt` podía leer y copiar las cifras posteriores al límite. El [lector](css/tokens.n) ahora entrega a la conversión solo las cifras delimitadas si la lectura podría prolongarse, incluidos el punto y el exponente. La nueva prueba `css.tokens.TestBoundedNumber` fallaba con `1.5` al acotar la lectura a los dos primeros bytes. Tras la corrección pasó con las cinco terminaciones probadas. El consumidor también rechaza en ambos modos la entrada grande de D con el punto antes, justo en el límite y después.
+
+Para medir el caso en Linux se construyó una vez por proceso la cadena de `StrictLimit` en [tests/colorcases.n](tests/colorcases.n), con 1 048 576 ceros tras el empate de `F64`. Se llamó a `ParseLegacyRgbaStrict` tres veces sobre la misma cadena en un consumidor aislado. Con `MALLOC_MMAP_THRESHOLD_=131072 strace -f -e trace=mmap nexo run --no-hot` se contaron las llamadas `mmap(NULL, 1052672`. Para 119, 120 y 121 espacios tras `rgba(` se observaron 2, 5 y 2 llamadas antes del cambio y 2, 2 y 2 después. La prueba de Nexo del lector se ejecuta en cada serie sin necesitar `strace`.
+
+### Validación independiente de D
+
+**PASS** sobre la huella corregida `9b9c151691c97fb360261cd228eb928cf490494bd462d48c6ba82cddbe06289b`. D reprodujo la regresión de memoria antes y después del cambio y confirmó los resultados de ambas series, los once controles negativos y los cuatro ejemplos. Otros dos barridos con semillas 412062 y 412063 sumaron 68 637 consultas por modo, sin diferencias con la referencia. Incluyeron tonos de la forma 360 × 2^k y sus vecinos, porcentajes próximos a empates y tokens contiguos.
+
 ## Etapa 3 · Longitudes CSS, literales y `calc()`
 
 ### Ejecución de C

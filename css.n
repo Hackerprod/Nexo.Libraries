@@ -1,6 +1,10 @@
 mod calc;
 mod tokens;
-mod underflow;
+mod decimal;
+mod colors;
+mod palette;
+use super.Rgba;
+use super.RgbaFromBytes;
 use super.maxF32;
 use std.math;
 use std.text;
@@ -166,4 +170,56 @@ pub fn ParseLengthWith(text: view String, allowNestedCalc: view Bool) -> Option<
 
 pub fn ParseLength(text: view String) -> Option<Length> with no_io {
     return ParseLengthWith(text, false);
+}
+
+// El alfa pertenece al color concreto. Solo la variante CurrentColor es simbólica.
+pub enum Color {
+    Concrete(Rgba),
+    CurrentColor
+}
+
+pub fn ResolveColor(color: view Color, current: view Rgba) -> Rgba with no_alloc, no_io {
+    return match color {
+        Color.Concrete(value) => {
+            value: value;
+        },
+        Color.CurrentColor => {
+            value: current;
+        }
+    };
+}
+
+pub fn ParseRgba(text: view String) -> Option<Rgba> with no_io {
+    let end = text.IndexOf(nul).Or(text.ByteLen());
+    var at = 0;
+    while at < end and (text.ByteAt(at) == 32 or text.ByteAt(at) == 9) {
+        at += 1;
+    }
+    return colors.Concrete(text, at, end);
+}
+
+pub fn ParseLegacyRgbaStrict(text: view String) -> Option<Rgba> with no_io {
+    if text.IndexOf(nul).IsSome() {
+        return None;
+    }
+    return colors.Strict(text);
+}
+
+fn StyleSpace(b: view U8) -> Bool {
+    return b == 32 or b == 9 or b == 13 or b == 10;
+}
+
+pub fn ParseColor(text: view String) -> Option<Color> with no_io {
+    var end = text.IndexOf(nul).Or(text.ByteLen());
+    var at = 0;
+    while at < end and StyleSpace(text.ByteAt(at)) {
+        at += 1;
+    }
+    while end > at and StyleSpace(text.ByteAt(end - 1)) {
+        end -= 1;
+    }
+    if tokens.Equals(text, at, end, "currentcolor") {
+        return Some(Color.CurrentColor);
+    }
+    return Some(Color.Concrete(colors.Concrete(text, at, end)?));
 }

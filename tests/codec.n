@@ -1,0 +1,37 @@
+// La ampliación exacta a F64 conserva los bits del F32, incluido el signo de cero.
+use std.math;
+
+fn HexDigit(b: view U8) -> Result<U8, I64> {
+    if b >= 48 and b <= 57 {
+        return Ok(b - 48);
+    }
+    if b >= 97 and b <= 102 {
+        return Ok(b - 87);
+    }
+    return Err(1);
+}
+
+pub fn HexByte(source: view String, at: view I64) -> Result<U8, I64> with no_io {
+    return Ok(HexDigit(source.ByteAt(at))? * 16 + HexDigit(source.ByteAt(at + 1))?);
+}
+
+pub fn Decode(hex: view String) -> Result<String, I64> with no_io {
+    if hex == "_" {
+        return Ok("");
+    }
+    if hex.ByteLen() % 2 != 0 {
+        return Err(1);
+    }
+    var bytes: Bytes = [];
+    edit bytes.Reserve(hex.ByteLen() / 2);
+    var i = 0;
+    while i < hex.ByteLen() {
+        edit bytes.Push(HexByte(hex, i)?);
+        i += 2;
+    }
+    return bytes.ToText();
+}
+
+pub fn Bits(x: view F32) -> U64 with no_alloc, no_io {
+    return math.Bits(F64(x));
+}

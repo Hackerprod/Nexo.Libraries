@@ -1,41 +1,11 @@
-// Una línea por consulta. Se amplían los F32 a F64 antes de emitir sus bits.
+use super.codec.Bits;
+use super.codec.Decode;
 use std.console;
 use std.math;
 use std.parse;
 use ui.css;
 use ui.css.Length;
 use ui.css.Numeric;
-
-fn HexDigit(b: view U8) -> Result<U8, I64> {
-    if b >= 48 and b <= 57 {
-        return Ok(b - 48);
-    }
-    if b >= 97 and b <= 102 {
-        return Ok(b - 87);
-    }
-    return Err(1);
-}
-
-fn Decode(hex: view String) -> Result<String, I64> {
-    if hex == "_" {
-        return Ok("");
-    }
-    if hex.ByteLen() % 2 != 0 {
-        return Err(1);
-    }
-    var bytes: Bytes = [];
-    edit bytes.Reserve(hex.ByteLen() / 2);
-    var i = 0;
-    while i < hex.ByteLen() {
-        edit bytes.Push(HexDigit(hex.ByteAt(i))? * 16 + HexDigit(hex.ByteAt(i + 1))?);
-        i += 2;
-    }
-    return bytes.ToText();
-}
-
-fn Bits(x: view F32) -> U64 {
-    return math.Bits(F64(x));
-}
 
 fn Resolve(length: view Length, reference: view I64, font: view I64, root: view I64, width: view I64, height: view I64, scale: view U32) -> String {
     let c = css.Context(F32(reference), F32(font), F32(root), F32(width), F32(height), scale);
@@ -178,6 +148,9 @@ pub fn Run() -> Result<(), I64> with unrestricted {
     while true {
         match console.ReadLine()? {
             Some(line) => {
+                if line == "@colors" {
+                    return if count > 0 then Ok(()) else Err(1);
+                }
                 let fields = line.Words();
                 if fields.Len() != 5 {
                     return Err(1);
@@ -188,7 +161,7 @@ pub fn Run() -> Result<(), I64> with unrestricted {
                 count += 1;
             },
             None => {
-                return if count > 0 then Ok(()) else Err(1);
+                return Err(1);
             }
         }
     }

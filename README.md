@@ -1,6 +1,6 @@
 # Nexo.UI
 
-Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md) y analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, el árbol, la colocación en pantalla y el dibujo quedan fuera de estas tres etapas.
+Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md) y analizar tanto [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) como [colores CSS](docs/etapas/04-color-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, el árbol, la colocación en pantalla y el dibujo quedan fuera de estas cuatro etapas.
 
 ## Uso local
 
@@ -98,6 +98,43 @@ fn Main() {
 
 Se admiten paréntesis de agrupación. Para aceptar llamadas anidadas a `calc()`, usa `true` en `ParseCalc` o `ParseLengthWith`. `ParseLength` deja desactivado ese anidamiento. Los operadores binarios `+` y `-` necesitan blancos CSS a ambos lados. Los comentarios pueden separar tokens de la expresión, pero sus blancos internos no cuentan. Solo se suman o restan valores de la misma clase. Para multiplicar hace falta al menos un número y para dividir se exige un divisor numérico distinto de cero. Los literales admiten punto decimal, signo y exponente. Se rechazan los valores no finitos y se sigue el comportamiento de glibc en el límite inferior de `F64`, detallado en el [plan de análisis](docs/etapas/03-longitudes-plan.md).
 
+## Colores CSS y `currentColor`
+
+Usa `ui.RgbaFromBytes(r, g, b, a)` para convertir cuatro bytes a canales `R`, `G`, `B` y `A` en `F32` entre 0 y 1. El alfa se conserva por separado. Por ejemplo, `#f000` tiene rojo 1 y alfa 0. Los tres analizadores devuelven `None` ante una entrada inválida. `transparent` es un color concreto válido.
+
+| Entrada | Cuándo usarla | Límites del texto |
+| --- | --- | --- |
+| `css.ParseRgba(text)` | Para obtener un `ui.Rgba` concreto. | Lee hasta el primer NUL. Omite solo espacios y tabuladores iniciales. Deben quedar de 1 a 127 bytes UTF-8, sin recorte final. |
+| `css.ParseLegacyRgbaStrict(text)` | Para exigir `rgba(r,g,b,a)` con cuatro valores y comas. | Rechaza NUL. Admite blancos CSS y comentarios cerrados alrededor de la función. Solo la función cuenta para el máximo de 127 bytes. |
+| `css.ParseColor(text)` | Para conservar `css.Color.CurrentColor` o un `css.Color.Concrete` hasta la resolución. | Lee hasta el primer NUL, recorta espacio, tabulador, CR y LF en ambos extremos y admite el símbolo o un color concreto de hasta 127 bytes. |
+
+El ejemplo resuelve un fondo primero para un elemento con texto rojo al 25 % de alfa y después para un descendiente con texto azul de alfa cero. Imprime `1.0 0.25 1.0 0.0`.
+
+```nexo
+use ui.css;
+
+fn Main() {
+    let blue = ui.RgbaFromBytes(0, 0, 255, 0);
+    let red = css.ParseRgba("rgb(255 0 0 / 25%)").Or(blue);
+    match css.ParseColor("currentColor") {
+        Some(background) => {
+            let parent = css.ResolveColor(background, red);
+            let child = css.ResolveColor(background, blue);
+            Print("{parent.R} {parent.A} {child.B} {child.A}");
+        },
+        None => {
+            Print("Color inválido");
+        }
+    }
+}
+```
+
+Para fondos, bordes y sombras, aporta el color de texto final del elemento, incluidos los cambios de `text-fill-color` y su alias. Para `color: currentColor`, aporta el color de partida, normalmente heredado. La resolución copia los cuatro canales del valor concreto o del contexto, sin aplicar opacidad. Un concreto igual al color del padre conserva su valor aunque cambie el contexto.
+
+Se admiten los 148 nombres CSS, `transparent`, las cuatro formas hexadecimales y `rgb`, `rgba`, `hsl` y `hsla`. Se ignoran mayúsculas ASCII. Con comas, los tres componentes RGB deben usar todos números o todos porcentajes. Sin comas se admiten mezclas, `none` como cero y alfa opcional tras `/`. En HSL el tono admite grados sin unidad o `deg`, `grad`, `rad` y `turn`. La saturación y luminosidad se miden sobre 100 y, con comas, requieren `%`. La parte numérica de un porcentaje ocupa como máximo 31 bytes.
+
+Los canales de las funciones se redondean directamente a `F32` antes de escalar y recortar. Se conservan los subnormales finitos y se rechazan los desbordamientos. El tono se convierte a grados en `F64` y se reduce a un giro antes de pasar a `F32`. Las reglas completas y los límites de la etapa están en el [plan de color](docs/etapas/04-color-plan.md).
+
 ## Verificación
 
 Para usar la biblioteca basta con Nexo. Para contrastarla con AetherUI en Linux se necesitan también Git, Bash, awk, Python 3, compiladores C y C++20 y un enlazador compatible con `--gc-sections`.
@@ -109,4 +146,4 @@ NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
 AETHER=../AetherUI CXX=g++ bash scripts/check.sh
 ```
 
-El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los tres ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex y 18 000 consultas de longitudes con semillas fijas, ejecuta el segundo comando con `--stress`. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
+El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los cuatro ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes y 26 991 de colores con semillas fijas, ejecuta el segundo comando con `--stress`. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).

@@ -1,0 +1,231 @@
+use super.Rgba;
+use super.tokens;
+use super.palette;
+use super.decimal;
+use std.math;
+
+fn Clamp(x: view F32) -> F32 {
+    if x <= F32(0) {
+        return F32(0);
+    }
+    return math.Min(x, F32(1));
+}
+
+fn Factor(source: view String, at: view I64, end: view I64) -> Option<F64> {
+    if at == end or tokens.Equals(source, at, end, "deg") {
+        return Some(1.0);
+    }
+    if tokens.Equals(source, at, end, "grad") {
+        return Some(0.9);
+    }
+    if tokens.Equals(source, at, end, "rad") {
+        return Some(180.0 / math.Pi());
+    }
+    if tokens.Equals(source, at, end, "turn") {
+        return Some(360.0);
+    }
+    return None;
+}
+
+// Reducir por múltiplos exactos de 360 incluso cuando el cociente ya no
+// cabe en la mantisa. La comparación con la mitad evita desbordar al doblar.
+fn Hue(degrees: view F64) -> Option<F32> {
+    if math.Bits(degrees).ShiftRight(52).BitAnd(2047) == 2047 {
+        return None;
+    }
+    var rest = if degrees < 0.0 then -degrees else degrees;
+    var period = 360.0;
+    while period <= rest / 2.0 {
+        period *= 2.0;
+    }
+    while period >= 360.0 {
+        if rest >= period {
+            rest -= period;
+        }
+        period /= 2.0;
+    }
+    if degrees < 0.0 and rest > 0.0 {
+        rest = 360.0 - rest;
+    }
+    return Some(F32(if rest >= 360.0 then 0.0 else rest));
+}
+
+fn Channel(n: view F32, hue: view F32, s: view F32, l: view F32) -> F32 {
+    var k = n + hue / F32(30);
+    if k >= F32(12) {
+        k -= F32(12);
+    }
+    let a = s * math.Min(l, F32(1) - l);
+    let ramp = math.Min(k - F32(3), F32(9) - k);
+    let offset = a * math.Max(F32(-1), math.Min(ramp, F32(1)));
+    return Clamp(l - offset);
+}
+
+// Los nombres válidos son ASCII literales. Un dígito o guion adyacente
+// prolonga el identificador (none-1 y deg-1 no son dos tokens).
+fn Identifier(source: view String, start: view I64, limit: view I64) -> I64 {
+    var at = start;
+    while at < limit {
+        let b = source.ByteAt(at);
+        if not tokens.Letter(b) and b != 45 and (b < 48 or b > 57) {
+            break;
+        }
+        at += 1;
+    }
+    return at;
+}
+
+struct Slot {
+    value: F32;
+    percentage: Bool;
+    missing: Bool;
+}
+
+fn ReadSlot(source: view String, at: edit I64, limit: view I64, hsl: view Bool, index: view I64) -> Option<Slot> {
+    if at >= limit {
+        return None;
+    }
+    let start = at;
+    if tokens.Letter(source.ByteAt(start)) {
+        at = Identifier(source, start, limit);
+        if tokens.Equals(source, start, at, "none") {
+            return Some(Slot(F32(0), false, true));
+        }
+        return None;
+    }
+    let number = tokens.Number(source, start, limit)?;
+    at = number.End;
+    if at < limit and tokens.Letter(source.ByteAt(at)) {
+        at = Identifier(source, number.End, limit);
+    }
+    if hsl and index == 0 {
+        let factor = Factor(source, number.End, at)?;
+        return Some(Slot(Hue(number.Value * factor)?, false, false));
+    }
+    if at != number.End {
+        return None;
+    }
+    let percentage = at < limit and source.ByteAt(at) == 37;
+    if percentage {
+        if at - start > 31 {
+            return None;
+        }
+        at += 1;
+    }
+    var scale = if hsl then F32(100) else F32(255);
+    if percentage {
+        scale = F32(100);
+    } else if index == 3 {
+        scale = F32(1);
+    }
+    let x = decimal.Channel(source, number)?;
+    return Some(Slot(Clamp(x / scale), percentage, false));
+}
+
+// Tras la primera coma hay que alternar valores y comas. Solo en HSL
+// pueden haberse leído varios valores antes de encontrar esa primera coma.
+fn Function(source: view String, start: view I64, end: view I64, strict: view Bool) -> Option<Rgba> {
+    let limit = start + math.Min(end - start, 127);
+    if limit - start < 6 {
+        return None;
+    }
+    let hsl = tokens.Equals(source, start, start + 3, "hsl");
+    if not hsl and not tokens.Equals(source, start, start + 3, "rgb") {
+        return None;
+    }
+    let alpha = tokens.Lower(source.ByteAt(start + 3)) == 97;
+    var at = start + (if alpha then 4 else 3);
+    if source.ByteAt(at) != 40 or (strict and (hsl or not alpha)) {
+        return None;
+    }
+    at += 1;
+    var channels: Array<F32, length: 4> = [F32(0), F32(0), F32(0), F32(1)];
+    var count = 0;
+    var comma = false;
+    var slash = false;
+    var missing = false;
+    var percentages = 0;
+    while true {
+        if count == 4 {
+            return None;
+        }
+        Drop(tokens.Skip(source, edit at, limit)?);
+        let slot = ReadSlot(source, edit at, limit, hsl, count)?;
+        channels[count] = slot.value;
+        missing = missing or slot.missing;
+        if count < 3 and slot.percentage {
+            percentages += 1;
+        }
+        count += 1;
+        Drop(tokens.Skip(source, edit at, limit)?);
+        if at == limit {
+            return None;
+        }
+        let next = source.ByteAt(at);
+        if next == 41 {
+            at += 1;
+            break;
+        }
+        if next == 44 {
+            if slash or (not comma and not hsl and count != 1) {
+                return None;
+            }
+            comma = true;
+            at += 1;
+        } else if comma {
+            return None;
+        } else if next == 47 {
+            if count != 3 {
+                return None;
+            }
+            slash = true;
+            at += 1;
+        }
+    }
+    if strict {
+        Drop(tokens.Skip(source, edit at, end)?);
+    }
+    if at != end or count < 3 {
+        return None;
+    }
+    if comma {
+        if missing {
+            return None;
+        }
+        if hsl {
+            if percentages != 2 {
+                return None;
+            }
+        } else if count != (if alpha then 4 else 3) or (percentages != 0 and percentages != 3) {
+            return None;
+        }
+    } else if strict or (count == 4 and not slash) {
+        return None;
+    }
+    let x = channels[0];
+    let y = channels[1];
+    let z = channels[2];
+    if hsl {
+        return Some(Rgba(Channel(F32(0), x, y, z), Channel(F32(8), x, y, z), Channel(F32(4), x, y, z), channels[3]));
+    }
+    return Some(Rgba(x, y, z, channels[3]));
+}
+
+pub fn Strict(source: view String) -> Option<Rgba> with no_io {
+    var at = 0;
+    Drop(tokens.Skip(source, edit at, source.ByteLen())?);
+    return Function(source, at, source.ByteLen(), true);
+}
+
+pub fn Concrete(source: view String, at: view I64, end: view I64) -> Option<Rgba> with no_io {
+    if end == at or end - at > 127 {
+        return None;
+    }
+    if source.ByteAt(at) == 35 {
+        return palette.Hex(source, at + 1, end);
+    }
+    if source.ByteAt(end - 1) == 41 {
+        return Function(source, at, end, false);
+    }
+    return palette.Named(source, at, end);
+}

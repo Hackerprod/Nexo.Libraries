@@ -1,0 +1,222 @@
+use super.Rgba;
+use super.RgbaFromBytes;
+use super.tokens;
+use std.math;
+
+fn Digit(b: view U8) -> Option<U8> {
+    if b >= 48 and b <= 57 {
+        return Some(b - 48);
+    }
+    let lower = tokens.Lower(b);
+    if lower >= 97 and lower <= 102 {
+        return Some(lower - 87);
+    }
+    return None;
+}
+
+// Recibe solo los dígitos, tanto para un literal como para la tabla.
+pub fn Hex(source: view String, at: view I64, end: view I64) -> Option<Rgba> with no_io {
+    let size = end - at;
+    if size != 3 and size != 4 and size != 6 and size != 8 {
+        return None;
+    }
+    let width = if size < 6 then 1 else 2;
+    var channels: Array<U8, length: 4> = [0, 0, 0, 255];
+    for i in 0..<(size / width) {
+        let start = at + i * width;
+        let high = Digit(source.ByteAt(start))?;
+        let low = if width == 1 then high else Digit(source.ByteAt(start + 1))?;
+        channels[i] = high * 16 + low;
+    }
+    return Some(RgbaFromBytes(channels[0], channels[1], channels[2], channels[3]));
+}
+
+fn Compare(source: view String, at: view I64, end: view I64, entry: view String) -> I64 {
+    let size = entry.ByteLen() - 7;
+    for i in 0..<math.Min(end - at, size) {
+        let diff = I64(tokens.Lower(source.ByteAt(at + i))) - I64(entry.ByteAt(i));
+        if diff != 0 {
+            return diff;
+        }
+    }
+    return end - at - size;
+}
+
+pub fn Named(source: view String, at: view I64, end: view I64) -> Option<Rgba> with no_io {
+    if tokens.Equals(source, at, end, "transparent") {
+        return Some(RgbaFromBytes(0, 0, 0, 0));
+    }
+    var lo = 0;
+    var hi = names.Len();
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        let order = Compare(source, at, end, names[mid]);
+        if order == 0 {
+            let size = names[mid].ByteLen();
+            return Hex(names[mid], size - 6, size);
+        }
+        if order < 0 {
+            hi = mid;
+        } else {
+            lo = mid + 1;
+        }
+    }
+    return None;
+}
+
+// CSS Color 4 §6.1. Una fila por nombre opaco, en orden ASCII.
+// El compilador construye la tabla una sola vez.
+const names: List<String> = comptime Palette();
+
+fn Palette() -> List<String> {
+    var rows: List<String> = [];
+    edit rows.Push("aliceblue f0f8ff");
+    edit rows.Push("antiquewhite faebd7");
+    edit rows.Push("aqua 00ffff");
+    edit rows.Push("aquamarine 7fffd4");
+    edit rows.Push("azure f0ffff");
+    edit rows.Push("beige f5f5dc");
+    edit rows.Push("bisque ffe4c4");
+    edit rows.Push("black 000000");
+    edit rows.Push("blanchedalmond ffebcd");
+    edit rows.Push("blue 0000ff");
+    edit rows.Push("blueviolet 8a2be2");
+    edit rows.Push("brown a52a2a");
+    edit rows.Push("burlywood deb887");
+    edit rows.Push("cadetblue 5f9ea0");
+    edit rows.Push("chartreuse 7fff00");
+    edit rows.Push("chocolate d2691e");
+    edit rows.Push("coral ff7f50");
+    edit rows.Push("cornflowerblue 6495ed");
+    edit rows.Push("cornsilk fff8dc");
+    edit rows.Push("crimson dc143c");
+    edit rows.Push("cyan 00ffff");
+    edit rows.Push("darkblue 00008b");
+    edit rows.Push("darkcyan 008b8b");
+    edit rows.Push("darkgoldenrod b8860b");
+    edit rows.Push("darkgray a9a9a9");
+    edit rows.Push("darkgreen 006400");
+    edit rows.Push("darkgrey a9a9a9");
+    edit rows.Push("darkkhaki bdb76b");
+    edit rows.Push("darkmagenta 8b008b");
+    edit rows.Push("darkolivegreen 556b2f");
+    edit rows.Push("darkorange ff8c00");
+    edit rows.Push("darkorchid 9932cc");
+    edit rows.Push("darkred 8b0000");
+    edit rows.Push("darksalmon e9967a");
+    edit rows.Push("darkseagreen 8fbc8f");
+    edit rows.Push("darkslateblue 483d8b");
+    edit rows.Push("darkslategray 2f4f4f");
+    edit rows.Push("darkslategrey 2f4f4f");
+    edit rows.Push("darkturquoise 00ced1");
+    edit rows.Push("darkviolet 9400d3");
+    edit rows.Push("deeppink ff1493");
+    edit rows.Push("deepskyblue 00bfff");
+    edit rows.Push("dimgray 696969");
+    edit rows.Push("dimgrey 696969");
+    edit rows.Push("dodgerblue 1e90ff");
+    edit rows.Push("firebrick b22222");
+    edit rows.Push("floralwhite fffaf0");
+    edit rows.Push("forestgreen 228b22");
+    edit rows.Push("fuchsia ff00ff");
+    edit rows.Push("gainsboro dcdcdc");
+    edit rows.Push("ghostwhite f8f8ff");
+    edit rows.Push("gold ffd700");
+    edit rows.Push("goldenrod daa520");
+    edit rows.Push("gray 808080");
+    edit rows.Push("green 008000");
+    edit rows.Push("greenyellow adff2f");
+    edit rows.Push("grey 808080");
+    edit rows.Push("honeydew f0fff0");
+    edit rows.Push("hotpink ff69b4");
+    edit rows.Push("indianred cd5c5c");
+    edit rows.Push("indigo 4b0082");
+    edit rows.Push("ivory fffff0");
+    edit rows.Push("khaki f0e68c");
+    edit rows.Push("lavender e6e6fa");
+    edit rows.Push("lavenderblush fff0f5");
+    edit rows.Push("lawngreen 7cfc00");
+    edit rows.Push("lemonchiffon fffacd");
+    edit rows.Push("lightblue add8e6");
+    edit rows.Push("lightcoral f08080");
+    edit rows.Push("lightcyan e0ffff");
+    edit rows.Push("lightgoldenrodyellow fafad2");
+    edit rows.Push("lightgray d3d3d3");
+    edit rows.Push("lightgreen 90ee90");
+    edit rows.Push("lightgrey d3d3d3");
+    edit rows.Push("lightpink ffb6c1");
+    edit rows.Push("lightsalmon ffa07a");
+    edit rows.Push("lightseagreen 20b2aa");
+    edit rows.Push("lightskyblue 87cefa");
+    edit rows.Push("lightslategray 778899");
+    edit rows.Push("lightslategrey 778899");
+    edit rows.Push("lightsteelblue b0c4de");
+    edit rows.Push("lightyellow ffffe0");
+    edit rows.Push("lime 00ff00");
+    edit rows.Push("limegreen 32cd32");
+    edit rows.Push("linen faf0e6");
+    edit rows.Push("magenta ff00ff");
+    edit rows.Push("maroon 800000");
+    edit rows.Push("mediumaquamarine 66cdaa");
+    edit rows.Push("mediumblue 0000cd");
+    edit rows.Push("mediumorchid ba55d3");
+    edit rows.Push("mediumpurple 9370db");
+    edit rows.Push("mediumseagreen 3cb371");
+    edit rows.Push("mediumslateblue 7b68ee");
+    edit rows.Push("mediumspringgreen 00fa9a");
+    edit rows.Push("mediumturquoise 48d1cc");
+    edit rows.Push("mediumvioletred c71585");
+    edit rows.Push("midnightblue 191970");
+    edit rows.Push("mintcream f5fffa");
+    edit rows.Push("mistyrose ffe4e1");
+    edit rows.Push("moccasin ffe4b5");
+    edit rows.Push("navajowhite ffdead");
+    edit rows.Push("navy 000080");
+    edit rows.Push("oldlace fdf5e6");
+    edit rows.Push("olive 808000");
+    edit rows.Push("olivedrab 6b8e23");
+    edit rows.Push("orange ffa500");
+    edit rows.Push("orangered ff4500");
+    edit rows.Push("orchid da70d6");
+    edit rows.Push("palegoldenrod eee8aa");
+    edit rows.Push("palegreen 98fb98");
+    edit rows.Push("paleturquoise afeeee");
+    edit rows.Push("palevioletred db7093");
+    edit rows.Push("papayawhip ffefd5");
+    edit rows.Push("peachpuff ffdab9");
+    edit rows.Push("peru cd853f");
+    edit rows.Push("pink ffc0cb");
+    edit rows.Push("plum dda0dd");
+    edit rows.Push("powderblue b0e0e6");
+    edit rows.Push("purple 800080");
+    edit rows.Push("rebeccapurple 663399");
+    edit rows.Push("red ff0000");
+    edit rows.Push("rosybrown bc8f8f");
+    edit rows.Push("royalblue 4169e1");
+    edit rows.Push("saddlebrown 8b4513");
+    edit rows.Push("salmon fa8072");
+    edit rows.Push("sandybrown f4a460");
+    edit rows.Push("seagreen 2e8b57");
+    edit rows.Push("seashell fff5ee");
+    edit rows.Push("sienna a0522d");
+    edit rows.Push("silver c0c0c0");
+    edit rows.Push("skyblue 87ceeb");
+    edit rows.Push("slateblue 6a5acd");
+    edit rows.Push("slategray 708090");
+    edit rows.Push("slategrey 708090");
+    edit rows.Push("snow fffafa");
+    edit rows.Push("springgreen 00ff7f");
+    edit rows.Push("steelblue 4682b4");
+    edit rows.Push("tan d2b48c");
+    edit rows.Push("teal 008080");
+    edit rows.Push("thistle d8bfd8");
+    edit rows.Push("tomato ff6347");
+    edit rows.Push("turquoise 40e0d0");
+    edit rows.Push("violet ee82ee");
+    edit rows.Push("wheat f5deb3");
+    edit rows.Push("white ffffff");
+    edit rows.Push("whitesmoke f5f5f5");
+    edit rows.Push("yellow ffff00");
+    edit rows.Push("yellowgreen 9acd32");
+    return move rows;
+}

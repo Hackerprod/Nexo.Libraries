@@ -1,7 +1,6 @@
 // El adaptador solo decodifica entradas y serializa resultados de AetherUI.
 #include "css/css_length_internal.h"
-#include <bit>
-#include <charconv>
+#include "codec.h"
 #include <cmath>
 #include <cstdint>
 #include <iostream>
@@ -11,23 +10,6 @@
 
 namespace {
 using namespace aether::css;
-
-std::string decode(const std::string& hex) {
-    if (hex == "_") return {};
-    if (hex.size() % 2 != 0) throw std::invalid_argument(hex);
-    std::string text;
-    text.reserve(hex.size() / 2);
-    for (size_t i = 0; i < hex.size(); i += 2) {
-        unsigned byte;
-        auto p = hex.data() + i;
-        auto [end, error] = std::from_chars(p, p + 2, byte, 16);
-        if (error != std::errc{} || end != p + 2) throw std::invalid_argument(hex);
-        text.push_back(static_cast<char>(byte));
-    }
-    return text;
-}
-
-uint64_t bits(double x) { return std::bit_cast<uint64_t>(x); }
 
 void resolve(aether_css_length length, float reference, float font, float root,
              float width, float height, uint32_t quarters) {

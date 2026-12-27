@@ -139,30 +139,6 @@ fn Product(left: view Option<Operand>, right: view Operand, divide: view Bool) -
     }
 }
 
-// Los comentarios separan tokens. Solo un blanco CSS exterior al comentario
-// cuenta a la izquierda o a la derecha de + y -.
-fn Skip(source: view String, at: edit I64, limit: view I64) -> Option<Bool> {
-    var space = false;
-    while at < limit {
-        if tokens.Space(source.ByteAt(at)) {
-            space = true;
-            at += 1;
-        } else if limit - at >= 2 and source.ByteAt(at) == 47 and source.ByteAt(at + 1) == 42 {
-            at += 2;
-            while limit - at >= 2 and (source.ByteAt(at) != 42 or source.ByteAt(at + 1) != 47) {
-                at += 1;
-            }
-            if limit - at < 2 {
-                return None;
-            }
-            at += 2;
-        } else {
-            break;
-        }
-    }
-    return Some(space);
-}
-
 fn Opens(source: view String, at: view I64, limit: view I64) -> Bool {
     return limit - at >= 5 and tokens.Equals(source, at, at + 5, "calc(");
 }
@@ -178,12 +154,12 @@ struct Group {
 // paréntesis, la suma terminada pasa a ser el primario del grupo anterior.
 pub fn Read(source: view String, start: view I64, limit: view I64, nested: view Bool) -> Option<Numeric> with no_io {
     var at = start;
-    Drop(Skip(source, edit at, limit)?);
+    Drop(tokens.Skip(source, edit at, limit)?);
     if not Opens(source, at, limit) {
         return None;
     }
     at += 5;
-    Drop(Skip(source, edit at, limit)?);
+    Drop(tokens.Skip(source, edit at, limit)?);
     var stack: List<Group> = [];
     var group = Group(None, false, None, false);
     while at < limit {
@@ -192,21 +168,21 @@ pub fn Read(source: view String, start: view I64, limit: view I64, nested: view 
             edit stack.Push(group);
             group = Group(None, false, None, false);
             at += if paren then 1 else 5;
-            Drop(Skip(source, edit at, limit)?);
+            Drop(tokens.Skip(source, edit at, limit)?);
             continue;
         }
         let literal = tokens.Read(source, edit at, limit)?;
         var operand = Primary(literal.Value)?;
         while true {
             let product = Product(group.product, operand, group.divide)?;
-            let before = Skip(source, edit at, limit)?;
+            let before = tokens.Skip(source, edit at, limit)?;
             if at == limit {
                 return None;
             }
             let op = source.ByteAt(at);
             at += 1;
             if op == 42 or op == 47 {
-                Drop(Skip(source, edit at, limit)?);
+                Drop(tokens.Skip(source, edit at, limit)?);
                 group.product = Some(product);
                 group.divide = op == 47;
                 break;
@@ -214,14 +190,14 @@ pub fn Read(source: view String, start: view I64, limit: view I64, nested: view 
             let sum = Sum(group.sum, product, group.subtract)?;
             if op == 41 {
                 if stack.IsEmpty() {
-                    Drop(Skip(source, edit at, limit)?);
+                    Drop(tokens.Skip(source, edit at, limit)?);
                     return if at == limit then Some(Output(sum)) else None;
                 }
                 group = (edit stack.Pop())?;
                 operand = sum;
                 continue;
             }
-            let after = Skip(source, edit at, limit)?;
+            let after = tokens.Skip(source, edit at, limit)?;
             if (op != 43 and op != 45) or not before or not after {
                 return None;
             }
