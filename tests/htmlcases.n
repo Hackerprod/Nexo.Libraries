@@ -1,0 +1,209 @@
+// Una cabecera con las consultas y una fila por nodo, en preorden.
+// Las referencias son números de creación, no posiciones del recorrido.
+use super.codec.{Decode, Encode};
+use super.domcases.{Text, Type};
+use std.console;
+use std.map;
+use std.parse;
+use ui.dom;
+use ui.dom.{Document, Node};
+
+fn Reference(d: view Document, target: view Option<Node>) -> String {
+    return match target {
+        Some(n) => {
+            value: "{dom.StyleNodeId(d, n).Or(-1)}";
+        },
+        None => {
+            value: "-";
+        }
+    };
+}
+
+fn Arity(op: view String) -> I64 {
+    return match op {
+        "new" => {
+            value: 0;
+        },
+        "parse" or "replace" => {
+            value: 1;
+        },
+        "element" or "text" or "comment" or "append" or "detach" or "state" => {
+            value: 2;
+        },
+        "set" => {
+            value: 3;
+        },
+        _ => {
+            value: -1;
+        }
+    };
+}
+
+fn Execute(d: edit Document, nodes: edit List<Node>, limit: edit I64, fields: view List<String>) -> Result<(), I64> {
+    let op = fields[1];
+    if op == "new" {
+        d = dom.NewDocument();
+        limit = 1;
+        edit nodes.Clear();
+        return Ok(());
+    }
+    if op == "parse" or op == "replace" {
+        let source = Decode(fields[2])?;
+        let old = dom.Root(d);
+        if op == "parse" {
+            d = dom.ParseHtml(source);
+        } else {
+            dom.ReplaceHtml(edit d, source);
+        }
+        AssertEq(dom.IsValid(d, old), false);
+        limit = source.ByteLen() + 1;
+        edit nodes.Clear();
+        return Ok(());
+    }
+    let n = nodes.Get(parse.I64(fields[2])?).OrErr(1)?;
+    match op {
+        "element" or "text" or "comment" => {
+            let source = Decode(fields[3])?;
+            let child = match op {
+                "element" => {
+                    value: dom.CreateElement(edit d, source);
+                },
+                "text" => {
+                    value: dom.CreateText(edit d, source);
+                },
+                _ => {
+                    value: dom.CreateComment(edit d, source);
+                }
+            };
+            AssertEq(dom.StyleNodeId(d, child), Some(nodes.Len()));
+            dom.AppendChild(edit d, n, child).OrErr(1)?;
+            edit nodes.Push(child);
+            limit += 1;
+        },
+        "append" or "detach" => {
+            let child = nodes.Get(parse.I64(fields[3])?).OrErr(1)?;
+            if op == "append" {
+                dom.AppendChild(edit d, n, child).OrErr(1)?;
+            } else {
+                dom.RemoveChild(edit d, n, child).OrErr(1)?;
+            }
+            AssertEq(dom.IsValid(d, child), true);
+        },
+        "state" => {
+            dom.SetState(edit d, n, parse.I64(fields[3])?.TryU32()?).OrErr(1)?;
+        },
+        "set" => {
+            dom.SetAttribute(edit d, n, Decode(fields[3])?, Decode(fields[4])?).OrErr(1)?;
+        },
+        _ => {
+            return Err(1);
+        }
+    }
+    return Ok(());
+}
+
+fn Header(d: view Document, fields: view List<String>, queries: view I64) -> Result<(), I64> {
+    let root = dom.StyleNodeId(d, dom.Root(d)).OrErr(1)?;
+    let element = Reference(d, dom.DocumentElement(d));
+    let body = Reference(d, dom.Body(d));
+    var out = "{fields[0]} {fields[1]} {dom.Version(d)} {root} {element} {body}";
+    for i in queries..<fields.Len() {
+        let id = Decode(fields[i])?;
+        edit out.Append(" {fields[i]} {Reference(d, dom.ElementById(d, id))}");
+    }
+    Print(out);
+    return Ok(());
+}
+
+fn Inspect(d: view Document, label: view String, n: view Node, style: view I64, count: view I64, pending: edit List<Node>) -> Result<(), I64> {
+    let kind = Type(dom.NodeKind(d, n).OrErr(1)?);
+    let parent = Reference(d, dom.Parent(d, n));
+    let index = match dom.IndexInParent(d, n) {
+        Some(i) => {
+            value: "{i}";
+        },
+        None => {
+            value: "-";
+        }
+    };
+    let state = dom.State(d, n).OrErr(1)?;
+    let tag = Text(dom.TagName(d, n));
+    let text = Text(dom.TextContent(d, n));
+    let attrs = dom.AttributeCount(d, n);
+    var out = "{label} node {kind} {style} {parent} {index} {state} {tag} {text} {count} {attrs}";
+    AssertEq(dom.Child(d, n, count).IsNone(), true);
+    let base = pending.Len();
+    for i in 0..<count {
+        let child = dom.Child(d, n, i).OrErr(1)?;
+        AssertEq(dom.Parent(d, child) == Some(n), true);
+        AssertEq(dom.IndexInParent(d, child), Some(i));
+        edit out.Append(" {dom.StyleNodeId(d, child).OrErr(1)?}");
+        edit pending.Push(child);
+    }
+    let end = pending.Len();
+    edit pending[base..<end].Reverse();
+    for i in 0..<attrs {
+        let name = dom.AttributeName(d, n, i).OrErr(1)?;
+        let value = dom.AttributeValue(d, n, i).OrErr(1)?;
+        AssertEq(dom.HasAttribute(d, n, name.Value), true);
+        AssertEq(dom.Attribute(d, n, name.Value) == Some(value), true);
+        edit out.Append(" {Encode(name.Value)} {Encode(value.Value)}");
+    }
+    Print(out);
+    return Ok(());
+}
+
+fn Tree(d: view Document, nodes: edit List<Node>, limit: view I64, label: view String) -> Result<(), I64> {
+    let fresh = nodes.IsEmpty();
+    let root = dom.Root(d);
+    AssertEq(dom.Parent(d, root).IsNone(), true);
+    AssertEq(dom.IndexInParent(d, root).IsNone(), true);
+    var pending = [root];
+    var seen = map.New<Node, Bool>();
+    while not pending.IsEmpty() {
+        let n = (edit pending.Pop()).OrErr(1)?;
+        AssertEq(dom.IsValid(d, n) and not seen.Has(n), true);
+        edit seen.Set(n, true);
+        let style = dom.StyleNodeId(d, n).OrErr(1)?;
+        if fresh {
+            AssertEq(style, nodes.Len());
+            edit nodes.Push(n);
+        }
+        AssertEq(nodes.Get(style) == Some(n), true);
+        let count = dom.ChildCount(d, n);
+        AssertEq(count >= 0 and seen.Len() + pending.Len() + count <= limit, true);
+        Inspect(d, label, n, style, count, edit pending)?;
+    }
+    return Ok(());
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    var d = dom.NewDocument();
+    var nodes: List<Node> = [];
+    var seen = map.New<String, Bool>();
+    var limit = 0;
+    while true {
+        match console.ReadLine()? {
+            Some(line) => {
+                let fields = line.Words();
+                if fields.Len() < 4 or seen.Has(fields[0]) {
+                    return Err(1);
+                }
+                let arity = Arity(fields[1]);
+                if arity < 0 or fields.Len() < arity + 4 or fields[2 + arity] != "?" {
+                    return Err(1);
+                }
+                if seen.IsEmpty() and fields[1] != "new" and fields[1] != "parse" {
+                    return Err(1);
+                }
+                edit seen.Set(fields[0], true);
+                Execute(edit d, edit nodes, edit limit, fields)?;
+                Header(d, fields, 3 + arity)?;
+                Tree(d, edit nodes, limit, fields[0])?;
+            },
+            None => {
+                return if seen.IsEmpty() then Err(1) else Ok(());
+            }
+        }
+    }
+}

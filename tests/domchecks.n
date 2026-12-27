@@ -24,11 +24,11 @@ fn Retain() -> Retained {
     return Retained(n, dom.TagName(d, n).Or(Shared("?")), dom.TextContent(d, t).Or(Shared("?")), dom.AttributeName(d, n, 0).Or(Shared("?")), old);
 }
 
-fn Transfer(d: move Document) -> Document {
+pub fn Transfer(d: move Document) -> Document with no_io {
     return move d;
 }
 
-fn Foreign(d: edit Document, foreign: view Node) {
+pub fn Invalid(d: edit Document, foreign: view Node) with unrestricted {
     let root = dom.Root(d);
     let child = dom.Child(d, root, 0).Or(root);
     AssertEq(dom.IsValid(d, foreign), false);
@@ -61,6 +61,12 @@ fn Foreign(d: edit Document, foreign: view Node) {
     AssertEq(dom.RemoveChild(edit d, foreign, child) == Err(Error.InvalidNode), true);
     AssertEq(dom.RemoveChild(edit d, root, foreign) == Err(Error.InvalidNode), true);
     AssertEq(dom.RemoveChild(edit d, foreign, foreign) == Err(Error.InvalidNode), true);
+}
+
+fn Foreign(d: edit Document, foreign: view Node) {
+    let root = dom.Root(d);
+    let child = dom.Child(d, root, 0).Or(root);
+    Invalid(edit d, foreign);
     AssertEq(dom.Child(d, root, 0) == Some(child), true);
     AssertEq(dom.Parent(d, child) == Some(root), true);
     AssertEq(dom.ChildCount(d, root), 1);

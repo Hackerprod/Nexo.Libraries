@@ -1,0 +1,418 @@
+use std.text;
+
+// El intervalo excluye tanto el & como el punto y coma.
+fn Compare(s: view String, start: view I64, end: view I64, name: view String) -> I64 with no_alloc, no_io {
+    let size = name.ByteLen() - 5;
+    var i = 0;
+    while start + i < end and i < size {
+        let difference = I64(s.ByteAt(start + i)) - I64(name.ByteAt(i));
+        if difference != 0 {
+            return difference;
+        }
+        i += 1;
+    }
+    return end - start - size;
+}
+
+fn Code(row: view String) -> I64 with no_alloc, no_io {
+    var code = 0;
+    for i in (row.ByteLen() - 4)..<row.ByteLen() {
+        code = code * 10 + I64(row.ByteAt(i)) - 48;
+    }
+    return code;
+}
+
+fn Named(s: view String, at: edit I64, limit: view I64) -> Option<I64> with no_alloc, no_io {
+    let start = at + 1;
+    var end = start;
+    while end < limit and end - start <= 8 {
+        if s.ByteAt(end) == 59 {
+            var low = 0;
+            var high = entities.Len();
+            while low < high {
+                let mid = (low + high) / 2;
+                let order = Compare(s, start, end, entities[mid]);
+                if order == 0 {
+                    at = end + 1;
+                    return Some(Code(entities[mid]));
+                }
+                if order < 0 {
+                    high = mid;
+                } else {
+                    low = mid + 1;
+                }
+            }
+            return None;
+        }
+        end += 1;
+    }
+    return None;
+}
+
+fn Digit(b: view U8, base: view I64) -> I64 with no_alloc, no_io {
+    if b >= 48 and b <= 57 {
+        return I64(b) - 48;
+    }
+    if base == 16 {
+        if b >= 65 and b <= 70 {
+            return I64(b) - 55;
+        }
+        if b >= 97 and b <= 102 {
+            return I64(b) - 87;
+        }
+    }
+    return -1;
+}
+
+fn Numeric(s: view String, at: edit I64, limit: view I64) -> Option<I64> with no_alloc, no_io {
+    var i = at + 2;
+    var base = 10;
+    if i < limit and (s.ByteAt(i) == 120 or s.ByteAt(i) == 88) {
+        base = 16;
+        i += 1;
+    }
+    let start = i;
+    var code = 0;
+    var overflow = false;
+    while i < limit {
+        let digit = Digit(s.ByteAt(i), base);
+        if digit < 0 {
+            break;
+        }
+        if not overflow {
+            if code > (1114111 - digit) / base {
+                overflow = true;
+            } else {
+                code = code * base + digit;
+            }
+        }
+        i += 1;
+    }
+    if i == start {
+        return None;
+    }
+    at = if i < limit and s.ByteAt(i) == 59 then i + 1 else i;
+    if overflow or code == 0 or (code >= 55296 and code <= 57343) {
+        return Some(65533);
+    }
+    if code >= 128 and code <= 159 {
+        return Some(c1[code - 128]);
+    }
+    return Some(code);
+}
+
+// Solo una referencia válida avanza el cursor. Al fallar, su & se queda
+// en el tramo literal y el siguiente byte puede iniciar otra referencia.
+fn Reference(s: view String, at: edit I64, limit: view I64) -> Option<I64> with no_alloc, no_io {
+    if at + 1 < limit and s.ByteAt(at + 1) == 35 {
+        return Numeric(s, edit at, limit);
+    }
+    return Named(s, edit at, limit);
+}
+
+// Append copia los tramos parciales sin retener el resto de la fuente.
+// Nunca se corta dentro de un carácter ni se reinterpreta lo ya emitido.
+pub fn Read(s: view String, start: view I64, end: view I64, decode: view Bool) -> String with no_io {
+    var out = "";
+    var literal = start;
+    if decode {
+        var i = start;
+        while i < end {
+            if s.ByteAt(i) == 38 {
+                let amp = i;
+                match Reference(s, edit i, end) {
+                    Some(code) => {
+                        if amp > literal {
+                            edit out.Append(s.SliceBytes(literal, amp).Or(""));
+                        }
+                        edit out.Append(text.FromScalars([code]).Or(""));
+                        literal = i;
+                        continue;
+                    },
+                    None => {}
+                }
+            }
+            i += 1;
+        }
+    }
+    if end > literal {
+        edit out.Append(s.SliceBytes(literal, end).Or(""));
+    }
+    return move out;
+}
+
+fn TestReferenceBounds() {
+    AssertEq(Read("&#65;&#x41B;", 0, 3, true), text.FromScalars([6]).Or(""));
+    AssertEq(Read("&amp;tail", 0, 4, true), "&amp");
+    AssertEq(Read("&amp;#65;", 0, 9, true), "&#65;");
+    AssertEq(Read("&#xD800;", 0, 8, true), "�");
+    AssertEq(Read("&#x41B;", 0, 7, true), "Л");
+    AssertEq(entities.Len(), 251);
+    for i in 1..<entities.Len() {
+        AssertEq(entities[i - 1] < entities[i], true);
+    }
+}
+
+// Tablas de html_decode_storage de AetherUI en 8e40bce9. Los nombres
+// conservan la caja y se ordenan por bytes una vez, al compilar.
+const c1: List<I64> = comptime [8364, 129, 8218, 402, 8222, 8230, 8224, 8225, 710, 8240, 352, 8249, 338, 141, 381, 143, 144, 8216, 8217, 8220, 8221, 8226, 8211, 8212, 732, 8482, 353, 8250, 339, 157, 382, 376];
+
+// Nombre y cuatro dígitos decimales. List<String> permanece en memoria
+// estática y la búsqueda puede prometer no_alloc.
+const entities: List<String> = comptime Table();
+
+fn Table() -> List<String> {
+    var rows: List<String> = [];
+    edit rows.Push("AElig 0198");
+    edit rows.Push("Aacute 0193");
+    edit rows.Push("Acirc 0194");
+    edit rows.Push("Agrave 0192");
+    edit rows.Push("Alpha 0913");
+    edit rows.Push("Aring 0197");
+    edit rows.Push("Atilde 0195");
+    edit rows.Push("Auml 0196");
+    edit rows.Push("Beta 0914");
+    edit rows.Push("Ccedil 0199");
+    edit rows.Push("Chi 0935");
+    edit rows.Push("Dagger 8225");
+    edit rows.Push("Delta 0916");
+    edit rows.Push("ETH 0208");
+    edit rows.Push("Eacute 0201");
+    edit rows.Push("Ecirc 0202");
+    edit rows.Push("Egrave 0200");
+    edit rows.Push("Epsilon 0917");
+    edit rows.Push("Eta 0919");
+    edit rows.Push("Euml 0203");
+    edit rows.Push("Gamma 0915");
+    edit rows.Push("Iacute 0205");
+    edit rows.Push("Icirc 0206");
+    edit rows.Push("Igrave 0204");
+    edit rows.Push("Iota 0921");
+    edit rows.Push("Iuml 0207");
+    edit rows.Push("Kappa 0922");
+    edit rows.Push("Lambda 0923");
+    edit rows.Push("Mu 0924");
+    edit rows.Push("Ntilde 0209");
+    edit rows.Push("Nu 0925");
+    edit rows.Push("OElig 0338");
+    edit rows.Push("Oacute 0211");
+    edit rows.Push("Ocirc 0212");
+    edit rows.Push("Ograve 0210");
+    edit rows.Push("Omega 0937");
+    edit rows.Push("Omicron 0927");
+    edit rows.Push("Oslash 0216");
+    edit rows.Push("Otilde 0213");
+    edit rows.Push("Ouml 0214");
+    edit rows.Push("Phi 0934");
+    edit rows.Push("Pi 0928");
+    edit rows.Push("Prime 8243");
+    edit rows.Push("Psi 0936");
+    edit rows.Push("Rho 0929");
+    edit rows.Push("Scaron 0352");
+    edit rows.Push("Sigma 0931");
+    edit rows.Push("THORN 0222");
+    edit rows.Push("Tau 0932");
+    edit rows.Push("Theta 0920");
+    edit rows.Push("Uacute 0218");
+    edit rows.Push("Ucirc 0219");
+    edit rows.Push("Ugrave 0217");
+    edit rows.Push("Upsilon 0933");
+    edit rows.Push("Uuml 0220");
+    edit rows.Push("Xi 0926");
+    edit rows.Push("Yacute 0221");
+    edit rows.Push("Yuml 0376");
+    edit rows.Push("Zeta 0918");
+    edit rows.Push("aacute 0225");
+    edit rows.Push("acirc 0226");
+    edit rows.Push("acute 0180");
+    edit rows.Push("aelig 0230");
+    edit rows.Push("agrave 0224");
+    edit rows.Push("alefsym 8501");
+    edit rows.Push("alpha 0945");
+    edit rows.Push("amp 0038");
+    edit rows.Push("and 8743");
+    edit rows.Push("ang 8736");
+    edit rows.Push("aring 0229");
+    edit rows.Push("asymp 8776");
+    edit rows.Push("atilde 0227");
+    edit rows.Push("auml 0228");
+    edit rows.Push("bdquo 8222");
+    edit rows.Push("beta 0946");
+    edit rows.Push("brvbar 0166");
+    edit rows.Push("bull 8226");
+    edit rows.Push("cap 8745");
+    edit rows.Push("ccedil 0231");
+    edit rows.Push("cedil 0184");
+    edit rows.Push("cent 0162");
+    edit rows.Push("chi 0967");
+    edit rows.Push("circ 0710");
+    edit rows.Push("clubs 9827");
+    edit rows.Push("cong 8773");
+    edit rows.Push("copy 0169");
+    edit rows.Push("crarr 8629");
+    edit rows.Push("cup 8746");
+    edit rows.Push("curren 0164");
+    edit rows.Push("dArr 8659");
+    edit rows.Push("dagger 8224");
+    edit rows.Push("darr 8595");
+    edit rows.Push("deg 0176");
+    edit rows.Push("delta 0948");
+    edit rows.Push("diams 9830");
+    edit rows.Push("divide 0247");
+    edit rows.Push("eacute 0233");
+    edit rows.Push("ecirc 0234");
+    edit rows.Push("egrave 0232");
+    edit rows.Push("empty 8709");
+    edit rows.Push("emsp 8195");
+    edit rows.Push("ensp 8194");
+    edit rows.Push("epsilon 0949");
+    edit rows.Push("equiv 8801");
+    edit rows.Push("eta 0951");
+    edit rows.Push("eth 0240");
+    edit rows.Push("euml 0235");
+    edit rows.Push("euro 8364");
+    edit rows.Push("exist 8707");
+    edit rows.Push("fnof 0402");
+    edit rows.Push("forall 8704");
+    edit rows.Push("frac12 0189");
+    edit rows.Push("frac14 0188");
+    edit rows.Push("frac34 0190");
+    edit rows.Push("frasl 8260");
+    edit rows.Push("gamma 0947");
+    edit rows.Push("ge 8805");
+    edit rows.Push("gt 0062");
+    edit rows.Push("hArr 8660");
+    edit rows.Push("harr 8596");
+    edit rows.Push("hearts 9829");
+    edit rows.Push("hellip 8230");
+    edit rows.Push("iacute 0237");
+    edit rows.Push("icirc 0238");
+    edit rows.Push("iexcl 0161");
+    edit rows.Push("igrave 0236");
+    edit rows.Push("image 8465");
+    edit rows.Push("infin 8734");
+    edit rows.Push("int 8747");
+    edit rows.Push("iota 0953");
+    edit rows.Push("iquest 0191");
+    edit rows.Push("isin 8712");
+    edit rows.Push("iuml 0239");
+    edit rows.Push("kappa 0954");
+    edit rows.Push("lArr 8656");
+    edit rows.Push("lambda 0955");
+    edit rows.Push("lang 9001");
+    edit rows.Push("laquo 0171");
+    edit rows.Push("larr 8592");
+    edit rows.Push("lceil 8968");
+    edit rows.Push("ldquo 8220");
+    edit rows.Push("le 8804");
+    edit rows.Push("lfloor 8970");
+    edit rows.Push("lowast 8727");
+    edit rows.Push("loz 9674");
+    edit rows.Push("lrm 8206");
+    edit rows.Push("lsaquo 8249");
+    edit rows.Push("lsquo 8216");
+    edit rows.Push("lt 0060");
+    edit rows.Push("macr 0175");
+    edit rows.Push("mdash 8212");
+    edit rows.Push("micro 0181");
+    edit rows.Push("middot 0183");
+    edit rows.Push("minus 8722");
+    edit rows.Push("mu 0956");
+    edit rows.Push("nabla 8711");
+    edit rows.Push("nbsp 0160");
+    edit rows.Push("ndash 8211");
+    edit rows.Push("ne 8800");
+    edit rows.Push("ni 8715");
+    edit rows.Push("not 0172");
+    edit rows.Push("notin 8713");
+    edit rows.Push("nsub 8836");
+    edit rows.Push("ntilde 0241");
+    edit rows.Push("nu 0957");
+    edit rows.Push("oacute 0243");
+    edit rows.Push("ocirc 0244");
+    edit rows.Push("oelig 0339");
+    edit rows.Push("ograve 0242");
+    edit rows.Push("oline 8254");
+    edit rows.Push("omega 0969");
+    edit rows.Push("omicron 0959");
+    edit rows.Push("oplus 8853");
+    edit rows.Push("or 8744");
+    edit rows.Push("ordf 0170");
+    edit rows.Push("ordm 0186");
+    edit rows.Push("oslash 0248");
+    edit rows.Push("otilde 0245");
+    edit rows.Push("otimes 8855");
+    edit rows.Push("ouml 0246");
+    edit rows.Push("para 0182");
+    edit rows.Push("part 8706");
+    edit rows.Push("permil 8240");
+    edit rows.Push("perp 8869");
+    edit rows.Push("phi 0966");
+    edit rows.Push("pi 0960");
+    edit rows.Push("piv 0982");
+    edit rows.Push("plusmn 0177");
+    edit rows.Push("pound 0163");
+    edit rows.Push("prime 8242");
+    edit rows.Push("prod 8719");
+    edit rows.Push("prop 8733");
+    edit rows.Push("psi 0968");
+    edit rows.Push("quot 0034");
+    edit rows.Push("rArr 8658");
+    edit rows.Push("radic 8730");
+    edit rows.Push("rang 9002");
+    edit rows.Push("raquo 0187");
+    edit rows.Push("rarr 8594");
+    edit rows.Push("rceil 8969");
+    edit rows.Push("rdquo 8221");
+    edit rows.Push("real 8476");
+    edit rows.Push("reg 0174");
+    edit rows.Push("rfloor 8971");
+    edit rows.Push("rho 0961");
+    edit rows.Push("rlm 8207");
+    edit rows.Push("rsaquo 8250");
+    edit rows.Push("rsquo 8217");
+    edit rows.Push("sbquo 8218");
+    edit rows.Push("scaron 0353");
+    edit rows.Push("sdot 8901");
+    edit rows.Push("sect 0167");
+    edit rows.Push("shy 0173");
+    edit rows.Push("sigma 0963");
+    edit rows.Push("sigmaf 0962");
+    edit rows.Push("sim 8764");
+    edit rows.Push("spades 9824");
+    edit rows.Push("sub 8834");
+    edit rows.Push("sum 8721");
+    edit rows.Push("sup 8835");
+    edit rows.Push("sup1 0185");
+    edit rows.Push("sup2 0178");
+    edit rows.Push("sup3 0179");
+    edit rows.Push("supe 8839");
+    edit rows.Push("szlig 0223");
+    edit rows.Push("tau 0964");
+    edit rows.Push("there4 8756");
+    edit rows.Push("theta 0952");
+    edit rows.Push("thetasym 0977");
+    edit rows.Push("thinsp 8201");
+    edit rows.Push("thorn 0254");
+    edit rows.Push("tilde 0732");
+    edit rows.Push("times 0215");
+    edit rows.Push("trade 8482");
+    edit rows.Push("uArr 8657");
+    edit rows.Push("uacute 0250");
+    edit rows.Push("uarr 8593");
+    edit rows.Push("ucirc 0251");
+    edit rows.Push("ugrave 0249");
+    edit rows.Push("uml 0168");
+    edit rows.Push("upsih 0978");
+    edit rows.Push("upsilon 0965");
+    edit rows.Push("uuml 0252");
+    edit rows.Push("weierp 8472");
+    edit rows.Push("xi 0958");
+    edit rows.Push("yacute 0253");
+    edit rows.Push("yen 0165");
+    edit rows.Push("yuml 0255");
+    edit rows.Push("zeta 0950");
+    edit rows.Push("zwj 8205");
+    edit rows.Push("zwnj 8204");
+    return move rows;
+}

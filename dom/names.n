@@ -14,16 +14,19 @@ pub fn Literal(source: view String) -> String with no_io {
     return if end == source.ByteLen() then source else source.SliceBytes(0, end).Or("");
 }
 
-fn Lower(b: view U8) -> U8 {
+pub fn Lower(b: view U8) -> U8 with no_alloc, no_io {
     return if b >= 65 and b <= 90 then b + 32 else b;
 }
 
 // Solo se materializa la clave al guardar un nombre nuevo.
 pub fn Canonical(source: view String) -> String with no_io {
-    let end = Length(source);
+    return CanonicalRange(source, 0, Length(source));
+}
+
+pub fn CanonicalRange(source: view String, start: view I64, end: view I64) -> String with no_io {
     var bytes: Bytes = [];
-    edit bytes.Reserve(end);
-    for i in 0..<end {
+    edit bytes.Reserve(end - start);
+    for i in start..<end {
         edit bytes.Push(Lower(source.ByteAt(i)));
     }
     return bytes.ToText().Or("");
@@ -55,7 +58,7 @@ pub fn EqualAt(source: view String, start: view I64, query: view String, size: v
     return true;
 }
 
-fn Space(b: view U8) -> Bool {
+pub fn Space(b: view U8) -> Bool with no_alloc, no_io {
     return b == 32 or b == 9 or b == 10 or b == 12 or b == 13;
 }
 

@@ -1,6 +1,7 @@
 """Comparación diferencial por etapa. Los F32 se comparan por sus bits salvo NaN."""
 import argparse
 import copy
+from contextlib import ExitStack
 import math
 import re
 import struct
@@ -25,6 +26,12 @@ def field(token, kind):
         if token == "-" and kind == "optional-text":
             return token
         if "\0" in utf8(token):
+            raise ValueError(token)
+        return token
+    if kind in ("size", "ref"):
+        if kind == "ref" and token == "-":
+            return token
+        if not token.isascii() or not token.isdecimal() or int(token) >= 2**63 or str(int(token)) != token:
             raise ValueError(token)
         return token
     if kind == "u32":
@@ -188,6 +195,129 @@ def dom_schema(fields, labels, sets, output):
     return schema
 
 
+HTML_ARGS = {
+    "parse": ("source",), "replace": ("source",), "new": (),
+    "element": ("size", "source"), "text": ("size", "source"), "comment": ("size", "source"),
+    "detach": ("size", "size"), "append": ("size", "size"),
+    "set": ("size", "source", "source"), "state": ("size", "u32"),
+}
+
+
+def html_catalog(path):
+    seen = set()
+    version = None
+    for index, line in enumerate(path.read_text().splitlines(), 1):
+        try:
+            case, op, *rest = line.split(" ")
+            if not re.fullmatch("[a-zA-Z0-9-]+", case) or case in seen:
+                raise ValueError(case)
+            seen.add(case)
+            kinds = HTML_ARGS[op]
+            args, tail = rest[:len(kinds)], rest[len(kinds):]
+            if len(tail) < 2 or tail[0] != "?" or len(set(tail[1:])) != len(tail) - 1:
+                raise ValueError(tail)
+            for token, kind in zip(args, kinds):
+                if kind == "source":
+                    utf8(token)
+                else:
+                    field(token, kind)
+            for key in tail[1:]:
+                utf8(key)
+            if op in ("new", "parse"):
+                version = 0
+            if version is None:
+                raise ValueError(op)
+            if op in ("parse", "replace"):
+                version += 1
+        except (KeyError, ValueError):
+            raise SystemExit(f"Catálogo HTML incorrecto en fila {index}: {line}") from None
+        yield case, op, args, tail[1:], str(version)
+
+
+class HtmlTree:
+    """Comprueba las referencias contra la enumeración y conserva los números tras editar."""
+
+    def prepare(self, op, args):
+        self.fresh = op in ("new", "parse", "replace")
+        if self.fresh:
+            self.limit = 1 if op == "new" else 1 + len(utf8(args[0]).split("\0", 1)[0].encode())
+            self.attrs = self.limit - 1
+            self.children = {}
+            self.parents = {}
+            self.kinds = {}
+            self.next_id = 0
+            if op != "replace":
+                self.root_state = "0"
+            self.state = {"0": self.root_state}
+            return
+        parent = args[0]
+        if parent not in self.children:
+            raise ValueError(parent)
+        if op == "state":
+            self.state[parent] = args[1]
+            if parent == "0":
+                self.root_state = args[1]
+        elif op == "set":
+            if self.kinds[parent] != "1":
+                raise ValueError(parent)
+            self.attrs += 1
+        elif op == "detach":
+            child = args[1]
+            self.children[parent].remove(child)
+            del self.parents[child]
+        else:
+            if op == "append":
+                child = args[1]
+                if child == "0" or child not in self.children:
+                    raise ValueError(child)
+                ancestor = parent
+                while ancestor is not None:
+                    if ancestor == child:
+                        raise ValueError(child)
+                    ancestor = self.parents.get(ancestor)
+                if child in self.parents:
+                    self.children[self.parents[child]].remove(child)
+            else:
+                child = str(self.next_id)
+                self.next_id += 1
+                self.limit += 1
+                self.children[child] = []
+                self.kinds[child] = {"element": "1", "text": "2", "comment": "3"}[op]
+            self.children[parent].append(child)
+            self.parents[child] = parent
+
+    def node(self, row, style, parent, position, visited, waiting):
+        kind, _, _, _, _, tag, text, count, attrs = row[2:11]
+        count, attrs = int(field(count, "size")), int(field(attrs, "size"))
+        children = row[11:11 + count]
+        if (visited + waiting + count > self.limit or attrs > self.attrs or len(row) != 11 + count + attrs * 2
+                or len(set(children)) != count or any(int(field(x, "size")) >= self.limit for x in children)):
+            raise ValueError(row)
+        if self.fresh:
+            if (style != str(self.next_id) or (kind in ("2", "3") and count)
+                    or (kind == "2" and text == "_")
+                    or (kind == "1" and not re.fullmatch("[a-z][a-z0-9_.:-]*", utf8(tag)))):
+                raise ValueError(style)
+            self.next_id += 1
+            self.children[style] = children
+            self.kinds[style] = kind
+            if style != "0":
+                self.parents[style] = parent
+        elif self.children[style] != children or self.kinds[style] != kind:
+            raise ValueError(children)
+        if ((kind == "0") != (style == "0") or (kind == "1") != (tag != "-")
+                or (kind != "1" and attrs) or (kind in ("0", "1") and text != "_")):
+            raise ValueError(row)
+        pairs = row[11 + count:]
+        keys = [utf8(x) for x in pairs[::2]]
+        if (any(a >= b for a, b in zip(keys, keys[1:])) or any(re.search("[A-Z]", k) for k in keys)
+                or self.fresh and any(not re.fullmatch("[a-z0-9_.:-]+", k) for k in keys)):
+            raise ValueError(keys)
+        schema = [{"0", "1", "2", "3"}, {style}, {parent}, {position}, {self.state.get(style, "0")},
+                  "optional-text", "text", "size", "size", *(["size"] * count), *(["text"] * len(pairs))]
+        return schema, children, "-" if tag == "-" else utf8(tag), dict(zip(keys, pairs[1::2]))
+
+
 # Columna desde cero y sustitución en una copia independiente de la fila.
 # Los dos controles de grow parten del mismo elemento sin acumular cambios.
 CONTROLS = {
@@ -207,15 +337,27 @@ CONTROLS = {
     (5, "control-attribute"): [("byte de atributo", 5, "434146c388")],
     (5, "control-state"): [("estado", 5, "6")],
     (5, "control-rejection"): [("rechazo de ciclo", 4, "ok")],
+    (6, "control-html"): [("versión HTML", 2, "2"), ("consulta por ID", 7, "-")],
+    (6, "control-html", "0"): [("orden de hijos HTML", slice(11, 13), ["4", "1"])],
+    (6, "control-html", "1"): [("primer atributo", 14, "6c6f7374")],
+    (6, "control-html", "2"): [("número de estilo", 3, "3"), ("padre HTML", 4, "0"),
+                              ("texto decodificado", 8, "26616d703b")],
+    (6, "control-html", "3"): [("comentario literal", 8, "26")],
+    (6, "control-html", "5"): [("texto literal", 8, "26")],
 }
 
 
 class Comparison:
-    def __init__(self, root, mode, controls=False):
+    def __init__(self, root, files, controls=False):
+        # Leer cada fichero una vez. Las dos salidas se contrastan por
+        # separado con la misma fila ya validada de AetherUI.
         self.controls = CONTROLS.copy() if controls else {}
-        self.mode = mode
-        self.expected = iter((root / "expected").read_text().splitlines())
-        self.actual = iter((root / mode).read_text().splitlines())
+        self.expected = files.enter_context((root / "expected").open())
+        self.actual = {mode: files.enter_context((root / mode).open()) for mode in ("run", "build")}
+
+    def report(self, message):
+        for mode in self.actual:
+            print(f"etapa {self.stage}, {mode}, {message}")
 
     def diagnostic(self):
         return (f"etapa {self.stage}, {self.mode}, caso {self.case}, fila {self.row}: "
@@ -227,15 +369,17 @@ class Comparison:
     def read(self, case):
         self.row += 1
         self.case = case
-        self.a = next(self.expected, None)
-        self.b = next(self.actual, None)
-        if not self.a or not self.b:
-            self.fail()
+        self.a = self.expected.readline().rstrip("\n")
+        self.rows = {mode: stream.readline().rstrip("\n") for mode, stream in self.actual.items()}
+        for self.mode, self.b in self.rows.items():
+            if not self.a or not self.b:
+                self.fail()
+        self.mode, self.b = "run", self.rows["run"]
         return self.a.split()
 
-    def check(self, *schema):
+    def check(self, *schema, node=None):
         result = self.validate(schema)
-        key = (self.stage, self.case)
+        key = (self.stage, self.case) if node is None else (self.stage, self.case, node)
         if key in self.controls:
             if self.stage == 1 and self.row != 2:
                 return result
@@ -245,7 +389,7 @@ class Comparison:
                 altered = self.b.split()
                 altered[column] = value
                 probe = copy.copy(self)
-                probe.b = " ".join(altered)
+                probe.rows = {"run": " ".join(altered)}
                 try:
                     probe.validate(schema)
                 except SystemExit as error:
@@ -258,13 +402,20 @@ class Comparison:
 
     def validate(self, schema):
         try:
-            for row in (self.a, self.b):
-                if len(row.split()) != len(schema):
-                    self.fail()
-            expected = [field(x, k) for x, k in zip(self.a.split(), schema)]
-            actual = [field(x, k) for x, k in zip(self.b.split(), schema)]
-            if expected != actual:
+            fields = self.a.split()
+            if len(fields) != len(schema) or (self.stage == 6 and self.a != " ".join(fields)):
                 self.fail()
+            expected = [field(x, k) for x, k in zip(fields, schema)]
+            for self.mode, self.b in self.rows.items():
+                if self.b == self.a:
+                    continue
+                # Las primeras etapas normalizan números. En HTML la fila
+                # completa, incluidos los separadores, debe ser idéntica.
+                actual = self.b.split()
+                if (self.stage == 6 or len(actual) != len(schema)
+                        or [field(x, k) for x, k in zip(actual, schema)] != expected):
+                    self.fail()
+            self.mode, self.b = "run", self.rows["run"]
             return expected
         except (ValueError, OverflowError, struct.error):
             self.fail()
@@ -279,18 +430,19 @@ class Comparison:
         if self.controls:
             raise SystemExit(f"Controles ausentes: {list(self.controls)}")
         self.a = next(self.expected, None)
-        self.b = next(self.actual, None)
-        if self.a is not None or self.b is not None:
-            self.case = "fin"
-            self.row += 1
-            self.fail()
+        for self.mode, stream in self.actual.items():
+            self.b = next(stream, None)
+            if self.a is not None or self.b is not None:
+                self.case = "fin"
+                self.row += 1
+                self.fail()
 
     def geometry(self):
         self.start(1, "@geometry")
         for _ in range(8326 + 64):
             fields = self.read("geometría")
             self.check(*("b" if x.startswith("b") else "f" for x in fields))
-        print(f"etapa 1, {self.mode}, {self.row} filas idénticas")
+        self.report(f"{self.row} filas idénticas")
 
     def resolution(self, case, count):
         *_, lines = self.check(case, "resolve", "ok", str(count), "i")
@@ -326,7 +478,7 @@ class Comparison:
                 self.resolution(case, count)
             else:
                 self.check(case, op, "ok", "f")
-        print(f"etapa 2, {self.mode}, {len(cases)} casos, {self.row} filas idénticas")
+        self.report(f"{len(cases)} casos, {self.row} filas idénticas")
 
     def lengths(self, cases):
         self.start(3, "@lengths")
@@ -356,7 +508,7 @@ class Comparison:
             else:
                 self.fail()
             self.check(*prefix, "dimension", unit, *(["bits32"] * count), "resolved", "resolved", "resolved")
-        print(f"etapa 3, {self.mode}, {self.row} filas idénticas")
+        self.report(f"{self.row} filas idénticas")
 
     def colors(self, cases):
         self.start(4, "@colors")
@@ -371,7 +523,7 @@ class Comparison:
             groups = (0 if symbolic else 1) + (2 if op == "color" else 0)
             self.check(case, op, "ok", "current" if symbolic else "concrete",
                        *(["channel"] * (4 * groups)))
-        print(f"etapa 4, {self.mode}, {self.row} filas idénticas")
+        self.report(f"{self.row} filas idénticas")
 
 
     def dom(self, cases):
@@ -383,7 +535,53 @@ class Comparison:
             except (ValueError, IndexError):
                 self.fail()
             self.check(*schema)
-        print(f"etapa 5, {self.mode}, {self.row} filas idénticas")
+        self.report(f"{self.row} filas idénticas")
+
+
+    def html(self, cases):
+        self.start(6, "@html")
+        tree = HtmlTree()
+        count = 0
+        for case, op, args, queries, version in cases:
+            count += 1
+            header = self.read(case)
+            where = self.row, self.a, self.b
+            columns = [column for key in queries for column in ({key}, "ref")]
+            self.check({case}, {op}, {version}, "0", "ref", "ref", *columns)
+            pending = [("0", "-", "-")]
+            seen = set()
+            first, html, body = "-", "-", "-"
+            ids = {}
+            try:
+                tree.prepare(op, args)
+                while pending:
+                    style, parent, position = pending.pop()
+                    row = self.read(case)
+                    if style in seen:
+                        self.fail()
+                    seen.add(style)
+                    schema, children, tag, attrs = tree.node(row, style, parent, position, len(seen), len(pending))
+                    self.check({case}, "node", *schema, node=style)
+                    for i in reversed(range(len(children))):
+                        pending.append((children[i], style, str(i)))
+                    if parent == "0":
+                        if first == "-":
+                            first = style
+                        if html == "-" and tag == "html":
+                            html = style
+                    if body == "-" and tag == "body":
+                        body = style
+                    if "id" in attrs and attrs["id"] != "_":
+                        ids.setdefault(utf8(attrs["id"]), style)
+            except (KeyError, IndexError, ValueError):
+                self.fail()
+            winners = [ids.get(utf8(key).split("\0", 1)[0], "-") for key in queries]
+            if header[4] != (first if html == "-" else html) or header[5] != body or header[7::2] != winners:
+                self.row, self.a, self.b = where
+                self.fail()
+        if not count:
+            raise SystemExit("No hay casos HTML")
+        self.report(f"{count} casos, {self.row} filas idénticas")
 
 
 def main(root, controls=False):
@@ -399,13 +597,14 @@ def main(root, controls=False):
         raise SystemExit("No hay casos de longitudes")
     if not colors:
         raise SystemExit("No hay casos de colores")
-    for mode in ("run", "build"):
-        comparison = Comparison(root, mode, controls and mode == "run")
+    with ExitStack() as files:
+        comparison = Comparison(root, files, controls)
         comparison.geometry()
         comparison.flex(cases)
         comparison.lengths(lengths)
         comparison.colors(colors)
         comparison.dom(dom)
+        comparison.html(html_catalog(root / "html-input"))
         comparison.finish()
 
 

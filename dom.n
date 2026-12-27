@@ -1,6 +1,7 @@
 // Bosque de nodos del autor. Los enlaces internos son posiciones locales.
 // Solo los identificadores públicos llevan además la identidad del documento.
 mod names;
+mod html;
 use std.arena;
 use std.arena.{Arena, Id};
 use std.shared.Shared;
@@ -79,6 +80,22 @@ pub fn NewDocument() -> Document with no_io {
     let owner = edit identity.Insert(0);
     let empty = Shared("");
     return Document(move identity, owner, [Detached(Kind.Document, 0, empty, empty)], 1, 0);
+}
+
+// Una identidad por análisis, incluidas las ramas que se separen después.
+pub fn ParseHtml(source: view String) -> Document with no_io {
+    var d = NewDocument();
+    html.Fill(edit d, source);
+    return move d;
+}
+
+pub fn ReplaceHtml(d: edit Document, source: view String) with no_io {
+    let version = d.version;
+    let state = d.nodes[0].state;
+    d = NewDocument();
+    d.nodes[0].state = state;
+    d.version = version;
+    html.Fill(edit d, source);
 }
 
 pub fn Root(d: view Document) -> Node with no_alloc, no_io {

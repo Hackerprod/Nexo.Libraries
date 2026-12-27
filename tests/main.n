@@ -5,6 +5,9 @@ mod lengthcases;
 mod colorcases;
 mod domchecks;
 mod domcases;
+mod htmlcases;
+mod htmlchecks;
+use std.cli;
 
 fn Main() -> Result<(), I64> {
     Print("@geometry");
@@ -17,5 +20,8 @@ fn Main() -> Result<(), I64> {
     colorcases.Run()?;
     Print("@dom");
     domchecks.Run();
-    return domcases.Run();
+    domcases.Run()?;
+    Print("@html");
+    htmlchecks.Run(cli.Get(0) == Some("--stress"));
+    return htmlcases.Run();
 }

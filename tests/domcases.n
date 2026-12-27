@@ -30,7 +30,7 @@ fn Label(labels: view Labels, n: view Option<Node>) -> String {
     };
 }
 
-fn Text(s: view Option<Shared<String>>) -> String {
+pub fn Text(s: view Option<Shared<String>>) -> String with no_io {
     return match s {
         Some(text) => {
             value: Encode(text.Value);
@@ -68,7 +68,7 @@ fn Status(result: view Result<(), Error>) -> String {
     };
 }
 
-fn Type(kind: view Kind) -> I64 {
+pub fn Type(kind: view Kind) -> I64 with no_alloc, no_io {
     return match kind {
         Kind.Document => {
             value: 0;
@@ -262,6 +262,9 @@ pub fn Run() -> Result<(), I64> with unrestricted {
     while true {
         match console.ReadLine()? {
             Some(line) => {
+                if line == "@html" {
+                    return if seen.Len() > 0 then Ok(()) else Err(1);
+                }
                 let fields = line.Words();
                 if fields.Len() < 2 or fields.Len() != Arity(fields[1]) or seen.Has(fields[0]) {
                     return Err(1);
@@ -274,7 +277,7 @@ pub fn Run() -> Result<(), I64> with unrestricted {
                 Print("{line} {result}");
             },
             None => {
-                return if seen.Len() > 0 then Ok(()) else Err(1);
+                return Err(1);
             }
         }
     }

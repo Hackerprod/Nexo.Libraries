@@ -1,6 +1,6 @@
 # Nexo.UI
 
-Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), y editar el [DOM](docs/etapas/05-dom-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas cinco etapas.
+Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md) y [analizar HTML](docs/etapas/06-html-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas seis etapas.
 
 ## Uso local
 
@@ -174,11 +174,35 @@ Cada `Document` es dueño de todos sus nodos, incluidas las ramas separadas. Pr�
 | `IsRequired`, `IsDisabled`, `IsFocusable`, `CheckableKind` | Los dos primeros comprueban presencia. Son enfocables `input`, `button`, `textarea`, `select` y los elementos con `tabindex`, aun deshabilitados. Para `input` se reconoce el tipo `Checkbox` o `Radio` sin recortar blancos e ignorando mayúsculas ASCII. |
 | `State`, `SetState` | Leer o reemplazar los 32 bits de cualquier nodo. `SetState` indica si cambiaron. Combina `StateNone`, `StateHover`, `StateActive`, `StateFocus` y `StateInvalid` con `BitOr`. |
 
-Todas las entradas de texto terminan en el primer NUL. Solo se convierten A–Z a minúsculas en nombres de etiqueta y atributo. Se conservan literalmente los valores, incluidos blancos, saltos de línea y entidades. Las consultas de cadenas dan `Option<Shared<String>>`. El valor en `.Value` sigue disponible al sustituir el atributo o liberar el documento. `None` indica ausencia, incluso cuando una cadena vacía sería válida.
+Todas las entradas de texto terminan en el primer NUL. Solo se convierten A–Z a minúsculas en nombres de etiqueta y atributo. Las operaciones de edición manual conservan literalmente los valores, incluidos blancos, saltos de línea y entidades. Las consultas de cadenas dan `Option<Shared<String>>`. El valor en `.Value` sigue disponible al sustituir el atributo o liberar el documento. `None` indica ausencia, incluso cuando una cadena vacía sería válida.
 
 Un identificador ajeno da `None`, cero en las cuentas y `false` en los predicados. Lo mismo ocurre al consultar propiedades exclusivas de elemento en los demás tipos. Los errores de edición son `Error.InvalidNode`, `NotElement`, `RootAsChild`, `Cycle` y `NotChild`. Los rechazos dejan el bosque intacto. Todas las operaciones garantizan `no_io`. Las consultas, `SetState` y `RemoveChild` garantizan además `no_alloc`.
 
-Este árbol solo contiene nodos del autor. El análisis de HTML, los selectores, los pseudo-elementos generados y los envoltorios de distribución quedan para etapas posteriores.
+Este árbol solo contiene nodos del autor. Los selectores, los pseudo-elementos generados y los envoltorios de distribución quedan para etapas posteriores.
+
+## Analizar y reemplazar HTML
+
+El [analizador de HTML](docs/etapas/06-html-plan.md) construye el mismo tipo de documento que se puede editar a mano. El ejemplo guarda el texto del primer hijo antes de reemplazar el árbol. Imprime `Café & té 2 false`.
+
+```nexo
+use ui.dom;
+
+fn Main() -> Result<(), I64> {
+    var d = dom.ParseHtml("<p ID='pedido'>Caf&eacute; &amp; té</p>");
+    let item = dom.ElementById(d, "pedido").OrErr(1)?;
+    let child = dom.Child(d, item, 0).OrErr(1)?;
+    let label = dom.TextContent(d, child).OrErr(1)?;
+    dom.ReplaceHtml(edit d, "<p id='pedido'>Agua</p>");
+    Print("{label.Value} {dom.Version(d)} {dom.IsValid(d, item)}");
+    return Ok(());
+}
+```
+
+- `ParseHtml(source)` devuelve por transferencia un documento en versión 1. `ReplaceHtml(edit d, source)` sustituye todo su contenido y suma una versión, incluso con la misma fuente, una cadena vacía o una etiqueta incompleta. La edición ordinaria conserva esa versión. Ambas funciones garantizan `no_io`.
+- Al reemplazar, vuelve a obtener `Root(d)`. Se conservan sus 32 bits de estado. Los demás nodos nuevos empiezan sin bits activos y los números de estilo vuelven a empezar en 1. Los identificadores anteriores, incluida la raíz y las ramas separadas, pasan a ser inválidos. Editar con ellos da `Error.InvalidNode`. Las cadenas `Shared<String>` obtenidas antes siguen disponibles aunque cambie la fuente o se libere el documento.
+- Se lee UTF-8 hasta el primer NUL. CRLF y CR se convierten en LF antes de reconocer las marcas. Se decodifican una vez las referencias numéricas y los 251 nombres admitidos por AetherUI con punto y coma en texto, atributos, `title` y `textarea`. Los comentarios, `style` y `script` conservan las referencias literales. En `pre`, `listing` y `textarea` se omite como máximo un LF inicial elegible.
+- En una apertura gana el primer atributo de cada nombre canónico. `SetAttribute` permite sustituirlo después. La barra de `<x a=b/>` pertenece al valor. En `<x a=b />` cierra el elemento. Una apertura truncada se descarta completa. El analizador conserva los nodos ya confirmados y admite varios hijos directos de la raíz.
+- Se reproduce el subconjunto de AetherUI, con clasificación ASCII explícita. No se añaden envoltorios implícitos, no se ejecutan scripts y no se sanea el contenido. No ofrece conformidad HTML5 completa ni recuperación ante el agotamiento de memoria.
 
 ## Verificación
 
@@ -191,4 +215,4 @@ NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
 AETHER=../AetherUI CXX=g++ bash scripts/check.sh
 ```
 
-El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los cinco ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores y 5 200 pasos aleatorios sobre cuatro bosques DOM con semillas fijas, ejecuta el segundo comando con `--stress`. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
+El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los seis ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM y 3 000 fuentes HTML aleatorias con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).

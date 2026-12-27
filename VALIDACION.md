@@ -1,5 +1,87 @@
 # Validación de Nexo.UI
 
+## Etapa 6 · Análisis de HTML y reemplazo del documento
+
+### Ejecución de C
+
+[Plan aprobado por B](docs/etapas/06-html-plan.md), SHA-256 `5841c0af63fd4247c13edfb75779e82b0a42434df5f20b91b7eb644afb3f38f1`. Base de Nexo.UI `a7a967b24b1cea4b3f713a255883bf72c9ee9404`. Nexo 0.9.0 en `b87b8031c08f1e1afec119aa438cf64d5ae7d989`, coincidente con `nexo.rev` y con `origin/main` del clon independiente de seguimiento. AetherUI en `8e40bce9006dee8a6cf98426c47b456ecbc02c25`. Linux 6.18.64 x86-64, glibc 2.41, GCC y G++ 14.2.0, Python 3.12.14.
+
+La actualización del bloqueo del consumidor cambió únicamente la huella de `ui`. El SHA-256 probado de la biblioteca es `85cb6f8064abcdcb5b7669639fd67892ca3f911713c5912c0595b3139b41240b`. La consulta de `NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh` se gestionó por separado y se comprobó la referencia del clon de seguimiento. Los comandos de validación parten de la raíz.
+
+```bash
+export PATH=/workspace/scratch/target/release:$PATH TMPDIR=/workspace/scratch
+git -C ../Nexo-seguimiento rev-parse origin/main
+(cd tests && nexo lock)
+git diff -- tests/nexo.lock
+nexo check
+nexo test
+(cd tests && nexo lock --check && nexo check)
+nexo check --costs
+nexo check --trust
+nexo fmt ui.n css.n css/*.n dom.n dom/*.n dom/html/*.n tests/{main,flexcases,lengthcases,codec,colorcases,domcases,domchecks,htmlcases,htmlchecks}.n --check
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh --stress
+git -C ../Nexo status --porcelain
+git -C ../AetherUI status --porcelain
+```
+
+El [consumidor](tests/main.n) se ejecuta con `nexo run --no-hot` y se compila una sola vez con `nexo build` por serie. El [comparador](scripts/compare.py) lee la referencia una vez y contrasta por separado cada salida con ella. Las filas excluyen las cabeceras de sección. En HTML cada caso aporta una fila de consultas y una por nodo, incluida la raíz. La serie ampliada incluye toda la habitual.
+
+| Etapa | Serie | Filas directas | Filas compiladas | Diferencias por modo |
+| --- | --- | ---: | ---: | ---: |
+| 1 · Geometría y cajas | Ambas | 8 390 | 8 390 | 0 |
+| 2 · Flex | Habitual | 4 369 | 4 369 | 0 |
+| 2 · Flex | Ampliada | 89 795 | 89 795 | 0 |
+| 3 · Longitudes | Habitual | 3 415 | 3 415 | 0 |
+| 3 · Longitudes | Ampliada | 21 415 | 21 415 | 0 |
+| 4 · Colores | Habitual | 7 360 | 7 360 | 0 |
+| 4 · Colores | Ampliada | 34 351 | 34 351 | 0 |
+| 5 · DOM | Habitual | 4 585 | 4 585 | 0 |
+| 5 · DOM | Ampliada | 13 674 | 13 674 | 0 |
+| 6 · HTML | Habitual, 2 522 casos | 13 092 | 13 092 | 0 |
+| 6 · HTML | Ampliada, 5 532 casos | 42 468 | 42 468 | 0 |
+| Total | Habitual | 41 211 | 41 211 | 0 |
+| Total | Ampliada | 210 093 | 210 093 | 0 |
+
+El [catálogo HTML](scripts/html_cases.py) habitual incluye 2 490 análisis en documentos nuevos, 10 reemplazos y 22 operaciones de creación o edición manual. Recorre los 251 nombres extraídos de la cabecera C++, las referencias numéricas, los límites ASCII y las entradas incompletas en cada modo. Incorpora los dos formularios de acceso, la vista de registro y el panel de AetherUI sin modificar sus bytes. Se verificó por separado la correspondencia exacta de las 251 entradas y las 32 sustituciones C1 con la cabecera original. Se compararon los textos y atributos de esos archivos, incluidos estilos, expresiones y eventos, sin ejecutar código de plantilla, cascada ni distribución.
+
+Con semilla `6062026`, la serie ampliada aporta 3 000 fuentes aleatorias distintas hasta el primer NUL, en grupos de un análisis y cuatro reemplazos. Los otros diez casos adicionales son la página completa de validación de Flexbox, cuatro referencias con al menos 100 000 dígitos, un comentario largo y 4 096 falsos cierres en cada uno de los cuatro modos de texto especial. Se conservaron las semillas `72134`, `39173`, `48197` y `5052026` de Flex, longitudes, colores y DOM. Durante el ajuste del catálogo el control de recuentos rechazó la serie preliminar de 42 034 filas al exigir ya 42 468. Las cifras de la tabla corresponden a las dos ejecuciones completas posteriores con el catálogo definitivo.
+
+El [adaptador HTML](tests/html_reference.cpp) usa directamente la API de AetherUI y comparte los cinco objetos nativos con el adaptador de DOM y los originales. Pasaron las pruebas previas y las nueve pruebas nuevas sin cambios.
+
+| Original en `native/tests` | Comprobaciones | Fallos |
+| --- | ---: | ---: |
+| `test_html_comments.cpp` | 258 881 | 0 |
+| `test_html_end_tag_suffix.cpp` | 494 455 | 0 |
+| `test_html_numeric_references.cpp` | 595 164 | 0 |
+| `test_html_pre_leading_lf.cpp` | 11 120 | 0 |
+| `test_html_raw_text.cpp` | 262 536 | 0 |
+| `test_html_rcdata.cpp` | 2 765 404 | 0 |
+| `test_html_source_newlines.cpp` | 22 406 | 0 |
+| `test_html_start_tag_eof.cpp` | 111 771 | 0 |
+| `test_html_tag_names.cpp` | 1 017 | 0 |
+| Total | 4 522 754 | 0 |
+
+Una ejecución adicional del adaptador y las cinco unidades originales con `-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer`, `ASAN_OPTIONS=detect_leaks=1:halt_on_error=1` y `UBSAN_OPTIONS=halt_on_error=1` reprodujo las 42 468 filas sin diagnósticos.
+
+Las [pruebas de Nexo](tests/htmlchecks.n) comprobaron en ambos modos la transferencia, la invalidez de identificadores de la raíz, hijos y ramas separadas tras reemplazar, la conservación de las cadenas y los 32 bits de estado de la raíz. Se probó también un sufijo de más de 1 MiB tras NUL. En la serie ampliada se probaron más de 1 MiB de texto con y sin CR, profundidad de 10 000 elementos con otros 10 000 cierres ajenos y el cierre de todos los niveles, 10 001 hijos directos y 4 097 atributos con duplicados y un primer nombre de 40 960 bytes. Bajo un ancestro de nombre de 100 000 bytes se reconocieron 10 000 pares `<y></y>` y el cierre en mayúsculas. Quedaron dos hijos directos de la raíz, con número de estilo 10 002 para `z`. Las cargas gigantes se verifican en memoria sin pasar los árboles profundos por las consultas recursivas nativas.
+
+`nexo test` detectó y superó las tres pruebas previas y `dom.html.TestKeyCollision`, `dom.html.entities.TestReferenceBounds` y `dom.html.tokens.TestTokenLimits`. El formato pasó en 21 archivos. La revisión de costes confirmó `no_alloc` en `Key.Hash`, la búsqueda de referencias y las rutinas de avance léxico. El hash se calcula al leer el nombre y se conserva en los dos mapas. `Rebuild` consulta el campo guardado y la igualdad comprueba el nombre completo incluso con colisiones. Cada marco de la pila entra y sale como máximo una vez. Con dispersión ordinaria el coste esperado es lineal en bytes y nodos más la ordenación de atributos. Con k nombres distintos de B bytes por apertura, la mezcla admite O(k log(k + 1)) comparaciones y O(B log(k + 1)) bytes examinados. El espacio es lineal. El informe estático señala las reservas de construcción del documento, del texto y de las colecciones. La tabla de nombres se calcula en compilación. `--trust` enumeró 15 operaciones internas de memoria de la biblioteca estándar, sin módulos de confianza ni bibliotecas C.
+
+Se rechazaron 26 controles negativos de filas independientes, los 17 previos y 9 cambios de HTML que alteran versión, consulta de ID, orden de hijos, atributo ganador, número de estilo, padre, texto decodificado, comentario y texto literal. Una comprobación temporal adicional rechazó 76 variantes de catálogo o salida con filas inválidas, ausentes, repetidas, sobrantes, desordenadas o incoherentes. El consumidor rechazó once entradas inválidas en cada modo y aceptó el control válido.
+
+Los [seis ejemplos](scripts/examples.py) pasaron `nexo check` individualmente desde una copia con el manifiesto y los módulos de producción, sin AetherUI. En ejecución conjunta, cada bloque con su propio `Main`, las seis salidas exactas en ambos modos fueron `20.0 8.0 160.0 64.0`, `0..<2 110.0 80.0`, `192.0`, `1.0 0.25 1.0 0.0`, `Guardar true false` y `Café & té 2 false`. Se mantuvieron los rechazos `NX-E0201` al copiar un documento y `NX-E1308` al fabricar un nodo o acceder a `dom.html.Fill`. Ambos árboles originales terminaron sin cambios.
+
+### Validación independiente de D
+
+**PASS** para la biblioteca `85cb6f8064abcdcb5b7669639fd67892ca3f911713c5912c0595b3139b41240b`. D confirmó las 41 211 y 210 093 filas por modo sin diferencias. Pasaron las seis pruebas internas, 4 522 754 comprobaciones de los nueve originales HTML por serie, 26 controles negativos, seis ejemplos y los rechazos de compilación previstos.
+
+D añadió 13 137 operaciones con semilla `13062026`, que dieron 70 733 filas idénticas por modo. La referencia C++ y el consumidor Nexo compilado pasaron con ASan y UBSan en esta serie y en la ampliada. Otro consumidor realizó 2 048 reemplazos consecutivos. El comparador rechazó 207 alteraciones y el lector rechazó 16 entradas inválidas por modo.
+
+En una comparación adicional entraron 95 191 fuentes, incluidas las 347 páginas HTML de AetherUI, referencias de caracteres, fragmentos de pruebas y combinaciones de cierres y comentarios. Los 582 972 nodos, incluidos los documentos, coincidieron con la biblioteca original en ambos modos. Se probaron también 4 096 reemplazos, 100 000 niveles con cierres ajenos, hasta 320 000 pares de etiquetas bajo un nombre largo y un sufijo de 16 MiB tras NUL. La lectura se detiene en NUL incluso al detectar retornos de carro. El consumidor que conecta atributos del DOM con medidas, colores y Flex pasó 4 002 comprobaciones desde HTML.
+
+Los 21 archivos previstos pasaron el formato. Al extender la comprobación a los 24 archivos Nexo, D reprodujo en `box.n` un aviso de formato que ya existía en la base `a7a967b2`. El archivo permaneció intacto en esta etapa.
+
 ## Etapa 5 · Árbol DOM, documento, nodos y elementos
 
 ### Ejecución de C

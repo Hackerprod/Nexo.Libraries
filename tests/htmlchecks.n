@@ -1,0 +1,191 @@
+// Propiedad de los nodos y cargas que no se someten al recorrido
+// recursivo de AetherUI. No se imprime el árbol de estas pruebas.
+use super.domchecks;
+use ui.dom;
+use ui.dom.{Document, Node};
+use std.shared.Shared;
+
+fn Child(d: view Document, n: view Node, at: view I64) -> Node {
+    let child = dom.Child(d, n, at).Or(dom.Root(d));
+    AssertEq(dom.Parent(d, child) == Some(n), true);
+    AssertEq(dom.IndexInParent(d, child), Some(at));
+    return child;
+}
+
+fn Tag(d: view Document, n: view Node, expected: view String) {
+    AssertEq(dom.TagName(d, n).Or(Shared("?")).Value, expected);
+}
+
+fn Retain() -> List<Shared<String>> {
+    let markup = "<DIV ID='a&amp;b'>mañana &amp; hoy<!--texto--></DIV><i>aparte</i>";
+    var source = markup;
+    var parsed = dom.ParseHtml(source);
+    let root = dom.Root(parsed);
+    let n = Child(parsed, root, 0);
+    let text = Child(parsed, n, 0);
+    let comment = Child(parsed, n, 1);
+    let branch = Child(parsed, root, 1);
+    let leaf = Child(parsed, branch, 0);
+    source = "otra fuente";
+    var d = domchecks.Transfer(move parsed);
+    AssertEq(dom.Root(d) == root, true);
+    AssertEq(dom.ElementById(d, "a&b") == Some(n), true);
+    AssertEq(dom.SetState(edit d, root, 4294967295).Or(false), true);
+    AssertEq(dom.SetState(edit d, n, 1).Or(false), true);
+    let old = [dom.TagName(d, n).Or(Shared("?")), dom.AttributeName(d, n, 0).Or(Shared("?")), dom.Attribute(d, n, "ID").Or(Shared("?")), dom.TextContent(d, text).Or(Shared("?")), dom.TextContent(d, comment).Or(Shared("?")), dom.TextContent(d, leaf).Or(Shared("?"))];
+    AssertEq(dom.SetAttribute(edit d, n, "id", "a&amp;b").IsOk(), true);
+    AssertEq(dom.ElementById(d, "a&b").IsNone(), true);
+    AssertEq(dom.RemoveChild(edit d, root, branch).IsOk(), true);
+    AssertEq(dom.IsValid(d, leaf) and not dom.IsConnected(d, leaf), true);
+    let manual = dom.CreateText(edit d, "manual");
+    AssertEq(dom.StyleNodeId(d, manual), Some(6));
+    AssertEq(dom.Version(d), 1);
+    dom.ReplaceHtml(edit d, markup);
+    let next = dom.Root(d);
+    for stale in [root, n, text, comment, branch, leaf, manual] {
+        domchecks.Invalid(edit d, stale);
+    }
+    let child = Child(d, next, 0);
+    AssertEq(dom.State(d, next), Some(U32(4294967295)));
+    AssertEq(dom.State(d, child), Some(dom.StateNone));
+    AssertEq(dom.ElementById(d, "a&b") == Some(child), true);
+    AssertEq(dom.IsConnected(d, Child(d, Child(d, next, 1), 0)), true);
+    AssertEq(dom.Version(d), 2);
+    dom.ReplaceHtml(edit d, "<x id=ghost a='>");
+    AssertEq(dom.IsValid(d, next), false);
+    AssertEq(dom.Version(d), 3);
+    AssertEq(dom.ChildCount(d, dom.Root(d)), 0);
+    let first = dom.CreateComment(edit d, "manual");
+    AssertEq(dom.StyleNodeId(d, first), Some(1));
+    return move old;
+}
+
+fn Prefix() {
+    let zero: Bytes = [0];
+    let suffix = "x".Repeat(1048576);
+    for prefix in ["a", "a\r"] {
+        let d = dom.ParseHtml("{prefix}{zero.ToText().Or("")}{suffix}\r<z/>");
+        let root = dom.Root(d);
+        AssertEq(dom.ChildCount(d, root), 1);
+        let text = dom.TextContent(d, Child(d, root, 0)).Or(Shared(""));
+        AssertEq(text.Value, if prefix == "a" then "a" else "a\n");
+    }
+}
+
+fn Release(d: edit Document) {
+    let root = dom.Root(d);
+    AssertEq(dom.Version(d), 1);
+    AssertEq(dom.ElementById(d, "absent").IsNone(), true);
+    dom.ReplaceHtml(edit d, "");
+    AssertEq(dom.Version(d), 2);
+    AssertEq(dom.IsValid(d, root), false);
+    AssertEq(dom.ChildCount(d, dom.Root(d)), 0);
+    let first = dom.CreateText(edit d, "ok");
+    AssertEq(dom.StyleNodeId(d, first), Some(1));
+}
+
+fn LargeText(cr: view Bool) {
+    let block = "ñ".Repeat(512);
+    let payload = if cr then "{block}\r\r\n" else "{block}\n\n";
+    var d = dom.ParseHtml("<body id=t>{payload.Repeat(1024)}&amp;fin</body>");
+    let body = dom.Body(d).Or(dom.Root(d));
+    AssertEq(dom.ElementById(d, "t") == Some(body), true);
+    AssertEq(dom.ChildCount(d, body), 1);
+    let content = dom.TextContent(d, Child(d, body, 0)).Or(Shared(""));
+    Release(edit d);
+    let expected = "{block}\n\n".Repeat(1024);
+    AssertEq(content.Value == "{expected}&fin", true);
+}
+
+fn Deep() {
+    let opens = "<x>".Repeat(10000);
+    let missing = "</not-open>".Repeat(10000);
+    let closes = "</X>".Repeat(10000);
+    var d = dom.ParseHtml("{opens}{missing}<body id=last />{closes}<z/>");
+    let root = dom.Root(d);
+    AssertEq(dom.ChildCount(d, root), 2);
+    var n = root;
+    for i in 1..=10000 {
+        n = Child(d, n, 0);
+        Tag(d, n, "x");
+        AssertEq(dom.StyleNodeId(d, n), Some(i));
+        AssertEq(dom.ChildCount(d, n), 1);
+    }
+    let body = Child(d, n, 0);
+    AssertEq(dom.Body(d) == Some(body), true);
+    AssertEq(dom.ElementById(d, "last") == Some(body), true);
+    let z = Child(d, root, 1);
+    Tag(d, z, "z");
+    AssertEq(dom.StyleNodeId(d, z), Some(10002));
+    Release(edit d);
+}
+
+fn Wide(longName: view Bool) {
+    let name = "x".Repeat(100000);
+    let pairs = "<y></y>".Repeat(10000);
+    let source = if longName then "<{name}>{pairs}</{name.ToUpper()}><z/>" else "{pairs}<z id=last />";
+    var d = dom.ParseHtml(source);
+    let root = dom.Root(d);
+    let parent = if longName then Child(d, root, 0) else root;
+    let offset = if longName then 1 else 0;
+    let last = if longName then 1 else 10000;
+    AssertEq(dom.ChildCount(d, root), last + 1);
+    if longName {
+        Tag(d, parent, name);
+        AssertEq(dom.ChildCount(d, parent), 10000);
+    }
+    for i in 0..<10000 {
+        let child = Child(d, parent, i);
+        Tag(d, child, "y");
+        AssertEq(dom.StyleNodeId(d, child), Some(i + offset + 1));
+        AssertEq(dom.ChildCount(d, child), 0);
+    }
+    let z = Child(d, root, last);
+    Tag(d, z, "z");
+    AssertEq(dom.StyleNodeId(d, z), Some(10001 + offset));
+    if not longName {
+        AssertEq(dom.ElementById(d, "last") == Some(z), true);
+    }
+    Release(edit d);
+}
+
+fn ManyAttributes() {
+    let longName = "z".Repeat(40960);
+    var source = "<div {longName}=first";
+    for i in 0..<4096 {
+        let key = 14095 - i;
+        edit source.Append(" k{key}={key} K{key}=discard");
+    }
+    edit source.Append(" {longName.ToUpper()}=last />");
+    var d = dom.ParseHtml(source);
+    let n = Child(d, dom.Root(d), 0);
+    AssertEq(dom.AttributeCount(d, n), 4097);
+    AssertEq(dom.Attribute(d, n, longName).Or(Shared("?")).Value, "first");
+    AssertEq(dom.AttributeName(d, n, 4096).Or(Shared("?")).Value, longName);
+    for i in 0..<4096 {
+        let key = i + 10000;
+        AssertEq(dom.AttributeName(d, n, i).Or(Shared("?")).Value, "k{key}");
+        AssertEq(dom.AttributeValue(d, n, i).Or(Shared("?")).Value, "{key}");
+    }
+    AssertEq(dom.Attribute(d, n, "K10000").Or(Shared("?")).Value, "10000");
+    AssertEq(dom.Attribute(d, n, "K14095").Or(Shared("?")).Value, "14095");
+    Release(edit d);
+}
+
+pub fn Run(stress: view Bool) with unrestricted {
+    let saved = Retain();
+    let expected = ["div", "id", "a&b", "mañana & hoy", "texto", "aparte"];
+    AssertEq(saved.Len(), expected.Len());
+    for i in 0..<saved.Len() {
+        AssertEq(saved[i].Value, expected[i]);
+    }
+    Prefix();
+    if stress {
+        LargeText(false);
+        LargeText(true);
+        Deep();
+        Wide(false);
+        Wide(true);
+        ManyAttributes();
+    }
+}

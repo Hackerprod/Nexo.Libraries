@@ -1,0 +1,347 @@
+// Analizador iterativo del subconjunto de HTML de AetherUI.
+mod entities;
+mod tokens;
+use package.dom;
+use super.names;
+use std.map;
+use std.shared.Shared;
+
+// Rebuild vuelve a pedir el hash de todas las claves vivas, incluso al
+// eliminar huecos de etiquetas breves bajo un ancestro de nombre largo.
+// Conservar el nombre completo para igualdad y orden, y el hash para el mapa.
+@derive(PartialEq, Order)
+struct Key {
+    name: String;
+    hash: U64;
+}
+
+impl Hash for Key {
+    fn Hash(self: view) -> U64 with no_alloc, no_io, no_block {
+        return self.hash;
+    }
+}
+
+fn ReadName(s: view String, at: edit I64, limit: view I64) -> Key {
+    let start = at;
+    while at < limit and tokens.NameByte(s.ByteAt(at)) {
+        at += 1;
+    }
+    let name = names.CanonicalRange(s, start, at);
+    let hash = HashOf(name);
+    return Key(move name, hash);
+}
+
+struct Frame {
+    element: dom.Node;
+    key: Key;
+    previous: I64;
+}
+
+struct Open {
+    root: dom.Node;
+    frames: List<Frame>;
+    top: Map<Key, I64>;
+}
+
+fn Current(stack: view Open) -> dom.Node with no_alloc, no_io {
+    let count = stack.frames.Len();
+    return if count == 0 then stack.root else stack.frames[count - 1].element;
+}
+
+fn Enter(stack: edit Open, element: view dom.Node, key: view Key) {
+    let previous = stack.top.Get(key).Or(-1);
+    let index = stack.frames.Len();
+    edit stack.top.Set(key, index);
+    edit stack.frames.Push(Frame(element, key, previous));
+}
+
+fn Close(stack: edit Open, key: view Key) {
+    let index = stack.top.Get(key).Or(-1);
+    if index < 0 {
+        return;
+    }
+    while stack.frames.Len() > index {
+        match edit stack.frames.Pop() {
+            Some(frame) => {
+                if frame.previous < 0 {
+                    edit stack.top.Remove(frame.key);
+                } else {
+                    edit stack.top.Set(frame.key, frame.previous);
+                }
+            },
+            None => {
+                Fail("Pila de elementos abiertos incoherente");
+            }
+        }
+    }
+}
+
+fn EndTag(s: view String, at: edit I64, limit: view I64, stack: edit Open) {
+    let immediate = at < limit and tokens.Letter(s.ByteAt(at));
+    tokens.SkipSpace(s, edit at, limit);
+    let key = ReadName(s, edit at, limit);
+    if immediate and at < limit and tokens.Boundary(s.ByteAt(at)) {
+        if not tokens.EndTagSuffix(s, edit at, limit) {
+            return;
+        }
+    } else {
+        tokens.SkipTag(s, edit at, limit);
+    }
+    if not key.name.IsEmpty() {
+        Close(edit stack, key);
+    }
+}
+
+fn AttributeValue(s: view String, at: edit I64, limit: view I64) -> String {
+    while at < limit and names.Space(s.ByteAt(at)) {
+        at += 1;
+    }
+    if at == limit {
+        return "";
+    }
+    let first = s.ByteAt(at);
+    let quoted = first == 39 or first == 34;
+    if quoted {
+        at += 1;
+    }
+    let start = at;
+    if quoted {
+        while at < limit and s.ByteAt(at) != first {
+            at += 1;
+        }
+    } else {
+        while at < limit and s.ByteAt(at) != 62 and not names.Space(s.ByteAt(at)) {
+            at += 1;
+        }
+    }
+    let end = at;
+    if quoted and at < limit {
+        at += 1;
+    }
+    return entities.Read(s, start, end, true);
+}
+
+struct Attributes {
+    first: Map<Key, I64>;
+    values: List<String>;
+}
+
+// None indica una apertura truncada. Hasta confirmar el delimitador
+// no hay ningún nodo ni se ha consumido un número de estilo.
+fn ReadAttributes(s: view String, at: edit I64, limit: view I64, attrs: edit Attributes) -> Option<Bool> {
+    while at < limit {
+        tokens.SkipSpace(s, edit at, limit);
+        if at == limit {
+            break;
+        }
+        if s.ByteAt(at) == 62 {
+            at += 1;
+            return Some(false);
+        }
+        if tokens.Starts(s, at, limit, "/>") {
+            at += 2;
+            return Some(true);
+        }
+        if not tokens.NameByte(s.ByteAt(at)) {
+            at += 1;
+            continue;
+        }
+        let key = ReadName(s, edit at, limit);
+        tokens.SkipSpace(s, edit at, limit);
+        var value = "";
+        if at < limit and s.ByteAt(at) == 61 {
+            at += 1;
+            value = AttributeValue(s, edit at, limit);
+        }
+        if not attrs.first.Has(key) {
+            let index = attrs.values.Len();
+            edit attrs.first.Set(move key, index);
+            edit attrs.values.Push(move value);
+        }
+    }
+    return None;
+}
+
+// Ordenar una sola vez evita desplazar las entradas ya publicadas cada
+// vez que aparece un nombre menor que todos los anteriores.
+fn Publish(d: edit dom.Document, element: view dom.Node, attrs: view Attributes) {
+    var keys = attrs.first.Keys();
+    edit keys.Sort();
+    edit d.nodes[element.index].attributes.Reserve(keys.Len());
+    for key in keys {
+        let index = attrs.first.Get(key).Or(-1);
+        let pair = dom.Entry(Shared(key.name), Shared(attrs.values[index]));
+        edit d.nodes[element.index].attributes.Push(move pair);
+    }
+}
+
+fn Leaf(d: edit dom.Document, parent: view dom.Node, kind: view dom.Kind, content: view String) -> dom.Node {
+    let child = dom.Create(edit d, kind, Shared(content));
+    if dom.AppendChild(edit d, parent, child).IsErr() {
+        Fail("Padre de inserción inválido");
+    }
+    return child;
+}
+
+fn Text(d: edit dom.Document, parent: view dom.Node, content: view String, skipLf: view Bool) {
+    let text = if skipLf then content.RemovePrefix("\n") else content;
+    if not text.IsEmpty() {
+        Leaf(edit d, parent, dom.Kind.Text, text);
+    }
+}
+
+fn Void(name: view String) -> Bool with no_alloc, no_io {
+    return match name {
+        "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "param" or "source" or "track" or "wbr" => {
+            value: true;
+        },
+        _ => {
+            value: false;
+        }
+    };
+}
+
+fn SpecialText(d: edit dom.Document, element: view dom.Node, name: view String, s: view String, at: edit I64, limit: view I64, rcdata: view Bool) {
+    let end = tokens.SpecialEnd(s, at, limit, name);
+    Text(edit d, element, entities.Read(s, at, end, rcdata), name == "textarea");
+    at = end;
+    // Solo RCDATA consume aquí el cierre. En style y script lo procesa
+    // el despacho ordinario para retirar el elemento de la pila.
+    if rcdata and at < limit {
+        at += name.ByteLen() + 2;
+        tokens.EndTagSuffix(s, edit at, limit);
+    }
+}
+
+// Devuelve si la próxima tanda de texto puede omitir su primer LF.
+fn StartTag(d: edit dom.Document, stack: edit Open, s: view String, at: edit I64, limit: view I64) -> Bool {
+    at += 1;
+    if at == limit or not tokens.Letter(s.ByteAt(at)) {
+        Leaf(edit d, Current(stack), dom.Kind.Text, "<");
+        return false;
+    }
+    let key = ReadName(s, edit at, limit);
+    let special = at < limit and tokens.Boundary(s.ByteAt(at));
+    var attrs = Attributes(map.New<Key, I64>(), []);
+    let selfClosing = match ReadAttributes(s, edit at, limit, edit attrs) {
+        Some(flag) => {
+            value: flag;
+        },
+        None => {
+            return false;
+        }
+    };
+    let element = Leaf(edit d, Current(stack), dom.Kind.Element, key.name);
+    if not attrs.values.IsEmpty() {
+        Publish(edit d, element, attrs);
+    }
+    if special and (key.name == "textarea" or key.name == "title") {
+        SpecialText(edit d, element, key.name, s, edit at, limit, true);
+        return false;
+    }
+    if selfClosing or Void(key.name) {
+        return false;
+    }
+    Enter(edit stack, element, key);
+    if key.name == "style" or key.name == "script" {
+        SpecialText(edit d, element, key.name, s, edit at, limit, false);
+    }
+    return special and (key.name == "pre" or key.name == "listing");
+}
+
+fn Parse(d: edit dom.Document, s: view String, limit: view I64) {
+    var stack = Open(dom.Root(d), [], map.New<Key, I64>());
+    var at = 0;
+    var skipLf = false;
+    while at < limit {
+        if s.ByteAt(at) != 60 {
+            let start = at;
+            while at < limit and s.ByteAt(at) != 60 {
+                at += 1;
+            }
+            Text(edit d, Current(stack), entities.Read(s, start, at, true), skipLf);
+            skipLf = false;
+            continue;
+        }
+        if tokens.Starts(s, at, limit, "</>") {
+            at += 3;
+            continue;
+        }
+        skipLf = false;
+        if tokens.Starts(s, at, limit, "<!--") {
+            at += 4;
+            let start = at;
+            let end = tokens.CommentEnd(s, edit at, limit);
+            Leaf(edit d, Current(stack), dom.Kind.Comment, entities.Read(s, start, end, false));
+        } else if tokens.Starts(s, at, limit, "<!") {
+            at += 2;
+            tokens.SkipTag(s, edit at, limit);
+        } else if tokens.Starts(s, at, limit, "</") {
+            at += 2;
+            EndTag(s, edit at, limit, edit stack);
+        } else if tokens.Starts(s, at, limit, "<?") {
+            at += 2;
+            tokens.SkipInstruction(s, edit at, limit);
+        } else {
+            skipLf = StartTag(edit d, edit stack, s, edit at, limit);
+        }
+    }
+}
+
+pub fn Fill(d: edit dom.Document, source: view String) with no_io {
+    // Detener ambas búsquedas en el primer NUL. Solo al ver un CR se
+    // empieza a materializar el prefijo normalizado.
+    var normalized = "";
+    var start = 0;
+    var at = 0;
+    while at < source.ByteLen() {
+        let byte = source.ByteAt(at);
+        if byte == 0 {
+            break;
+        }
+        if byte == 13 {
+            if at > start {
+                edit normalized.Append(source.SliceBytes(start, at).Or(""));
+            }
+            edit normalized.Append("\n");
+            at += 1;
+            if at < source.ByteLen() and source.ByteAt(at) == 10 {
+                at += 1;
+            }
+            start = at;
+        } else {
+            at += 1;
+        }
+    }
+    if start == 0 {
+        Parse(edit d, source, at);
+    } else {
+        if at > start {
+            edit normalized.Append(source.SliceBytes(start, at).Or(""));
+        }
+        Parse(edit d, normalized, normalized.ByteLen());
+    }
+    d.version += 1;
+}
+
+fn TestKeyCollision() {
+    var table = map.New<Key, I64>();
+    let first = Key("alpha", 7);
+    let second = Key("alphi", 7);
+    edit table.Set(second, 11);
+    edit table.Set(first, 9);
+    let other = Key("other", 8);
+    for i in 0..<32 {
+        edit table.Set(other, i);
+        AssertEq(edit table.Remove(other), Some(i));
+    }
+    AssertEq(table.Get(first), Some(9));
+    AssertEq(table.Get(second), Some(11));
+    var keys = table.Keys();
+    edit keys.Sort();
+    AssertEq(keys[0].name, "alpha");
+    AssertEq(keys[1].name, "alphi");
+    AssertEq(edit table.Remove(first), Some(9));
+    AssertEq(table.Has(first), false);
+    AssertEq(table.Get(second), Some(11));
+}
