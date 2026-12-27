@@ -8,7 +8,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 examples = re.findall(r"^```nexo\n(.*?)^```$", (root / "README.md").read_text(), re.M | re.S)
 expected = ["20.0 8.0 160.0 64.0", "0..<2 110.0 80.0", "192.0", "1.0 0.25 1.0 0.0", "Guardar true false",
-            "Café & té 2 false"]
+            "Café & té 2 false", "true 1 save 1 1 2"]
 if len(examples) != len(expected):
     raise SystemExit("Revisar el número de ejemplos Nexo del README")
 
@@ -17,10 +17,10 @@ with tempfile.TemporaryDirectory() as tmp:
     consumer = Path(tmp) / "demo"
     package.mkdir()
     consumer.mkdir()
-    for source in [root / "nexo.toml", *root.glob("*.n")]:
-        shutil.copy(source, package)
-    for module in ("css", "dom"):
-        for source in (root / module).rglob("*.n"):
+    shutil.copy(root / "nexo.toml", package)
+    for module in root.glob("*.n"):
+        shutil.copy(module, package)
+        for source in module.with_suffix("").rglob("*.n"):
             destination = package / source.relative_to(root)
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(source, destination)
@@ -36,7 +36,7 @@ ui = { path = "../Nexo.UI" }
     calls = []
     for index, code in enumerate(examples, 1):
         # Comprobar cada consumidor exactamente como se publica. Construir
-        # los módulos solo después de los seis checks individuales.
+        # los módulos solo después de las siete comprobaciones individuales.
         (consumer / "main.n").write_text(code)
         subprocess.run(["nexo", "check"], cwd=consumer, check=True)
         name = f"example{index}"
@@ -83,6 +83,12 @@ fn Main() {
 fn Main() {
     var d = dom.NewDocument();
     dom.html.Fill(edit d, "x");
+}
+'''),
+        ("NX-E1308", '''use ui.selector;
+fn Main() {
+    let fake = selector.Selector(0, 0);
+    Print(selector.StepCount(fake));
 }
 '''),
     ]

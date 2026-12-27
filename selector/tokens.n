@@ -1,0 +1,302 @@
+// El NUL ya se ha excluido. Sirve de centinela en los extremos de una rama.
+use std.core;
+
+pub fn Peek(s: view String, at: view I64, end: view I64) -> U8 with no_alloc, no_io {
+    return if at < end then s.ByteAt(at) else 0;
+}
+
+pub fn Lower(b: view U8) -> U8 with no_alloc, no_io {
+    return if b >= 65 and b <= 90 then b + 32 else b;
+}
+
+fn Newline(b: view U8) -> Bool {
+    return b == 10 or b == 12 or b == 13;
+}
+
+pub fn Space(b: view U8) -> Bool with no_alloc, no_io {
+    return b == 32 or b == 9 or Newline(b);
+}
+
+// Una pareja CRLF equivale a un solo blanco tras un escape hexadecimal.
+fn SkipOne(s: view String, at: edit I64, end: view I64) {
+    let cr = s.ByteAt(at) == 13;
+    at += 1;
+    if cr and Peek(s, at, end) == 10 {
+        at += 1;
+    }
+}
+
+fn Comment(s: view String, at: edit I64, end: view I64) -> Bool {
+    if at + 1 >= end or s.ByteAt(at) != 47 or s.ByteAt(at + 1) != 42 {
+        return false;
+    }
+    at += 2;
+    while at + 1 < end {
+        if s.ByteAt(at) == 42 and s.ByteAt(at + 1) == 47 {
+            at += 2;
+            return true;
+        }
+        at += 1;
+    }
+    at = end;
+    return true;
+}
+
+pub fn Comments(s: view String, at: edit I64, end: view I64) with no_alloc, no_io {
+    while Comment(s, edit at, end) {}
+}
+
+pub fn Trivia(s: view String, at: edit I64, end: view I64) -> Bool with no_alloc, no_io {
+    var space = false;
+    while at < end {
+        if Space(s.ByteAt(at)) {
+            at += 1;
+            space = true;
+        } else if not Comment(s, edit at, end) {
+            break;
+        }
+    }
+    return space;
+}
+
+pub fn Digit(b: view U8) -> Bool with no_alloc, no_io {
+    return b >= 48 and b <= 57;
+}
+
+fn Start(b: view U8) -> Bool {
+    let c = Lower(b);
+    return c == 95 or c >= 128 or (c >= 97 and c <= 122);
+}
+
+fn Part(b: view U8) -> Bool {
+    return Start(b) or Digit(b) or b == 45;
+}
+
+fn Initial(s: view String, at: view I64, end: view I64) -> Bool {
+    let b = Peek(s, at, end);
+    return Start(b) or (b == 92 and not Newline(Peek(s, at + 1, end)));
+}
+
+fn IdentifierStart(s: view String, at: view I64, end: view I64, hash: view Bool) -> Bool {
+    if Peek(s, at, end) != 45 {
+        return Initial(s, at, end);
+    }
+    if Peek(s, at + 1, end) == 45 {
+        // Tras #, --> sigue siendo el ID -- y un combinador hijo.
+        return hash or Peek(s, at + 2, end) != 62;
+    }
+    return Initial(s, at + 1, end);
+}
+
+fn Hex(b: view U8) -> I64 {
+    if Digit(b) {
+        return I64(b) - 48;
+    }
+    let c = Lower(b);
+    return if c >= 97 and c <= 102 then I64(c) - 87 else -1;
+}
+
+@derive(PartialEq)
+enum Output {
+    Skip,
+    Literal,
+    Canonical
+}
+
+// Emitir el escalar en el mismo búfer que los tramos literales. El plegado
+// ASCII también se aplica a los bytes obtenidos de un escape.
+fn Emit(out: edit Bytes, code: view I64, mode: view Output) {
+    if mode == Output.Skip {
+        return;
+    }
+    var scalar = code;
+    if code == 0 or code > 1114111 or (code >= 55296 and code <= 57343) {
+        scalar = 65533;
+    }
+    if scalar < 128 {
+        edit out.Push(if mode == Output.Canonical then Lower(U8(scalar)) else U8(scalar));
+        return;
+    }
+    if scalar < 2048 {
+        edit out.Push(U8(192 + scalar / 64));
+    } else {
+        if scalar < 65536 {
+            edit out.Push(U8(224 + scalar / 4096));
+        } else {
+            edit out.Push(U8(240 + scalar / 262144));
+            edit out.Push(U8(128 + scalar / 4096 % 64));
+        }
+        edit out.Push(U8(128 + scalar / 64 % 64));
+    }
+    edit out.Push(U8(128 + scalar % 64));
+}
+
+fn Literal(s: view String, at: edit I64, out: edit Bytes, mode: view Output) {
+    let b = s.ByteAt(at);
+    at += 1;
+    if mode != Output.Skip {
+        edit out.Push(if mode == Output.Canonical then Lower(b) else b);
+    }
+    // La entrada es String y todos los intervalos terminan en fronteras UTF-8.
+    if b >= 128 {
+        let more = if b < 224 then 1 else if b < 240 then 2 else 3;
+        for i in 0..<more {
+            if mode != Output.Skip {
+                edit out.Push(s.ByteAt(at));
+            }
+            at += 1;
+        }
+    }
+}
+
+fn Escape(s: view String, at: edit I64, end: view I64, quoted: view Bool, out: edit Bytes, mode: view Output) -> Bool {
+    at += 1;
+    if at == end {
+        if not quoted {
+            Emit(edit out, 65533, mode);
+        }
+        return true;
+    }
+    if Newline(s.ByteAt(at)) {
+        SkipOne(s, edit at, end);
+        return quoted;
+    }
+    let start = at;
+    var scalar = 0;
+    while at < end and at - start < 6 {
+        let digit = Hex(s.ByteAt(at));
+        if digit < 0 {
+            break;
+        }
+        scalar = scalar * 16 + digit;
+        at += 1;
+    }
+    if start == at {
+        Literal(s, edit at, edit out, mode);
+    } else {
+        if Space(Peek(s, at, end)) {
+            SkipOne(s, edit at, end);
+        }
+        Emit(edit out, scalar, mode);
+    }
+    return true;
+}
+
+// El índice estructural y el lector semántico consumen exactamente los
+// mismos bytes, incluso ante un salto sin escapar en una cadena inválida.
+fn Token(s: view String, at: edit I64, end: view I64, quoted: view Bool, mode: view Output) -> Option<String> {
+    var out: Bytes = [];
+    let quote = s.ByteAt(at);
+    if quoted {
+        at += 1;
+    }
+    while at < end {
+        let b = s.ByteAt(at);
+        if b == 92 {
+            if not Escape(s, edit at, end, quoted, edit out, mode) {
+                return None;
+            }
+        } else if quoted and b == quote {
+            at += 1;
+            return Some(out.ToText().Or(""));
+        } else if quoted and Newline(b) {
+            SkipOne(s, edit at, end);
+            return None;
+        } else if quoted or Part(b) {
+            Literal(s, edit at, edit out, mode);
+        } else {
+            break;
+        }
+    }
+    return if quoted then None else Some(out.ToText().Or(""));
+}
+
+pub fn Identifier(s: view String, at: edit I64, end: view I64, fold: view Bool, hash: view Bool) -> Option<String> with no_io {
+    if not IdentifierStart(s, at, end, hash) {
+        return None;
+    }
+    return Token(s, edit at, end, false, if fold then Output.Canonical else Output.Literal);
+}
+
+pub fn Value(s: view String, at: edit I64, end: view I64) -> Option<String> with no_io {
+    let b = Peek(s, at, end);
+    if b == 34 or b == 39 {
+        return Token(s, edit at, end, true, Output.Literal);
+    }
+    return Identifier(s, edit at, end, false, false);
+}
+
+struct Block {
+    open: I64;
+    close: U8;
+    first: I64;
+    last: I64;
+}
+
+fn Close(block: view Block, end: view I64, links: edit List<I64>) {
+    if block.open >= 0 {
+        links[block.open] = end;
+    }
+    if block.first < 0 {
+        links[end] = end;
+    } else {
+        links[end] = block.first;
+        links[block.last] = end;
+    }
+}
+
+// Una celda por byte y una para el fin exterior. Una apertura enlaza con
+// su cierre, el cierre con la primera coma interior y cada coma con la
+// siguiente o con el cierre. Las aperturas pendientes conservan -1.
+pub fn Index(s: view String, end: view I64) -> List<I64> with no_io {
+    var links = core.FillList(-1, end + 1);
+    var stack = [Block(-1, 0, -1, -1)];
+    var at = 0;
+    while at < end {
+        let b = s.ByteAt(at);
+        if b == 47 and Comment(s, edit at, end) {
+            continue;
+        }
+        if b == 34 or b == 39 or b == 92 or Part(b) {
+            Token(s, edit at, end, b == 34 or b == 39, Output.Skip);
+            continue;
+        }
+        let top = stack.Len() - 1;
+        if b == 44 {
+            let last = stack[top].last;
+            if last < 0 {
+                stack[top].first = at;
+            } else {
+                links[last] = at;
+            }
+            stack[top].last = at;
+        } else if b == 40 or b == 91 or b == 123 {
+            let close = if b == 40 then U8(41) else b + 2;
+            edit stack.Push(Block(at, close, -1, -1));
+        } else if b == stack[top].close {
+            Close(stack[top], at, edit links);
+            edit stack.Pop();
+        }
+        at += 1;
+    }
+    Close(stack[0], end, edit links);
+    return move links;
+}
+
+fn TestSelectorTokens() {
+    let s = "\\41\r\nΩ\\0 ";
+    var i = 0;
+    AssertEq(Identifier(s, edit i, s.ByteLen(), true, false), Some("aΩ�"));
+    AssertEq(i, s.ByteLen());
+    i = 0;
+    AssertEq(Identifier("-->", edit i, 3, false, false), None);
+    AssertEq(Identifier("-->", edit i, 3, false, true), Some("--"));
+    let links = Index("(],a),x,[)", 10);
+    AssertEq(links[0], 4);
+    AssertEq(links[4], 2);
+    AssertEq(links[2], 4);
+    AssertEq(links[10], 5);
+    AssertEq(links[5], 7);
+    AssertEq(links[7], 10);
+    AssertEq(links[8], -1);
+}

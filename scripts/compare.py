@@ -34,6 +34,10 @@ def field(token, kind):
         if not token.isascii() or not token.isdecimal() or int(token) >= 2**63 or str(int(token)) != token:
             raise ValueError(token)
         return token
+    if kind == "signed32":
+        if str(int(token)) != token or not -2**31 <= int(token) < 2**31:
+            raise ValueError(token)
+        return token
     if kind == "u32":
         if not token.isascii() or not token.isdecimal() or not 0 <= int(token) < 2**32 or str(int(token)) != token:
             raise ValueError(token)
@@ -318,6 +322,139 @@ class HtmlTree:
         return schema, children, "-" if tag == "-" else utf8(tag), dict(zip(keys, pairs[1::2]))
 
 
+def selector_catalog(path):
+    seen = set()
+    with path.open(newline="") as catalog_file:
+        for index, line in enumerate(catalog_file, 1):
+            try:
+                if not line.endswith("\n"):
+                    raise ValueError(line)
+                case, token = line[:-1].split(" ")
+                if case in seen or not re.fullmatch("[a-zA-Z0-9-]+", case):
+                    raise ValueError(case)
+                seen.add(case)
+                yield case, utf8(token).encode()
+            except ValueError:
+                raise SystemExit(f"Catálogo de selectores incorrecto en fila {index}: {line!r}") from None
+    if not seen:
+        raise SystemExit("No hay casos de selectores")
+
+
+BIT = {"0", "1"}
+ORIENTATIONS = {"0", "1", "2"}
+ELEMENTS = {"0", "1", "2", "3", "4"}
+
+
+class SelectorTree:
+    """Límites independientes de las salidas. Cada rama, paso o componente
+    requiere al menos un byte de fuente. Las filas se validan al consumirlas."""
+
+    def __init__(self, comparison, case, source, op):
+        self.c = comparison
+        self.case = case
+        self.op = op
+        self.source = source
+        self.prefix = source.split(b"\0", 1)[0]
+        self.size = len(self.prefix)
+        self.branches = self.steps = self.components = self.size
+        self.c.operation = op
+        # Incluye fuente y anclajes en hexadecimal, incluso U+FFFD tras barra final.
+        self.c.width = 256 + len(case) + 24 * self.size
+
+    def check(self, marker, index, *schema):
+        self.c.check(marker, str(index), *schema, node=(self.op, marker, index))
+
+    def header(self):
+        row = self.c.read(self.case)
+        diagnostic = self.op in ("list", "prelude")
+        self.c.check({self.case}, self.op, BIT, BIT if diagnostic else "-",
+                     {row[2]} if self.op == "strict" else "-", "size", node=(self.op, "header"))
+        ok, discarded, count = row[2] == "1", row[3] == "1", int(row[5])
+        if (count > self.size or (not ok and count) or (not self.size and (ok or discarded))
+                or (ok and not count and not (self.op == "prelude" and discarded))
+                or (self.op == "single" and count > 1)
+                or (diagnostic and self.size and not ok and not discarded)
+                or (self.op == "strict" and ok and (len(self.source) > 65536 or self.prefix != self.source))):
+            self.c.fail()
+        self.branches -= count
+        return count
+
+    def attribute(self, index):
+        row = self.c.read(self.case)
+        presence = row[3] == "0"
+        self.check("A", index, "text", set("0123456"), "-" if presence else "text",
+                   "0" if presence else ORIENTATIONS, BIT)
+        if row[2] == "_" or re.search("[A-Z]", utf8(row[2])):
+            self.c.fail()
+
+    def pseudo(self, index, depth, forbidden):
+        row = self.c.read(self.case)
+        kind = int(field(row[2], "size"))
+        if kind > 12:
+            self.c.fail()
+        state = "-"
+        if kind == 0:
+            state = {str(1 << i) for i in range(10)}
+        elif kind == 1:
+            state = {"16", "128"}
+        signed = "signed32" if kind == 8 else "-"
+        self.check("P", index, str(kind), state, signed, signed, "size" if kind >= 9 else "-")
+        if kind >= 9:
+            count = int(row[6])
+            if (count > self.branches or (not count and (kind >= 11 or self.op == "strict"))
+                    or (self.op == "strict" and depth >= 32)):
+                self.c.fail()
+            self.branches -= count
+            if count:
+                return (0, count, None, depth + 1, forbidden or kind >= 11)
+
+    def step(self, index, last, anchor, depth, forbidden, children):
+        row = self.c.read(self.case)
+        ids, classes, attrs, pseudos = (int(field(x, "size")) for x in row[4:8])
+        self.components -= ids + classes + attrs + pseudos
+        if self.components < 0 or len(row) != 8 + ids + classes:
+            self.c.fail()
+        self.check("T", index, "0" if last else set("1234"), "optional-text", "size", "size", "size", "size",
+                   *(["text"] * (ids + classes)))
+        if ("_" in row[3:] or (row[3] != "-" and re.search("[A-Z]", utf8(row[3])))):
+            self.c.fail()
+        if not index and anchor != [row[8] if ids else "-", row[8 + ids] if classes else "-", row[3]]:
+            self.c.fail()
+        for i in range(attrs):
+            self.attribute(i)
+        for i in range(pseudos):
+            group = self.pseudo(i, depth, forbidden)
+            if group:
+                children.append(group)
+
+    def run(self):
+        count = self.header()
+        pending = [(0, count, None, 0, False)] if count else []
+        while pending:
+            index, count, previous, depth, forbidden = pending.pop()
+            row = self.c.read(self.case)
+            source = self.prefix.hex() if not depth and self.op == "single" else "-"
+            self.check("S", index, "size", {source}, "size", "size", "size", "u32",
+                       "optional-text", "optional-text", "optional-text", ELEMENTS,
+                       ORIENTATIONS if row[11] == "4" else "0", BIT, {"-1", "0", "1"})
+            steps = int(row[2])
+            self.steps -= steps
+            spec = tuple(map(int, row[4:7]))
+            order = 0 if previous is None else int(spec > previous) - int(spec < previous)
+            anchor = row[8:11]
+            if (not steps or self.steps < 0 or sum(spec) > self.size or int(row[7]) > 255
+                    or (forbidden and row[11] != "0") or (depth and row[11] == "3")
+                    or (row[11] == "4" and (depth or self.op != "prelude"))
+                    or (row[13] == "1") != (anchor == ["-", "-", "-"]) or int(row[14]) != order):
+                self.c.fail()
+            if index + 1 < count:
+                pending.append((index + 1, count, spec, depth, forbidden))
+            children = []
+            for i in range(steps):
+                self.step(i, i == steps - 1, anchor, depth, forbidden, children)
+            pending.extend(reversed(children))
+
+
 # Columna desde cero y sustitución en una copia independiente de la fila.
 # Los dos controles de grow parten del mismo elemento sin acumular cambios.
 CONTROLS = {
@@ -344,6 +481,15 @@ CONTROLS = {
                               ("texto decodificado", 8, "26616d703b")],
     (6, "control-html", "3"): [("comentario literal", 8, "26")],
     (6, "control-html", "5"): [("texto literal", 8, "26")],
+    (7, "control-tree", ("list", "header")): [("éxito del selector", 2, "0"), ("descarte", 3, "0")],
+    (7, "control-tree", ("list", "S", 0)): [("especificidad", 5, "2"), ("dependencias", 7, "86"),
+                                           ("anclaje", 8, "79")],
+    (7, "control-tree", ("list", "T", 0)): [("relación entre pasos", 2, "1"),
+                                           ("orden de IDs", slice(8, 10), ["79", "78"])],
+    (7, "control-tree", ("list", "A", 0)): [("modo de atributo", 5, "1")],
+    (7, "control-tree", ("list", "P", 0)): [("coeficiente An+B", 4, "2")],
+    (7, "control-tree", ("list", "P", 1)): [("argumento presente vacío", 6, "-")],
+    (7, "control-scroll", ("prelude", "S", 0)): [("calificador de barra", 12, "2")],
 }
 
 
@@ -352,15 +498,18 @@ class Comparison:
         # Leer cada fichero una vez. Las dos salidas se contrastan por
         # separado con la misma fila ya validada de AetherUI.
         self.controls = CONTROLS.copy() if controls else {}
-        self.expected = files.enter_context((root / "expected").open())
-        self.actual = {mode: files.enter_context((root / mode).open()) for mode in ("run", "build")}
+        self.width = -1
+        self.operation = None
+        self.expected = files.enter_context((root / "expected").open(newline=""))
+        self.actual = {mode: files.enter_context((root / mode).open(newline="")) for mode in ("run", "build")}
 
     def report(self, message):
         for mode in self.actual:
             print(f"etapa {self.stage}, {mode}, {message}")
 
     def diagnostic(self):
-        return (f"etapa {self.stage}, {self.mode}, caso {self.case}, fila {self.row}: "
+        op = f", operación {self.operation}" if self.operation else ""
+        return (f"etapa {self.stage}, {self.mode}, caso {self.case}{op}, fila {self.row}: "
                 f"AetherUI [{self.a}], Nexo.UI [{self.b}]")
 
     def fail(self):
@@ -369,10 +518,13 @@ class Comparison:
     def read(self, case):
         self.row += 1
         self.case = case
-        self.a = self.expected.readline().rstrip("\n")
-        self.rows = {mode: stream.readline().rstrip("\n") for mode, stream in self.actual.items()}
+        expected = self.expected.readline(self.width)
+        self.a = expected.rstrip("\n")
+        lines = {mode: stream.readline(self.width) for mode, stream in self.actual.items()}
+        self.rows = {mode: line.rstrip("\n") for mode, line in lines.items()}
         for self.mode, self.b in self.rows.items():
-            if not self.a or not self.b:
+            if (not self.a or not self.b or (self.stage == 7 and
+                    (not expected.endswith("\n") or not lines[self.mode].endswith("\n")))):
                 self.fail()
         self.mode, self.b = "run", self.rows["run"]
         return self.a.split()
@@ -403,16 +555,16 @@ class Comparison:
     def validate(self, schema):
         try:
             fields = self.a.split()
-            if len(fields) != len(schema) or (self.stage == 6 and self.a != " ".join(fields)):
+            if len(fields) != len(schema) or (self.stage >= 6 and self.a != " ".join(fields)):
                 self.fail()
             expected = [field(x, k) for x, k in zip(fields, schema)]
             for self.mode, self.b in self.rows.items():
                 if self.b == self.a:
                     continue
-                # Las primeras etapas normalizan números. En HTML la fila
+                # Las primeras etapas normalizan números. Desde HTML la fila
                 # completa, incluidos los separadores, debe ser idéntica.
                 actual = self.b.split()
-                if (self.stage == 6 or len(actual) != len(schema)
+                if (self.stage >= 6 or len(actual) != len(schema)
                         or [field(x, k) for x, k in zip(actual, schema)] != expected):
                     self.fail()
             self.mode, self.b = "run", self.rows["run"]
@@ -429,6 +581,7 @@ class Comparison:
     def finish(self):
         if self.controls:
             raise SystemExit(f"Controles ausentes: {list(self.controls)}")
+        self.operation = None
         self.a = next(self.expected, None)
         for self.mode, stream in self.actual.items():
             self.b = next(stream, None)
@@ -583,6 +736,18 @@ class Comparison:
             raise SystemExit("No hay casos HTML")
         self.report(f"{count} casos, {self.row} filas idénticas")
 
+    def selectors(self, cases):
+        self.start(7, "@selectors")
+        count = 0
+        for case, source in cases:
+            count += 1
+            for op in ("single", "list", "prelude", "strict"):
+                try:
+                    SelectorTree(self, case, source, op).run()
+                except (ValueError, IndexError):
+                    self.fail()
+        self.report(f"{count} casos, {self.row} filas idénticas")
+
 
 def main(root, controls=False):
     cases = list(catalog(root / "flex-input"))
@@ -605,6 +770,7 @@ def main(root, controls=False):
         comparison.colors(colors)
         comparison.dom(dom)
         comparison.html(html_catalog(root / "html-input"))
+        comparison.selectors(selector_catalog(root / "selectors-input"))
         comparison.finish()
 
 

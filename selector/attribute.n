@@ -1,0 +1,65 @@
+use super.{Attribute, Operator, CaseMode, policy, tokens};
+use super.tokens.{Peek, Trivia, Identifier};
+use std.shared.Shared;
+
+fn ReadOperator(s: view String, at: edit I64, end: view I64) -> Option<Operator> {
+    let c = Peek(s, at, end);
+    if c == 61 {
+        at += 1;
+        return Some(Operator.Equals);
+    }
+    if Peek(s, at + 1, end) != 61 {
+        return None;
+    }
+    at += 2;
+    return match c {
+        126 => {
+            value: Some(Operator.Includes);
+        },
+        124 => {
+            value: Some(Operator.DashMatch);
+        },
+        94 => {
+            value: Some(Operator.Prefix);
+        },
+        36 => {
+            value: Some(Operator.Suffix);
+        },
+        42 => {
+            value: Some(Operator.Contains);
+        },
+        _ => {
+            value: None;
+        }
+    };
+}
+
+pub fn Read(s: view String, at: edit I64, end: view I64) -> Option<Attribute> with no_io {
+    at += 1;
+    Trivia(s, edit at, end);
+    let name = Identifier(s, edit at, end, true, false)?;
+    let insensitive = policy.Insensitive(name);
+    Trivia(s, edit at, end);
+    if Peek(s, at, end) == 93 {
+        at += 1;
+        return Some(Attribute(Shared(move name), Operator.Exists, None, CaseMode.DefaultHtml, insensitive));
+    }
+    let op = ReadOperator(s, edit at, end)?;
+    Trivia(s, edit at, end);
+    let value = tokens.Value(s, edit at, end)?;
+    Trivia(s, edit at, end);
+    var mode = CaseMode.DefaultHtml;
+    if Peek(s, at, end) != 93 {
+        let flag = Identifier(s, edit at, end, true, false)?;
+        if flag != "i" and flag != "s" {
+            return None;
+        }
+        mode = if flag == "i" then CaseMode.AsciiInsensitive else CaseMode.Sensitive;
+        Trivia(s, edit at, end);
+        if Peek(s, at, end) != 93 {
+            return None;
+        }
+    }
+    at += 1;
+    return Some(Attribute(Shared(move name), op, Some(Shared(move value)), mode, insensitive));
+}

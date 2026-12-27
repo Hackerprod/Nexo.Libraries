@@ -1,0 +1,302 @@
+// Selectores compilados una vez. Cada referencia retiene la compilación
+// completa. Los enlaces interiores son índices, nunca referencias al dueño.
+mod data;
+mod tokens;
+mod nth;
+mod policy;
+mod attribute;
+mod pseudo;
+mod parser;
+use std.shared.Shared;
+use data.{Logic, Term, Store, Mode};
+
+pub const StateHover: U32 = comptime 1;
+pub const StateActive: U32 = comptime 2;
+pub const StateFocus: U32 = comptime 4;
+pub const StateInvalid: U32 = comptime 8;
+pub const StateDisabled: U32 = comptime 16;
+pub const StateChecked: U32 = comptime 32;
+pub const StateFocusWithin: U32 = comptime 64;
+pub const StateReadOnly: U32 = comptime 128;
+pub const StateSelected: U32 = comptime 256;
+pub const StateExpanded: U32 = comptime 512;
+
+pub const DepSelfClass: U32 = comptime 1;
+pub const DepSelfId: U32 = comptime 2;
+pub const DepSelfAttribute: U32 = comptime 4;
+pub const DepSelfState: U32 = comptime 8;
+pub const DepAncestor: U32 = comptime 16;
+pub const DepSibling: U32 = comptime 32;
+pub const DepStructure: U32 = comptime 64;
+pub const DepDescendant: U32 = comptime 128;
+
+@derive(PartialEq)
+pub enum Combinator {
+    End,
+    Descendant,
+    Child,
+    AdjacentSibling,
+    GeneralSibling
+}
+
+@derive(PartialEq)
+pub enum Operator {
+    Exists,
+    Equals,
+    Includes,
+    DashMatch,
+    Prefix,
+    Suffix,
+    Contains
+}
+
+@derive(PartialEq)
+pub enum CaseMode {
+    DefaultHtml,
+    AsciiInsensitive,
+    Sensitive
+}
+
+pub struct Attribute {
+    pub Name: Shared<String>;
+    pub Operator: Operator;
+    pub Value: Option<Shared<String>>;
+    pub CaseMode: CaseMode;
+    pub HtmlDefaultAsciiInsensitive: Bool;
+}
+
+@derive(PartialEq)
+pub enum PseudoElement {
+    Ordinary,
+    Before,
+    After,
+    FirstLetter,
+    WebkitScrollbar
+}
+
+@derive(PartialEq)
+pub enum Qualifier {
+    Plain,
+    Vertical,
+    Horizontal
+}
+
+@derive(PartialEq)
+pub struct Specificity {
+    pub Ids: I64;
+    pub Classes: I64;
+    pub Types: I64;
+}
+
+pub struct Anchor {
+    pub Id: Option<Shared<String>>;
+    pub ClassName: Option<Shared<String>>;
+    pub TypeName: Option<Shared<String>>;
+}
+
+pub struct Metadata {
+    pub Source: Option<Shared<String>>;
+    pub Specificity: Specificity;
+    pub Dependencies: U32;
+    pub Anchor: Anchor;
+    pub Element: PseudoElement;
+    pub Qualifier: Qualifier;
+}
+
+pub enum Pseudo {
+    Required(U32),
+    Forbidden(U32),
+    Root,
+    Empty,
+    FirstChild,
+    FirstOfType,
+    LastChild,
+    OnlyChild,
+    NthChild(I64, I64),
+    Is(SelectorList),
+    Where(SelectorList),
+    Not(SelectorList),
+    Has(SelectorList)
+}
+
+pub struct SelectorList {
+    store: Shared<Store>;
+    group: I64;
+}
+
+pub struct Selector {
+    store: Shared<Store>;
+    index: I64;
+}
+
+pub struct Step {
+    selector: Selector;
+    index: I64;
+}
+
+pub struct Report {
+    pub Selectors: Option<SelectorList>;
+    pub Discarded: Bool;
+}
+
+pub fn Count(list: view SelectorList) -> I64 with no_alloc, no_io {
+    return list.store.Value.Groups[list.group].Len();
+}
+
+pub fn At(list: view SelectorList, i: view I64) -> Option<Selector> with no_alloc, no_io {
+    if i < 0 or i >= Count(list) {
+        return None;
+    }
+    return Some(Selector(list.store, list.store.Value.Groups[list.group][i]));
+}
+
+pub fn Info(s: view Selector) -> Metadata with no_alloc, no_io {
+    return s.store.Value.Records[s.index].Info;
+}
+
+pub fn Compare(a: view Specificity, b: view Specificity) -> I64 with no_alloc, no_io {
+    if a.Ids != b.Ids {
+        return if a.Ids < b.Ids then -1 else 1;
+    }
+    if a.Classes != b.Classes {
+        return if a.Classes < b.Classes then -1 else 1;
+    }
+    if a.Types != b.Types {
+        return if a.Types < b.Types then -1 else 1;
+    }
+    return 0;
+}
+
+pub fn IsUniversal(anchor: view Anchor) -> Bool with no_alloc, no_io {
+    return anchor.Id.IsNone() and anchor.ClassName.IsNone() and anchor.TypeName.IsNone();
+}
+
+pub fn StepCount(s: view Selector) -> I64 with no_alloc, no_io {
+    return s.store.Value.Records[s.index].Steps.Len();
+}
+
+pub fn StepAt(s: view Selector, i: view I64) -> Option<Step> with no_alloc, no_io {
+    return if i >= 0 and i < StepCount(s) then Some(Step(s, i)) else None;
+}
+
+pub fn Relation(step: view Step) -> Combinator with no_alloc, no_io {
+    return step.selector.store.Value.Records[step.selector.index].Steps[step.index].Relation;
+}
+
+pub fn TypeName(step: view Step) -> Option<Shared<String>> with no_alloc, no_io {
+    return step.selector.store.Value.Records[step.selector.index].Steps[step.index].TypeName;
+}
+
+pub fn IdCount(step: view Step) -> I64 with no_alloc, no_io {
+    return step.selector.store.Value.Records[step.selector.index].Steps[step.index].Ids.Len();
+}
+
+pub fn ClassCount(step: view Step) -> I64 with no_alloc, no_io {
+    return step.selector.store.Value.Records[step.selector.index].Steps[step.index].Classes.Len();
+}
+
+pub fn AttributeCount(step: view Step) -> I64 with no_alloc, no_io {
+    return step.selector.store.Value.Records[step.selector.index].Steps[step.index].Attributes.Len();
+}
+
+pub fn PseudoCount(step: view Step) -> I64 with no_alloc, no_io {
+    return step.selector.store.Value.Records[step.selector.index].Steps[step.index].Pseudos.Len();
+}
+
+pub fn IdAt(step: view Step, i: view I64) -> Option<Shared<String>> with no_alloc, no_io {
+    return step.selector.store.Value.Records[step.selector.index].Steps[step.index].Ids.Get(i);
+}
+
+pub fn ClassAt(step: view Step, i: view I64) -> Option<Shared<String>> with no_alloc, no_io {
+    return step.selector.store.Value.Records[step.selector.index].Steps[step.index].Classes.Get(i);
+}
+
+pub fn AttributeAt(step: view Step, i: view I64) -> Option<Attribute> with no_alloc, no_io {
+    return step.selector.store.Value.Records[step.selector.index].Steps[step.index].Attributes.Get(i);
+}
+
+fn Argument(kind: view Logic, list: view SelectorList) -> Pseudo {
+    return match kind {
+        Logic.Is => {
+            value: Pseudo.Is(list);
+        },
+        Logic.Where => {
+            value: Pseudo.Where(list);
+        },
+        Logic.Not => {
+            value: Pseudo.Not(list);
+        },
+        Logic.Has => {
+            value: Pseudo.Has(list);
+        }
+    };
+}
+
+pub fn PseudoAt(step: view Step, i: view I64) -> Option<Pseudo> with no_alloc, no_io {
+    let term = step.selector.store.Value.Records[step.selector.index].Steps[step.index].Pseudos.Get(i)?;
+    return Some(match term {
+        Term.Required(bit) => {
+            value: Pseudo.Required(bit);
+        },
+        Term.Forbidden(bit) => {
+            value: Pseudo.Forbidden(bit);
+        },
+        Term.Root => {
+            value: Pseudo.Root;
+        },
+        Term.Empty => {
+            value: Pseudo.Empty;
+        },
+        Term.FirstChild => {
+            value: Pseudo.FirstChild;
+        },
+        Term.FirstOfType => {
+            value: Pseudo.FirstOfType;
+        },
+        Term.LastChild => {
+            value: Pseudo.LastChild;
+        },
+        Term.OnlyChild => {
+            value: Pseudo.OnlyChild;
+        },
+        Term.NthChild(a, b) => {
+            value: Pseudo.NthChild(a, b);
+        },
+        Term.Logical(kind, group) => {
+            value: Argument(kind, SelectorList(step.selector.store, group));
+        }
+    });
+}
+
+fn Read(source: view String, mode: view Mode) -> Report {
+    var store = Store([], []);
+    var discarded = false;
+    if not parser.Parse(source, mode, edit store, edit discarded) {
+        return Report(None, discarded);
+    }
+    return Report(Some(SelectorList(Shared(move store), 0)), discarded);
+}
+
+// Una sola rama con su fuente efectiva exacta. Una coma exterior es un error.
+pub fn Compile(source: view String) -> Option<Selector> with no_io {
+    return At(Read(source, Mode.Single).Selectors?, 0);
+}
+
+// Recupera por rama. Debe sobrevivir al menos una.
+pub fn CompileList(source: view String) -> Report with no_io {
+    return Read(source, Mode.List);
+}
+
+// Una rama inválida anula la regla. Las omitibles se validan hasta el final.
+pub fn CompilePrelude(source: view String) -> Report with no_io {
+    return Read(source, Mode.Prelude);
+}
+
+// Perfil H5, sin NUL ni recuperación. Hasta 65 536 bytes y 32 niveles lógicos.
+pub fn CompileStrictProfile(source: view String) -> Option<SelectorList> with no_io {
+    return Read(source, Mode.Strict).Selectors;
+}
+
+pub fn ProfileSupported(source: view String) -> Bool with no_io {
+    return CompileStrictProfile(source).IsSome();
+}

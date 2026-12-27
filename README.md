@@ -1,6 +1,6 @@
 # Nexo.UI
 
-Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md) y [analizar HTML](docs/etapas/06-html-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas seis etapas.
+Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md), [analizar HTML](docs/etapas/06-html-plan.md) y [compilar selectores CSS](docs/etapas/07-selectores-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas siete etapas.
 
 ## Uso local
 
@@ -178,7 +178,7 @@ Todas las entradas de texto terminan en el primer NUL. Solo se convierten A–Z 
 
 Un identificador ajeno da `None`, cero en las cuentas y `false` en los predicados. Lo mismo ocurre al consultar propiedades exclusivas de elemento en los demás tipos. Los errores de edición son `Error.InvalidNode`, `NotElement`, `RootAsChild`, `Cycle` y `NotChild`. Los rechazos dejan el bosque intacto. Todas las operaciones garantizan `no_io`. Las consultas, `SetState` y `RemoveChild` garantizan además `no_alloc`.
 
-Este árbol solo contiene nodos del autor. Los selectores, los pseudo-elementos generados y los envoltorios de distribución quedan para etapas posteriores.
+Este árbol solo contiene nodos del autor. La evaluación de selectores, los pseudo-elementos generados y los envoltorios de distribución quedan para etapas posteriores.
 
 ## Analizar y reemplazar HTML
 
@@ -204,6 +204,42 @@ fn Main() -> Result<(), I64> {
 - En una apertura gana el primer atributo de cada nombre canónico. `SetAttribute` permite sustituirlo después. La barra de `<x a=b/>` pertenece al valor. En `<x a=b />` cierra el elemento. Una apertura truncada se descarta completa. El analizador conserva los nodos ya confirmados y admite varios hijos directos de la raíz.
 - Se reproduce el subconjunto de AetherUI, con clasificación ASCII explícita. No se añaden envoltorios implícitos, no se ejecutan scripts y no se sanea el contenido. No ofrece conformidad HTML5 completa ni recuperación ante el agotamiento de memoria.
 
+## Compilar selectores CSS
+
+El [módulo `ui.selector`](docs/etapas/07-selectores-plan.md) prepara los selectores para su lectura de derecha a izquierda. El ejemplo entrega el texto previo a la llave de una regla. AetherUI admite `::placeholder` en el preámbulo y omite esa rama. La primera rama conserva el ID del botón, su especificidad y el enlace al formulario. El programa imprime `true 1 save 1 1 2`.
+
+```nexo
+use ui.selector;
+
+fn Main() -> Result<(), I64> {
+    let report = selector.CompilePrelude("form > button#save.primary, input::placeholder ");
+    let list = report.Selectors.OrErr(1)?;
+    let button = selector.At(list, 0).OrErr(1)?;
+    let info = selector.Info(button);
+    let id = info.Anchor.Id.OrErr(1)?;
+    let spec = info.Specificity;
+    Print("{report.Discarded} {selector.Count(list)} {id.Value} {spec.Ids} {spec.Classes} {spec.Types}");
+    return Ok(());
+}
+```
+
+| Entrada | Resultado y tratamiento de errores |
+| --- | --- |
+| `Compile(source)` | `Option<Selector>` para una sola rama completa. Solo esta entrada guarda en `Info(s).Source` el texto efectivo, incluidos comentarios y blancos. |
+| `CompileList(source)` | `Report` con las ramas válidas en orden, incluidas las repetidas. Exige al menos una. |
+| `CompilePrelude(source)` | `Report` para una regla completa. Un error invalida la lista entera. Se omiten las ramas admitidas sin soporte de evaluación. Si todas son omitibles, hay una lista válida vacía. |
+| `CompileStrictProfile(source)` | `Option<SelectorList>` del perfil H5. Exige listas válidas y no vacías en todos los niveles. Rechaza NUL, más de 65 536 bytes UTF-8 o más de 32 funciones lógicas anidadas por ruta. |
+| `ProfileSupported(source)` | `Bool` que indica si la compilación estricta tiene éxito. |
+
+Las tres primeras entradas leen hasta el primer NUL y carecen de los límites de bytes y profundidad del perfil. Una fuente efectiva de longitud cero falla sin descartar ramas. `Report.Selectors = None` indica fallo sin resultado parcial. `Discarded` señala cualquier rama omitida o inválida visitada, incluso dentro de otra rama o si se rechaza la lista. Salvo en el perfil estricto, `:is` y `:where` se recuperan localmente y conservan el argumento aunque esté vacío. `:not` y `:has` exigen una lista íntegra y prohíben pseudo-elementos en sus argumentos. En un preámbulo, un `:has` relativo como `:has(> img)` puede volver omitible la rama tras validarla.
+
+- `Count` y `At` recorren las ramas. `StepCount` y `StepAt` recorren cada selector desde el sujeto en la posición 0. `Relation` indica el combinador hacia el paso siguiente y acaba en `Combinator.End`. `TypeName` da `None` tanto para el universal como para un tipo ausente.
+- Cada paso conserva las categorías en su orden original. Usa `IdCount` y `IdAt`, `ClassCount` y `ClassAt`, `AttributeCount` y `AttributeAt`, `PseudoCount` y `PseudoAt`. Los índices son `I64` desde cero y los accesos fuera de rango devuelven `None`. `Attribute` distingue valor ausente, valor vacío, operador, modo de comparación de mayúsculas y política HTML predeterminada. `Pseudo` conserva el bit de estado, el par An+B o la lista anidada cuando corresponde.
+- `Info` devuelve el pseudo-elemento terminal, el calificador de barra, las dependencias `Dep…`, la especificidad y el anclaje. `Compare` ordena primero por IDs, luego por clases y después por tipos. `:where` suma cero y las demás funciones lógicas suman la mayor terna conservada. Las dependencias combinan todas las ramas conservadas, incluidas las de `:where`. El anclaje reúne el primer ID directo, la primera clase directa y el tipo del sujeto. `IsUniversal` exige que falten las tres claves.
+- La compilación garantiza `no_io`. Las consultas garantizan además `no_alloc` y tienen coste constante. `SelectorList`, `Selector` y `Step` son referencias opacas copiables. Una sola referencia retiene toda la compilación, incluidas las ramas hermanas. Los textos `Shared<String>` se leen con `.Value` y sobreviven a la liberación del resultado. Modificar una copia con `PrepareUnique` conserva los datos originales.
+
+La lectura sigue el subconjunto de AetherUI. Solo se convierten A–Z a minúsculas en tipos, nombres de atributo y pseudos. Se conservan las mayúsculas en IDs, clases y valores. Los caracteres Unicode se guardan sin normalización. La compilación es iterativa, sin recursión por nivel lógico. Quedan fuera la evaluación sobre el DOM, el cálculo de posiciones An+B, la creación de nodos, las hojas completas y la cascada.
+
 ## Verificación
 
 Para usar la biblioteca basta con Nexo. Para contrastarla con AetherUI en Linux se necesitan también Git, Bash, awk, Python 3, compiladores C y C++20 y un enlazador compatible con `--gc-sections`.
@@ -215,4 +251,4 @@ NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
 AETHER=../AetherUI CXX=g++ bash scripts/check.sh
 ```
 
-El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los seis ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM y 3 000 fuentes HTML aleatorias con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
+El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los siete ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM, 3 000 fuentes HTML y 3 200 fuentes de selectores aleatorias con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).

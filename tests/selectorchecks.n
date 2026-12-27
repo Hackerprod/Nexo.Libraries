@@ -1,0 +1,234 @@
+// Propiedad y cargas profundas exclusivas del consumidor Nexo. Las
+// referencias de lectura deben seguir siendo de coste constante.
+use ui.dom;
+use ui.selector;
+use ui.selector.{Combinator, Pseudo, Selector, SelectorList, Specificity, Step};
+use std.shared.Shared;
+
+fn Transfer<T: Copy>(item: move T) -> T with no_alloc, no_io {
+    return move item;
+}
+
+fn RetainStep() -> Result<Step, I64> {
+    let roots = selector.CompileList("ignored, DIV#id.C[type='X' s]:hover,#sibling").Selectors.OrErr(1)?;
+    let selected = selector.At(roots, 1).OrErr(1)?;
+    let copy = selected;
+    let step = selector.StepAt(Transfer(move selected), 0).OrErr(1)?;
+    AssertEq(selector.StepCount(copy), 1);
+    return Ok(Transfer(move step));
+}
+
+fn RetainArgument() -> Result<SelectorList, I64> {
+    let s = selector.Compile(":not(:is(.x), #target)").OrErr(1)?;
+    let step = selector.StepAt(s, 0).OrErr(1)?;
+    match selector.PseudoAt(step, 0) {
+        Some(Pseudo.Not(list)) => {
+            let copy = list;
+            return Ok(Transfer(move copy));
+        },
+        _ => {
+            return Err(1);
+        }
+    }
+}
+
+fn Bounds(step: view Step) with no_alloc, no_io {
+    for i in 0..<3 {
+        let index = if i == 0 then -1 else if i == 1 then 1 else 9223372036854775807;
+        AssertEq(selector.IdAt(step, index).IsNone(), true);
+        AssertEq(selector.ClassAt(step, index).IsNone(), true);
+        AssertEq(selector.AttributeAt(step, index).IsNone(), true);
+        AssertEq(selector.PseudoAt(step, index).IsNone(), true);
+    }
+}
+
+fn Ownership() -> Result<Shared<String>, I64> {
+    var source = "  DIV#original.C[data-x='Value']:focus/**/";
+    let s = selector.Compile(source).OrErr(1)?;
+    let m = selector.Info(s);
+    let saved = m.Source.OrErr(1)?;
+    var id = m.Anchor.Id.OrErr(1)?;
+    source = "#changed";
+    let other = selector.Compile(source).OrErr(1)?;
+    let failed = selector.CompilePrelude("a, :bad");
+    AssertEq(failed.Selectors.IsNone() and failed.Discarded, true);
+    with id.PrepareUnique() as text {
+        text = "local";
+    }
+    let step = selector.StepAt(s, 0).OrErr(1)?;
+    AssertEq(selector.IdAt(step, 0).OrErr(1)?.Value, "original");
+    AssertEq(selector.Info(s).Anchor.Id.OrErr(1)?.Value, "original");
+    AssertEq(selector.Info(other).Anchor.Id.OrErr(1)?.Value, "changed");
+    AssertEq(saved.Value, "  DIV#original.C[data-x='Value']:focus/**/");
+    var value = selector.AttributeAt(step, 0).OrErr(1)?.Value.OrErr(1)?;
+    with value.PrepareUnique() as text {
+        text = "new";
+    }
+    AssertEq(selector.AttributeAt(step, 0).OrErr(1)?.Value.OrErr(1)?.Value, "Value");
+    let retained = RetainStep()?;
+    let argument = RetainArgument()?;
+    Bounds(retained);
+    AssertEq(selector.Count(argument), 2);
+    AssertEq(selector.At(argument, -1).IsNone(), true);
+    AssertEq(selector.At(argument, 2).IsNone(), true);
+    AssertEq(selector.At(argument, 9223372036854775807).IsNone(), true);
+    AssertEq(selector.StepAt(s, -1).IsNone(), true);
+    AssertEq(selector.StepAt(s, 1).IsNone(), true);
+    AssertEq(selector.StepAt(s, 9223372036854775807).IsNone(), true);
+    AssertEq(selector.AttributeAt(retained, 0).OrErr(1)?.Name.Value, "type");
+    AssertEq(selector.IdAt(retained, 0).OrErr(1)?.Value, "id");
+    AssertEq(selector.ClassAt(retained, 0).OrErr(1)?.Value, "C");
+    let nested = selector.At(argument, 1).OrErr(1)?;
+    AssertEq(selector.Info(nested).Source.IsNone(), true);
+    return selector.Info(nested).Anchor.Id.OrErr(1);
+}
+
+fn Metadata() -> Result<(), I64> {
+    AssertEq(selector.StateHover, dom.StateHover);
+    AssertEq(selector.StateActive, dom.StateActive);
+    AssertEq(selector.StateFocus, dom.StateFocus);
+    AssertEq(selector.StateInvalid, dom.StateInvalid);
+    let one = selector.Compile("article#A#B.card[TYPE='CHECKBOX' s]:is(.x,#top):where(:hover) > LI.item:first-child::before").OrErr(1)?;
+    let first = selector.Info(one);
+    AssertEq(first.Specificity == Specificity(3, 4, 3), true);
+    AssertEq(first.Dependencies, U32(95));
+    AssertEq(first.Anchor.Id.IsNone(), true);
+    AssertEq(first.Anchor.ClassName.OrErr(1)?.Value, "item");
+    AssertEq(first.Anchor.TypeName.OrErr(1)?.Value, "li");
+    let list = selector.CompileList(".box:is(#a,:bad):where([title]):has(ul > li:hover)");
+    AssertEq(list.Discarded, true);
+    let second = selector.Info(selector.At(list.Selectors.OrErr(1)?, 0).OrErr(1)?);
+    AssertEq(second.Specificity == Specificity(1, 2, 2), true);
+    AssertEq(second.Dependencies, U32(159));
+    AssertEq(second.Anchor.ClassName.OrErr(1)?.Value, "box");
+    AssertEq(second.Anchor.Id.IsNone() and second.Anchor.TypeName.IsNone(), true);
+    AssertEq(selector.Compare(first.Specificity, second.Specificity), 1);
+    AssertEq(selector.Compare(second.Specificity, first.Specificity), -1);
+    AssertEq(selector.Compare(first.Specificity, first.Specificity), 0);
+    return Ok(());
+}
+
+fn Walk(root: view Selector, depth: view I64, has: view Bool) -> Result<(), I64> with no_alloc, no_io {
+    var s = root;
+    for i in 0..<depth {
+        AssertEq(selector.StepCount(s), 1);
+        let step = selector.StepAt(s, 0).OrErr(1)?;
+        AssertEq(selector.PseudoCount(step), 1);
+        let info = selector.Info(s);
+        AssertEq(info.Specificity == Specificity(1, 0, 0), true);
+        AssertEq(info.Dependencies, if has then U32(130) else selector.DepSelfId);
+        AssertEq(selector.IsUniversal(info.Anchor), true);
+        match selector.PseudoAt(step, 0) {
+            Some(Pseudo.Is(group)) => {
+                AssertEq(has, false);
+                AssertEq(selector.Count(group), 1);
+                s = selector.At(group, 0).OrErr(1)?;
+            },
+            Some(Pseudo.Has(group)) => {
+                AssertEq(has, true);
+                AssertEq(selector.Count(group), 1);
+                s = selector.At(group, 0).OrErr(1)?;
+            },
+            _ => {
+                return Err(1);
+            }
+        }
+    }
+    let leaf = selector.StepAt(s, 0).OrErr(1)?;
+    AssertEq(selector.PseudoCount(leaf), 0);
+    AssertEq(selector.Info(s).Dependencies, selector.DepSelfId);
+    AssertEq(selector.Info(s).Anchor.Id.OrErr(1)?.Value, "leaf");
+    return Ok(());
+}
+
+fn Deep(depth: view I64) -> Result<(), I64> {
+    let close = ")".Repeat(depth);
+    let source = "{":is(".Repeat(depth)}#leaf{close}";
+    AssertEq(selector.CompileStrictProfile(source).IsNone(), true);
+    Walk(selector.Compile(source).OrErr(1)?, depth, false)?;
+    let has = "{":has(".Repeat(depth)}#leaf{close}";
+    let roots = selector.CompilePrelude(has).Selectors.OrErr(1)?;
+    Walk(selector.At(roots, 0).OrErr(1)?, depth, true)?;
+    let relative = selector.CompilePrelude("{":has(> ".Repeat(depth)}#leaf{close},#kept");
+    AssertEq(relative.Discarded, true);
+    AssertEq(selector.Count(relative.Selectors.OrErr(1)?), 1);
+    let bad = "{":not(".Repeat(depth)}?{close}";
+    let result = selector.CompileList("{bad},#kept");
+    AssertEq(result.Discarded, true);
+    let list = result.Selectors.OrErr(1)?;
+    AssertEq(selector.Count(list), 1);
+    AssertEq(selector.Info(selector.At(list, 0).OrErr(1)?).Anchor.Id.OrErr(1)?.Value, "kept");
+    let blocks = "#first,:lang({"[".Repeat(depth)}{close}),#hidden";
+    let recovery = selector.CompileList(blocks);
+    AssertEq(recovery.Discarded, true);
+    AssertEq(selector.Count(recovery.Selectors.OrErr(1)?), 1);
+    AssertEq(selector.CompilePrelude(blocks).Selectors.IsNone(), true);
+    return Ok(());
+}
+
+fn Wide(size: view I64) -> Result<(), I64> {
+    let s = selector.Compile("first>{"x>".Repeat(size - 2)}last").OrErr(1)?;
+    AssertEq(selector.StepCount(s), size);
+    AssertEq(selector.Info(s).Specificity == Specificity(0, 0, size), true);
+    AssertEq(selector.Info(s).Dependencies, selector.DepAncestor);
+    let names = "#a{"#b".Repeat(size - 2)}#c";
+    let ids = selector.Compile(names).OrErr(1)?;
+    let subject = selector.StepAt(ids, 0).OrErr(1)?;
+    AssertEq(selector.IdCount(subject), size);
+    AssertEq(selector.Info(ids).Specificity == Specificity(size, 0, 0), true);
+    AssertEq(selector.Info(ids).Anchor.Id.OrErr(1)?.Value, "a");
+    let branches = "first,{"x,".Repeat(size - 2)}last";
+    let list = selector.CompileList(branches).Selectors.OrErr(1)?;
+    AssertEq(selector.Count(list), size);
+    for i in 0..<size {
+        let step = selector.StepAt(s, i).OrErr(1)?;
+        let expected = if i == 0 then "last" else if i == size - 1 then "first" else "x";
+        AssertEq(selector.TypeName(step).OrErr(1)?.Value, expected);
+        AssertEq(selector.Relation(step) == (if i == size - 1 then Combinator.End else Combinator.Child), true);
+        let branch = selector.At(list, size - 1 - i).OrErr(1)?;
+        AssertEq(selector.Info(branch).Anchor.TypeName.OrErr(1)?.Value, expected);
+        AssertEq(selector.IdAt(subject, i).OrErr(1)?.Value, if i == 0 then "a" else if i == size - 1 then "c" else "b");
+    }
+    let rollback = selector.CompileList(":is({branches}){names}?,.kept");
+    AssertEq(rollback.Discarded, true);
+    let kept = rollback.Selectors.OrErr(1)?;
+    AssertEq(selector.Count(kept), 1);
+    let info = selector.Info(selector.At(kept, 0).OrErr(1)?);
+    AssertEq(info.Dependencies, selector.DepSelfClass);
+    AssertEq(info.Specificity == Specificity(0, 1, 0), true);
+    AssertEq(info.Anchor.ClassName.OrErr(1)?.Value, "kept");
+    return Ok(());
+}
+
+fn Prefix() -> Result<(), I64> {
+    // Más largo que el almacenamiento corto de String. Conservar fuentes
+    // de entradas independientes mientras se sueltan sus sufijos de 1 MiB.
+    let prefix = "div#identificador-de-mas-de-24-bytes.item";
+    let nul: Bytes = [0];
+    let suffix = "x".Repeat(1048576);
+    var saved: List<Shared<String>> = [];
+    for i in 0..<32 {
+        let input = "{prefix}{nul.ToText()?}{suffix}{i}";
+        let single = selector.Compile(input).OrErr(1)?;
+        edit saved.Push(selector.Info(single).Source.OrErr(1)?);
+        AssertEq(selector.ProfileSupported(input), false);
+        AssertEq(selector.Count(selector.CompileList(input).Selectors.OrErr(1)?), 1);
+        AssertEq(selector.Count(selector.CompilePrelude(input).Selectors.OrErr(1)?), 1);
+    }
+    for text in saved {
+        AssertEq(text.Value, prefix);
+    }
+    return Ok(());
+}
+
+pub fn Run(stress: view Bool) -> Result<(), I64> with unrestricted {
+    let id = Ownership()?;
+    AssertEq(id.Value, "target");
+    Metadata()?;
+    if stress {
+        Deep(10000)?;
+        Wide(10000)?;
+        Prefix()?;
+    }
+    return Ok(());
+}

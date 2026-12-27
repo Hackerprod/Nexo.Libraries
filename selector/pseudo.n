@@ -1,0 +1,217 @@
+use package.selector;
+use super.{PseudoElement, Qualifier, nth, policy};
+use super.policy.Seal;
+use super.data.{Context, Logic, Term};
+use super.tokens.{Peek, Comments, Trivia, Identifier};
+
+// Suspender el compuesto solo al entrar en una lista. Omit lleva el
+// cierre que sigue rigiendo el resto de la rama, nunca un pseudo ficticio.
+pub enum Effect {
+    Simple(Term, U32),
+    Open(Logic, I64, I64),
+    Element(PseudoElement, Qualifier),
+    Omit(Seal)
+}
+
+fn State(name: view String) -> Option<Term> {
+    return match name {
+        "hover" => {
+            value: Some(Term.Required(selector.StateHover));
+        },
+        "active" => {
+            value: Some(Term.Required(selector.StateActive));
+        },
+        "focus" => {
+            value: Some(Term.Required(selector.StateFocus));
+        },
+        "invalid" => {
+            value: Some(Term.Required(selector.StateInvalid));
+        },
+        "disabled" => {
+            value: Some(Term.Required(selector.StateDisabled));
+        },
+        "checked" => {
+            value: Some(Term.Required(selector.StateChecked));
+        },
+        "focus-within" => {
+            value: Some(Term.Required(selector.StateFocusWithin));
+        },
+        "read-only" => {
+            value: Some(Term.Required(selector.StateReadOnly));
+        },
+        "selected" => {
+            value: Some(Term.Required(selector.StateSelected));
+        },
+        "expanded" => {
+            value: Some(Term.Required(selector.StateExpanded));
+        },
+        "enabled" => {
+            value: Some(Term.Forbidden(selector.StateDisabled));
+        },
+        "read-write" => {
+            value: Some(Term.Forbidden(selector.StateReadOnly));
+        },
+        _ => {
+            value: None;
+        }
+    };
+}
+
+fn Simple(name: view String) -> Option<Effect> {
+    match State(name) {
+        Some(term) => {
+            return Some(Effect.Simple(term, selector.DepSelfState));
+        },
+        None => {}
+    }
+    return match name {
+        "root" => {
+            value: Some(Effect.Simple(Term.Root, 0));
+        },
+        "empty" => {
+            value: Some(Effect.Simple(Term.Empty, selector.DepStructure));
+        },
+        "first-child" => {
+            value: Some(Effect.Simple(Term.FirstChild, selector.DepStructure));
+        },
+        "first-of-type" => {
+            value: Some(Effect.Simple(Term.FirstOfType, selector.DepStructure));
+        },
+        "last-child" => {
+            value: Some(Effect.Simple(Term.LastChild, selector.DepStructure));
+        },
+        "only-child" => {
+            value: Some(Effect.Simple(Term.OnlyChild, selector.DepStructure));
+        },
+        _ => {
+            value: None;
+        }
+    };
+}
+
+fn Function(s: view String, name: view String, start: view I64, end: view I64, omissions: view Bool) -> Option<Effect> {
+    match name {
+        "is" => {
+            return Some(Effect.Open(Logic.Is, start, end));
+        },
+        "where" => {
+            return Some(Effect.Open(Logic.Where, start, end));
+        },
+        "not" => {
+            return Some(Effect.Open(Logic.Not, start, end));
+        },
+        "has" => {
+            return Some(Effect.Open(Logic.Has, start, end));
+        },
+        "nth-child" or "nth-last-child" or "nth-of-type" or "nth-last-of-type" => {
+            match nth.Read(s, start, end) {
+                Some(n) => {
+                    if name == "nth-child" {
+                        return Some(Effect.Simple(Term.NthChild(n.Coefficient, n.Offset), selector.DepStructure));
+                    }
+                    return if omissions then Some(Effect.Omit(Seal.Open)) else None;
+                },
+                None => {
+                    return if omissions and nth.WithOf(s, start, end) then Some(Effect.Omit(Seal.Open)) else None;
+                }
+            }
+        },
+        _ => {
+            return if omissions and policy.OmitClass(name, true) then Some(Effect.Omit(Seal.Open)) else None;
+        }
+    }
+}
+
+// La primera tentativa exige ':' y un nombre inmediatos. Usar un cursor
+// local para que el fallo pueda reintentarse como una serie de acciones.
+fn Scrollbar(s: view String, at: view I64, end: view I64) -> Option<Qualifier> {
+    if Peek(s, at, end) != 58 {
+        return Some(Qualifier.Plain);
+    }
+    var cursor = at + 1;
+    let name = Identifier(s, edit cursor, end, true, false)?;
+    Trivia(s, edit cursor, end);
+    if cursor != end {
+        return None;
+    }
+    return match name {
+        "vertical" => {
+            value: Some(Qualifier.Vertical);
+        },
+        "horizontal" => {
+            value: Some(Qualifier.Horizontal);
+        },
+        _ => {
+            value: None;
+        }
+    };
+}
+
+fn Element(s: view String, at: edit I64, end: view I64, name: view String, body: view Bool, ctx: view Context) -> Option<Effect> {
+    if ctx.ForbidElements {
+        return None;
+    }
+    if not body {
+        if name == "before" {
+            return Some(Effect.Element(PseudoElement.Before, Qualifier.Plain));
+        }
+        if name == "after" {
+            return Some(Effect.Element(PseudoElement.After, Qualifier.Plain));
+        }
+        if name == "first-letter" and not ctx.Nested {
+            return Some(Effect.Element(PseudoElement.FirstLetter, Qualifier.Plain));
+        }
+        if name == "-webkit-scrollbar" and ctx.Omissions and not ctx.Nested {
+            match Scrollbar(s, at, end) {
+                Some(qualifier) => {
+                    if qualifier != Qualifier.Plain {
+                        at = end;
+                    }
+                    return Some(Effect.Element(PseudoElement.WebkitScrollbar, qualifier));
+                },
+                None => {}
+            }
+        }
+    }
+    if not ctx.Omissions {
+        return None;
+    }
+    return Some(Effect.Omit(policy.OmittedElement(name, body)?));
+}
+
+pub fn Read(s: view String, links: view List<I64>, at: edit I64, end: view I64, ctx: view Context, seal: view Seal) -> Option<Effect> with no_io {
+    at += 1;
+    Comments(s, edit at, end);
+    let double = Peek(s, at, end) == 58;
+    if double {
+        at += 1;
+        Comments(s, edit at, end);
+    }
+    let name = Identifier(s, edit at, end, true, false)?;
+    let element = double or name == "before" or name == "after" or name == "first-line" or name == "first-letter";
+    let body = Peek(s, at, end) == 40;
+    if seal != Seal.Open {
+        if seal == Seal.UserAction and not element and not body and policy.UserAction(name) {
+            return Some(Effect.Omit(Seal.UserAction));
+        }
+        return None;
+    }
+    let start = at + 1;
+    if body {
+        let close = links[at];
+        if close < start or close >= end {
+            return None;
+        }
+        at = close + 1;
+    }
+    if element {
+        return Element(s, edit at, end, name, body, ctx);
+    }
+    if body {
+        return Function(s, name, start, at - 1, ctx.Omissions);
+    }
+    if ctx.Omissions and policy.OmitClass(name, false) {
+        return Some(Effect.Omit(Seal.Open));
+    }
+    return Simple(name);
+}

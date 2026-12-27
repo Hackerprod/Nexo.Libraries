@@ -7,6 +7,8 @@ mod domchecks;
 mod domcases;
 mod htmlcases;
 mod htmlchecks;
+mod selectorcases;
+mod selectorchecks;
 use std.cli;
 
 fn Main() -> Result<(), I64> {
@@ -23,5 +25,8 @@ fn Main() -> Result<(), I64> {
     domcases.Run()?;
     Print("@html");
     htmlchecks.Run(cli.Get(0) == Some("--stress"));
-    return htmlcases.Run();
+    htmlcases.Run()?;
+    Print("@selectors");
+    selectorchecks.Run(cli.Get(0) == Some("--stress"))?;
+    return selectorcases.Run();
 }

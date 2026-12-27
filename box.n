@@ -23,23 +23,13 @@ fn Edge(x: view css.Length, c: view css.Context, signed: view Bool) -> F32 with 
 }
 
 pub fn Resolve(edges: view Edges, c: view css.Context, signed: view Bool) -> Insets with no_io {
-    return Insets(
-        Edge(edges.Left, c, signed),
-        Edge(edges.Top, c, signed),
-        Edge(edges.Right, c, signed),
-        Edge(edges.Bottom, c, signed)
-    );
+    return Insets(Edge(edges.Left, c, signed), Edge(edges.Top, c, signed), Edge(edges.Right, c, signed), Edge(edges.Bottom, c, signed));
 }
 
 // none y hidden no reservan espacio.
 pub fn Border(edges: view Edges, c: view css.Context, visible: view BorderVisibility) -> Insets with no_io {
     let t = Resolve(edges, c, false);
-    return Insets(
-        if visible.Left then t.Left else F32(0),
-        if visible.Top then t.Top else F32(0),
-        if visible.Right then t.Right else F32(0),
-        if visible.Bottom then t.Bottom else F32(0)
-    );
+    return Insets(if visible.Left then t.Left else F32(0), if visible.Top then t.Top else F32(0), if visible.Right then t.Right else F32(0), if visible.Bottom then t.Bottom else F32(0));
 }
 
 pub fn HasBeforeDecoration(padding: view Insets, border: view Insets) -> Bool with no_io {

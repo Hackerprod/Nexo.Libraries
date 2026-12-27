@@ -1,0 +1,98 @@
+// An+B se lee en origen. Un comentario puede separar tokens, pero nunca
+// convertir dos números en uno ni unir el coeficiente con la n.
+use super.tokens.{Peek, Trivia, Comments, Lower, Space, Digit};
+
+pub struct Expression {
+    pub Coefficient: I64;
+    pub Offset: I64;
+}
+
+fn Word(s: view String, start: view I64, end: view I64, word: view String) -> Bool {
+    if end - start < word.ByteLen() {
+        return false;
+    }
+    for i in 0..<word.ByteLen() {
+        if Lower(s.ByteAt(start + i)) != word.ByteAt(i) {
+            return false;
+        }
+    }
+    var at = start + word.ByteLen();
+    Trivia(s, edit at, end);
+    return at == end;
+}
+
+fn Number(s: view String, at: edit I64, end: view I64, negative: view Bool) -> Option<I64> {
+    let start = at;
+    let limit = if negative then 2147483648 else 2147483647;
+    var n = 0;
+    while at < end and Digit(s.ByteAt(at)) {
+        let digit = I64(s.ByteAt(at)) - 48;
+        if n > (limit - digit) / 10 {
+            return None;
+        }
+        n = n * 10 + digit;
+        at += 1;
+    }
+    return if at == start then None else Some(if negative then -n else n);
+}
+
+pub fn Read(s: view String, start: view I64, end: view I64) -> Option<Expression> with no_alloc, no_io {
+    var at = start;
+    Trivia(s, edit at, end);
+    if Word(s, at, end, "odd") {
+        return Some(Expression(2, 1));
+    }
+    if Word(s, at, end, "even") {
+        return Some(Expression(2, 0));
+    }
+    let sign = Peek(s, at, end);
+    let negative = sign == 45;
+    if sign == 43 or negative {
+        at += 1;
+        if not negative {
+            let next = at;
+            Comments(s, edit at, end);
+            if at != next and Lower(Peek(s, at, end)) != 110 {
+                return None;
+            }
+        }
+    }
+    let digits = Digit(Peek(s, at, end));
+    var coefficient = if negative then -1 else 1;
+    if digits {
+        coefficient = Number(s, edit at, end, negative)?;
+    }
+    if Lower(Peek(s, at, end)) != 110 {
+        Trivia(s, edit at, end);
+        return if digits and at == end then Some(Expression(0, coefficient)) else None;
+    }
+    at += 1;
+    Trivia(s, edit at, end);
+    var offset = 0;
+    if at < end {
+        let op = s.ByteAt(at);
+        if op != 43 and op != 45 {
+            return None;
+        }
+        at += 1;
+        Trivia(s, edit at, end);
+        offset = Number(s, edit at, end, op == 45)?;
+        Trivia(s, edit at, end);
+    }
+    return if at == end then Some(Expression(coefficient, offset)) else None;
+}
+
+// Excepción del preámbulo. Buscar únicamente el primer " of " literal
+// (con blancos CSS), incluso si aparece dentro de un comentario.
+pub fn WithOf(s: view String, start: view I64, end: view I64) -> Bool with no_alloc, no_io {
+    var i = start;
+    while i + 4 <= end {
+        if Space(s.ByteAt(i)) and Space(s.ByteAt(i + 3)) and Lower(s.ByteAt(i + 1)) == 111 and Lower(s.ByteAt(i + 2)) == 102 {
+            var rest = i + 4;
+            Trivia(s, edit rest, end);
+            return rest < end and Read(s, start, i).IsSome();
+        }
+        i += 1;
+    }
+    return false;
+}

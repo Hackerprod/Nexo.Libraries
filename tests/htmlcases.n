@@ -185,6 +185,9 @@ pub fn Run() -> Result<(), I64> with unrestricted {
     while true {
         match console.ReadLine()? {
             Some(line) => {
+                if line == "@selectors" {
+                    return if seen.IsEmpty() then Err(1) else Ok(());
+                }
                 let fields = line.Words();
                 if fields.Len() < 4 or seen.Has(fields[0]) {
                     return Err(1);
@@ -202,7 +205,7 @@ pub fn Run() -> Result<(), I64> with unrestricted {
                 Tree(d, edit nodes, limit, fields[0])?;
             },
             None => {
-                return if seen.IsEmpty() then Err(1) else Ok(());
+                return Err(1);
             }
         }
     }

@@ -1,5 +1,86 @@
 # Validación de Nexo.UI
 
+## Etapa 7 · Compilación de selectores CSS
+
+### Ejecución de C
+
+[Plan aprobado por B](docs/etapas/07-selectores-plan.md), SHA-256 `ee30ccd13366a78300b6f6c998322917c3bfc41e9b2806e2485457c034c7bb17`. Base de Nexo.UI `53c120c282c03081af2c412bab5a43305e1f948a`. Nexo 0.9.0 en `b87b8031c08f1e1afec119aa438cf64d5ae7d989`, coincidente con `nexo.rev` y la referencia `origin/main` del clon independiente. AetherUI en `8e40bce9006dee8a6cf98426c47b456ecbc02c25`. Linux 6.18.64 x86-64, glibc 2.41, GCC y G++ 14.2.0 y Python 3.12.14.
+
+El SHA-256 de `ui` probado en el bloqueo del consumidor es `478297249463b617c39d6e6742f44b4c9240617f80a1c9f21b7b58c4a2dbf59f`. Solo cambió esa huella en `tests/nexo.lock`. El formateador reunió en una línea cada llamada a `Insets` de `Resolve` y `Border` en `box.n`. Se conservaron los argumentos y su orden. La consulta de `NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh` confirmó la coincidencia a las 19:12:58 UTC del 27 de diciembre de 2026 en el clon de seguimiento. Comprobaciones desde la raíz de Nexo.UI.
+
+```bash
+export PATH=/workspace/scratch/target/release:$PATH TMPDIR=/workspace/scratch
+git -C ../Nexo-seguimiento rev-parse origin/main
+sha256sum docs/etapas/07-selectores-plan.md
+nexo fmt box.n
+nexo fmt . --check
+(cd tests && nexo lock)
+git diff -- box.n tests/nexo.lock
+nexo check --costs
+nexo check --trust
+(cd tests && nexo check --costs --filter selectorchecks.Walk)
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh --stress
+git -C ../Nexo status --porcelain
+git -C ../AetherUI status --porcelain
+```
+
+En las dos series pasaron el formato de los 34 archivos Nexo, `nexo check` en la biblioteca y el consumidor, `nexo lock --check` en el consumidor y las nueve pruebas de `nexo test`. A las seis anteriores se suman `selector.tokens.TestSelectorTokens`, `selector.parser.TestSelectorRollback` y `selector.parser.TestSelectorRecovery`. Los dos árboles originales terminaron sin cambios.
+
+Cada serie genera un catálogo por etapa, ejecuta una vez el [consumidor común](tests/main.n) con `nexo run --no-hot`, compila una vez con `nexo build` y ejecuta el binario. Se compara cada salida con la misma referencia nativa. Las cifras excluyen las cabeceras de sección. La serie ampliada contiene la habitual.
+
+| Etapa | Habitual, run | Habitual, build | Ampliada, run | Ampliada, build | Diferencias por modo |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 · Geometría y cajas | 8 390 | 8 390 | 8 390 | 8 390 | 0 |
+| 2 · Flex | 4 369 | 4 369 | 89 795 | 89 795 | 0 |
+| 3 · Longitudes | 3 415 | 3 415 | 21 415 | 21 415 | 0 |
+| 4 · Colores | 7 360 | 7 360 | 34 351 | 34 351 | 0 |
+| 5 · DOM | 4 585 | 4 585 | 13 674 | 13 674 | 0 |
+| 6 · HTML | 13 092 | 13 092 | 42 468 | 42 468 | 0 |
+| 7 · Selectores | 88 784 | 88 784 | 264 430 | 264 430 | 0 |
+| Total | 129 995 | 129 995 | 474 523 | 474 523 | 0 |
+
+Se conservaron los 2 522 y 5 532 casos de HTML y las semillas `72134`, `39173`, `48197`, `5052026` y `6062026` de las etapas 2 a 6. El [catálogo de selectores](scripts/selector_cases.py) incluye las cinco tablas de pseudos y los 46 atributos extraídos de AetherUI, los 11 preámbulos de RegistrationView con sus blancos finales, los 128 bytes ASCII en diez posiciones y las fronteras de 32 niveles y 65 536 bytes. La semilla `0x5E1EC707` genera 3 200 fuentes distintas entre sí de hasta 1 024 bytes. Otras seis entradas amplían los comentarios a 200 000 bytes y 10 000 comentarios consecutivos, y las magnitudes a 100 000 dígitos de ceros iniciales o de desbordamiento.
+
+| Serie | Fuentes | Éxitos de Compile | Éxitos de CompileList | Éxitos de CompilePrelude | Éxitos del perfil |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Habitual | 7 047 | 3 256 | 4 168 | 3 914 | 2 400 |
+| Ampliada | 10 253 | 3 352 | 6 988 | 5 682 | 3 934 |
+
+El [adaptador C++](tests/selector_reference.cpp) llama a las cinco entradas nativas y comprueba con un centinela la publicación y el reinicio del diagnóstico. El [consumidor Nexo](tests/selectorcases.n) lee exclusivamente la API pública. Ambos contrastan el predicado del perfil con la compilación estricta y comprueban la universalidad del anclaje y el orden de especificidad entre ramas consecutivas. Hubo 257 preámbulos válidos sin ramas en cada serie. La ampliada produjo 41 012 cabeceras de operación, 65 886 filas de selector, 81 602 de paso, 29 093 de atributo y 46 837 de pseudo.
+
+El [comparador](scripts/compare.py) rechazó los 26 cambios previos y otros 11 en copias independientes de filas de la misma pasada. En las filas 144 a 149 de `control-tree` detectó cambios de éxito, descarte, especificidad, dependencias, anclaje, relación, orden de IDs, modo del atributo, coeficiente An+B y presencia de un argumento vacío. En la fila 162 de `control-scroll` detectó el cambio de calificador. En una prueba temporal se rechazaron también ocho catálogos incorrectos y doce alteraciones de la estructura aplicadas por separado a cada modo y a las tres salidas a la vez, 44 rechazos adicionales. Un ensayo temporal de combinaciones léxicas y contextos con semilla `707117` añadió 31 136 fuentes distintas y 193 514 filas idénticas entre el ejecutable y C++.
+
+Cada serie comparte un objeto de `selector_parser.cpp` entre el adaptador y los diez originales. Se reutilizan los objetos de CSS, color y ABI de las etapas previas. Los originales previos y los diez de la tabla finalizaron correctamente con las aserciones activas. H5 también ejercita medios y fallos de reserva del original.
+
+| Prueba original | Comprobaciones |
+| --- | ---: |
+| `test_has_strict_list_parser` | 7 949 |
+| `test_has_pseudo_element_parser` | 199 273 |
+| `test_pseudo_name_parser`, modo completo | 13 896 |
+| `test_selector_comments_parser` | 10 915 |
+| `test_selector_escape_parser` | 337 |
+| `test_selector_identifier_start_parser` | 2 670 |
+| `test_selector_multiple_ids_parser` | 559 |
+| `test_forgiving_empty_list_parser` | 5 645 |
+| `test_selector_list_rule` | 962 |
+| `h5_core_tests` | 48 |
+| Total | 242 254 |
+
+Los [controles propios de Nexo](tests/selectorchecks.n) verifican índices, transferencias, textos y referencias que sobreviven al origen, cambios con `PrepareUnique`, compilaciones intercaladas y los dos ejemplos de metadatos del plan. En ambos modos ampliados se recorrieron 10 000 niveles de `:is` y de `:has`, además de validar relativos profundos, el fallo interior de `:not`, cierres incompatibles, 10 000 pasos, 10 000 ramas, 10 000 IDs y la recuperación tras descartar una rama grande. Se conservaron 32 fuentes de más de 24 bytes seguidas de NUL y sufijos independientes de 1 MiB. En otra ejecución aislada, un binario que conservó 192 prefijos de 29 bytes y 96 resultados tras descartar ramas de 10 000 selectores alcanzó 10 592 KiB de memoria residente máxima según `getrusage` en Linux. Es una observación de ese proceso, sin garantía de recuperación ante agotamiento de memoria.
+
+El trabajo amortizado y el espacio son lineales en la entrada efectiva y los datos construidos. Se delimita el prefijo antes de reservar. Una pasada enlaza aperturas, cierres y comas. La lectura semántica salta directamente al fin de cada función y entra en sus intervalos mediante marcos explícitos. Cada parte relativa de `:has` se inicia en su intervalo. Los cuerpos de An+B admiten un número constante de pasadas y carecen de subanálisis lógico. Cada paso se invierte una vez en su lista. Cada registro se confirma o se retira hasta la marca, incluyendo los argumentos ya cerrados. Si se retiraron filas, una compactación al publicar evita retener la capacidad sobrante de las tablas. La última referencia libera listas de profundidad fija sin seguir los índices lógicos.
+
+El informe de costes confirmó las 17 consultas públicas y el recorrido `selectorchecks.Walk` sin reservas. El constructor puede reservar para índices, marcos, tablas, búferes y valores compartidos. El informe de confianza de la biblioteca no encontró módulos de confianza ni bibliotecas de C. Los siete ejemplos de [README.md](README.md) pasaron individualmente y se ejecutaron juntos en ambos modos con una copia del paquete sin AetherUI. La nueva salida fue `true 1 save 1 1 2`. El consumidor aislado recibió un rechazo `NX-E0201` y tres `NX-E1308`, incluido el intento de construir un selector desde fuera del módulo.
+
+### Validación independiente de D
+
+**PASS** para la biblioteca `478297249463b617c39d6e6742f44b4c9240617f80a1c9f21b7b58c4a2dbf59f`. D repitió las dos series con 129 995 y 474 523 filas idénticas por modo. Pasaron nueve pruebas Nexo, 242 254 comprobaciones de los diez originales, 37 controles negativos y los siete ejemplos con sus cuatro rechazos. La verificación de costes confirmó las 17 consultas y el recorrido sin reservas. Los 34 archivos Nexo pasaron el formato. D comparó `box.n` byte por byte con el resultado de formatear la base y reprodujo el bloqueo en una copia.
+
+Con semilla `7072026`, D obtuvo 957 132 filas idénticas en C++, ejecución directa y compilada para otras 50 000 fuentes. El comparador rechazó 96 alteraciones adicionales. Se probaron 50 000 niveles de `:has` con dos ramas por nivel y 128 compilaciones retenidas tras recortar sufijos de 1 MiB y descartar ramas de 20 001 selectores. El ensayo de memoria virtual de 64 MiB usó una pila de 512 KiB y `MALLOC_ARENA_MAX=1`. Las cargas también pasaron con el entorno normal de Nexo sin ese límite.
+
+Otra comparación, con lectura completa del árbol, cubrió 168 342 consultas y 445 214 filas sin diferencias en ambos modos ni avisos de ASan o UBSan. Un consumidor recorrió 150 000 niveles combinados y compiló 50 001 pasos y 50 001 ramas. Nexo reserva por defecto 256 MiB de pila virtual para su hilo. Para comprobar el tamaño efectivo se repitieron en ejecutables temporales los ensayos de profundidad de las etapas 5, 6 y 7 limitando la pila de ese hilo a 512 KiB mediante el enlazador. Las tres cargas pasaron sin cambios en la biblioteca.
+
 ## Etapa 6 · Análisis de HTML y reemplazo del documento
 
 ### Ejecución de C
