@@ -1,5 +1,73 @@
 # Validación de Nexo.UI
 
+## Etapa 5 · Árbol DOM, documento, nodos y elementos
+
+### Ejecución de C
+
+[Plan aprobado por B](docs/etapas/05-dom-plan.md), SHA-256 `5cd0283a6b58884adcc4aefdb2639d356e27c261be4632dc66d8d639d82a72a7`. Base de Nexo.UI `67527509793dd39f1620c929ea72796869f934db`. Nexo 0.9.0 en `b87b8031c08f1e1afec119aa438cf64d5ae7d989`, coincidente con `nexo.rev` y con `origin/main` del clon de seguimiento. AetherUI en `8e40bce9006dee8a6cf98426c47b456ecbc02c25`. Linux 6.18.64 x86-64, glibc 2.41, GCC y G++ 14.2.0 y Python 3.12.14.
+
+Comandos desde la raíz. El consumidor conserva su dependencia local. En `tests/nexo.lock` cambió solo la huella de `ui` a `sha256:35a1ce0481182ac6b6edc58f60ace520f5763c2cc6b7514de2b87306d671873d`.
+
+```bash
+export PATH=/workspace/scratch/target/release:$PATH TMPDIR=/workspace/scratch
+NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
+(cd tests && nexo lock)
+git diff -- tests/nexo.lock
+nexo check
+(cd tests && nexo check && nexo lock --check)
+nexo test
+nexo check --costs
+nexo check --trust
+nexo fmt ui.n css.n css/*.n dom.n dom/*.n tests/{main,flexcases,lengthcases,codec,colorcases,domcases,domchecks}.n --check
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh --stress
+git -C ../Nexo status --porcelain
+git -C ../AetherUI status --porcelain
+```
+
+Cada columna compara las filas de ese modo con los originales C++20, sin contar cabeceras. La serie ampliada incluye la habitual.
+
+| Etapa | Serie | Filas de `nexo run --no-hot` | Filas del ejecutable de `nexo build` | Diferencias por modo |
+| --- | --- | ---: | ---: | ---: |
+| 1 · Geometría y cajas | Ambas | 8 390 | 8 390 | 0 |
+| 2 · Flex | Habitual | 4 369 | 4 369 | 0 |
+| 2 · Flex | Ampliada | 89 795 | 89 795 | 0 |
+| 3 · Longitudes | Habitual | 3 415 | 3 415 | 0 |
+| 3 · Longitudes | Ampliada | 21 415 | 21 415 | 0 |
+| 4 · Colores | Habitual | 7 360 | 7 360 | 0 |
+| 4 · Colores | Ampliada | 34 351 | 34 351 | 0 |
+| 5 · DOM | Habitual | 4 585 | 4 585 | 0 |
+| 5 · DOM | Ampliada | 13 674 | 13 674 | 0 |
+
+El [catálogo DOM](scripts/dom_cases.py) incluye 29 documentos habituales y 258 comprobaciones del documento junto con las de sus nodos, incluidos los separados. La serie ampliada añade cuatro bosques de 24 nodos más la raíz. Con semilla 5052026 se ejecutan 1 300 pasos por bosque y una comprobación completa inicial y cada 50 pasos. Los 5 200 pasos aleatorios más la preparación y las comprobaciones añaden 9 089 filas. Las semillas anteriores son 72134 para Flex, 39173 para longitudes y 48197 para colores.
+
+El [adaptador C++](tests/dom_reference.cpp) comparó primero un documento manual mixto con el resultado del analizador HTML de AetherUI. Coincidieron tipo, texto, etiqueta, orden y número de estilo de cada nodo. La versión manual fue 0 y la del análisis fue 1. Se reutilizaron los mismos cinco objetos de AetherUI en el adaptador y las cuatro pruebas originales de DOM, sin cambios.
+
+| Prueba de AetherUI | Resultado |
+| --- | --- |
+| `test_dom_mutation_boundary.cpp` | Superada |
+| `test_dom_id_order.cpp` | 125 comprobaciones, 0 fallos |
+| `test_html_attribute_case.cpp` | 2 055 comprobaciones, 0 fallos |
+| `test_html_space_tokens.cpp` | 658 736 comprobaciones, 0 fallos |
+
+También pasaron las pruebas originales de las etapas anteriores. Una ejecución adicional del adaptador con los cinco originales compilados con `-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer`, `ASAN_OPTIONS=detect_leaks=1:halt_on_error=1` y `UBSAN_OPTIONS=halt_on_error=1` dio las mismas 13 674 filas, sin diagnósticos.
+
+En ambos modos, las [pruebas propias](tests/domchecks.n) cubrieron claves de mapa, nodos de otros documentos y de un documento ya liberado, transferencia con `move`, cadenas conservadas, errores específicos, índices fuera de `int32_t` y límites de `I64`. También construyeron, consultaron, reordenaron y soltaron una cadena de 10 000 nodos y una raíz con 10 000 hijos. `nexo test` detectó y superó `dom.TestOwnerAndBounds`, `dom.TestNonreciprocalRemove` y `css.tokens.TestBoundedNumber`. El análisis de costes confirmó que las 26 consultas del módulo, `RemoveChild` y `SetState` no reservan memoria. El informe de confianza no encontró módulos de confianza ni bibliotecas C, y enumeró 14 operaciones internas de memoria de la biblioteca estándar.
+
+El [comparador](scripts/compare.py) validó completas las dos salidas por serie y rechazó 17 alteraciones en copias independientes de filas de la salida directa. A los once controles previos se añadieron el orden de los hijos (fila 281), el ganador de ID (282), el rechazo de ciclo (652), la ausencia frente al valor vacío (3 124), un byte de atributo (3 131) y la máscara de estado (4 574). Cada rechazo identificó etapa, modo, caso, fila y ambos resultados.
+
+En una comprobación temporal se probaron 27 salidas DOM mal formadas, primero alterando solo la de Nexo y luego ambas salidas. Se rechazaron las 54 comparaciones y otras 17 entradas de catálogo mal formadas. Una serie adicional con semilla 6543210 generó 500 pares de nombres y valores con mayúsculas, acentos, caracteres suplementarios, NUL y separadores blancos. Sus 4 504 filas coincidieron en ambos modos con el adaptador instrumentado.
+
+Los cinco ejemplos del README pasaron en los dos modos con una copia aislada del paquete. El nuevo imprimió `Guardar true false`. En el mismo consumidor, copiar el documento produjo `NX-E0201` y construir un nodo por sus campos privados produjo `NX-E1308`. Las comprobaciones de biblioteca, consumidor, formato y bloqueo terminaron sin errores. Los dos comandos de estado de los originales terminaron sin salida.
+
+### Validación independiente de D
+
+**PASS** en la revisión de la biblioteca `35a1ce0481182ac6b6edc58f60ace520f5763c2cc6b7514de2b87306d671873d`. D repitió las dos series por separado. Las 28 119 y 167 625 filas por modo coincidieron con AetherUI. Pasaron los cuatro originales de DOM, los 17 controles negativos, los cinco ejemplos, los dos rechazos de compilación y las comprobaciones de formato, costes, confianza y pruebas internas.
+
+D comprobó también 10 661 filas con la semilla `11052291`. Las 24 335 filas de DOM de esta prueba y la ampliada pasaron con ASan y UBSan tanto en el adaptador como en el C emitido por Nexo. El comparador rechazó 76 comparaciones alteradas y 17 entradas inválidas. D verificó 4 096 referencias de documentos liberados, la edición de una copia de cadena compartida y una rama de 25 002 nodos con 512 KiB de pila en el ejecutable.
+
+Un consumidor adicional reprodujo 15 021 ediciones frente a la biblioteca original y obtuvo las mismas 20 171 filas en ambos modos. También recorrió una cadena de 100 000 nodos junto con 50 000 hermanos. Otro ejemplo leyó medidas y colores desde atributos, calculó las cajas y el eje principal Flex y repitió los cálculos tras mover un elemento. Pasaron 4 002 comprobaciones por modo para 2 001 anchos de ventana. El consumidor conectó los valores manualmente, sin cascada CSS.
+
 ## Etapa 4 · Colores CSS y `currentColor`
 
 ### Ejecución de C

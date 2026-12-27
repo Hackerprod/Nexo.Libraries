@@ -1,0 +1,81 @@
+// La API de AetherUI recibe cadenas terminadas en NUL. Calcular su límite
+// en bytes permite comparar directamente sobre la entrada de Nexo.
+pub fn Length(source: view String) -> I64 with no_alloc, no_io {
+    for i in 0..<source.ByteLen() {
+        if source.ByteAt(i) == 0 {
+            return i;
+        }
+    }
+    return source.ByteLen();
+}
+
+pub fn Literal(source: view String) -> String with no_io {
+    let end = Length(source);
+    return if end == source.ByteLen() then source else source.SliceBytes(0, end).Or("");
+}
+
+fn Lower(b: view U8) -> U8 {
+    return if b >= 65 and b <= 90 then b + 32 else b;
+}
+
+// Solo se materializa la clave al guardar un nombre nuevo.
+pub fn Canonical(source: view String) -> String with no_io {
+    let end = Length(source);
+    var bytes: Bytes = [];
+    edit bytes.Reserve(end);
+    for i in 0..<end {
+        edit bytes.Push(Lower(source.ByteAt(i)));
+    }
+    return bytes.ToText().Or("");
+}
+
+// Orden de bytes UTF-8 sin signo. La clave almacenada ya es canónica.
+// Un NUL o el fin de la consulta son menores que cualquier byte de la clave.
+pub fn Compare(key: view String, query: view String) -> I64 with no_alloc, no_io {
+    var i = 0;
+    while i < key.ByteLen() and i < query.ByteLen() {
+        let diff = I64(key.ByteAt(i)) - I64(Lower(query.ByteAt(i)));
+        if diff != 0 {
+            return diff;
+        }
+        i += 1;
+    }
+    if i < key.ByteLen() {
+        return 1;
+    }
+    return if i < query.ByteLen() and query.ByteAt(i) != 0 then -1 else 0;
+}
+
+pub fn EqualAt(source: view String, start: view I64, query: view String, size: view I64) -> Bool with no_alloc, no_io {
+    for i in 0..<size {
+        if source.ByteAt(start + i) != query.ByteAt(i) {
+            return false;
+        }
+    }
+    return true;
+}
+
+fn Space(b: view U8) -> Bool {
+    return b == 32 or b == 9 or b == 10 or b == 12 or b == 13;
+}
+
+pub fn ContainsToken(classes: view String, token: view String) -> Bool with no_alloc, no_io {
+    let size = Length(token);
+    if size == 0 {
+        return false;
+    }
+    var i = 0;
+    while i < classes.ByteLen() {
+        while i < classes.ByteLen() and Space(classes.ByteAt(i)) {
+            i += 1;
+        }
+        let start = i;
+        while i < classes.ByteLen() and not Space(classes.ByteAt(i)) {
+            i += 1;
+        }
+        if i - start == size and EqualAt(classes, start, token, size) {
+            return true;
+        }
+    }
+    return false;
+}

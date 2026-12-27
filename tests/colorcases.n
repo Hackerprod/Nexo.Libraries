@@ -85,6 +85,9 @@ pub fn Run() -> Result<(), I64> with unrestricted {
     while true {
         match console.ReadLine()? {
             Some(line) => {
+                if line == "@dom" {
+                    return if count > 0 then Ok(()) else Err(1);
+                }
                 let fields = line.Words();
                 if fields.Len() != 3 {
                     return Err(1);
@@ -94,7 +97,7 @@ pub fn Run() -> Result<(), I64> with unrestricted {
                 count += 1;
             },
             None => {
-                return if count > 0 then Ok(()) else Err(1);
+                return Err(1);
             }
         }
     }

@@ -1,6 +1,6 @@
 # Nexo.UI
 
-Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md) y analizar tanto [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) como [colores CSS](docs/etapas/04-color-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, el árbol, la colocación en pantalla y el dibujo quedan fuera de estas cuatro etapas.
+Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), y editar el [DOM](docs/etapas/05-dom-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas cinco etapas.
 
 ## Uso local
 
@@ -135,6 +135,51 @@ Se admiten los 148 nombres CSS, `transparent`, las cuatro formas hexadecimales y
 
 Los canales de las funciones se redondean directamente a `F32` antes de escalar y recortar. Se conservan los subnormales finitos y se rechazan los desbordamientos. El tono se convierte a grados en `F64` y se reduce a un giro antes de pasar a `F32`. Las reglas completas y los límites de la etapa están en el [plan de color](docs/etapas/04-color-plan.md).
 
+## Documento y árbol DOM
+
+El [módulo `ui.dom`](docs/etapas/05-dom-plan.md) permite construir y editar documentos a mano. El ejemplo busca un botón por ID, cambia su clase y lo separa del documento. Imprime `Guardar true false`. El nodo y su texto siguen disponibles tras la separación.
+
+```nexo
+use ui.dom;
+
+fn Main() -> Result<(), I64> {
+    var d = dom.NewDocument();
+    let root = dom.Root(d);
+    let button = dom.CreateElement(edit d, "BUTTON");
+    let text = dom.CreateText(edit d, "Guardar");
+    dom.SetAttribute(edit d, button, "ID", "save").OrErr(1)?;
+    dom.AppendChild(edit d, button, text).OrErr(1)?;
+    dom.AppendChild(edit d, root, button).OrErr(1)?;
+    let found = dom.ElementById(d, "save").OrErr(1)?;
+    dom.SetAttribute(edit d, found, "class", "primary").OrErr(1)?;
+    dom.RemoveChild(edit d, root, found).OrErr(1)?;
+    let label = dom.TextContent(d, text).OrErr(1)?;
+    Print("{label.Value} {dom.HasClass(d, found, "primary")} {dom.IsConnected(d, found)}");
+    return Ok(());
+}
+```
+
+Cada `Document` es dueño de todos sus nodos, incluidas las ramas separadas. Préstalo con `view` para leer o `edit` para cambiarlo y usa `move` para transferir la propiedad. Al terminar su vida se libera el bosque completo. Los identificadores `Node` se pueden copiar, comparar y usar como claves de mapa. Siguen siendo válidos al mover el documento o reordenar el árbol. `IsValid` comprueba la pertenencia al documento y `IsConnected` exige además un camino hasta su raíz.
+
+| Operación | Resultado |
+| --- | --- |
+| `NewDocument`, `Root`, `Version` | Documento vacío, raíz de tipo `Kind.Document` y versión 0. La edición manual mantiene esa versión. |
+| `CreateElement`, `CreateText`, `CreateComment` | Nuevo nodo sin padre. `NodeKind` distingue `Element`, `Text` y `Comment`. `StyleNodeId` da 0 para la raíz y números consecutivos desde 1 por orden de creación, independientes del atributo `id`. |
+| `Parent`, `ChildCount`, `Child`, `IndexInParent` | Navegación en tiempo constante. Las posiciones empiezan en 0 e incluyen textos y comentarios. Un índice fuera de rango devuelve `None`. |
+| `AppendChild`, `RemoveChild` | Mover al final, incluso dentro del mismo padre, o separar un hijo directo conservando su rama. Se admite cualquier tipo de padre. |
+| `DocumentElement`, `Body`, `ElementById` | El primer `html` directo o, en su defecto, el primer hijo de la raíz. Para `body` o un ID exacto y no vacío, el primer elemento conectado en preorden actual. |
+| `TextContent`, `TagName` | Texto propio, vacío en documento y elemento, y etiqueta solo para elementos. |
+| `SetAttribute`, `Attribute`, `HasAttribute` | Asignar o sustituir por nombre, leer y comprobar presencia. Se admiten nombres y valores vacíos. `AttributeCount`, `AttributeName` y `AttributeValue` enumeran por nombre canónico en orden de bytes UTF-8. |
+| `HasClass` | Token completo no vacío y sensible a mayúsculas. Solo separan espacio, tabulador, LF, FF y CR. |
+| `IsRequired`, `IsDisabled`, `IsFocusable`, `CheckableKind` | Los dos primeros comprueban presencia. Son enfocables `input`, `button`, `textarea`, `select` y los elementos con `tabindex`, aun deshabilitados. Para `input` se reconoce el tipo `Checkbox` o `Radio` sin recortar blancos e ignorando mayúsculas ASCII. |
+| `State`, `SetState` | Leer o reemplazar los 32 bits de cualquier nodo. `SetState` indica si cambiaron. Combina `StateNone`, `StateHover`, `StateActive`, `StateFocus` y `StateInvalid` con `BitOr`. |
+
+Todas las entradas de texto terminan en el primer NUL. Solo se convierten A–Z a minúsculas en nombres de etiqueta y atributo. Se conservan literalmente los valores, incluidos blancos, saltos de línea y entidades. Las consultas de cadenas dan `Option<Shared<String>>`. El valor en `.Value` sigue disponible al sustituir el atributo o liberar el documento. `None` indica ausencia, incluso cuando una cadena vacía sería válida.
+
+Un identificador ajeno da `None`, cero en las cuentas y `false` en los predicados. Lo mismo ocurre al consultar propiedades exclusivas de elemento en los demás tipos. Los errores de edición son `Error.InvalidNode`, `NotElement`, `RootAsChild`, `Cycle` y `NotChild`. Los rechazos dejan el bosque intacto. Todas las operaciones garantizan `no_io`. Las consultas, `SetState` y `RemoveChild` garantizan además `no_alloc`.
+
+Este árbol solo contiene nodos del autor. El análisis de HTML, los selectores, los pseudo-elementos generados y los envoltorios de distribución quedan para etapas posteriores.
+
 ## Verificación
 
 Para usar la biblioteca basta con Nexo. Para contrastarla con AetherUI en Linux se necesitan también Git, Bash, awk, Python 3, compiladores C y C++20 y un enlazador compatible con `--gc-sections`.
@@ -146,4 +191,4 @@ NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
 AETHER=../AetherUI CXX=g++ bash scripts/check.sh
 ```
 
-El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los cuatro ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes y 26 991 de colores con semillas fijas, ejecuta el segundo comando con `--stress`. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
+El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los cinco ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores y 5 200 pasos aleatorios sobre cuatro bosques DOM con semillas fijas, ejecuta el segundo comando con `--stress`. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).

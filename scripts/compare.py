@@ -1,12 +1,36 @@
 """Comparación diferencial por etapa. Los F32 se comparan por sus bits salvo NaN."""
+import argparse
+import copy
 import math
 import re
 import struct
-import sys
 from pathlib import Path
 
 
+def utf8(token):
+    if token == "_":
+        return ""
+    value = bytes.fromhex(token)
+    if not value or value.hex() != token:
+        raise ValueError(token)
+    return value.decode("utf-8")
+
+
 def field(token, kind):
+    if isinstance(kind, (set, frozenset)):
+        if token not in kind:
+            raise ValueError(token)
+        return token
+    if kind in ("text", "optional-text"):
+        if token == "-" and kind == "optional-text":
+            return token
+        if "\0" in utf8(token):
+            raise ValueError(token)
+        return token
+    if kind == "u32":
+        if not token.isascii() or not token.isdecimal() or not 0 <= int(token) < 2**32 or str(int(token)) != token:
+            raise ValueError(token)
+        return token
     if kind in ("bits64", "bits32", "resolved", "channel"):
         if kind == "resolved" and token == "none":
             return None
@@ -81,15 +105,124 @@ def color_catalog(path):
         yield case, op
 
 
+# Cada argumento tiene un dominio. Una etiqueta designa siempre el nodo
+# creado con ese nombre dentro del documento actual.
+DOM_ARGS = {
+    "new": (), "document": (), "inspect": ("node",), "find": ("text",),
+    "element": ("label", "text"), "text": ("label", "text"), "comment": ("label", "text"),
+    "append": ("node", "child"), "remove": ("node", "child"), "at": ("node", "index"),
+    "attribute": ("node", "text"), "class": ("node", "text"), "state": ("node", "u32"),
+    "set": ("node", "text", "text"),
+}
+
+
+def dom_catalog(path):
+    seen = set()
+    labels = frozenset()
+    sets = 0
+    for index, line in enumerate(path.read_text().splitlines(), 1):
+        fields = line.split()
+        try:
+            case, op, *args = fields
+            if case in seen or not re.fullmatch(r"[a-zA-Z0-9-]+", case):
+                raise ValueError(case)
+            seen.add(case)
+            if op == "new":
+                labels = frozenset(["root"])
+                sets = 0
+            if not labels or op not in DOM_ARGS or len(args) != len(DOM_ARGS[op]):
+                raise ValueError(op)
+            for value, kind in zip(args, DOM_ARGS[op]):
+                if kind == "text":
+                    utf8(value)
+                elif kind == "label":
+                    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", value) or value in labels:
+                        raise ValueError(value)
+                    labels = labels | {value}
+                elif kind == "index":
+                    if str(int(value)) != value or not -2**31 <= int(value) < 2**31:
+                        raise ValueError(value)
+                elif kind == "u32":
+                    field(value, "u32")
+                elif value not in labels or (kind == "child" and value == "root"):
+                    raise ValueError(value)
+            sets += op == "set"
+        except ValueError:
+            raise SystemExit(f"Catálogo DOM incorrecto en fila {index}: {line}") from None
+        yield fields, labels, sets
+
+
+def dom_schema(fields, labels, sets, output):
+    # El prefijo se exige literalmente, incluidos operación y argumentos.
+    schema = [{token} for token in fields]
+    ref = labels | {"-"}
+    op = fields[1]
+    if op in ("inspect", "element", "text", "comment"):
+        row = output[len(fields):]
+        positions = {str(i) for i in range(len(labels))}
+        sizes = positions | {"-"}
+        schema.extend([{"0", "1", "2", "3"}, positions, ref, sizes, "b", "text",
+                       "optional-text", "u32", "b", "b", "b", {"0", "1", "2"}])
+        # La referencia C solo determina las longitudes variables, acotadas
+        # por las creaciones y escrituras anteriores del catálogo.
+        count = int(field(row[12], positions))
+        children = row[13:13 + count]
+        if len(set(children)) != count or fields[2] in children:
+            raise ValueError(children)
+        schema.extend([{str(count)}, *([labels - {"root"}] * count)])
+        attrs = int(row[13 + count])
+        if not 0 <= attrs <= sets or len(row) != 14 + count + attrs * 2:
+            raise ValueError(attrs)
+        keys = [utf8(k) for k in row[14 + count::2]]
+        if keys != sorted(set(keys)):
+            raise ValueError(keys)
+        schema.extend([{str(attrs)}, *(["text", "text"] * attrs)])
+    else:
+        schema.extend({
+            "new": ["0", "-", "-"], "document": ["0", ref, ref], "find": [ref],
+            "append": [{"ok", "cycle"}], "remove": [{"ok", "not-child"}],
+            "at": [ref, "optional-text", "optional-text"], "class": ["b"],
+            "set": [{"ok", "not-element"}], "attribute": ["b", "optional-text"],
+            "state": ["b", "u32"],
+        }[op])
+    return schema
+
+
+# Columna desde cero y sustitución en una copia independiente de la fila.
+# Los dos controles de grow parten del mismo elemento sin acumular cambios.
+CONTROLS = {
+    (1, "geometría"): [("cero con signo", 2, "-0")],
+    (2, "grow"): [("congelado", 6, "b0"), ("objetivo", 5, "101")],
+    (3, "unit-px"): [("unidad", 5, "em")],
+    (3, "round-literal"): [("bit de Original", 4, "4607182419068452865")],
+    (3, "half-calc0"): [("coeficiente px", 6, "4620693217682128896")],
+    (4, "symbol-rgba"): [("éxito de color", 2, "ok")],
+    (4, "symbol-color"): [("símbolo", 3, "concrete")],
+    (4, "zero-alpha-rgba"): [("bit de canal", 5, "3936146074321813504")],
+    (4, "round-alpha-strict"): [("bit de alfa", 7, "4602678819172646912")],
+    (4, "same-context-color"): [("segunda resolución", 15, "0")],
+    (5, "control-order"): [("orden de hijos", slice(16, 18), ["second", "first"])],
+    (5, "control-winner"): [("ganador de ID", 3, "second")],
+    (5, "control-empty"): [("presencia de vacío", 5, "-")],
+    (5, "control-attribute"): [("byte de atributo", 5, "434146c388")],
+    (5, "control-state"): [("estado", 5, "6")],
+    (5, "control-rejection"): [("rechazo de ciclo", 4, "ok")],
+}
+
+
 class Comparison:
-    def __init__(self, root, mode):
+    def __init__(self, root, mode, controls=False):
+        self.controls = CONTROLS.copy() if controls else {}
         self.mode = mode
         self.expected = iter((root / "expected").read_text().splitlines())
         self.actual = iter((root / mode).read_text().splitlines())
 
+    def diagnostic(self):
+        return (f"etapa {self.stage}, {self.mode}, caso {self.case}, fila {self.row}: "
+                f"AetherUI [{self.a}], Nexo.UI [{self.b}]")
+
     def fail(self):
-        raise SystemExit(f"etapa {self.stage}, {self.mode}, caso {self.case}, fila {self.row}: "
-                         f"AetherUI [{self.a}], Nexo.UI [{self.b}]")
+        raise SystemExit(self.diagnostic())
 
     def read(self, case):
         self.row += 1
@@ -101,6 +234,29 @@ class Comparison:
         return self.a.split()
 
     def check(self, *schema):
+        result = self.validate(schema)
+        key = (self.stage, self.case)
+        if key in self.controls:
+            if self.stage == 1 and self.row != 2:
+                return result
+            if self.stage == 2 and self.b.split()[1:3] != ["item", "0"]:
+                return result
+            for name, column, value in self.controls.pop(key):
+                altered = self.b.split()
+                altered[column] = value
+                probe = copy.copy(self)
+                probe.b = " ".join(altered)
+                try:
+                    probe.validate(schema)
+                except SystemExit as error:
+                    if error.code != probe.diagnostic():
+                        raise
+                    print(f"Control negativo correcto ({name}), {error}")
+                else:
+                    raise SystemExit(f"El comparador aceptó el cambio en {name}")
+        return result
+
+    def validate(self, schema):
         try:
             for row in (self.a, self.b):
                 if len(row.split()) != len(schema):
@@ -120,6 +276,8 @@ class Comparison:
         self.check(marker)
 
     def finish(self):
+        if self.controls:
+            raise SystemExit(f"Controles ausentes: {list(self.controls)}")
         self.a = next(self.expected, None)
         self.b = next(self.actual, None)
         if self.a is not None or self.b is not None:
@@ -216,10 +374,25 @@ class Comparison:
         print(f"etapa 4, {self.mode}, {self.row} filas idénticas")
 
 
-def main(root):
+    def dom(self, cases):
+        self.start(5, "@dom")
+        for fields, labels, sets in cases:
+            row = self.read(fields[0])
+            try:
+                schema = dom_schema(fields, labels, sets, row)
+            except (ValueError, IndexError):
+                self.fail()
+            self.check(*schema)
+        print(f"etapa 5, {self.mode}, {self.row} filas idénticas")
+
+
+def main(root, controls=False):
     cases = list(catalog(root / "flex-input"))
     lengths = list(length_catalog(root / "lengths-input"))
     colors = list(color_catalog(root / "colors-input"))
+    dom = list(dom_catalog(root / "dom-input"))
+    if not dom:
+        raise SystemExit("No hay casos DOM")
     if not cases:
         raise SystemExit("No hay casos Flex")
     if not lengths:
@@ -227,13 +400,18 @@ def main(root):
     if not colors:
         raise SystemExit("No hay casos de colores")
     for mode in ("run", "build"):
-        comparison = Comparison(root, mode)
+        comparison = Comparison(root, mode, controls and mode == "run")
         comparison.geometry()
         comparison.flex(cases)
         comparison.lengths(lengths)
         comparison.colors(colors)
+        comparison.dom(dom)
         comparison.finish()
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--controls", action="store_true")
+    args = parser.parse_args()
+    main(args.root, args.controls)

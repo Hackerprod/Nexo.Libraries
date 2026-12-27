@@ -3,6 +3,8 @@ mod flexcases;
 mod codec;
 mod lengthcases;
 mod colorcases;
+mod domchecks;
+mod domcases;
 
 fn Main() -> Result<(), I64> {
     Print("@geometry");
@@ -12,5 +14,8 @@ fn Main() -> Result<(), I64> {
     Print("@lengths");
     lengthcases.Run()?;
     Print("@colors");
-    return colorcases.Run();
+    colorcases.Run()?;
+    Print("@dom");
+    domchecks.Run();
+    return domcases.Run();
 }

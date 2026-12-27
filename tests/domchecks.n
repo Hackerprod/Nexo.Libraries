@@ -1,0 +1,171 @@
+// Garantías propias de Nexo sin equivalente seguro en la ABI de C.
+use ui.dom;
+use ui.dom.{Node, Document, Error};
+use std.map;
+use std.shared.Shared;
+
+struct Retained {
+    node: Node;
+    tag: Shared<String>;
+    text: Shared<String>;
+    name: Shared<String>;
+    value: Shared<String>;
+}
+
+fn Retain() -> Retained {
+    var d = dom.NewDocument();
+    let n = dom.CreateElement(edit d, "DIV");
+    let t = dom.CreateText(edit d, "Texto");
+    AssertEq(dom.AppendChild(edit d, n, t).IsOk(), true);
+    AssertEq(dom.SetAttribute(edit d, n, "ID", "antes").IsOk(), true);
+    let old = dom.Attribute(d, n, "id").Or(Shared("?"));
+    AssertEq(dom.SetAttribute(edit d, n, "id", "después").IsOk(), true);
+    AssertEq(dom.Attribute(d, n, "id").Or(Shared("?")).Value, "después");
+    return Retained(n, dom.TagName(d, n).Or(Shared("?")), dom.TextContent(d, t).Or(Shared("?")), dom.AttributeName(d, n, 0).Or(Shared("?")), old);
+}
+
+fn Transfer(d: move Document) -> Document {
+    return move d;
+}
+
+fn Foreign(d: edit Document, foreign: view Node) {
+    let root = dom.Root(d);
+    let child = dom.Child(d, root, 0).Or(root);
+    AssertEq(dom.IsValid(d, foreign), false);
+    AssertEq(dom.IsConnected(d, foreign), false);
+    AssertEq(dom.NodeKind(d, foreign).IsNone(), true);
+    AssertEq(dom.StyleNodeId(d, foreign).IsNone(), true);
+    AssertEq(dom.TextContent(d, foreign).IsNone(), true);
+    AssertEq(dom.TagName(d, foreign).IsNone(), true);
+    AssertEq(dom.Parent(d, foreign).IsNone(), true);
+    AssertEq(dom.IndexInParent(d, foreign).IsNone(), true);
+    AssertEq(dom.ChildCount(d, foreign), 0);
+    AssertEq(dom.Child(d, foreign, 0).IsNone(), true);
+    AssertEq(dom.AttributeCount(d, foreign), 0);
+    AssertEq(dom.AttributeName(d, foreign, 0).IsNone(), true);
+    AssertEq(dom.AttributeValue(d, foreign, 0).IsNone(), true);
+    AssertEq(dom.Attribute(d, foreign, "id").IsNone(), true);
+    AssertEq(dom.HasAttribute(d, foreign, "id"), false);
+    AssertEq(dom.HasClass(d, foreign, "x"), false);
+    AssertEq(dom.IsRequired(d, foreign), false);
+    AssertEq(dom.IsDisabled(d, foreign), false);
+    AssertEq(dom.IsFocusable(d, foreign), false);
+    AssertEq(dom.CheckableKind(d, foreign).IsNone(), true);
+    AssertEq(dom.State(d, foreign).IsNone(), true);
+    AssertEq(dom.SetState(edit d, foreign, 1) == Err(Error.InvalidNode), true);
+    AssertEq(dom.SetAttribute(edit d, foreign, "id", "x") == Err(Error.InvalidNode), true);
+    AssertEq(dom.AppendChild(edit d, foreign, root) == Err(Error.InvalidNode), true);
+    AssertEq(dom.AppendChild(edit d, foreign, child) == Err(Error.InvalidNode), true);
+    AssertEq(dom.AppendChild(edit d, root, foreign) == Err(Error.InvalidNode), true);
+    AssertEq(dom.AppendChild(edit d, foreign, foreign) == Err(Error.InvalidNode), true);
+    AssertEq(dom.RemoveChild(edit d, foreign, child) == Err(Error.InvalidNode), true);
+    AssertEq(dom.RemoveChild(edit d, root, foreign) == Err(Error.InvalidNode), true);
+    AssertEq(dom.RemoveChild(edit d, foreign, foreign) == Err(Error.InvalidNode), true);
+    AssertEq(dom.Child(d, root, 0) == Some(child), true);
+    AssertEq(dom.Parent(d, child) == Some(root), true);
+    AssertEq(dom.ChildCount(d, root), 1);
+    AssertEq(dom.ChildCount(d, child), 0);
+    AssertEq(dom.IndexInParent(d, child), Some(0));
+    AssertEq(dom.State(d, child), Some(dom.StateNone));
+    AssertEq(dom.ElementById(d, "a") == Some(child), true);
+    AssertEq(dom.Version(d), 0);
+}
+
+fn Identity() {
+    let old = Retain();
+    var first = dom.NewDocument();
+    var second = dom.NewDocument();
+    let root = dom.Root(first);
+    let a = dom.CreateElement(edit first, "input");
+    let b = dom.CreateElement(edit second, "input");
+    AssertEq(a == b or a == old.node or b == old.node, false);
+    var keys = map.New<Node, I64>();
+    edit keys.Set(a, 1);
+    edit keys.Set(b, 2);
+    edit keys.Set(old.node, 3);
+    AssertEq(keys.Len(), 3);
+    AssertEq(dom.AppendChild(edit first, root, a).IsOk(), true);
+    AssertEq(dom.SetAttribute(edit first, a, "id", "a").IsOk(), true);
+    var d = Transfer(move first);
+    AssertEq(keys.Get(dom.Child(d, dom.Root(d), 0).Or(root)), Some(1));
+    AssertEq(keys.Get(b), Some(2));
+    AssertEq(keys.Get(old.node), Some(3));
+    AssertEq(old.tag.Value, "div");
+    AssertEq(old.text.Value, "Texto");
+    AssertEq(old.name.Value, "id");
+    AssertEq(old.value.Value, "antes");
+    Foreign(edit d, old.node);
+    Foreign(edit d, b);
+    Foreign(edit d, dom.Root(second));
+    let detached = dom.CreateComment(edit d, "c");
+    AssertEq(dom.StyleNodeId(d, detached), Some(2));
+    AssertEq(dom.AppendChild(edit d, root, root) == Err(Error.RootAsChild), true);
+    AssertEq(dom.AppendChild(edit d, detached, root) == Err(Error.RootAsChild), true);
+    AssertEq(dom.AppendChild(edit d, a, root) == Err(Error.RootAsChild), true);
+    AssertEq(dom.AppendChild(edit d, a, a) == Err(Error.Cycle), true);
+    AssertEq(dom.RemoveChild(edit d, a, detached) == Err(Error.NotChild), true);
+    AssertEq(dom.SetAttribute(edit d, detached, "x", "y") == Err(Error.NotElement), true);
+    AssertEq(dom.Parent(d, root).IsNone(), true);
+    AssertEq(dom.Child(d, root, 0) == Some(a), true);
+    AssertEq(dom.IsConnected(d, detached), false);
+    for i in [-9223372036854775808, -4294967296, -2147483649, 2147483648, 4294967296, 9223372036854775807] {
+        AssertEq(dom.Child(d, root, i).IsNone(), true);
+        AssertEq(dom.AttributeName(d, a, i).IsNone(), true);
+        AssertEq(dom.AttributeValue(d, a, i).IsNone(), true);
+    }
+    AssertEq(dom.StateNone, U32(0));
+    AssertEq(dom.StateHover, U32(1));
+    AssertEq(dom.StateActive, U32(2));
+    AssertEq(dom.StateFocus, U32(4));
+    AssertEq(dom.StateInvalid, U32(8));
+    let bits = dom.StateHover.BitOr(dom.StateFocus).BitOr(dom.StateInvalid);
+    AssertEq(dom.SetState(edit d, a, bits).Or(false), true);
+    AssertEq(dom.State(d, a), Some(U32(13)));
+    AssertEq(dom.SetState(edit d, a, bits).Or(true), false);
+}
+
+fn Large(deep: view Bool) {
+    var d = dom.NewDocument();
+    let root = dom.Root(d);
+    let first = dom.CreateElement(edit d, "first");
+    AssertEq(dom.AppendChild(edit d, root, first).IsOk(), true);
+    var last = first;
+    for i in 1..<10000 {
+        let n = dom.CreateElement(edit d, if i == 9999 then "body" else "item");
+        let parent = if deep then last else root;
+        AssertEq(dom.AppendChild(edit d, parent, n).IsOk(), true);
+        last = n;
+    }
+    AssertEq(dom.SetAttribute(edit d, last, "id", "last").IsOk(), true);
+    AssertEq(dom.StyleNodeId(d, first), Some(1));
+    AssertEq(dom.StyleNodeId(d, last), Some(10000));
+    AssertEq(dom.Body(d) == Some(last), true);
+    AssertEq(dom.ElementById(d, "last") == Some(last), true);
+    AssertEq(dom.ElementById(d, "missing").IsNone(), true);
+    AssertEq(dom.IsConnected(d, last), true);
+    if deep {
+        let sibling = dom.CreateText(edit d, "sibling");
+        AssertEq(dom.AppendChild(edit d, root, sibling).IsOk(), true);
+    } else {
+        AssertEq(dom.Child(d, root, 9999) == Some(last), true);
+    }
+    AssertEq(dom.AppendChild(edit d, root, first).IsOk(), true);
+    AssertEq(dom.Child(d, root, dom.ChildCount(d, root) - 1) == Some(first), true);
+    if not deep {
+        AssertEq(dom.Child(d, root, 9998) == Some(last), true);
+        AssertEq(dom.IndexInParent(d, last), Some(9998));
+        AssertEq(dom.AppendChild(edit d, first, last).IsOk(), true);
+    }
+    AssertEq(dom.AppendChild(edit d, last, first) == Err(Error.Cycle), true);
+    AssertEq(dom.ElementById(d, "last") == Some(last), true);
+    AssertEq(dom.RemoveChild(edit d, root, first).IsOk(), true);
+    AssertEq(dom.IsValid(d, last), true);
+    AssertEq(dom.IsConnected(d, last), false);
+    AssertEq(dom.Body(d).IsNone(), true);
+}
+
+pub fn Run() with unrestricted {
+    Identity();
+    Large(true);
+    Large(false);
+}

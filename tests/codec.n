@@ -35,3 +35,18 @@ pub fn Decode(hex: view String) -> Result<String, I64> with no_io {
 pub fn Bits(x: view F32) -> U64 with no_alloc, no_io {
     return math.Bits(F64(x));
 }
+
+pub fn Encode(text: view String) -> String with no_io {
+    if text.IsEmpty() {
+        return "_";
+    }
+    let digits = "0123456789abcdef";
+    var bytes: Bytes = [];
+    edit bytes.Reserve(text.ByteLen() * 2);
+    for i in 0..<text.ByteLen() {
+        let byte = I64(text.ByteAt(i));
+        edit bytes.Push(digits.ByteAt(byte / 16));
+        edit bytes.Push(digits.ByteAt(byte % 16));
+    }
+    return bytes.ToText().Or("");
+}

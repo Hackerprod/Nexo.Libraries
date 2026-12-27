@@ -10,16 +10,22 @@ nexo version
 nexo check
 nexo test | tee "$build/nexo-tests"
 grep -Eq 'bien[[:space:]]+css[.]tokens[.]TestBoundedNumber' "$build/nexo-tests"
-nexo fmt ui.n css.n css/*.n tests/{main,flexcases,lengthcases,codec,colorcases}.n --check
+for test in TestOwnerAndBounds TestNonreciprocalRemove; do
+    grep -Eq "bien[[:space:]]+dom[.]$test" "$build/nexo-tests"
+done
+nexo fmt ui.n css.n css/*.n dom.n dom/*.n tests/{main,flexcases,lengthcases,codec,colorcases,domcases,domchecks}.n --check
 python3 scripts/flex_cases.py "$@" > "$build/flex-input"
 python3 scripts/length_cases.py "$@" > "$build/lengths-input"
 python3 scripts/color_cases.py "$@" > "$build/colors-input"
+python3 scripts/dom_cases.py "$@" > "$build/dom-input"
 {
     cat "$build/flex-input"
     echo "@lengths"
     cat "$build/lengths-input"
     echo "@colors"
     cat "$build/colors-input"
+    echo "@dom"
+    cat "$build/dom-input"
 } > "$build/input"
 (
     cd tests
@@ -56,6 +62,20 @@ done
 "${cxx[@]}" -ffunction-sections -fdata-sections -Wl,--gc-sections tests/color_reference.cpp \
     "${color_objects[@]}" -o "$build/colors"
 "${cxx[@]}" tests/length_reference.cpp "$build/css_length.o" -o "$build/lengths"
+# Compartir las cinco unidades de DOM entre los originales y el adaptador.
+dom_objects=()
+for source in abi/aether_abi dom/document_node dom/element_node dom/node dom/html_parser; do
+    object="$build/${source##*/}.o"
+    "${cxx[@]}" -ffunction-sections -fdata-sections -c "$native/src/$source.cpp" -o "$object"
+    dom_objects+=("$object")
+done
+for test in dom_mutation_boundary dom_id_order html_attribute_case html_space_tokens; do
+    "${cxx[@]}" -ffunction-sections -fdata-sections -Wl,--gc-sections "$native/tests/test_$test.cpp" \
+        "${dom_objects[@]}" -o "$build/test-$test"
+    "$build/test-$test"
+done
+"${cxx[@]}" -ffunction-sections -fdata-sections -Wl,--gc-sections tests/dom_reference.cpp \
+    "${dom_objects[@]}" -o "$build/dom"
 {
     echo "@geometry"
     "$build/geometry"
@@ -65,50 +85,31 @@ done
     "$build/lengths" < "$build/lengths-input"
     echo "@colors"
     "$build/colors" < "$build/colors-input"
+    echo "@dom"
+    "$build/dom" < "$build/dom-input"
 } > "$build/expected"
 
-# La serie de color crece con su catálogo. Conservar los recuentos previos.
+# Exigir los recuentos acumulados por serie además de comprobar cada fila.
 flex_rows=4369
 length_rows=3415
+color_rows=7360
+dom_rows=4585
 if [[ ${1:-} == --stress ]]; then
     flex_rows=89795
     length_rows=21415
+    color_rows=34351
+    dom_rows=13674
 fi
-awk -v flex="$flex_rows" -v lengths="$length_rows" '
+awk -v flex="$flex_rows" -v lengths="$length_rows" -v colors="$color_rows" -v dom="$dom_rows" '
     /^@/ { section = $1; next }
     { count[section]++ }
     END {
-        if (count["@geometry"] != 8390 || count["@flex"] != flex || count["@lengths"] != lengths) {
-            print "Revisar recuentos de geometría, Flex y longitudes" > "/dev/stderr"
+        if (count["@geometry"] != 8390 || count["@flex"] != flex || count["@lengths"] != lengths ||
+            count["@colors"] != colors || count["@dom"] != dom) {
+            print "Revisar recuentos de geometría, Flex, longitudes, colores y DOM" > "/dev/stderr"
             exit 1
         }
     }
 ' "$build/expected"
-python3 scripts/compare.py "$build"
-
-# Cada control altera una sola columna en una copia temporal independiente.
-cp "$build/run" "$build/valid"
-reject_change() {
-    local field=$1 mutation=$2 message=$3
-    awk "$mutation {print}" "$build/valid" > "$build/run"
-    if python3 scripts/compare.py "$build" >/dev/null 2>"$build/error"; then
-        echo "El comparador aceptó el cambio en $field" >&2
-        exit 1
-    fi
-    grep -F "$message" "$build/error" >/dev/null || { cat "$build/error" >&2; exit 1; }
-    echo "Control negativo correcto ($field), $(cat "$build/error")"
-}
-reject_change "cero con signo" 'NR == 3 { $3 = "-0" }' 'etapa 1, run, caso geometría, fila 2:'
-reject_change "congelado" '$1 == "grow" && $2 == "item" && $3 == 0 { $7 = "b0" }' 'etapa 2, run, caso grow, fila'
-reject_change "objetivo" '$1 == "grow" && $2 == "item" && $3 == 0 { $6 = "101" }' 'etapa 2, run, caso grow, fila'
-reject_change "unidad" '$1 == "unit-px" { $6 = "em" }' 'etapa 3, run, caso unit-px, fila'
-reject_change "bit de Original" '$1 == "round-literal" { $5 = "4607182419068452865" }' 'etapa 3, run, caso round-literal, fila'
-reject_change "coeficiente px" '$1 == "half-calc0" { $7 = "4620693217682128896" }' 'etapa 3, run, caso half-calc0, fila'
-
-reject_change "éxito de color" '$1 == "symbol-rgba" { $3 = "ok" }' 'etapa 4, run, caso symbol-rgba, fila'
-reject_change "símbolo" '$1 == "symbol-color" { $4 = "concrete" }' 'etapa 4, run, caso symbol-color, fila'
-reject_change "bit de canal" '$1 == "zero-alpha-rgba" { $6 = "3936146074321813504" }' 'etapa 4, run, caso zero-alpha-rgba, fila'
-reject_change "bit de alfa" '$1 == "round-alpha-strict" { $8 = "4602678819172646912" }' 'etapa 4, run, caso round-alpha-strict, fila'
-reject_change "segunda resolución" '$1 == "same-context-color" { $16 = "0" }' 'etapa 4, run, caso same-context-color, fila'
-
+python3 scripts/compare.py "$build" --controls
 python3 scripts/examples.py

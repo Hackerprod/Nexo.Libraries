@@ -1,0 +1,281 @@
+// Una fila por paso del catálogo. Las etiquetas de creación pertenecen al
+// consumidor y no dependen del texto de "id" ni del número de estilo.
+use super.codec.{Decode, Encode};
+use std.console;
+use std.map;
+use std.parse;
+use std.shared.Shared;
+use ui.dom;
+use ui.dom.{Document, Node, Kind, Checkable, Error};
+
+struct Labels {
+    byName: Map<String, Node>;
+    byNode: Map<Node, String>;
+}
+
+fn Register(labels: edit Labels, name: view String, n: view Node) {
+    AssertEq(labels.byName.Has(name) or labels.byNode.Has(n), false);
+    edit labels.byName.Set(name, n);
+    edit labels.byNode.Set(n, name);
+}
+
+fn Label(labels: view Labels, n: view Option<Node>) -> String {
+    return match n {
+        Some(node) => {
+            value: labels.byNode.Get(node).Or("unknown");
+        },
+        None => {
+            value: "-";
+        }
+    };
+}
+
+fn Text(s: view Option<Shared<String>>) -> String {
+    return match s {
+        Some(text) => {
+            value: Encode(text.Value);
+        },
+        None => {
+            value: "-";
+        }
+    };
+}
+
+fn Flag(condition: view Bool) -> String {
+    return if condition then "b1" else "b0";
+}
+
+fn Status(result: view Result<(), Error>) -> String {
+    return match result {
+        Ok(_) => {
+            value: "ok";
+        },
+        Err(Error.NotElement) => {
+            value: "not-element";
+        },
+        Err(Error.Cycle) => {
+            value: "cycle";
+        },
+        Err(Error.NotChild) => {
+            value: "not-child";
+        },
+        Err(Error.RootAsChild) => {
+            value: "root-as-child";
+        },
+        Err(Error.InvalidNode) => {
+            value: "invalid";
+        }
+    };
+}
+
+fn Type(kind: view Kind) -> I64 {
+    return match kind {
+        Kind.Document => {
+            value: 0;
+        },
+        Kind.Element => {
+            value: 1;
+        },
+        Kind.Text => {
+            value: 2;
+        },
+        Kind.Comment => {
+            value: 3;
+        }
+    };
+}
+
+fn Control(kind: view Option<Checkable>) -> I64 {
+    return match kind {
+        None => {
+            value: 0;
+        },
+        Some(Checkable.Checkbox) => {
+            value: 1;
+        },
+        Some(Checkable.Radio) => {
+            value: 2;
+        }
+    };
+}
+
+// Examinar los enlaces con una cota independiente antes de seguir los
+// ancestros con IsConnected. La reciprocidad incluye la posición exacta.
+fn Verify(d: view Document, labels: view Labels, n: view Node) {
+    AssertEq(dom.IsValid(d, n), true);
+    var current = n;
+    for step in 0..<labels.byNode.Len() {
+        match dom.Parent(d, current) {
+            Some(parent) => {
+                let i = dom.IndexInParent(d, current).Or(-1);
+                AssertEq(labels.byNode.Has(parent), true);
+                AssertEq(dom.Child(d, parent, i) == Some(current), true);
+                current = parent;
+            },
+            None => {
+                AssertEq(dom.IndexInParent(d, current).IsNone(), true);
+                AssertEq(dom.IsConnected(d, n), current == dom.Root(d));
+                return;
+            }
+        }
+    }
+    Fail("Ciclo en los enlaces del DOM");
+}
+
+fn Inspect(d: view Document, labels: view Labels, n: view Node) -> Result<String, I64> {
+    Verify(d, labels, n);
+    let kind = Type(dom.NodeKind(d, n).OrErr(1)?);
+    let style = dom.StyleNodeId(d, n).OrErr(1)?;
+    let parent = Label(labels, dom.Parent(d, n));
+    let index = match dom.IndexInParent(d, n) {
+        Some(i) => {
+            value: "{i}";
+        },
+        None => {
+            value: "-";
+        }
+    };
+    let identity = "{kind} {style} {parent} {index} {Flag(dom.IsConnected(d, n))}";
+    let content = "{Text(dom.TextContent(d, n))} {Text(dom.TagName(d, n))} {dom.State(d, n).OrErr(1)?}";
+    let properties = "{Flag(dom.IsRequired(d, n))} {Flag(dom.IsDisabled(d, n))} {Flag(dom.IsFocusable(d, n))} {Control(dom.CheckableKind(d, n))}";
+    let size = dom.ChildCount(d, n);
+    AssertEq(size >= 0 and size < labels.byNode.Len(), true);
+    AssertEq(dom.Child(d, n, size).IsNone(), true);
+    var out = "{identity} {content} {properties} {size}";
+    for i in 0..<size {
+        let child = dom.Child(d, n, i).OrErr(1)?;
+        AssertEq(dom.Parent(d, child) == Some(n), true);
+        // Un hijo repetido no podría tener dos posiciones correctas.
+        AssertEq(dom.IndexInParent(d, child), Some(i));
+        edit out.Append(" {Label(labels, Some(child))}");
+    }
+    let count = dom.AttributeCount(d, n);
+    edit out.Append(" {count}");
+    for i in 0..<count {
+        let name = dom.AttributeName(d, n, i).OrErr(1)?;
+        let value = dom.AttributeValue(d, n, i).OrErr(1)?;
+        AssertEq(dom.Attribute(d, n, name.Value) == Some(value), true);
+        edit out.Append(" {Encode(name.Value)} {Encode(value.Value)}");
+    }
+    return Ok(move out);
+}
+
+fn Arity(op: view String) -> I64 {
+    return match op {
+        "new" or "document" => {
+            value: 2;
+        },
+        "inspect" or "find" => {
+            value: 3;
+        },
+        "element" or "text" or "comment" or "append" or "remove" or "state" or "class" or "attribute" or "at" => {
+            value: 4;
+        },
+        "set" => {
+            value: 5;
+        },
+        _ => {
+            value: -1;
+        }
+    };
+}
+
+fn Execute(d: edit Document, labels: edit Labels, fields: view List<String>) -> Result<String, I64> {
+    let op = fields[1];
+    if op == "new" {
+        d = dom.NewDocument();
+        labels = Labels(map.New<String, Node>(), map.New<Node, String>());
+        Register(edit labels, "root", dom.Root(d));
+    }
+    match op {
+        "new" or "document" => {
+            return Ok("{dom.Version(d)} {Label(labels, dom.DocumentElement(d))} {Label(labels, dom.Body(d))}");
+        },
+        "element" or "text" or "comment" => {
+            let source = Decode(fields[3])?;
+            let n = match op {
+                "element" => {
+                    value: dom.CreateElement(edit d, source);
+                },
+                "text" => {
+                    value: dom.CreateText(edit d, source);
+                },
+                _ => {
+                    value: dom.CreateComment(edit d, source);
+                }
+            };
+            Register(edit labels, fields[2], n);
+            return Inspect(d, labels, n);
+        },
+        "find" => {
+            return Ok(Label(labels, dom.ElementById(d, Decode(fields[2])?)));
+        },
+        _ => {}
+    }
+    let n = labels.byName.Get(fields[2]).OrErr(1)?;
+    match op {
+        "inspect" => {
+            return Inspect(d, labels, n);
+        },
+        "append" or "remove" => {
+            let child = labels.byName.Get(fields[3]).OrErr(1)?;
+            if child == dom.Root(d) {
+                return Err(1);
+            }
+            if op == "append" {
+                return Ok(Status(dom.AppendChild(edit d, n, child)));
+            }
+            return Ok(Status(dom.RemoveChild(edit d, n, child)));
+        },
+        "at" => {
+            let i = parse.I64(fields[3])?;
+            if i < -2147483648 or i > 2147483647 {
+                return Err(1);
+            }
+            return Ok("{Label(labels, dom.Child(d, n, i))} {Text(dom.AttributeName(d, n, i))} {Text(dom.AttributeValue(d, n, i))}");
+        },
+        "state" => {
+            let bits = parse.I64(fields[3])?.TryU32()?;
+            let changed = dom.SetState(edit d, n, bits).OrErr(1)?;
+            return Ok("{Flag(changed)} {dom.State(d, n).OrErr(1)?}");
+        },
+        "set" => {
+            return Ok(Status(dom.SetAttribute(edit d, n, Decode(fields[3])?, Decode(fields[4])?)));
+        },
+        "attribute" => {
+            let name = Decode(fields[3])?;
+            return Ok("{Flag(dom.HasAttribute(d, n, name))} {Text(dom.Attribute(d, n, name))}");
+        },
+        "class" => {
+            return Ok(Flag(dom.HasClass(d, n, Decode(fields[3])?)));
+        },
+        _ => {
+            return Err(1);
+        }
+    }
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    var d = dom.NewDocument();
+    var labels = Labels(map.New<String, Node>(), map.New<Node, String>());
+    var seen = map.New<String, Bool>();
+    while true {
+        match console.ReadLine()? {
+            Some(line) => {
+                let fields = line.Words();
+                if fields.Len() < 2 or fields.Len() != Arity(fields[1]) or seen.Has(fields[0]) {
+                    return Err(1);
+                }
+                if seen.Len() == 0 and fields[1] != "new" {
+                    return Err(1);
+                }
+                edit seen.Set(fields[0], true);
+                let result = Execute(edit d, edit labels, fields)?;
+                Print("{line} {result}");
+            },
+            None => {
+                return if seen.Len() > 0 then Ok(()) else Err(1);
+            }
+        }
+    }
+}

@@ -21,5 +21,17 @@ std::string decode(const std::string& hex) {
     return text;
 }
 
+std::string encode(const std::string& text) {
+    if (text.empty()) return "_";
+    constexpr char digits[] = "0123456789abcdef";
+    std::string out;
+    out.reserve(2 * text.size());
+    for (unsigned char byte : text) {
+        out += digits[byte >> 4];
+        out += digits[byte & 15];
+    }
+    return out;
+}
+
 uint64_t bits(double x) { return std::bit_cast<uint64_t>(x); }
 } // namespace
