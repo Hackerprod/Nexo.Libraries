@@ -1,5 +1,159 @@
 # Validación de Nexo.UI
 
+## Etapa 9 · Lectura de declaraciones CSS y estilos en línea
+
+### Ejecución de C
+
+[Plan aprobado por B](docs/etapas/09-declaraciones-plan.md), SHA-256 `ac52fb5496c7a0cc8757a0744ef5beaefd74f0362fc95573c058bca2db8bcbe0`. Base de Nexo.UI `557ba5244810e1afa57436ab02707f06a8b999de`. El manifiesto de los 96 archivos de la copia probada, antes de actualizar este registro, dio `1405c60b0eb402018ea359e3ba4b32b102c6bedfda11f6cdc44a394a54701930`. En el bloqueo del consumidor solo cambió la huella SHA-256 del paquete `ui`, ahora `4ab69b18199bda517ebad514c9ec25d5989da047a0bd10199e4ebe61a7b2ada8`.
+
+Nexo 0.9.0 en `b87b8031c08f1e1afec119aa438cf64d5ae7d989`, igual a `nexo.rev` y a `origin/main` tras actualizar el clon independiente. AetherUI en `8e40bce9006dee8a6cf98426c47b456ecbc02c25`. Linux 6.18.64 x86-64, AMD EPYC 9V74, glibc 2.41, GCC y G++ 14.2.0, Python 3.12.14. Comandos desde la raíz de Nexo.UI.
+
+```bash
+export PATH=/workspace/scratch/target/release:$PATH TMPDIR=/workspace/scratch
+command -v nexo
+nexo version
+cat nexo.rev
+NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
+sha256sum docs/etapas/09-declaraciones-plan.md
+(cd tests && nexo lock && nexo lock --check)
+git diff -- tests/nexo.lock
+nexo fmt . --check
+nexo check --costs
+nexo check --trust
+git ls-files -co --exclude-standard -z | sort -z | xargs -0 sha256sum | sha256sum
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh --both
+git -C ../Nexo status --porcelain
+git -C ../AetherUI status --porcelain
+```
+
+### Cobertura y comparación
+
+Pasaron el formato de los 48 archivos Nexo, la comprobación de ambos paquetes, el bloqueo y las 19 pruebas internas. Las siete nuevas cubren la búsqueda acotada del NUL, UTF-8, escapes, colas de token, componentes exteriores, fases de `var()`, enmascarado y publicación atómica. Los [controles del consumidor](tests/declarationchecks.n) comprobaron la vida de los resultados tras cambiar o destruir la fuente y el documento, la identidad de nodos ajenos o antiguos, el atributo vacío o ausente, elementos separados, lecturas sin mutación, límites inline e índices de byte inválidos.
+
+El [catálogo](scripts/declaration_cases.py) se genera una vez por serie. El [adaptador](tests/declaration_reference.cpp) y el [consumidor](tests/declarationcases.n) reciben los mismos intervalos, incluidos NUL internos. El [comparador](scripts/compare.py) comprueba el esquema y coteja cada canal por flujo. Se excluyen las cabeceras de sección.
+
+| Etapa | Habitual, run | Habitual, build | Ampliada, run | Ampliada, build |
+| --- | ---: | ---: | ---: | ---: |
+| 1 · Geometría y cajas | 8 390 | 8 390 | 8 390 | 8 390 |
+| 2 · Flex | 4 369 | 4 369 | 89 795 | 89 795 |
+| 3 · Longitudes | 3 415 | 3 415 | 21 415 | 21 415 |
+| 4 · Colores | 7 360 | 7 360 | 34 351 | 34 351 |
+| 5 · DOM | 4 585 | 4 585 | 13 674 | 13 674 |
+| 6 · HTML | 13 092 | 13 092 | 42 468 | 42 468 |
+| 7 · Selectores | 88 784 | 88 784 | 264 430 | 264 430 |
+| 8 · Coincidencias | 10 368 | 10 368 | 30 068 | 30 068 |
+| 9 · Declaraciones | 32 142 | 32 142 | 265 742 | 265 742 |
+| Total | 172 505 | 172 505 | 770 333 | 770 333 |
+
+Cero diferencias por modo. En las etapas 2 a 8 se mantuvieron las semillas `72134`, `39173`, `48197`, `5052026`, `6062026`, `0x5E1EC707` y `827031`. Las 2 248 consultas de coincidencia habituales pasaron a 5 448 en la ampliada, incluidas las 3 200 aleatorias.
+
+Los 3 942 casos habituales de declaraciones incluyen los 41 fragmentos léxicos por separado y sus 1 681 parejas, los 128 bytes ASCII en ocho posiciones, Unicode, escapes, comentarios, nombres ordinarios y personalizados, prioridades, recuperación y atributos de DOM y HTML. Los 11 cuerpos de RegistrationView conservaron sus blancos y sus 45 declaraciones tanto por separado como tras buscar anfitriones con los 11 preámbulos y el HTML original. Nueve consultas dieron un anfitrión. Las otras dos, `.submit-button` y `.submit-button.highlighted`, dieron cero con la clase sin interpolar.
+
+La ampliada reunió 8 972 casos. La semilla `927031` añadió 5 000 fuentes distintas de hasta 256 bytes. En 2 566 se publicaron elementos sin errores léxicos ni segmentos mal formados. Hubo 2 407 con errores y en 890 se comprobó la publicación de un elemento tras un segmento mal formado. Las 30 cargas adicionales cubrieron los dos lados de los límites de 16 MiB y 65 536 segmentos, NUL temprano y en el límite, concurrencia de ambos errores, segmentos vacíos y mal formados, 20 000 bloques, 10 000 llamadas anidadas de `var()`, 10 000 identificadores y 10 000 comas exteriores, nombres, comentarios y URL de 200 000 bytes y una secuencia de 45 000 escapes. Las recetas de límites verificaron cada elemento internamente antes de comparar los recuentos.
+
+En cada serie se rechazaron las 61 alteraciones de filas, las [40 copias inválidas de coincidencias](scripts/match_negative.py) y las [80 de declaraciones](scripts/declaration_negative.py). Las últimas incluyen daños individuales de cada modo y errores idénticos en los tres canales, como posiciones dentro de UTF-8, recuentos imposibles, desorden y pérdida del salto final. El [consumidor aislado](scripts/examples.py) comprobó los nueve ejemplos por separado y los ejecutó juntos en los dos modos sin AetherUI. La nueva salida fue `2 color var(--Ink) true true true`. Se conservaron los rechazos `NX-E0201` y tres `NX-E1308`.
+
+En una comprobación temporal del transporte, cada modo aceptó un control válido y rechazó diez variantes defectuosas. Incluían una sección ausente, desconocida o vacía, una operación desconocida, un identificador repetido, UTF-8 inválido, hexadecimal ilegible, un índice dentro de un escalar, un índice negativo y una línea sobrante.
+
+### Originales y enlaces verificados
+
+El [puente](tests/declaration_bridge.cpp) incluyó `style_source_compiler.cpp` una vez para llamar a sus cinco auxiliares internos. Su objeto se compartió con las etapas 7 y 9. El [registro privado sellado](tests/declaration_compiler.cpp) contrastó `compile_declarations`, `style_source_compile_inline` y `style_source_compile` mediante cuerpos equilibrados. Se verificaron el orden, los descartes de nombres desconocidos, la prioridad, el vector de contenido de hoja, los dos nombres de backdrop, la alternativa original de propiedades personalizadas, el recorte específico de `str_trim`, una propiedad individual diferida y la aceptación y rechazo de abreviadas pendientes. Fallar por bytes o segmentos dejó intactos los centinelas, el presupuesto y el contador de reglas.
+
+Se compilaron los originales con C++20, aserciones activas, `-pthread -ffunction-sections -fdata-sections` y `-Wl,--gc-sections`. La referencia de declaraciones se ejecutó en la localidad C. Cada nombre de la última columna corresponde a un objeto `.o`.
+
+| Ejecutable o fuente | Resultado | Objetos enlazados |
+| --- | --- | --- |
+| `test_important_tokens.cpp` | 456 comprobaciones | `css_variable_tokens` |
+| `test_pending_declaration_syntax.cpp` | 50 válidos, 41 inválidos, profundidad, fin y presupuesto | `css_variable_tokens` |
+| `test_shorthand_compiler.cpp` y `declaration_compiler.cpp` | 125 comprobaciones del original y contraste del registro | `style_source_compiler`, `selector_parser`, `rule_index`, `media_condition`, `css_variable_tokens`, `css_length`, `linear_gradient`, `color_rgba`, `aether_abi` |
+| `test_background_layers.cpp` | Salida 0, sin resumen numérico | `background_layers`, `linear_gradient`, `color_rgba`, `css_variable_tokens`, `css_length`, `aether_abi` |
+| `test_css_variable_boundaries.cpp` y [`declaration_strings.cpp`](tests/declaration_strings.cpp) | 57 991 comprobaciones y cuatro funciones de cadenas | `css_variable_tokens`, `variable_resolver`, `frozen_runtime_metadata`, `frozen_c_string` |
+| `declaration_reference.cpp` | Referencia de ambas series | `style_source_compiler`, `css_variable_tokens`, `selector_parser`, `selector_matcher`, `aether_abi`, `document_node`, `element_node`, `node`, `html_parser` |
+
+Los cinco originales nuevos se ejecutaron completos. De `test_css_variable_strings.cpp` se ejecutaron únicamente `string_decoder`, `identifier_decoder`, `lexical` y `string_hex_spans`. El símbolo `FrozenCString::view()` del resolutor requirió `frozen_c_string.o`. Los casos de `test_css_component_consumers.cpp`, `test_custom_property_case.cpp`, `test_important.cpp` y `test_stylesheet_eof_compiler.cpp` sirvieron para preparar entradas dirigidas. La sustitución de variables, las gramáticas de propiedades y el cálculo de estilos siguen fuera de la biblioteca.
+
+En pruebas adicionales con copias temporales instrumentadas, los bytes y el orden de 455 entradas de prioridad y 91 de sintaxis pendiente coincidieron con el catálogo. El único caso de prioridad fuera de UTF-8 comienza por `FF` y se ejecutó en el original. También se comprobó la presencia de las 80 fuentes representables distintas entre 88 capturadas en las cuatro funciones de cadenas y de 70 entradas entre las 73 pruebas de URL de `test_background_layers.cpp:23–75`. Las restantes contienen UTF-8 inválido.
+
+Otra serie temporal combinó las 512 variantes de mayúsculas y minúsculas de `important` con escapes de seis cifras y CRLF por letra. Se compararon la palabra de 81 bytes y la que añadía una letra, los valores de propiedades personalizadas con este marcador, escapes en los límites de escalares y consultas en fronteras UTF-8 dentro de tokens. Los 2 706 casos dieron 10 674 filas idénticas por modo, con SHA-256 `da43ebf2876b846664707df36cccc3b68d89de2e6e6c99f4735fd0a9fe364141` para cada salida con su cabecera.
+
+### Costes, confianza y carencias
+
+En [el lector de bloques](declaration/block.n), una pasada identifica los comentarios y otra separa los segmentos. Se prepara un búfer de enmascarado solo al encontrar un comentario, conservando cada LF y el número de bytes. Las pasadas de nombre, prioridad, detección y validación trabajan sobre intervalos disjuntos entre declaraciones. Cada apertura añade como máximo un marco por pasada y cada cierre lo retira una vez. Los nombres y los escapes se leen por índices de byte. El reconocimiento de la palabra `important` limita la decodificación a 81 bytes, el máximo de nueve escapes con sus terminadores CRLF. Los intervalos de los resultados conservan su almacenamiento aunque se suelte el dueño original.
+
+Para N bytes efectivos, D de profundidad, K elementos y Z bytes de resultados, el trabajo amortizado es `O(N + K + Z)` y el espacio con los resultados es `O(N + D + K + Z)`. La búsqueda de `style` añade `O(log(A + 1))` para A atributos. Ningún recorrido ni liberación depende de una pila de llamadas proporcional a la entrada. No se garantiza recuperación si se agota la memoria.
+
+`nexo check --costs` verificó que `TokenAt` y `HasVariable` no reservan. Las pilas crecen con `Push` solo al abrir bloques, con raíz implícita en `ValidPending`. El enmascarado puede reservar al convertir a bytes y a texto. Los decodificadores pueden ampliar su búfer y materializar una cadena. Los resultados pueden reservar al cortar textos y ampliar listas de declaraciones, componentes o partes. Se transfieren las listas con `move` y se reciben los bloques por `view`. `nexo check --trust` no encontró módulos de confianza ni bibliotecas de C. Enumeró 17 operaciones de memoria de la biblioteca estándar al comprobar el paquete completo.
+
+En la revisión probada se reprodujeron las siguientes carencias de Nexo. Las tres primeras se abordan en el [auxiliar UTF-8](declaration/textual.n) sobre `String` válido.
+
+- [#7](https://github.com/Hackerprod/Nexo/issues/7). `Bytes.PushScalar` dio `NX-E1402`. `Emit` añade directamente entre uno y cuatro bytes por escalar válido.
+- [#8](https://github.com/Hackerprod/Nexo/issues/8). `String.ScalarAt` dio `NX-E1402`. `Scalar` usa `ByteAt` en una frontera comprobada y avanza por los bytes de continuación.
+- [#9](https://github.com/Hackerprod/Nexo/issues/9). `Bytes.Append` con una porción de `String` dio `NX-E0102` al exigir `Slice<U8>`. `Identifier` usa `ByteAt` y `Push` para los tramos literales cuando un escape exige decodificación. Las entradas sin escapes pueden compartir el texto original.
+- [#13](https://github.com/Hackerprod/Nexo/issues/13). `SliceBytes` copia el intervalo en `run`. Se evita cortar la fuente completa antes de buscar un NUL.
+- [#16](https://github.com/Hackerprod/Nexo/issues/16). `String.IndexOf` no permite acotar el fin de la búsqueda. Para fuentes mayores que el límite se buscan bytes por tramos completos de UTF-8.
+
+Se mantienen los antecedentes [#3](https://github.com/Hackerprod/Nexo/issues/3), [#4](https://github.com/Hackerprod/Nexo/issues/4), [#5](https://github.com/Hackerprod/Nexo/issues/5) y [#6](https://github.com/Hackerprod/Nexo/issues/6).
+
+### Mediciones y huellas
+
+Un consumidor aislado de `nexo build` repitió 32 768 veces el par `--Ink:x/**/y; COLOR:var(--Ink) !important;`, para un total de 1 376 256 bytes y 65 536 declaraciones. Tras un calentamiento, se cronometraron 21 llamadas a `Parse` con `std.time.Ticks`. La creación de la fuente y la verificación posterior de todos los elementos quedaron fuera de esos intervalos. La mediana fue 126,759 ms, el mínimo 67,896 ms y el máximo 170,826 ms. El proceso completo duró 2,770 s y alcanzó 12 372 KiB de memoria residente.
+
+Las mediciones del consumidor agregado incluyen ejecución y E/S. Excluyen la compilación, la generación de catálogos y la comparación. Se usaron el reloj monotónico y el máximo residente del proceso hijo en Linux. Hubo otras tareas en paralelo. No se imponen umbrales de tiempo.
+
+| Serie | Modo | Segundos | Pico residente en KiB |
+| --- | --- | ---: | ---: |
+| Habitual | run | 20,216 | 40 140 |
+| Habitual | build | 0,187 | 8 320 |
+| Ampliada | run | 163,624 | 100 744 |
+| Ampliada | build | 1,541 | 54 484 |
+
+Las huellas abarcan los archivos completos de cada serie, incluidas sus cabeceras. Las primeras etapas admiten representaciones textuales distintas de valores numéricos equivalentes. Cada fila de la etapa 9 se exige idéntica byte por byte.
+
+| Serie | Canal | SHA-256 |
+| --- | --- | --- |
+| Habitual | `input` | `8d57825bd83c7db7d108be0086159afa30c546df3071b15fb9880f26e56260b5` |
+| Habitual | `expected` | `1c7a94f1d1c89c4f3285022f7399fa9917bc6eecaa5e3db3a84324e2310193d1` |
+| Habitual | `run` | `0d564232b2f22066e6431705ce57f861a01e912877d8b2b2a5174efda9f13c83` |
+| Habitual | `build` | `0d564232b2f22066e6431705ce57f861a01e912877d8b2b2a5174efda9f13c83` |
+| Ampliada | `input` | `6e410cdef1d1eeb5a25c32738b93949018d3843c47dba0f03ebafedcfb378bd8` |
+| Ampliada | `expected` | `481419dfaca6cede6664e1092f4a8079aa97a8f97e0aa9a4f675bb1d8e181920` |
+| Ampliada | `run` | `c44765abd33e84ccc2cdf303fbacd4eceb2c3e279f3af78a81876a0079596f1f` |
+| Ampliada | `build` | `c44765abd33e84ccc2cdf303fbacd4eceb2c3e279f3af78a81876a0079596f1f` |
+
+Ambos árboles originales quedaron sin cambios.
+
+### Corrección tras la revisión de D
+
+D emitió `FAIL` sobre el manifiesto `c05fc283475b8ff4bbbf8ab860db80fbd720ea2a62d3163ea3dc382023d2b4fa`, paquete `a789cfb7ae8ca5f8725d2ba3498a1b06d068257f641727c1604989f0a0cbbe33`. Encontró una copia proporcional a la cola descartada y tres corrupciones de esquema que pasaban si se repetían en todos los canales. Los recuentos, huellas y mediciones anteriores corresponden a la repetición completa tras corregirlos.
+
+En [`EffectiveBytes`](declaration/block.n), `IndexOf` busca el primer NUL directamente si el texto cabe en el límite. Para textos mayores se examinan tramos disjuntos que empiezan en 16 bytes y duplican su anchura hasta 64 KiB. Cada extremo se retrasa como máximo tres bytes para respetar UTF-8. La suma de las longitudes examinadas es lineal en el prefijo efectivo, incluso si `SliceBytes` copia cada tramo. Se comprueba el byte del límite por separado. Si la cola descartada supera al prefijo, `Append` sobre texto vacío permite conservar solo el prefijo al liberar la fuente en la revisión probada. `nexo check --costs` muestra tres posibles reservas en `Effective` contando la de los tramos, el corte del prefijo y su copia condicional.
+
+`TestEffectiveBytes` cubre los cortes, el primer NUL, su ausencia antes del límite y un escalar que atraviesa los 16 MiB. Una copia aislada de las funciones de búsqueda superó otras 38 112 consultas por modo, con ocho patrones de texto, terminaciones de distintas anchuras y desplazamientos entre −8 y 14 alrededor de los bordes. Se aceptaron exactamente 16 777 216 bytes con y sin NUL a continuación. Se rechazaron un byte más, los tres cortes interiores de un escalar de cuatro bytes y 48 MiB sin NUL. Con 11 mediciones tras un calentamiento, la mediana de la búsqueda y extracción con el NUL justo en el límite fue de 6,368 ms en `run` y 0,304 ms en `build`.
+
+Para `x:1`, un byte cero y colas de 0, 256, 65 536, 1 048 576, 16 777 216 y 33 554 432 bytes, se tomaron 21 mediciones de ocho llamadas a `Parse` tras calentar otro grupo. La fuente se construyó fuera del intervalo. En `run`, las medianas por llamada con las dos mayores colas bajaron de 1 187 319 y 1 467 680 ns a 72 281 y 76 742 ns. En `build` dieron 373 y 378 ns tras el cambio.
+
+En otra ejecución con `MALLOC_MMAP_THRESHOLD_=65536 strace -f -e trace=mmap,mremap,munmap,write`, dos escrituras delimitaron ocho lecturas por tamaño tras construir la fuente. Para las colas de 1, 16 y 32 MiB había ocho llamadas a `mmap` anónimas privadas de lectura y escritura en cada grupo de `run`. Reservaban 1 052 672 bytes por llamada para 1 MiB y 16 781 312 para las otras dos. Tras la corrección hubo cero en ambos modos. Esta observación no mide las reservas pequeñas del montón. La validación habitual funciona sin `strace`.
+
+El [comparador](scripts/compare.py) exige el extremo completo de los prefijos numéricos publicados y comprueba los pares admitidos de `Kind` y `Serialization` para tokens y componentes. También verifica si los intervalos omitidos pueden alojar los segmentos declarados. Los [controles de copias](scripts/declaration_negative.py) pasaron de 68 a 80. Se incluyen `12px` con `NumericEnd = 1`, decimales y exponentes truncados, `Other` con `Whitespace` o `Ident` y cambios del índice de segmento incompatibles con los separadores presentes.
+
+En una comprobación temporal se observaron 24 pares de tipo y categoría en la referencia ampliada. Los otros 176 se probaron sobre una fila de secuencia, una de componente y una de consulta aislada. Se rechazaron los 528 cambios simultáneos de los tres canales. Con signos, enteros, fracciones, exponentes y unidades, incluidos comienzos y finales multibyte, se admitieron los 480 extremos numéricos exactos y se rechazaron los otros 4 328.
+
+### Validación independiente de D
+
+**PASS** en la segunda revisión del manifiesto de 96 archivos `8f4ba7f27337b24ebc2c9137edd1bb0f69b03a30426378e925c0965f5e04bab4`, antes de añadir este dictamen. El paquete probado es `4ab69b18199bda517ebad514c9ec25d5989da047a0bd10199e4ebe61a7b2ada8`. La repetición independiente de `bash scripts/check.sh --both` terminó sin diferencias en 172 505 y 770 333 filas por modo. Coincidieron las ocho huellas con las de C. Pasaron las 19 pruebas internas, los originales previstos, nueve ejemplos, cuatro rechazos de propiedad y privacidad y, por serie, 61 alteraciones de filas y 40 y 80 copias inválidas de las etapas 8 y 9.
+
+D repitió la validación de la etapa completa. Los casos de NUL con tres bytes efectivos y 16 MiB de cola pasaron de 42 568 KiB sin análisis y 58 932 KiB con análisis a 42 472 y 42 612 KiB, respectivamente, en ejecución directa. El comparador rechazó los fallos que motivaron la primera devolución, 98 563 sustituciones de extremos numéricos y 176 combinaciones incompatibles de categorías.
+
+Las dos baterías adicionales de D, con semillas `721114` y `927114`, aportaron 6 549 y 18 032 casos con 126 411 y 59 046 filas idénticas por modo. Otras siete entradas cubrieron hasta 100 000 funciones `var()` y 299 997 aperturas mixtas. Las comprobaciones adicionales de fronteras, NUL y UTF-8 sumaron 520 en ejecución directa y 540 en el ejecutable. El adaptador C++ con los originales y el C emitido por Nexo pasaron por separado 451 228 filas de declaraciones con sanitizadores sin avisos. D reprodujo las carencias [#7](https://github.com/Hackerprod/Nexo/issues/7), [#8](https://github.com/Hackerprod/Nexo/issues/8), [#9](https://github.com/Hackerprod/Nexo/issues/9), [#13](https://github.com/Hackerprod/Nexo/issues/13), [#16](https://github.com/Hackerprod/Nexo/issues/16) y [#17](https://github.com/Hackerprod/Nexo/issues/17).
+
+Un consumidor externo comparó 1 497 433 filas por modo con el motor original. Las 105 181 entradas incluían combinaciones de tokens, 44 233 casos aleatorios con semilla `897277`, fragmentos reales, búsquedas por desplazamiento, intervalos de bloques y 449 textos HTML. Coincidieron la ejecución directa, el ejecutable y el ejecutable con GCC, AddressSanitizer, detección de fugas y UndefinedBehaviorSanitizer. En el formulario de registro se tomaron explícitamente dos reglas y se alternó la clase del botón. Coincidieron las medidas 440 × 44 y los bits del color en los tres estados. Este ensayo no implementa la cascada general.
+
+El consumidor de la serie ampliada reprodujo las 770 333 filas y la huella de salida de la tabla con esos sanitizadores y, por separado, con una pila nativa de 512 KiB verificada en el hilo de entrada. Otras pruebas con esa pila y en ejecución directa cubrieron 200 000 funciones `var()` anidadas, 200 000 escapes en nombres y URL, el límite de bytes con escalares multibyte y 65 536 segmentos. Al preparar la prueba de pila, una ruta errónea de un adaptador de GCC produjo una atribución incorrecta de la causa en la CLI de Nexo, registrada en [#17](https://github.com/Hackerprod/Nexo/issues/17). La prueba se repitió con la ruta corregida.
+
+Comprobé por separado la retención de memoria en el ejecutable. Cada una de doce entradas distintas contenía tres declaraciones, dos con valores de más de 23 bytes, un NUL y 16 MiB de sufijo. Conservé los doce bloques y verifiqué nombres, valores y el total de 2 282 bytes efectivos tras liberar las entradas. La mediana del máximo residente de tres procesos por configuración, medida con `wait4`, bajó de 213 720 KiB en `a789cfb7` a 33 664 KiB en `4ab69b18`. Un único bloque alcanzó 33 408 y 33 544 KiB, respectivamente. El control reproduce las diferencias de almacenamiento de [#13](https://github.com/Hackerprod/Nexo/issues/13).
+
+Por último, comparé la versión de desarrollo `f8703404`, con un marco inicial, y la candidata `4ab69b18`, con la raíz implícita. Al contar llamadas internas mediante `NX_COUNT` en una copia del C generado, el bloque de 45 declaraciones formado con los once cuerpos de `RegistrationView.view.css` pasó de 50 a 5 reservas. Para `ValidPending("1px")` se pasó de una a cero. El contador incluye las reservas internas de Nexo, incluso las que aprovechan memoria ya solicitada al sistema. En 28 parejas alternadas de 6 600 lecturas, la mediana de CPU fue de 213 y 204 ms, respectivamente. Otro bloque de siete propiedades pasó de 247 a 265 ms en 54 000 lecturas. Los tiempos varían con la carga y el orden de ejecución. La mejora reproducible es la reducción de reservas.
+
 ## Etapa 8 · Coincidencias de selectores en el DOM
 
 ### Ejecución de C

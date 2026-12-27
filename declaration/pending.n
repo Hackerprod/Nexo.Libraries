@@ -1,0 +1,106 @@
+use super.{Kind, Serialization};
+use super.lexer.Next;
+use super.components.Close;
+
+pub fn Has(s: view String) -> Bool with no_alloc, no_io {
+    var at = 0;
+    while at < s.ByteLen() {
+        let t = Next(s, at, false);
+        if t.IsVar {
+            return true;
+        }
+        if t.Kind == Kind.Error {
+            return false;
+        }
+        at = t.End;
+    }
+    return false;
+}
+
+@derive(PartialEq)
+enum Phase {
+    Ordinary,
+    Name,
+    Separator,
+    Fallback
+}
+
+struct Frame {
+    close: U8;
+    phase: Phase;
+}
+
+pub fn Valid(s: view String) -> Bool with no_io {
+    // La raíz ordinaria es implícita. Un valor plano no necesita marcos.
+    var stack: List<Frame> = [];
+    var count = 0;
+    var brace = false;
+    var at = 0;
+    while at < s.ByteLen() {
+        let t = Next(s, at, false);
+        at = t.End;
+        if (t.Kind == Kind.Error and not t.EofRecoverable) or t.Serialization == Serialization.BadString or t.Serialization == Serialization.BadUrl {
+            return false;
+        }
+        if t.Kind == Kind.Whitespace or t.Serialization == Serialization.Comment {
+            continue;
+        }
+        let top = stack.Len() - 1;
+        let phase = if top < 0 then Phase.Ordinary else stack[top].phase;
+        if t.Kind == Kind.Close {
+            if top < 0 or stack[top].close != t.Delimiter or phase == Phase.Name {
+                return false;
+            }
+            edit stack.Pop();
+            continue;
+        }
+        if phase == Phase.Name {
+            if t.Kind != Kind.Ident or not t.Dashed {
+                return false;
+            }
+            stack[top].phase = Phase.Separator;
+            continue;
+        }
+        if phase == Phase.Separator {
+            if t.Kind != Kind.Comma {
+                return false;
+            }
+            stack[top].phase = Phase.Fallback;
+            continue;
+        }
+        if (top < 0 or phase == Phase.Fallback) and t.Serialization == Serialization.Delimiter and (t.Delimiter == 33 or t.Delimiter == 59) {
+            return false;
+        }
+        if top < 0 {
+            count += 1;
+            brace = brace or (t.Kind == Kind.Open and t.Delimiter == 123);
+            if brace and count > 1 {
+                return false;
+            }
+        }
+        if t.Kind == Kind.Open or t.Kind == Kind.Function {
+            let state = if t.IsVar then Phase.Name else Phase.Ordinary;
+            edit stack.Push(Frame(Close(t.Delimiter), state));
+        }
+    }
+    // El fin puede aportar cierres implícitos, nunca un nombre de variable.
+    for frame in stack {
+        if frame.phase == Phase.Name {
+            return false;
+        }
+    }
+    return true;
+}
+
+fn TestPendingPhases() {
+    AssertEq(Has("xvar(--a)"), false);
+    AssertEq(Has("v\\61r()"), true);
+    AssertEq(Valid("var(--x,var(--y, f(!;))"), true);
+    AssertEq(Valid("var(--x,var())"), false);
+    AssertEq(Valid("var(--x,var(--y, !))"), false);
+    AssertEq(Valid("var(--x, /**/"), true);
+    AssertEq(Valid("var(--x, {{}} {{}})"), true);
+    AssertEq(Valid("{{}} {{}}"), false);
+    AssertEq(Valid("var(--x bad)"), false);
+    AssertEq(Valid("url(x y)"), false);
+}

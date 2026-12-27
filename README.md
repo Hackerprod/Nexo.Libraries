@@ -1,6 +1,6 @@
 # Nexo.UI
 
-Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md), [analizar HTML](docs/etapas/06-html-plan.md), [compilar selectores CSS](docs/etapas/07-selectores-plan.md) y [evaluarlos sobre el DOM](docs/etapas/08-coincidencias-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas ocho etapas.
+Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md), [analizar HTML](docs/etapas/06-html-plan.md), [compilar selectores CSS](docs/etapas/07-selectores-plan.md), [evaluarlos sobre el DOM](docs/etapas/08-coincidencias-plan.md) y [leer declaraciones CSS y estilos en línea](docs/etapas/09-declaraciones-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas nueve etapas.
 
 ## Uso local
 
@@ -280,6 +280,49 @@ Un cotejo puntual de un solo compuesto con tipo, IDs, clases, atributos o estado
 
 El evaluador conserva la mayor profundidad de inicio de cada camino. Cada relación propaga esas marcas en una o dos pasadas y `:has` las acumula en preorden inverso. El plan es plano. Al resolver primero el subárbol que necesita más columnas, solo un empate requiere una adicional. Cada aumento duplica como mínimo el número de hojas. El espacio temporal y la salida ocupan `O(S + L + N × (1 + log(S + 1)) + R)`. No hay garantía de recuperación ante agotamiento de memoria.
 
+## Etapa 9 · Declaraciones CSS y estilos en línea
+
+Usa `declaration.Parse(source)` para leer el cuerpo de una regla sin las llaves exteriores. Con `declaration.Inline(d, n)` puedes leer el atributo `style` de un elemento. El DOM ya ha resuelto las entidades HTML. Este ejemplo imprime `2 color var(--Ink) true true true`.
+
+```nexo
+use ui.dom;
+use ui.declaration;
+
+fn Main() -> Result<(), I64> {
+    let d = dom.ParseHtml("<p id='m' style='--Ink:#123; COLOR:var(--Ink) !important'></p>");
+    let n = dom.ElementById(d, "m").OrErr(1)?;
+    match declaration.Inline(d, n) {
+        Ok(Some(block)) => {
+            let item = block.Items.Get(1).OrErr(1)?;
+            Print("{block.Items.Len()} {item.Name} {item.Value} {item.Important} {item.HasVariable} {item.ValidPending}");
+        },
+        _ => {
+            return Err(1);
+        }
+    }
+    return Ok(());
+}
+```
+
+`Parse` devuelve `Result<Block, Error>`. `Inline` devuelve `Result<Option<Block>, Error>`. El atributo ausente, un nodo inválido o un nodo que no sea elemento dan `Ok(None)`. Un atributo vacío produce un bloque presente sin declaraciones. Las consultas de [`ui.declaration`](declaration.n) toman sus entradas por `view` y garantizan `no_io`. Los resultados sobreviven a la fuente y al documento. Pasa el bloque por `view` al consultarlo para evitar copiar toda la lista.
+
+Los elementos de `Block.Items` mantienen el orden, los nombres desconocidos y los duplicados. Cada `Declaration` incluye el nombre decodificado, el valor, `Important`, `Custom`, `HasVariable` y `ValidPending`. Los nombres ordinarios se pliegan solo en ASCII. `--Ink` y `--ink` son distintos. Los comentarios se sustituyen por blancos, salvo LF. Una propiedad personalizada conserva en `OriginalValue` su valor anterior a ese cambio si difiere. Las dos formas de `backdrop-filter` usan el valor original. El registro de propiedades, sus gramáticas, la cascada y la sustitución de variables quedan para etapas posteriores. Aquí se conserva también `content` y se omite el recorte de SP, TAB, CR y LF que el compilador realiza al procesar propiedades individuales.
+
+En `bad;x:;--v:;color:var()` hay cuatro segmentos, un nombre sin dos puntos y un valor ordinario vacío. Se publican los segmentos 2 y 3. El último tiene `HasVariable` verdadero y `ValidPending` falso. `SegmentCount` es la suma de `MalformedCount`, `EmptyCount` y `Items.Len()`. `ByteCount` mide la entrada efectiva. `LexicalError` indica si el barrido de comentarios encontró algún token de error. `Begin`, `Colon` y `End` son posiciones de byte UTF-8 desde cero en esa entrada. El intervalo `[Begin, End)` incluye los blancos y excluye el punto y coma exterior.
+
+| Consulta | Resultado |
+| --- | --- |
+| `StripImportant(source)` | Devuelve `Priority` con el valor y la prioridad de la última anotación exterior. Si hay desequilibrio conserva la entrada intacta. |
+| `HasVariable(source)` y `ValidPending(source)` | Detectan una función `var` y comprueban la sintaxis pendiente por separado. El segundo recibe el valor sin anotación. Admite el cierre implícito de `var(--x` al fin. |
+| `DecodeIdentifier`, `SingleIdentifier`, `DecodeString` y `DecodeUrl` | Devuelven `Option<String>` y decodifican una vez. `SingleIdentifier` admite blancos y comentarios exteriores y pliega A–Z. Una cadena puede estar vacía. Una URL debe tener contenido. |
+| `TokenAt(source, at)` | Lee desde una frontera de escalar. En el fin devuelve el token `End`. Un índice inválido da `None`. Cada token expone categoría, intervalo, prefijo numérico, delimitador, indicadores de nombre y recuperación al fin. |
+| `Components(source)` | Agrupa bloques equilibrados y devuelve su token inicial, su fin y si había blanco previo. Un comentario por sí solo no cuenta como blanco. |
+| `Split(source, delimiter)` y `FirstDelimiter(source, delimiter)` | Usan `Delimiter.Comma` o `Delimiter.Slash`. La división conserva las partes vacías y exige equilibrio. En `a,f(` la primera coma está en 1 y la división falla. |
+
+Solo la lectura de bloques e inline se detiene en el primer NUL. Se admiten hasta 16 777 216 bytes y 65 536 segmentos no vacíos. Superar esos límites da `SourceTooLong` o `TooManyDeclarations` sin publicar un prefijo. Se comprueba primero el tamaño en bytes. La búsqueda del NUL en entradas largas usa tramos de hasta 64 KiB. Si la parte descartada es mayor que el prefijo efectivo, se toma una copia del prefijo para liberar esa cola al soltar la fuente.
+
+Para N bytes efectivos, D niveles de anidación, K elementos y Z bytes publicados, el trabajo amortizado es `O(N + K + Z)` y la memoria con resultados es `O(N + D + K + Z)`. La búsqueda de `style` añade `O(log(A + 1))` para A atributos. Los lectores usan pilas planas de profundidad D. `TokenAt` y `HasVariable` no reservan memoria. Una porción puede retener el almacenamiento del texto de origen.
+
 ## Verificación
 
 Para usar la biblioteca basta con Nexo. Para contrastarla con AetherUI en Linux se necesitan también Git, Bash, awk, Python 3, compiladores C y C++20 y un enlazador compatible con `--gc-sections`.
@@ -291,4 +334,4 @@ NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
 AETHER=../AetherUI CXX=g++ bash scripts/check.sh
 ```
 
-El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los ocho ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM, 3 000 fuentes HTML, 3 200 fuentes de selectores y 3 200 consultas de coincidencia aleatorias con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Con `bash scripts/check.sh --both` se ejecutan la serie habitual y la ampliada en orden, reutilizando la compilación y las comprobaciones comunes. Cada serie conserva sus propias entradas, referencias, ejecuciones, controles negativos y huellas SHA-256. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
+El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los nueve ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM, 3 000 fuentes HTML, 3 200 fuentes de selectores, 3 200 consultas de coincidencia y 5 000 fuentes de declaraciones aleatorias con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Con `bash scripts/check.sh --both` se ejecutan la serie habitual y la ampliada en orden, reutilizando la compilación y las comprobaciones comunes. Cada serie conserva sus propias entradas, referencias, ejecuciones, controles negativos y huellas SHA-256. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).

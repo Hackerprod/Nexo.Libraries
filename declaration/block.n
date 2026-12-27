@@ -1,0 +1,207 @@
+use std.math;
+use std.text;
+use super.{Block, Declaration, Error, Kind, Serialization, components, pending, textual};
+use super.lexer.Next;
+
+const maxBytes: I64 = comptime 16777216;
+const maxSegments: I64 = comptime 65536;
+const nul: String = comptime text.FromBytes([0]).Or("");
+
+// Si cabe, IndexOf llega directamente al primer NUL. En textos largos,
+// SliceBytes puede copiar en run. Duplicar el tramo hasta 64 KiB acota
+// tanto la copia antes de un NUL temprano como la búsqueda sin NUL.
+fn EffectiveBytes(s: view String, limit: view I64) -> I64 {
+    if s.ByteLen() <= limit {
+        return s.IndexOf(nul).Or(s.ByteLen());
+    }
+    var at = 0;
+    var width = 16;
+    while at < limit {
+        var end = math.Min(limit, at + width);
+        while end > at and textual.Continuation(s.ByteAt(end)) {
+            end -= 1;
+        }
+        if at == end {
+            // El último escalar cruza el límite. Ningún byte suyo es NUL.
+            break;
+        }
+        let found = s.SliceBytes(at, end).Or("").IndexOf(nul).Or(-1);
+        if found >= 0 {
+            return at + found;
+        }
+        at = end;
+        width = math.Min(width * 2, 65536);
+    }
+    return if s.ByteAt(limit) == 0 then limit else limit + 1;
+}
+
+fn Effective(s: view String) -> Result<String, Error> {
+    let count = EffectiveBytes(s, maxBytes);
+    if count > maxBytes {
+        return Err(Error.SourceTooLong);
+    }
+    if count == s.ByteLen() {
+        return Ok(s);
+    }
+    let prefix = s.SliceBytes(0, count).Or("");
+    // En build una porción puede conservar toda su fuente. Desvincularla
+    // si la cola descartada es más larga que el texto efectivo.
+    if s.ByteLen() - count > count {
+        var detached = "";
+        edit detached.Append(prefix);
+        return Ok(detached);
+    }
+    return Ok(prefix);
+}
+
+fn Mask(s: view String, error: edit Bool) -> String {
+    var at = 0;
+    var bytes: Bytes = [];
+    while at < s.ByteLen() {
+        let t = Next(s, at, true);
+        error = error or t.Kind == Kind.Error;
+        if t.Serialization == Serialization.Comment {
+            if bytes.IsEmpty() {
+                bytes = s.ToBytes();
+            }
+            for i in at..<t.End {
+                if bytes[i] != 10 {
+                    bytes[i] = 32;
+                }
+            }
+        }
+        at = t.End;
+    }
+    return if bytes.IsEmpty() then s else bytes.ToText().Or("");
+}
+
+struct Span {
+    begin: I64;
+    colon: I64;
+    end: I64;
+    valid: Bool;
+}
+
+// std::isspace en C incluye el tabulador vertical además del blanco CSS.
+fn Empty(s: view String, span: view Span) -> Bool {
+    for i in span.begin..<span.end {
+        let c = s.ByteAt(i);
+        if c != 32 and (c < 9 or c > 13) {
+            return false;
+        }
+    }
+    return true;
+}
+
+fn Publish(clean: view String, original: view String, span: view Span, result: edit Block) -> Result<(), Error> {
+    if Empty(clean, span) {
+        return Ok(());
+    }
+    if result.SegmentCount == maxSegments {
+        return Err(Error.TooManyDeclarations);
+    }
+    let segment = result.SegmentCount;
+    result.SegmentCount += 1;
+    if not span.valid or span.colon < 0 {
+        result.MalformedCount += 1;
+        return Ok(());
+    }
+    let decoded = components.Single(clean.SliceBytes(span.begin, span.colon).Or("")).Or("");
+    if decoded.IsEmpty() {
+        result.MalformedCount += 1;
+        return Ok(());
+    }
+    let start = span.colon + 1;
+    let priority = components.Strip(clean.SliceBytes(start, span.end).Or(""));
+    let custom = decoded.ByteLen() > 2 and decoded.StartsWith("--");
+    if not custom and priority.Value.IsEmpty() {
+        result.EmptyCount += 1;
+        return Ok(());
+    }
+    let name = if custom then decoded else textual.Fold(decoded);
+    var source = priority.Value;
+    var alternative: Option<String> = None;
+    if custom or name == "backdrop-filter" or name == "-webkit-backdrop-filter" {
+        let raw = components.Strip(original.SliceBytes(start, span.end).Or(""));
+        if not custom {
+            source = raw.Value;
+        } else if raw.Value != source {
+            alternative = Some(raw.Value);
+        }
+    }
+    edit result.Items.Push(Declaration(name, source, alternative, priority.Important, custom, pending.Has(source), pending.Valid(source), segment, span.begin, span.colon, span.end));
+    return Ok(());
+}
+
+pub fn Read(s: view String) -> Result<Block, Error> with no_io {
+    let original = Effective(s)?;
+    var error = false;
+    let clean = Mask(original, edit error);
+    var result = Block(original.ByteLen(), 0, 0, 0, error, []);
+    var stack: Bytes = [];
+    var span = Span(0, -1, 0, true);
+    var at = 0;
+    while at < clean.ByteLen() {
+        let t = Next(clean, at, true);
+        if stack.IsEmpty() and t.Delimiter == 59 {
+            span.end = at;
+            Publish(clean, original, span, edit result)?;
+            span = Span(t.End, -1, 0, true);
+        } else {
+            if stack.IsEmpty() and t.Delimiter == 58 and span.colon < 0 {
+                span.colon = at;
+            }
+            if t.Kind == Kind.Error or not components.Balance(edit stack, t) {
+                span.valid = false;
+            }
+        }
+        at = t.End;
+    }
+    // Un bloque aún abierto hace que sus ';' sean parte del valor.
+    span.end = at;
+    Publish(clean, original, span, edit result)?;
+    return Ok(move result);
+}
+
+fn TestEffectiveBytes() -> Result<(), Error> {
+    for size in [0, 1, 12, 13, 14, 15, 16, 17, 45, 46, 47, 48, 49, 111, 112, 65518, 65519, 65520, 65521] {
+        let left = "x".Repeat(size);
+        for scalar in ["", "é", "雪", "🚀"] {
+            let prefix = "{left}{scalar}";
+            let n = prefix.ByteLen();
+            let s = "{prefix}{nul}x:2{nul}";
+            AssertEq(EffectiveBytes(s, n), n);
+            AssertEq(EffectiveBytes(s, n + 1), n);
+            AssertEq(EffectiveBytes(s, s.ByteLen()), n);
+            for limit in size..<n {
+                AssertEq(EffectiveBytes(s, limit), limit + 1);
+            }
+        }
+    }
+    let short = "x:1{nul}{"z".Repeat(maxBytes + 1)}";
+    AssertEq(Effective(short)?, "x:1");
+    let crossing = "{".".Repeat(maxBytes - 3)}🚀{nul}";
+    AssertEq(Effective(crossing).IsErr(), true);
+    return Ok(());
+}
+
+fn TestMasking() {
+    var error = false;
+    let source = "'/**/'/*é\r\n*/url(a/**/b)/*";
+    let clean = Mask(source, edit error);
+    AssertEq(clean, "'/**/'     \n  url(a/**/b)  ");
+    AssertEq(clean.ByteLen(), source.ByteLen());
+    AssertEq(error, true);
+}
+
+fn TestAtomicPublication() -> Result<(), Error> {
+    let parsed = Read("bad;x:;--A:1/**/2;z:f(;w:3")?;
+    AssertEq(parsed.SegmentCount, 4);
+    AssertEq(parsed.MalformedCount, 1);
+    AssertEq(parsed.EmptyCount, 1);
+    AssertEq(parsed.Items[0].OriginalValue, Some("1/**/2"));
+    AssertEq(parsed.Items[1].Value, "f(;w:3");
+    AssertEq(Read("x:1;{";".Repeat(maxBytes)}").IsErr(), true);
+    AssertEq(Read("x:1;{"!;".Repeat(maxSegments)}").IsErr(), true);
+    return Ok(());
+}

@@ -1,0 +1,112 @@
+// Propiedad e identidad del DOM que la ABI C no puede comprobar de modo seguro.
+use ui.dom;
+use ui.declaration;
+use ui.declaration.{Block, Kind};
+use super.domchecks.Transfer;
+
+fn Read(d: view dom.Document, n: view dom.Node) -> Result<Block, I64> {
+    let value = declaration.Inline(d, n).MapErr(fn(reason: move declaration.Error) -> I64 {
+        return 1;
+    })?;
+    return value.OrErr(1);
+}
+
+fn Absent(d: view dom.Document, n: view dom.Node) {
+    match declaration.Inline(d, n) {
+        Ok(None) => {},
+        _ => {
+            Fail("style debe estar ausente");
+        }
+    }
+}
+
+fn Retain() -> Result<Block, I64> {
+    var d = dom.NewDocument();
+    var other = dom.NewDocument();
+    let node = dom.CreateElement(edit d, "p");
+    let text = dom.CreateText(edit d, "Texto");
+    let comment = dom.CreateComment(edit d, "Comentario");
+    let foreign = dom.CreateElement(edit other, "p");
+    Absent(d, foreign);
+    Absent(other, node);
+    Absent(d, text);
+    Absent(d, comment);
+    Absent(d, dom.Root(d));
+    Absent(d, node);
+    AssertEq(dom.SetAttribute(edit d, node, "STYLE", "").IsOk(), true);
+    AssertEq(Read(d, node)?.Items.Len(), 0);
+    var source = "--Texto:uno/**/dos; COLOR:var(--Texto) !important";
+    AssertEq(dom.SetAttribute(edit d, node, "style", source).IsOk(), true);
+    let retained = Read(d, node)?;
+    AssertEq(dom.IsConnected(d, node), false);
+    let version = dom.Version(d);
+    for i in 0..<3 {
+        let current = Read(d, node)?;
+        AssertEq(current.Items.Len(), 2);
+        AssertEq(current.Items[1].Important, true);
+    }
+    AssertEq(dom.Version(d), version);
+    let root = dom.Root(d);
+    AssertEq(dom.AppendChild(edit d, root, node).IsOk(), true);
+    let direct = declaration.Parse(source).MapErr(fn(reason: move declaration.Error) -> I64 {
+        return 1;
+    })?;
+    edit source.Append(";y:3");
+    AssertEq(direct.Items[1].Value, "var(--Texto)");
+    AssertEq(dom.SetAttribute(edit d, node, "style", "x:1").IsOk(), true);
+    var transferred = Transfer(move d);
+    AssertEq(Read(transferred, node)?.Items[0].Value, "1");
+    dom.ReplaceHtml(edit transferred, "<p id='m' style='x:2'></p>");
+    Absent(transferred, node);
+    let fresh = dom.ElementById(transferred, "m").OrErr(1)?;
+    AssertEq(Read(transferred, fresh)?.Items[0].Value, "2");
+    return Ok(move retained);
+}
+
+fn Boundaries() -> Result<(), I64> {
+    let s = "é🚀var(--x)";
+    for i in [-9223372036854775808, -1, 1, 3, 4, 5, s.ByteLen() + 1, 9223372036854775807] {
+        AssertEq(declaration.TokenAt(s, i).IsNone(), true);
+    }
+    let first = declaration.TokenAt("xvar(--x)", 1).OrErr(1)?;
+    AssertEq(first.IsVar and first.Kind == Kind.Function and first.Begin == 1 and first.End == 5, true);
+    AssertEq(declaration.HasVariable("xvar(--x)"), false);
+    AssertEq(declaration.TokenAt(s, 6).OrErr(1)?.IsVar, true);
+    AssertEq(declaration.TokenAt(s, s.ByteLen()).OrErr(1)?.Kind, Kind.End);
+    return Ok(());
+}
+
+fn InlineLimits() {
+    var d = dom.NewDocument();
+    let n = dom.CreateElement(edit d, "div");
+    AssertEq(dom.SetAttribute(edit d, n, "style", "x:1;{"!;".Repeat(65536)}").IsOk(), true);
+    match declaration.Inline(d, n) {
+        Err(declaration.Error.TooManyDeclarations) => {},
+        _ => {
+            Fail("límite de segmentos inline");
+        }
+    }
+    AssertEq(dom.SetAttribute(edit d, n, "style", "x:1;{" ".Repeat(16777213)}").IsOk(), true);
+    match declaration.Inline(d, n) {
+        Err(declaration.Error.SourceTooLong) => {},
+        _ => {
+            Fail("límite de bytes inline");
+        }
+    }
+}
+
+pub fn Run(stress: view Bool) -> Result<(), I64> with unrestricted {
+    if stress {
+        InlineLimits();
+    }
+    Boundaries()?;
+    let b = Retain()?;
+    AssertEq(b.Items.Len(), 2);
+    AssertEq(b.Items[0].Name, "--Texto");
+    AssertEq(b.Items[0].Value, "uno    dos");
+    AssertEq(b.Items[0].OriginalValue, Some("uno/**/dos"));
+    AssertEq(b.Items[1].Name, "color");
+    AssertEq(b.Items[1].Value, "var(--Texto)");
+    AssertEq(b.Items[1].Important and b.Items[1].HasVariable and b.Items[1].ValidPending, true);
+    return Ok(());
+}

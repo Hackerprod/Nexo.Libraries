@@ -130,6 +130,9 @@ pub fn Run() -> Result<(), I64> with unrestricted {
     while true {
         match console.ReadLine()? {
             Some(line) => {
+                if line == "@declarations" {
+                    return if queries > 0 then Ok(()) else Err(1);
+                }
                 let f = line.Split(" ");
                 if f.Len() < 2 or f[0].IsEmpty() or seen.Has(f[0]) {
                     return Err(1);
@@ -166,7 +169,7 @@ pub fn Run() -> Result<(), I64> with unrestricted {
                 }
             },
             None => {
-                return if queries > 0 then Ok(()) else Err(1);
+                return Err(1);
             }
         }
     }

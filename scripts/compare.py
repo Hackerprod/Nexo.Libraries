@@ -22,6 +22,10 @@ def field(token, kind):
         if token not in kind:
             raise ValueError(token)
         return token
+    if kind in ("span", "optional-span"):
+        if token != "-" or kind == "span":
+            utf8(token)
+        return token
     if kind in ("text", "optional-text"):
         if token == "-" and kind == "optional-text":
             return token
@@ -639,6 +643,332 @@ class MatchTree:
                 self.c.check(*prefix)
 
 
+
+# La fase 9 transporta intervalos de longitud explícita, también con NUL.
+DECLARATION_OPS = {"block", "inline", "html", "rule", "priority", "syntax", "decode", "tokens", "at",
+                   "components", "split", "first", "lex", "all", "inspect", "parts", "nest", "limit"}
+LIMITS = {"bytes": {16777215, 16777216, 16777217}, "early": {16777217}, "nul": {16777216},
+          "both": {16777217}, "trivia": {65536},
+          **{k: {65535, 65536, 65537} for k in ("valid", "empty", "malformed")}}
+FLAG = {"0", "1"}
+# El lector conserva la categoría de tres errores recuperables al fin.
+# BadString forma parte de la API, pero el lector actual no lo emite.
+TOKEN_PAIRS = {
+    **{name: {name} for name in ("Whitespace", "Comment", "Ident", "Function", "End")},
+    "Error": {"Error", "Comment", "String", "Url"},
+    "Open": {"OpenParenthesis", "Other"},
+    "Close": {"Other"},
+    "Comma": {"Other"},
+    "Other": {"AtKeyword", "Hash", "Number", "Percentage", "Dimension", "Url", "BadUrl",
+              "String", "Delimiter", "Cdo", "Cdc"},
+}
+TOKEN_KINDS = {"Kind." + name for name in TOKEN_PAIRS}
+NUMBER_PREFIX = re.compile(rb"[+-]?(?:[0-9]*[.][0-9]+|[0-9]+)(?:[eE][+-]?[0-9]+)?")
+SERIALIZATIONS = {"Serialization." + name for name in (
+    "Other Ident Function AtKeyword Hash Number Percentage Dimension Url BadUrl String BadString "
+    "Delimiter OpenParenthesis Cdo Cdc Whitespace Comment End Error").split()}
+ESCAPE_TAILS = {"EscapeTail." + name for name in ("None", "Backslash", "Hex", "HexCr")}
+TOKEN_FIELDS = (TOKEN_KINDS, SERIALIZATIONS, "size", "size", "size", "size", FLAG, FLAG, FLAG,
+                ESCAPE_TAILS, FLAG, FLAG)
+
+
+def boundary(data, index):
+    return 0 <= index <= len(data) and (index == len(data) or data[index] & 192 != 128)
+
+
+def declaration_catalog(path):
+    seen = set()
+    for index, line in enumerate(input_lines(path), 1):
+        try:
+            case, op, source, *extra = line.split()
+            if (line != " ".join((case, op, source, *extra)) or case in seen or
+                    not re.fullmatch("[A-Za-z0-9-]{1,64}", case) or op not in DECLARATION_OPS or
+                    len(extra) != {"rule": 2, "at": 1, "limit": 1}.get(op, 0)):
+                raise ValueError
+            seen.add(case)
+            if op == "limit":
+                if int(field(extra[0], "size")) not in LIMITS[source]:
+                    raise ValueError
+                data = None
+            elif op == "inline" and source == "-":
+                data = None
+            else:
+                data = utf8(source).encode()
+                if len(data) > 1048576:
+                    raise ValueError
+                if op == "rule":
+                    for arg in extra:
+                        field(arg, "text")
+                if op == "at" and not boundary(data, int(field(extra[0], "size"))):
+                    raise ValueError
+        except (ValueError, KeyError):
+            raise SystemExit(f"Catálogo de declaraciones incorrecto en fila {index}: {line}") from None
+        yield line, case, op, source, data, extra
+
+
+class DeclarationRows:
+    def __init__(self, comparison):
+        self.c = comparison
+        self.random = self.success = self.errors = self.recovered = 0
+        self.registration = {"body": [], "rule": []}
+
+    def row(self, label, *fields, node=None):
+        self.c.read(self.case)
+        return self.c.check({self.case}, {label}, *fields, node=node)
+
+    def limit(self, recipe, n):
+        # Recuentos exactos de las recetas, sin materializar millones de bytes.
+        if recipe == "both" or (recipe == "bytes" and n > 16777216):
+            self.row("block", "err", "SourceTooLong")
+        elif recipe in ("valid", "malformed", "empty") and n > 65536:
+            self.row("block", "err", "TooManyDeclarations")
+        else:
+            segments = 1 if recipe in ("early", "bytes", "nul") else n
+            errors = n - 1 if recipe == "malformed" else 0
+            empty = n - 1 if recipe == "empty" else 0
+            size = {"early": 3, "valid": 4 * n, "malformed": 2 * n + 2, "empty": 3 * n + 1,
+                    "trivia": 11 * n}.get(recipe, n)
+            self.row("block", "ok", "1", str(size), str(segments), str(errors), str(empty), "0",
+                     str(segments - errors - empty))
+
+    def gap(self, data, start, end, skipped, final=False):
+        # Cada segmento omitido ocupa al menos un byte y termina en ';'
+        # o al fin. Sin omisiones solo caben separadores, blancos y comentarios.
+        if (skipped > data.count(b";", start, end) + final
+                or 2 * skipped > end - start + final):
+            self.c.fail()
+        if not skipped:
+            rest = data[start:end].lstrip(b"; \t\n\r\v\f")
+            if rest and not rest.startswith(b"/*"):
+                self.c.fail()
+
+    def block(self, data):
+        if data is None:
+            self.row("block", "ok", "0")
+            return
+        data = data.partition(b"\0")[0]
+        size = len(data)
+        header = self.row("block", "ok", "1", str(size), "size", "size", "size", FLAG, "size", node="header")
+        segments, errors, empty, lexical, count = map(int, header[5:])
+        if segments > min(65536, (size + 1) // 2) or segments != errors + empty + count:
+            self.c.fail()
+        previous, last = -1, -1
+        recovery = False
+        for i in range(count):
+            row = self.row("D", str(i), "size", "size", "size", "size", "text", "text", "optional-text",
+                           FLAG, FLAG, FLAG, FLAG, node=("D", i))
+            segment, begin, colon, end = map(int, row[3:7])
+            if (not previous < segment < segments or segment > i + errors + empty
+                    or not last < begin < colon < end <= size
+                    or not all(boundary(data, j) for j in (begin, colon, end))
+                    or data[colon] != 58 or (begin and data[begin - 1] != 59)
+                    or (end < size and data[end] != 59)):
+                self.c.fail()
+            self.gap(data, last + 1, begin, segment - previous - 1)
+            name, value = (utf8(v).encode() for v in row[7:9])
+            custom = row[11] == "1"
+            if (not name or len(name) > 3 * (colon - begin) or len(value) > end - colon - 1
+                    or custom != (len(name) > 2 and name.startswith(b"--"))
+                    or (not custom and (name.lower() != name or not value))):
+                self.c.fail()
+            if row[9] != "-":
+                raw = utf8(row[9]).encode()
+                if not custom or raw == value or raw not in data[colon+1:end]:
+                    self.c.fail()
+            recovery |= segment > i + empty
+            previous, last = segment, end
+        self.gap(data, min(last + 1, size), size, segments - previous - 1, final=True)
+        if self.case.startswith("random-"):
+            if self.case != f"random-{self.random}":
+                self.c.fail()
+            self.random += 1
+            self.success += bool(count and not errors and not lexical)
+            self.errors += bool(errors or lexical)
+            self.recovered += recovery
+        for prefix, counts in self.registration.items():
+            if self.case.startswith(prefix + "-"):
+                if self.case != f"{prefix}-{len(counts)}" or count != segments or not count or lexical:
+                    self.c.fail()
+                counts.append(count)
+
+    def token(self, data, index, label, start):
+        component = label == "C"
+        suffix = ("size", FLAG, "span") if component else ()
+        row = self.row(label, str(index), *TOKEN_FIELDS, *suffix, node=(label, index))
+        kind, category = row[3].removeprefix("Kind."), row[4].removeprefix("Serialization.")
+        begin, end, number, delimiter = map(int, row[5:9])
+        if (not boundary(data, begin) or not boundary(data, end)
+                or (begin < start if component else begin != start)
+                or not begin <= end or delimiter > 255):
+            self.c.fail()
+        if category not in TOKEN_PAIRS[kind]:
+            self.c.fail()
+        if kind == "End":
+            if component or begin != end or end != len(data):
+                self.c.fail()
+        elif begin == end:
+            self.c.fail()
+        if kind == "Function" and (end - begin < 2 or data[end - 1] != 40):
+            self.c.fail()
+        if kind == "Whitespace" and data[begin:end].strip(b" \t\n\r\f"):
+            self.c.fail()
+        if category == "Comment" and (not data.startswith(b"/*", begin, end)
+                                      or kind == "Comment" and not data.endswith(b"*/", begin, end)):
+            self.c.fail()
+        if category == "String" and (data[begin] not in b"'\"" or
+                                     kind == "Other" and (end - begin < 2 or data[end - 1] != data[begin])):
+            self.c.fail()
+        if category in ("Url", "BadUrl") and (data.find(b"(", begin, end) < 0 or
+                                              kind == "Other" and data[end - 1] != 41):
+            self.c.fail()
+        if kind == "Error" and (row[11] == "1") == (category == "Error"):
+            self.c.fail()
+        if kind == "Open" and (delimiter not in (40, 91, 123) or
+                              category != ("OpenParenthesis" if delimiter == 40 else "Other")):
+            self.c.fail()
+        if kind in ("Close", "Comma") and (category != "Other" or delimiter not in (
+                (41, 93, 125) if kind == "Close" else (44,))):
+            self.c.fail()
+        if category in ("Number", "Dimension", "Percentage"):
+            # Solo para los prefijos declarados. No deducir en Python
+            # qué categoría de token debería producir el lector.
+            prefix = NUMBER_PREFIX.match(data, begin)
+            if (not prefix or prefix.end() != number or number > end
+                    or (category == "Number") != (number == end)
+                    or (category == "Percentage" and data[number:end] != b"%")
+                    or (category == "Dimension" and data[number] == 37)):
+                self.c.fail()
+        elif number:
+            self.c.fail()
+        if (row[9] == "1" and kind != "Function") or (row[10] == "1" and kind not in ("Ident", "Function")):
+            self.c.fail()
+        if row[11] == "1" and (kind != "Error" or end != len(data) or category not in ("Comment", "String", "Url")):
+            self.c.fail()
+        if row[12] != "EscapeTail.None" and end != len(data):
+            self.c.fail()
+        double = data[begin:begin+2] == b"--" and end - begin >= 2
+        if ((row[13] == "1") != double
+                or (row[14] == "1") != (double and end == begin + 2 and category == "Ident")):
+            self.c.fail()
+        punct = kind in ("Open", "Close", "Comma") or category == "Delimiter"
+        if punct and (end != begin + 1 or delimiter != data[begin]):
+            self.c.fail()
+        if not punct and delimiter != (40 if kind == "Function" else 0):
+            self.c.fail()
+        if component:
+            full = int(row[15])
+            if (kind in ("Whitespace", "Comment", "Close", "Error") or full < end
+                    or not boundary(data, full) or (kind in ("Open", "Function")) != (full > end)
+                    or utf8(row[17]).encode() != data[begin:full] or (row[16] == "1" and start == begin)):
+                self.c.fail()
+            return full
+        return None if kind == "End" else end
+
+    def split(self, data, name, delimiter, split, first, components):
+        valid = False
+        expected = "-"
+        if split:
+            row = self.row("split", name, FLAG, "size")
+            valid, count = row[3] == "1", int(row[4])
+            if (valid != bool(count) or count > len(data) + 1 or
+                    (components is not None and valid != components)):
+                self.c.fail()
+            at = 0
+            for i in range(count):
+                value = self.row("part", name, str(i), "span")[4]
+                part = utf8(value).encode()
+                if not data.startswith(part, at):
+                    self.c.fail()
+                at += len(part)
+                if i < count - 1:
+                    if at >= len(data) or data[at] != delimiter:
+                        self.c.fail()
+                    if i == 0:
+                        expected = str(at)
+                    at += 1
+            if valid and at != len(data):
+                self.c.fail()
+        if first:
+            result = self.row("first", name, "ref")[3]
+            if valid and result != expected:
+                self.c.fail()
+            if result != "-" and (int(result) >= len(data) or data[int(result)] != delimiter):
+                self.c.fail()
+
+    def project(self, case, op, source, data, extra):
+        self.case, self.c.operation = case, op
+        # Cuatro textos de hasta 3N bytes, en hexadecimal, más los campos fijos.
+        self.c.width = 512 + 24 * len(data or b"")
+        if op == "limit":
+            return self.limit(source, int(extra[0]))
+        if op == "at":
+            return self.token(data, 0, "at", int(extra[0]))
+        if op in ("inline", "html"):
+            observed = self.row("inline", "optional-text", node="inline")[2]
+            published = None if observed == "-" else utf8(observed).encode()
+            if op == "inline":
+                if published != (None if data is None else data.partition(b"\0")[0]):
+                    self.c.fail()
+            elif published is not None and len(published) > 3 * len(data):
+                self.c.fail()
+            return self.block(published)
+        if op == "rule":
+            size = len(utf8(extra[1]).encode())
+            self.c.width += 24 * size
+            fields = self.c.read(case)
+            count = int(field(fields[2], "size"))
+            if count > size:
+                self.c.fail()
+            row = self.c.check({case}, "hosts", str(count), *(["size"] * count))
+            ids = list(map(int, row[3:]))
+            unexpanded = utf8(extra[0]).strip() in (".submit-button", ".submit-button.highlighted")
+            if (ids != sorted(set(ids)) or any(not 1 <= i <= size for i in ids)
+                    or not ids and not unexpanded):
+                self.c.fail()
+        all_ops = op == "all"
+        inspect = all_ops or op == "inspect"
+        if all_ops or op in ("block", "rule"):
+            self.block(data)
+        if all_ops or op in ("priority", "nest"):
+            row = self.row("priority", "span", FLAG)
+            if utf8(row[2]).encode() not in data:
+                self.c.fail()
+        if inspect or op in ("syntax", "nest"):
+            self.row("syntax", FLAG, FLAG)
+        if inspect or op == "decode":
+            row = self.row("decode", *(["optional-span"] * 4))
+            if any(v != "-" and len(utf8(v).encode()) > 3 * len(data) for v in row[2:]):
+                self.c.fail()
+        if inspect or op in ("tokens", "lex"):
+            start = index = 0
+            while start is not None:
+                start = self.token(data, index, "T", start)
+                index += 1
+        valid = None
+        if inspect or op in ("components", "lex", "nest", "parts"):
+            row = self.row("components", FLAG, "size")
+            valid, count = row[2] == "1", int(row[3])
+            if count > len(data) or (not valid and count):
+                self.c.fail()
+            start = 0
+            for i in range(count):
+                start = self.token(data, i, "C", start)
+        for name, byte in (("comma", 44), ("slash", 47)):
+            self.split(data, name, byte, all_ops or op in ("split", "parts"),
+                       all_ops or op in ("first", "parts"), valid)
+
+    def finish(self):
+        if self.random:
+            if self.random != 5000 or not min(self.success, self.errors, self.recovered):
+                self.c.fail()
+            self.c.report(f"{self.random} fuentes aleatorias, {self.success} limpias, "
+                          f"{self.errors} con errores, {self.recovered} con recuperación")
+        body, rule = self.registration.values()
+        if body or rule:
+            if body != rule or len(body) != 11 or sum(body) != 45:
+                self.c.fail()
+            self.c.report("11 cuerpos de RegistrationView, 45 declaraciones")
+
 # Columna desde cero y sustitución en una copia independiente de la fila.
 # Los dos controles de grow parten del mismo elemento sin acumular cambios.
 CONTROLS = {
@@ -680,6 +1010,17 @@ CONTROLS = {
                                     ("acierto duplicado", 6, "2")],
     (8, "control-menu", "union"): [("unión de ramas", 6, "2")],
     (8, "control-omitted", "compile"): [("lista publicada vacía", 6, "1")],
+    (9, "decl-check", "header"): [("segmentos mal formados", 6, "0"), ("valores vacíos", 7, "0")],
+    (9, "decl-check", ("D", 0)): [("nombre de propiedad", 7, "2d2d58"), ("texto del valor", 8, "31"),
+                                  ("valor original", 9, "-"), ("prioridad", 10, "0"),
+                                  ("propiedad personalizada", 11, "0"), ("referencia var", 12, "0"),
+                                  ("sintaxis pendiente", 13, "0"), ("fin del intervalo", 6, "0"),
+                                  ("orden de segmento", 3, "1")],
+    (9, "decl-num", ("T", 0)): [("categoría de token", 4, "Serialization.Number"),
+                                ("prefijo numérico", 7, "1")],
+    (9, "decl-num", ("T", 2)): [("recuperación al fin", 11, "0")],
+    (9, "decl-space", ("C", 0)): [("blanco previo", 16, "0")],
+    (9, "decl-empty", "inline"): [("atributo ausente o vacío", 2, "-")],
 }
 
 
@@ -978,6 +1319,33 @@ class Comparison:
         self.report(f"{tree.queries} consultas, {self.row} filas idénticas")
 
 
+    def declarations(self, cases):
+        if self.controls:
+            self.sample = []
+        self.start(9, "@declarations")
+        inputs = []
+        rows = DeclarationRows(self)
+        count = 0
+        for line, case, op, source, data, extra in cases:
+            try:
+                count += 1
+                rows.project(case, op, source, data, extra)
+                if self.sample is not None:
+                    inputs.append(line + "\n")
+                    if case == "decl-bad":
+                        (self.root / "declaration-sample-input").write_text("".join(inputs))
+                        (self.root / "declaration-sample-output").write_text("".join(self.sample))
+                        self.sample = None
+                    elif len(inputs) > 16:
+                        self.fail()
+            except (ValueError, KeyError, IndexError):
+                self.fail()
+        if not count:
+            raise SystemExit("No hay casos de declaraciones")
+        rows.finish()
+        self.report(f"{count} casos, {self.row} filas idénticas")
+
+
 def main(root, controls=False):
     with ExitStack() as files:
         comparison = Comparison(root, files, controls)
@@ -989,6 +1357,7 @@ def main(root, controls=False):
         comparison.html(html_catalog(root / "html-input"))
         comparison.selectors(selector_catalog(root / "selectors-input"))
         comparison.matches(match_catalog(root / "matches-input"))
+        comparison.declarations(declaration_catalog(root / "declarations-input"))
         comparison.finish()
 
 

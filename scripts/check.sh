@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export LC_ALL=C
 cd "$(dirname "$0")/.."
 if (( $# > 1 )) || [[ $# == 1 && $1 != --stress && $1 != --both ]]; then
     echo "Uso: bash scripts/check.sh [--stress | --both]" >&2
@@ -23,6 +24,10 @@ done
 for test in tokens.TestSelectorTokens parser.TestSelectorRollback parser.TestSelectorRecovery \
             conditions.TestMatchOrdinals evaluation.TestMatchColumns evaluation.TestMatchHasBoundary; do
     grep -F 'bien' "$build/nexo-tests" | grep -Fq "selector.$test"
+done
+for test in textual.TestUnicodeEscapes lexer.TestLexicalTails components.TestOuterComponents \
+            pending.TestPendingPhases block.TestEffectiveBytes block.TestMasking block.TestAtomicPublication; do
+    grep -F 'bien' "$build/nexo-tests" | grep -Fq "declaration.$test"
 done
 nexo fmt . --check
 (
@@ -83,11 +88,12 @@ for stage in dom html; do
 done
 # Un solo analizador y evaluador para los dos adaptadores y los originales.
 # Los de preámbulos y H5 reutilizan unidades de CSS, color y DOM.
-for source in style_runtime/{selector_parser,selector_matcher,style_source_compiler,rule_index,media_condition} css/linear_gradient; do
+for source in style_runtime/{selector_parser,selector_matcher,rule_index,media_condition} css/linear_gradient; do
     options=()
     if [[ $source == style_runtime/selector_matcher ]]; then options=(-O1); fi
     "${cxx[@]}" "${options[@]}" -c "$native/src/$source.cpp" -o "$build/${source##*/}.o"
 done
+"${cxx[@]}" -c tests/declaration_bridge.cpp -o "$build/style_source_compiler.o"
 parser="$build/selector_parser.o"
 "${cxx[@]}" -Wl,--gc-sections tests/selector_reference.cpp "$parser" -o "$build/selectors"
 
@@ -133,6 +139,46 @@ done
 check_selector_original "$native/tests/test_class_token_consumers.cpp" '[1-9][0-9]*' \
     "$matcher" "$build/element_node.o"
 grep -Eq '[1-9][0-9]* locale pairs' "$build/test_class_token_consumers.log"
+# El puente es la única unidad que contiene style_source_compiler.cpp.
+# El resolutor se enlaza solo con los dos originales que lo invocan.
+for source in style_runtime/{variable_resolver,frozen_runtime_metadata} css/{background_layers,frozen_c_string}; do
+    "${cxx[@]}" -c "$native/src/$source.cpp" -o "$build/${source##*/}.o"
+done
+link_declaration() {
+    local target=$1 source=$2
+    shift 2
+    echo "Enlace $target ${source##*/} ${@##*/}"
+    "${cxx[@]}" -I"$native/tests" -Wl,--gc-sections "$source" "$@" -o "$build/$target"
+}
+test_declaration() {
+    local target=$1 source=$2 expected=$3
+    shift 3
+    link_declaration "$target" "$source" "$@"
+    "$build/$target" | tee "$build/$target.log"
+    if [[ -n $expected ]]; then
+        grep -Fqx "$expected" "$build/$target.log"
+    else
+        echo "$target original superado"
+    fi
+}
+resolver=("$build"/{css_variable_tokens,variable_resolver,frozen_runtime_metadata,frozen_c_string}.o)
+compiler=("$build"/{style_source_compiler,selector_parser,rule_index,media_condition,css_variable_tokens,css_length,linear_gradient,color_rgba,aether_abi}.o)
+test_declaration important_tokens "$native/tests/test_important_tokens.cpp" \
+    "CSS important tokens: 456 checks passed" "$build/css_variable_tokens.o"
+test_declaration pending_declaration_syntax "$native/tests/test_pending_declaration_syntax.cpp" \
+    "PASS pending declaration syntax: 91 cases, deep nesting and legacy EOF contract" "$build/css_variable_tokens.o"
+test_declaration shorthand_compiler "$native/tests/test_shorthand_compiler.cpp" \
+    "PASS 125 shorthand compiler checks" "${compiler[@]}"
+test_declaration background_layers "$native/tests/test_background_layers.cpp" "" \
+    "$build"/{background_layers,linear_gradient,color_rgba,css_variable_tokens,css_length,aether_abi}.o
+test_declaration css_variable_boundaries "$native/tests/test_css_variable_boundaries.cpp" \
+    "PASS variable boundaries: 57991 checks" "${resolver[@]}"
+test_declaration declaration_strings tests/declaration_strings.cpp \
+    "PASS parcial string_decoder identifier_decoder lexical string_hex_spans" "${resolver[@]}"
+test_declaration declaration_compiler tests/declaration_compiler.cpp \
+    "PASS compile_declarations, inline, hoja y límites atómicos" "${compiler[@]}"
+link_declaration declarations tests/declaration_reference.cpp \
+    "$build"/{style_source_compiler,css_variable_tokens,selector_parser,selector_matcher}.o "${dom_objects[@]}"
 python3 scripts/examples.py
 
 # Tiempo de pared y pico residente de cada consumidor completo, incluida
@@ -160,9 +206,10 @@ run_series() {
     python3 scripts/html_cases.py --aether "$ref" "$@" > "$dir/html-input"
     python3 scripts/selector_cases.py --aether "$ref" "$@" > "$dir/selectors-input"
     python3 scripts/match_cases.py --aether "$ref" "$@" > "$dir/matches-input"
+    python3 scripts/declaration_cases.py --aether "$ref" "$@" > "$dir/declarations-input"
     {
         cat "$dir/flex-input"
-        for part in lengths colors dom html selectors matches; do
+        for part in lengths colors dom html selectors matches declarations; do
             echo "@$part"
             cat "$dir/$part-input"
         done
@@ -170,7 +217,7 @@ run_series() {
     {
         echo "@geometry"
         "$build/geometry"
-        for part in flex lengths colors dom html selectors matches; do
+        for part in flex lengths colors dom html selectors matches declarations; do
             echo "@$part"
             "$build/$part" < "$dir/$part-input"
         done
@@ -181,26 +228,33 @@ run_series() {
         measure_consumer "$name build" "$build/compiled" "$@" < "$dir/input" > "$dir/build"
     )
     python3 scripts/compare.py "$dir" --controls | tee "$dir/comparison"
-    test "$(grep -c '^Control negativo correcto ' "$dir/comparison")" -eq 45
-    python3 -B scripts/match_negative.py "$dir"
+    test "$(grep -c '^Control negativo correcto ' "$dir/comparison")" -eq 61
+    python3 -B scripts/match_negative.py "$dir" | tee "$dir/match-negative"
+    grep -Fqx "Etapa 8, 40 copias inválidas rechazadas" "$dir/match-negative"
+    python3 -B scripts/declaration_negative.py "$dir" | tee "$dir/declaration-negative"
+    grep -Fqx "Etapa 9, 80 copias inválidas rechazadas" "$dir/declaration-negative"
 
     # El comparador ya ha leído cada fila. Exigir sus recuentos por modo.
-    local rows=(0 8390 4369 3415 7360 4585 13092 88784 10368)
-    local html_cases=2522 selector_cases=7047 queries=2248
+    local rows=(0 8390 4369 3415 7360 4585 13092 88784 10368 32142)
+    local html_cases=2522 selector_cases=7047 queries=2248 declaration_cases=3942
     if [[ $name == ampliada ]]; then
-        rows=(0 8390 89795 21415 34351 13674 42468 264430 30068)
+        rows=(0 8390 89795 21415 34351 13674 42468 264430 30068 265742)
         html_cases=5532
         selector_cases=10253
         queries=5448
+        declaration_cases=8972
     fi
     for mode in run build; do
-        for stage in {1..8}; do
+        for stage in {1..9}; do
             grep -Eq "^etapa $stage, $mode, ([0-9]+ (casos|consultas), )?${rows[stage]} filas idénticas$" "$dir/comparison"
         done
         grep -Fqx "etapa 6, $mode, $html_cases casos, ${rows[6]} filas idénticas" "$dir/comparison"
         grep -Fqx "etapa 7, $mode, $selector_cases casos, ${rows[7]} filas idénticas" "$dir/comparison"
         grep -Fqx "etapa 8, $mode, $queries consultas, ${rows[8]} filas idénticas" "$dir/comparison"
+        grep -Fqx "etapa 9, $mode, $declaration_cases casos, ${rows[9]} filas idénticas" "$dir/comparison"
+        grep -Fqx "etapa 9, $mode, 11 cuerpos de RegistrationView, 45 declaraciones" "$dir/comparison"
         if [[ $name == ampliada ]]; then
+            grep -Fq "etapa 9, $mode, 5000 fuentes aleatorias," "$dir/comparison"
             grep -Fq "etapa 8, $mode, 3200 consultas aleatorias," "$dir/comparison"
         fi
     done

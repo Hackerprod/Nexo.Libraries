@@ -11,6 +11,8 @@ mod selectorcases;
 mod selectorchecks;
 mod matchcases;
 mod matchchecks;
+mod declarationcases;
+mod declarationchecks;
 use std.cli;
 
 fn Main() -> Result<(), I64> {
@@ -33,5 +35,8 @@ fn Main() -> Result<(), I64> {
     selectorcases.Run()?;
     Print("@matches");
     matchchecks.Run(cli.Get(0) == Some("--stress"))?;
-    return matchcases.Run();
+    matchcases.Run()?;
+    Print("@declarations");
+    declarationchecks.Run(cli.Get(0) == Some("--stress"))?;
+    return declarationcases.Run();
 }
