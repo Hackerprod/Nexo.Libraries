@@ -1,0 +1,131 @@
+use ui.box;
+use ui.css;
+use ui.css.Length;
+use std.math;
+
+fn Dump(r: view ui.Rect) {
+    Print("{r.X} {r.Y} {r.Width} {r.Height}");
+}
+
+fn Flag(b: view Bool) -> I64 {
+    return if b then 1 else 0;
+}
+
+fn Main() {
+    let t = ui.Insets(F32(3), F32(8), F32(2), F32(7));
+    Print("{ui.Horizontal(t)} {ui.Vertical(t)}");
+    for i in -12..<33 {
+        let a = F32(i);
+        let r = ui.FromEdges(F32(-2), F32(1), a, F32(30));
+        Dump(r);
+        Dump(ui.Deflate(r, t));
+        Dump(ui.Inflate(r, a));
+        Dump(ui.Offset(r, a, -a));
+        for j in -8..<17 {
+            let b = F32(j);
+            let hit = ui.Contains(r, ui.Point(b, a));
+            Print("b{Flag(hit)} {box.Collapse(a, b)} {box.NextBlockY(F32(40), a, b)}");
+            for left in [Some(a), None] {
+                for right in [Some(b), None] {
+                    let m = box.AutoMargins(F32(27), a, left, right);
+                    Print("{m.Before} {m.After}");
+                }
+            }
+        }
+        for scale in [2, 4, 5, 8] {
+            let c = css.Context(F32(320), F32(15), F32(16), F32(768), F32(1024), U32(scale));
+            let linear = Length.Linear(px: a, percent: F32(25), em: F32(-2), rem: F32(1), vw: F32(2), vh: F32(-1));
+            for l in [Length.Auto, Length.Px(a), Length.Percent(a), Length.Em(a), Length.Rem(a), Length.Vw(a), Length.Vh(a), linear, Length.Vmin(a), Length.Vmax(a)] {
+                Resolved(l, c);
+            }
+            let edges = box.Edges(Length.Px(a), Length.Percent(a), Length.Auto, Length.Em(-a));
+            let padding = box.Resolve(edges, c, false);
+            let margin = box.Resolve(edges, c, true);
+            let border = box.Border(edges, c, box.BorderVisibility(true, false, true, true));
+            Sides(padding);
+            Sides(margin);
+            Sides(border);
+            Decoration(padding, border);
+        }
+    }
+    Geometry();
+    Lengths();
+    Boxes();
+    for x in [F32(0), -F32(0)] {
+        let c = css.Context(x, x, x, x, -x, U32(4));
+        Resolved(Length.Vmin(F32(100)), c);
+        Resolved(Length.Vmax(F32(100)), c);
+    }
+}
+
+fn Resolved(l: view Length, c: view css.Context) {
+    let x = css.Resolve(l, c);
+    Print("b{Flag(x != None)} {x.Or(F32(0))}");
+}
+
+fn Geometry() {
+    let r = ui.Rect(F32(1), F32(2), F32(4), F32(6));
+    for x in [1, 5, 0, 6] {
+        for y in [2, 8, 1, 9] {
+            Print("b{Flag(ui.Contains(r, ui.Point(F32(x), F32(y))))}");
+        }
+    }
+    let point = ui.FromEdges(F32(1), F32(2), F32(1), F32(2));
+    Dump(point);
+    Print("b{Flag(ui.Contains(point, ui.Point(F32(1), F32(2))))}");
+    Dump(ui.FromEdges(F32(5), F32(2), F32(1), F32(8)));
+    Dump(ui.FromEdges(F32(1), F32(8), F32(5), F32(2)));
+    Dump(ui.Deflate(r, ui.Insets(F32(3), F32(1), F32(2), F32(4))));
+    Dump(ui.Inflate(r, F32(-5)));
+    Dump(ui.Offset(r, F32(-0.25), F32(1.75)));
+}
+
+const limit: F32 = comptime F32(340282346638528859811704183484516925440.0);
+
+fn Lengths() {
+    let nan = F32(math.Ln(-1.0));
+    for scale in [0, 4] {
+        let c = css.Context(F32(0), F32(15), F32(16), F32(1024), F32(768), U32(scale));
+        let x = F32(25);
+        for l in [Length.Auto, Length.Px(F32(0)), Length.Px(F32(-999)), Length.Percent(x), Length.Vw(x), Length.Vh(x), Length.Vmin(x), Length.Vmax(x), Length.Px(nan)] {
+            Resolved(l, c);
+        }
+    }
+    let c = css.Context(limit, limit, F32(16), nan, F32(768), U32(8));
+    for l in [Length.Px(limit), Length.Px(-limit), Length.Percent(F32(50)), Length.Percent(F32(100)), Length.Vmin(F32(25)), Length.Vmax(F32(25))] {
+        Resolved(l, c);
+    }
+    let finite = css.Context(limit, limit, F32(16), F32(1024), F32(768), U32(8));
+    Resolved(Length.Linear(px: limit, percent: F32(0), em: F32(-2), rem: F32(1), vw: F32(0), vh: F32(0)), finite);
+}
+
+fn Sides(t: view ui.Insets) {
+    Print("{t.Left} {t.Top} {t.Right} {t.Bottom}");
+}
+
+fn Decoration(p: view ui.Insets, b: view ui.Insets) {
+    Print("b{Flag(box.HasBeforeDecoration(p, b))} b{Flag(box.HasAfterDecoration(p, b))}");
+}
+
+fn Boxes() {
+    let c = css.Context(F32(320), F32(15), F32(16), F32(768), F32(1024), U32(4));
+    let widths = box.Edges(Length.Px(F32(1)), Length.Px(F32(2)), Length.Px(F32(3)), Length.Px(F32(4)));
+    let empty = ui.Insets(F32(0), F32(0), F32(0), F32(0));
+    let border = box.Border(widths, c, box.BorderVisibility(false, true, false, true));
+    Sides(border);
+    Decoration(empty, border);
+    Decoration(box.Resolve(widths, c, false), empty);
+    let bad = box.Edges(Length.Em(limit), Length.Auto, Length.Rem(-limit), Length.Px(F32(-3)));
+    Sides(box.Resolve(bad, c, true));
+    Sides(box.Border(bad, c, box.BorderVisibility(true, true, true, true)));
+    for used in [10, 20, 30] {
+        let m = box.AutoMargins(F32(20), F32(used), None, None);
+        Print("{m.Before} {m.After}");
+    }
+    for used in [-limit, F32(math.Ln(-1.0))] {
+        for right in [Some(F32(-2)), None] {
+            let m = box.AutoMargins(limit, used, None, right);
+            Print("{m.Before} {m.After}");
+        }
+    }
+}

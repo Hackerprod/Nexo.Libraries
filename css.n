@@ -1,0 +1,73 @@
+use super.maxF32;
+use std.math;
+
+pub struct Context {
+    pub Reference: F32;
+    pub Font: F32;
+    pub RootFont: F32;
+    pub Width: F32;
+    pub Height: F32;
+    pub ScaleQuarters: U32;
+}
+
+pub enum Length {
+    Auto,
+    Px(F32),
+    Percent(F32),
+    Em(F32),
+    Rem(F32),
+    Vw(F32),
+    Vh(F32),
+    Vmin(F32),
+    Vmax(F32),
+    Linear(px: F32, percent: F32, em: F32, rem: F32, vw: F32, vh: F32)
+}
+
+// Solo el término absoluto se escala. Redondear después de sumar permite cancelaciones.
+pub fn Resolve(length: view Length, c: view Context) -> Option<F32> with no_io {
+    let scale = F64(c.ScaleQuarters) / 4.0;
+    let result = match length {
+        Length.Auto => {
+            return None;
+        },
+        Length.Px(x) => {
+            value: F64(x) * scale;
+        },
+        Length.Percent(x) => {
+            value: F64(c.Reference) * F64(x) / 100.0;
+        },
+        Length.Em(x) => {
+            value: F64(c.Font) * F64(x);
+        },
+        Length.Rem(x) => {
+            value: F64(c.RootFont) * F64(x);
+        },
+        Length.Vw(x) => {
+            value: F64(c.Width) * F64(x) / 100.0;
+        },
+        Length.Vh(x) => {
+            value: F64(c.Height) * F64(x) / 100.0;
+        },
+        // La referencia elige la altura en empates de ±0. Min y Max conservan
+        // su primer argumento. Si es NaN, usar directamente el ancho.
+        Length.Vmin(x) => {
+            value: F64(if c.Height != c.Height then c.Width else math.Min(c.Height, c.Width)) * F64(x) / 100.0;
+        },
+        Length.Vmax(x) => {
+            value: F64(if c.Height != c.Height then c.Width else math.Max(c.Height, c.Width)) * F64(x) / 100.0;
+        },
+        Length.Linear(px, percent, em, rem, vw, vh) => {
+            value: F64(px) * scale
+                + F64(c.Reference) * F64(percent) / 100.0
+                + F64(c.Font) * F64(em)
+                + F64(c.RootFont) * F64(rem)
+                + F64(c.Width) * F64(vw) / 100.0
+                + F64(c.Height) * F64(vh) / 100.0;
+        }
+    };
+    // Las dos comparaciones excluyen también NaN.
+    if result >= -maxF32 and result <= maxF32 {
+        return Some(F32(result));
+    }
+    return None;
+}
