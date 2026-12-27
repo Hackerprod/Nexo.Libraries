@@ -1,5 +1,117 @@
 # Validación de Nexo.UI
 
+## Etapa 8 · Coincidencias de selectores en el DOM
+
+### Ejecución de C
+
+[Plan aprobado por B](docs/etapas/08-coincidencias-plan.md), SHA-256 `457aef74339c37b82df38d59e7785471083104b820aacefabee0fd3d961f3c24`. El plan parte de Nexo.UI `3725740d3a13f432c257b3a6eea2add896b91a4f`. La copia de trabajo incorpora la norma de reporte de `a5dd506137584cfe61d1b5ef22a04f37b29d852e` y los archivos del borrador `f0d5ec54eea2a62f08ca2d7b0b50b1749dfd2fbe`. El bloqueo del consumidor solo cambió en la huella SHA-256 de `ui`, ahora `fda84fdd752bc027b1c3ac81ca990a29cbe6fe386dafc70ea5c91f81b8abdc87`.
+
+Nexo 0.9.0 en `b87b8031c08f1e1afec119aa438cf64d5ae7d989`, coincidente con `nexo.rev` y con `origin/main` tras actualizar el clon independiente. AetherUI en `8e40bce9006dee8a6cf98426c47b456ecbc02c25`. Linux 6.18.64 x86-64, glibc 2.41, GCC y G++ 14.2.0 y Python 3.12.14. Comandos desde la raíz de Nexo.UI.
+
+```bash
+export PATH=/workspace/scratch/target/release:$PATH TMPDIR=/workspace/scratch
+NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
+sha256sum docs/etapas/08-coincidencias-plan.md
+(cd tests && nexo lock)
+git diff -- tests/nexo.lock
+nexo fmt . --check
+nexo check --costs
+nexo check --trust
+AETHER=../AetherUI CXX=g++ bash scripts/check.sh --both
+git -C ../Nexo status --porcelain
+git -C ../AetherUI status --porcelain
+```
+
+### Comprobaciones y resultados
+
+El formateador comprobó 40 archivos Nexo. Pasaron `nexo check` en biblioteca y consumidor, `nexo lock --check` en el consumidor y las 12 pruebas internas. Las tres nuevas prueban los extremos de An+B hasta el máximo de `I64`, la frontera de `:has` y el uso de dos columnas para 512 niveles lógicos con alternativas laterales.
+
+Se ejecutó el [consumidor común](tests/main.n) una vez por modo en cada serie. El script compartió la compilación de los adaptadores, las pruebas de los originales, los ejemplos y un solo ejecutable generado con `nexo build`. Cada serie conservó su entrada y su referencia. Se excluyen las cabeceras de sección en los recuentos. Ambos árboles originales terminaron sin cambios.
+
+| Etapa | Habitual, run | Habitual, build | Ampliada, run | Ampliada, build | Diferencias por modo |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 · Geometría y cajas | 8 390 | 8 390 | 8 390 | 8 390 | 0 |
+| 2 · Flex | 4 369 | 4 369 | 89 795 | 89 795 | 0 |
+| 3 · Longitudes | 3 415 | 3 415 | 21 415 | 21 415 | 0 |
+| 4 · Colores | 7 360 | 7 360 | 34 351 | 34 351 | 0 |
+| 5 · DOM | 4 585 | 4 585 | 13 674 | 13 674 | 0 |
+| 6 · HTML | 13 092 | 13 092 | 42 468 | 42 468 | 0 |
+| 7 · Selectores | 88 784 | 88 784 | 264 430 | 264 430 | 0 |
+| 8 · Coincidencias | 10 368 | 10 368 | 30 068 | 30 068 | 0 |
+| Total | 140 363 | 140 363 | 504 591 | 504 591 | 0 |
+
+Las etapas 2 a 7 conservaron, respectivamente, las semillas `72134`, `39173`, `48197`, `5052026`, `6062026` y `0x5E1EC707`. La serie habitual incluye 2 522 casos de HTML y 7 047 fuentes de selectores. La ampliada incluye 5 532 y 10 253 respectivamente.
+
+El [catálogo de coincidencias](scripts/match_cases.py) parte de las 46 entradas de política HTML y los 26 nombres ordinarios de AetherUI, 37 expresiones de posiciones y el HTML y los 11 preámbulos de RegistrationView. El [adaptador de referencia](tests/match_reference.cpp) contrasta las dos sobrecargas de `selector_match` para el sujeto y cada visita, con contexto nuevo por consulta. El [consumidor](tests/matchcases.n) usa las cuatro funciones públicas y comprueba cada identidad antes de imprimirla. Cada fila de entrada da lugar a una fila de salida, a la que se suman los resultados de cada rama y, en las listas, una unión por consulta.
+
+| Serie | Operaciones | Compilaciones incluidas | Consultas incluidas | Resultados de rama | Uniones | Filas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Habitual | 7 622 | 2 087 | 2 248 | 2 652 | 94 | 10 368 |
+| Ampliada | 19 522 | 5 287 | 5 448 | 8 152 | 2 394 | 30 068 |
+
+En cada serie se comprobaron siete fallos de compilación y dos preámbulos válidos sin ramas. La semilla `827031` añadió 3 200 consultas distintas en 100 árboles con ediciones. De las consultas aleatorias, 1 222 acertaron sobre el sujeto y 1 978 dieron falso. En un ensayo temporal adicional con semilla `821034`, 80 árboles de 22 nodos de autor se sometieron a 1 154 separaciones y 725 inserciones o movimientos. Se probaron 3 200 listas de tres ramas con argumentos anidados desde tres pares de sujeto y raíz por lista. Las 9 600 consultas produjeron 59 026 filas idénticas a las de AetherUI por modo.
+
+El [comparador](scripts/compare.py) rechazó 45 alteraciones independientes por serie. A las 37 anteriores se añadieron en la etapa 8 las de respuesta puntual, índice, cantidad e identidad de la fila 7, unión de la fila 10, orden y duplicado de la fila 23 y publicación de una lista vacía de la fila 38. [Otras 40 copias alteradas](scripts/match_negative.py) por serie probaron el rechazo de catálogos, operaciones, referencias, resultados y límites imposibles incluso al alterar simultáneamente las tres salidas. Se ensayaron por separado en ambos modos la ausencia o vaciado de la sección, truncamientos, falta de salto final, filas extra, desorden y cantidades excesivas. Otra prueba temporal alteró 27 campos de topología, compilación y resultados en cada modo por separado y en las tres salidas a la vez. Los 81 intentos fueron rechazados con diagnóstico de etapa 8.
+
+El [script de verificación](scripts/check.sh) compiló una vez cada objeto del analizador y evaluador nativos, con aserciones activas y `-O1` para el evaluador y las dos pruebas de caché. Pasaron los originales anteriores, incluidas las 242 254 comprobaciones de selectores de la etapa 7. Los siete originales adicionales pasaron sin fallos.
+
+| Prueba de AetherUI | Comprobaciones |
+| --- | ---: |
+| `test_selector_attribute_case` | 9 305 |
+| `test_selector_attribute_values` | 68 906 |
+| `test_selector_dom_boundary` | 50 |
+| `test_selector_ancestor_ids` | 474 |
+| `test_selector_adjacent_cache` | 1 742 141 |
+| `test_selector_nth_cache` | 2 049 812 |
+| `test_class_token_consumers`, 25 pares de configuraciones regionales | 14 501 |
+| Total | 3 885 189 |
+
+El [consumidor aislado](scripts/examples.py) comprobó por separado los ocho ejemplos del [README](README.md) y los ejecutó juntos en ambos modos sin AetherUI. El nuevo ejemplo imprimió `true 2 true`, con `menu` y `save` en ese orden. Se reprodujeron los rechazos de propiedad y privacidad, uno `NX-E0201` y tres `NX-E1308`.
+
+### Costes, memoria y límites
+
+Los [controles Nexo](tests/matchchecks.n) comprueban referencias ajenas, propietarios destruidos, traslado, reemplazo, ediciones y ramas y listas conservadas. En ambos modos de la serie ampliada, una cadena de 10 000 elementos `a` y un `b` final dio 10 000 resultados para `a:has(b)`, 9 999 para `a:has(a > b)` y ninguno para `a:has(.missing)`. Entre 10 000 hermanos alternados con texto y comentarios se verificaron los identificadores en orden antes y después de mover el primero al final. Se probaron además 10 000 tipos distintos, 10 000 niveles de cada función `:is`, `:not` y `:has`, 10 000 pasos y 10 000 ramas. Se combinaron 512 nodos con 512 niveles y se buscaron patrones repetitivos de 100 001 bytes sobre valores de 200 001, con y sin plegado ASCII.
+
+`nexo check --costs` confirmó que `Nth`, `Identity`, `Accept`, `Follow`, `Has` y `Combine` no reservan. La construcción del plan, las filas del árbol, el mapa de primeras etiquetas cuando se necesita, las pilas explícitas, las columnas y la salida sí pueden reservar. Para `*=` con más de 16 bytes se prepara una tabla de prefijos KMP por operando, reutilizada en todas las filas. El informe `--trust` no encontró módulos de confianza ni bibliotecas de C en la biblioteca.
+
+Cada enlace de la componente se visita un número constante de veces para preparar filas en preorden. El evaluador solo expande las ramas alcanzables. Una o dos pasadas por relación propagan la mayor profundidad de inicio. Una pasada inversa permite exigir en `:has` que ese inicio sea más profundo que el sujeto. Se evalúa primero el operando de mayor necesidad de columnas. Solo un empate exige otra columna, por lo que cada aumento requiere al menos el doble de hojas. Para `N` nodos, `S` pasos, términos y ramas, `L` bytes de patrones largos y `R` resultados, el trabajo estructural amortizado es `O(N × (S + 1) + L + R)` y el espacio con resultados es `O(S + L + N × (1 + log(S + 1)) + R)`. A ese trabajo se suman las consultas de atributos, el recorrido de bytes y el cálculo de hashes de las claves. Se supone coste esperado constante de las operaciones de mapa, aparte de sus claves.
+
+La [incidencia Nexo #5](https://github.com/Hackerprod/Nexo/issues/5) limita el préstamo mutable simultáneo de dos posiciones de una misma lista. En [`Evaluate`](selector/evaluation.n) las columnas son `List<List<I64>>`. Se extrae la segunda con `Replace`, se combinan ambas y se devuelve por `move` a su posición. Durante la operación esa ranura queda vacía. Se conserva el almacenamiento de la columna y se evita copiar las filas. En la revisión de Nexo indicada se reprodujo `NX-E1105` con `Combine(edit columns[0], edit columns[1])` y se comprobó que la extracción temporal permite modificar ambas listas.
+
+La medición del [consumidor completo](tests/main.n) abarca la ejecución y la E/S de cada serie. Se excluyen la generación de catálogos, la construcción del ejecutable y la comparación. Se usaron el reloj monotónico y el máximo residente del proceso hijo en Linux. Otras pruebas se ejecutaban en paralelo.
+
+| Serie | Modo | Segundos | Pico residente en KiB |
+| --- | --- | ---: | ---: |
+| Habitual | run | 23,665 | 37 024 |
+| Habitual | build | 0,219 | 8 448 |
+| Ampliada | run | 82,467 | 59 516 |
+| Ampliada | build | 0,919 | 26 632 |
+
+Una medición aislada con un consumidor temporal de `nexo build` construyó la cadena anterior y compiló `a:has(a > b)` en 1,603 ms. Tras un calentamiento se midieron 21 llamadas a `FindAll` con `std.time.Ticks`, dejando la comprobación del orden de los 9 999 resultados fuera del intervalo. Mediana de 0,798 ms, mínimo de 0,736 y máximo de 1,145. El máximo residente del proceso completo fue de 10 240 KiB según `getrusage`. Son mediciones de este entorno, sin umbral de aceptación.
+
+### Equivalencia de las tres invocaciones
+
+La coordinación ejecutó `bash scripts/check.sh` y `bash scripts/check.sh --stress` por separado sobre los mismos 80 archivos. Antes de actualizar este registro, el SHA-256 del manifiesto de archivos en orden de ruta era `1639fa8524877754301ce5dbc356118b056bbfac70676f92598ed2654ccf3ae4` en ambas copias. Comparadas con `--both`, coincidieron todos los recuentos, los diagnósticos de los controles y las ocho huellas, emparejando siempre el mismo canal y serie. Las etapas numéricas iniciales admiten distintas representaciones textuales de una misma magnitud.
+
+| Serie | Canal | SHA-256 |
+| --- | --- | --- |
+| Habitual | `input` | `226bb78599dad53762a3f374a50a4b7358697f2a306ac77450234fd7e0d2118e` |
+| Habitual | `expected` | `8f6cee9c465d19f3c55f54c1e007b82135da176eba807ac93f1682a4bde2bc87` |
+| Habitual | `run` | `d72aaeb96a22e7db55f9ca30eb223c039c793fb6c5fc0f39f11dd4ba1af33359` |
+| Habitual | `build` | `d72aaeb96a22e7db55f9ca30eb223c039c793fb6c5fc0f39f11dd4ba1af33359` |
+| Ampliada | `input` | `a003e1bdd790105f47463b4534575e482b602ec19aa2a5e59e334cf74c685c04` |
+| Ampliada | `expected` | `ea5949c3174faa9299b4e8a298b966fdebd868f8be8a3b0e89fea8cc4bf7b1e0` |
+| Ampliada | `run` | `d984e35ae45d62eaa0322660ab0dcbd38892827ee2e1ff194fba44e4dd505c0d` |
+| Ampliada | `build` | `d984e35ae45d62eaa0322660ab0dcbd38892827ee2e1ff194fba44e4dd505c0d` |
+
+### Validación independiente de D
+
+**PASS** sobre los 80 archivos de la revisión `932e3e1b410bcf617938bd0360968081fdc1aa512bca05cdf9565d51c3191331` (SHA-256 del manifiesto ordenado antes de añadir este dictamen). D repitió `bash scripts/check.sh --both` y verificó las 140 363 y 504 591 filas por modo sin diferencias. Los diagnósticos, recuentos y ocho huellas coinciden con las ejecuciones independientes. En un ensayo adicional de D con semilla `17290008`, las 4 316 consultas produjeron 33 613 filas idénticas, con 1 915 aciertos puntuales. El comparador rechazó 150 alteraciones más. D reprodujo la limitación [#5](https://github.com/Hackerprod/Nexo/issues/5) y comprobó la solución con `Replace` y `move`.
+
+Como comprobación adicional, un consumidor aislado recorrió 357 documentos, incluidas 347 entradas HTML del repositorio y el ejemplo de registro. Contrastó los resultados de 41 334 ramas compiladas con `selector_match` del original, con 5 032 060 pares de elemento y rama y 326 881 aciertos. Se ensayaron también cambios de estado, atributos, separaciones y reinserciones, hermanos, posiciones y anclajes de `:has`. Hubo coincidencia exacta en ejecución directa y compilada.
+
+La misma comprobación y el consumidor común de la serie ampliada pasaron también al compilar con GCC, AddressSanitizer, detección de fugas y UndefinedBehaviorSanitizer. El consumidor común reprodujo las 504 591 filas y la huella de salida de la tabla. Estos controles externos complementan las pruebas versionadas.
+
 ## Etapa 7 · Compilación de selectores CSS
 
 ### Ejecución de C
