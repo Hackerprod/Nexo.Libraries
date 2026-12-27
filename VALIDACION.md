@@ -1,5 +1,174 @@
 # Validación de Nexo.UI
 
+## Ajuste del índice de etiquetas HTML
+
+### Ejecución de C
+
+[Plan aprobado por B](docs/etapas/06-indice-html-plan.md), SHA-256 `9e7bfe80c7a32d5accb2d1951114be1bf337090985d7a384eadf6bb39d4cadde`. Base de las tres comparaciones, Nexo.UI `898934b3ed0f185598029cdfc09435a71caf9509` con `ui` `4ab69b18199bda517ebad514c9ec25d5989da047a0bd10199e4ebe61a7b2ada8`. Manifiesto de los 97 archivos probados antes de añadir este registro, `647b155ad9873ab97165aa4dac4c6997e3ea63c08b25f2d67649099f0eebeae4`.
+
+1. **Primera candidata**, `397955bf82704cec52664547570f493cdcce97cd173a4db4cc4930cb1ea7d051`. Marcaba las bajas y compactaba el mapa. Con un padre y 1 024, 8 192 y 32 768 hermanos únicos tardó un 7,0 %, 7,6 % y 8,5 % más. Con 32 antepasados y 24 000 únicos el aumento llegó al 17,2 %.
+2. **Segunda candidata**, `961416ec34705f035918f96e0039800bf8df304c3725c96e5b374493dce8ca73`. Difería la inserción de la cima. Con 4 096 antepasados y 1 024 hermanos iguales redujo el tiempo un 82,5 %. Sin hermanos, en 24 parejas de 320 análisis, pasó de 1,021470 a 1,306568 ms. La mediana de los cocientes emparejados empeoró un 21,1 % y en el otro consumidor un 9,7 %. Con el nombre largo y 10 000 hermanos únicos con un hijo cada uno, empeoró un 4,3 %. Con 24 000 hermanos únicos con hijo bajo un solo padre hubo 3 428 compactaciones y resultados dispares según el consumidor.
+3. **Tercera candidata**, `a11c193d158a16ce41a4e21ad435422f8ae47f8b6abf64fc78c051425b623ecb`, único cambio en [el bloqueo](tests/nexo.lock). La [pila privada](dom/html.n) guarda la cima de cada nombre y el orden de las primeras aperturas activas. Al retirar un sufijo, una celda vaciada queda fuera de los recorridos necesarios para alcanzar las cimas que quedan. El crecimiento conserva ese orden. No se tocaron el léxico, los atributos, las claves, la API ni los contratos públicos.
+
+Nexo 0.9.0 `b87b8031c08f1e1afec119aa438cf64d5ae7d989`, igual a `nexo.rev` y a `origin/main` del clon de seguimiento tras `fetch`. Ejecutable SHA-256 `bb3e94db8b8981eeef0fff01ae9955a7809aa6b7c4833d7ef89063f0e392a0fd`. AetherUI `8e40bce9006dee8a6cf98426c47b456ecbc02c25`. Originales limpios. Linux 6.18.64 x86-64, AMD EPYC 9V74, glibc 2.41, GCC y G++ 14.2.0, Python 3.12.14.
+
+```bash
+export PATH=/workspace/scratch/target/release:$PATH TMPDIR=/workspace/scratch/chtmlv3
+NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
+command -v nexo
+nexo version
+sha256sum "$(command -v nexo)" docs/etapas/06-indice-html-plan.md
+(cd tests && nexo lock && nexo lock --check)
+git diff -- tests/nexo.lock
+nexo fmt . --check
+nexo check --costs
+nexo check --trust
+git ls-files -co --exclude-standard -z | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+AETHER=../AetherUI CXX=g++ taskset -c 0,2,3,4 bash scripts/check.sh --both
+git -C ../Nexo status --porcelain
+git -C ../AetherUI status --porcelain
+```
+
+### Pruebas del índice y del lector
+
+`dom.html.TestOpenIndex` contrastó cada paso con una pila independiente y búsqueda inversa. Verificó el padre, cada marco, todos los homónimos anteriores, las cimas de 49 claves incluidas las ausentes, las celdas ocupadas y su orden. Con hashes idénticos de 64 bits a uno y con hashes que comparten los tres bits bajos, creció de 8 a 128 celdas. Cubrió el paso de la última celda a la cero, la retirada de sufijos, la reutilización tras volver a raíz y una traza de 1 024 operaciones con semilla `6062026`. En copias temporales se ejecutaron las dos pruebas internas de la pila y las claves en ambos modos. La prueba del índice rechazó 11 alteraciones, entre ellas perder la vuelta a cero, reconstruir por última aparición, omitir la restauración y dejar una celda retirada ocupada.
+
+[RepeatedSiblings](tests/htmlchecks.n) verificó iterativamente los 4 096 antepasados, los 1 024 hermanos, el cierre ajeno dentro de `b`, el hijo `t`, el hermano de raíz `z` con estilo 5 123, los enlaces, la versión y el reemplazo. Con ambas versiones y en ambos modos coincidieron con el adaptador C++ los árboles completos de las 47 operaciones adicionales de la segunda candidata (11 223 filas) y de las cinco páginas (13 969 filas). El consumidor iterativo comprobó los nodos, estilos, enlaces y reemplazos de 34 fuentes sintéticas, incluidas las profundas.
+
+### Sondeos, reservas e incidencias
+
+Se verificaron los enlaces y el estado abierto de [#10](https://github.com/Hackerprod/Nexo/issues/10), [#12](https://github.com/Hackerprod/Nexo/issues/12), [#19](https://github.com/Hackerprod/Nexo/issues/19), [#20](https://github.com/Hackerprod/Nexo/issues/20), [#21](https://github.com/Hackerprod/Nexo/issues/21) y [#22](https://github.com/Hackerprod/Nexo/issues/22). La prueba tiene nombre detectable y carece de parámetros. En las reproducciones aisladas de `Map` persistieron los 11 cálculos del hash de una clave larga inicial frente a uno al final, la retención tras `Remove` hasta `Clear`, `NX-E1501` en el recorrido directo y `NX-E0412` con `Values` y `no_alloc`.
+
+En copias de `nexo build main.n --no-hot --emit-c` recompiladas con `gcc -O2` se contaron las lecturas de `slots` de la pila, sin los mapas de atributos. El ensayo de #10 deja abiertos los 4 096 antepasados. Cada documento conservó un hijo de raíz y el número previsto de hijos del último antepasado.
+
+| Pares | Base, y | Candidata, y | Base, y con k | Candidata, y con k |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 39 283 | 23 168 | 39 283 | 23 168 |
+| 1 | 39 289 | 23 169 | 39 307 | 23 172 |
+| 256 | 435 193 | 23 424 | 803 425 | 24 192 |
+| 512 | 1 617 313 | 23 680 | 3 126 595 | 25 216 |
+| 1 024 | 6 374 719 | 24 192 | 6 506 528 | 27 264 |
+
+En el prefijo, la base leyó 21 592 celdas al buscar, 10 785 al insertar y 6 906 al reconstruir. Para 1 024 pares simples fueron 4 245 216, 1 066 691 y 6 906, más 1 055 906 en el segundo recorrido de `Remove`. En el prefijo de la candidata hubo 10 811 lecturas de búsqueda y, al crecer, 5 451 de tablas anteriores y 6 906 de tablas nuevas. Aparte, `order` recibió 4 096 inserciones y, al crecer, 5 451 lecturas y otras tantas escrituras. Cada par simple añadió una lectura de `slots` y una inserción y extracción de `order`. Con hijo, cuatro lecturas y dos inserciones y extracciones. Tras cada uno de los 3 586 pares se cotejó byte por byte el contenido lógico de ambas listas con el prefijo. No creció `slots`.
+
+Los nombres de 100 000 letras se procesaron dos veces por documento para calcular el hash, al abrir y al cerrar con mayúsculas, incluso con otros 4 096 antepasados distintos y diez duplicaciones. Al cerrar 7, 8, 15 y 16 padres de nombres largos bajo un antepasado todavía activo, ninguna celda los señalaba. Sus datos seguían en el DOM. `--costs` verificó cero reservas para `Key.Hash`, `Locate`, `LocateValue` y `Close`. `Grow` tiene un sitio posible y `Enter` cuatro, incluido el crecimiento. `--trust` enumeró 17 operaciones de memoria de la biblioteca, sin módulos de confianza ni bibliotecas de C.
+
+### Tiempos de ParseHtml
+
+Copias aisladas y consumidores idénticos compilados con `nexo build main.n --no-hot --cc gcc` sin instrumentación. Se usó `std.time.Ticks` alrededor de `dom.ParseHtml`, con preparación, comprobación y liberación fuera del intervalo. Para cada carga se alternó el orden de los ejecutables en la CPU 1. Se excluyeron dos parejas iniciales y el primer análisis de cada proceso. Las 684 parejas medidas abarcaron 2 599 períodos del grupo de CPU, sin limitación. Se guardaron las muestras por proceso, tiempos de CPU y diferencias de `cpu.stat`. Las 1 508 filas de datos de `samples.csv` incluyen las parejas de calentamiento. Las 210 de `summary.csv` desglosan los tiempos del análisis y de CPU por orden y en conjunto. La ejecución de `--both` fue posterior.
+
+Cada carga sintética indica antepasados + hermanos. `k` señala un hijo adicional por hermano. En las filas «Largo» se abrieron 10 000 hermanos bajo un antepasado cuyo nombre tenía 100 000 letras. Los tiempos son medianas en ms por análisis con cuartiles primero y tercero entre corchetes. Se calculó Δ como `100 × (mediana(candidata/base) − 1)` sobre los cocientes de cada pareja. BC empieza por la base y CB por la candidata. Una victoria es una pareja en que la candidata tarda menos.
+
+| Carga | Análisis × parejas | Base, ms | Candidata, ms | Victorias | Δ (%) | BC / CB (%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 096 + 1 024 y | 8 × 24 | 7,794 [7,216–8,151] | 1,069 [1,011–1,154] | 24 | −85,5 | −85,3 / −86,0 |
+| 4 096 + 1 024 y con k | 8 × 24 | 7,864 [7,297–8,707] | 1,183 [1,073–1,281] | 24 | −85,4 | −85,0 / −85,7 |
+| 4 096 sin hermanos, memoria | 320 × 24 | 0,938 [0,921–0,970] | 0,779 [0,754–0,816] | 24 | −19,1 | −17,0 / −19,7 |
+| 4 096 sin hermanos, archivo | 320 × 24 | 0,874 [0,863–0,906] | 0,812 [0,799–0,831] | 20 | −7,7 | −8,0 / −7,5 |
+| 2 048 sin hermanos, memoria | 280 × 24 | 0,468 [0,457–0,499] | 0,377 [0,370–0,404] | 23 | −19,4 | −19,4 / −19,9 |
+| 8 192 sin hermanos, memoria | 100 × 24 | 2,035 [1,950–2,127] | 1,580 [1,550–1,611] | 24 | −22,5 | −23,1 / −21,8 |
+| 4 096 + 1 y | 220 × 24 | 1,078 [1,040–1,127] | 0,921 [0,875–0,994] | 22 | −16,8 | −12,6 / −19,1 |
+| 10 000 homónimos | 96 × 24 | 2,585 [2,446–2,803] | 1,972 [1,878–2,087] | 24 | −24,3 | −25,3 / −24,1 |
+| Largo, únicos con k | 64 × 24 | 5,697 [5,081–6,022] | 3,947 [3,774–4,171] | 24 | −28,7 | −28,7 / −28,5 |
+| 1 + 1 024 únicos | 110 × 24 | 0,211 [0,202–0,233] | 0,155 [0,140–0,176] | 23 | −25,7 | −26,2 / −24,2 |
+| 1 + 8 192 únicos | 24 × 24 | 1,907 [1,775–2,046] | 1,405 [1,260–1,503] | 23 | −28,3 | −30,2 / −27,3 |
+| 1 + 32 768 únicos | 6 × 24 | 7,411 [7,084–8,259] | 5,384 [5,209–6,037] | 22 | −28,1 | −28,5 / −28,1 |
+| 1 + 24 000 de 12 nombres | 8 × 24 | 4,678 [4,488–5,316] | 3,772 [3,299–4,310] | 22 | −21,1 | −24,8 / −11,4 |
+| 32 + 24 000 únicos | 8 × 24 | 5,592 [5,270–6,114] | 4,137 [3,892–4,801] | 22 | −27,8 | −27,7 / −27,8 |
+| 1 + 24 000 p0 | 8 × 24 | 4,633 [4,388–5,112] | 2,945 [2,795–3,562] | 23 | −37,4 | −38,6 / −36,5 |
+| 1 + 24 000 únicos con k | 48 × 24 | 10,566 [10,062–11,042] | 6,911 [6,520–7,117] | 24 | −33,5 | −34,7 / −32,6 |
+| 32 + 24 000 únicos con k | 32 × 24 | 13,906 [13,297–14,427] | 7,126 [6,563–7,614] | 24 | −49,2 | −49,8 / −48,2 |
+| 0 + 24 000 únicos con k | 48 × 24 | 10,241 [9,709–10,724] | 6,484 [6,274–6,879] | 24 | −35,2 | −35,2 / −35,5 |
+| 0 + 24 000 p0 con k | 48 × 24 | 9,249 [8,494–10,068] | 5,884 [5,497–6,231] | 24 | −37,5 | −36,2 / −38,4 |
+| 1 + 24 000 p0 con k | 48 × 24 | 8,819 [8,465–9,661] | 5,847 [5,599–6,310] | 24 | −35,9 | −35,9 / −34,9 |
+| 32 + 24 000 p0 con k | 32 × 24 | 13,216 [13,054–13,729] | 5,784 [5,588–6,214] | 24 | −56,4 | −55,4 / −57,4 |
+| 4 096 + 256 y | 32 × 12 | 1,393 [1,380–1,419] | 0,876 [0,848–0,881] | 12 | −38,2 | −38,6 / −37,3 |
+| 4 096 + 512 y | 32 × 12 | 2,590 [2,577–2,680] | 0,888 [0,877–0,907] | 12 | −65,6 | −65,7 / −65,5 |
+| 4 096 + 1 024 alternos | 20 × 12 | 4,340 [4,295–4,473] | 0,946 [0,926–0,964] | 12 | −78,3 | −78,2 / −78,3 |
+| 4 096 + 256 alternos | 20 × 12 | 1,254 [1,214–1,294] | 0,945 [0,922–0,960] | 12 | −26,8 | −27,5 / −23,5 |
+| 4 096 + 512 alternos | 20 × 12 | 1,941 [1,906–1,981] | 0,951 [0,930–0,957] | 12 | −50,6 | −49,7 / −53,5 |
+| Largo, únicos | 16 × 12 | 2,651 [2,503–2,682] | 1,983 [1,958–2,068] | 12 | −21,1 | −24,7 / −20,0 |
+| Largo, y | 16 × 12 | 2,687 [2,633–2,783] | 1,819 [1,762–2,384] | 12 | −30,5 | −32,3 / −19,3 |
+| Largo, y con k | 16 × 12 | 4,524 [4,068–4,790] | 3,457 [3,147–3,617] | 12 | −23,7 | −22,7 / −24,3 |
+| Login estático | 12000 × 12 | 0,00682 [0,00642–0,00696] | 0,00607 [0,00581–0,00639] | 12 | −10,9 | −10,7 / −10,9 |
+| Login interactivo | 12000 × 12 | 0,00556 [0,00532–0,00572] | 0,00492 [0,00481–0,00510] | 11 | −10,0 | −11,8 / −8,9 |
+| Registro | 12000 × 12 | 0,00681 [0,00664–0,00714] | 0,00626 [0,00610–0,00649] | 12 | −7,5 | −6,5 / −11,8 |
+| Panel | 12000 × 12 | 0,00848 [0,00809–0,00894] | 0,00838 [0,00811–0,00858] | 7 | −3,2 | 0,3 / −7,7 |
+| Flexbox | 48 × 12 | 4,559 [4,454–4,646] | 4,001 [3,723–4,124] | 11 | −14,4 | −15,0 / −14,3 |
+| Panel (repetición) | 48000 × 24 | 0,00820 [0,00773–0,00877] | 0,00730 [0,00701–0,00760] | 21 | −10,8 | −10,1 / −12,5 |
+
+La primera medición del panel dio signos distintos según el orden. Al repetir sin otras cargas, con tandas cuatro veces más largas y 24 parejas, mejoró en ambos órdenes. En las otras 33 cargas mejoró en ambos órdenes en la primera pasada. Para 4 096 antepasados y 1 024 pares simples, la mediana de CPU del proceso completo fue de 72,1065 ms para la base y 12,0165 ms para la candidata. El tiempo de proceso incluye preparación, calentamiento y control de la salida. Los resultados corresponden al equipo y a las entradas indicados. No se fijaron umbrales de tiempo en las pruebas.
+
+### Memoria de la pila y del proceso
+
+En el C generado, `sizeof(Open)` pasó de 112 a 104 bytes. El marco mantuvo sus 72 bytes. El descriptor del índice pasó de 56 a 48 bytes. Cada celda de `slots` ocupa 8 bytes, cada entrada de `entries` de la base 48 y cada elemento de `order` 8. Se observaron las capacidades físicas al abrir y cerrar y con ambas tablas vivas en cada crecimiento. Se excluyeron los encabezados del asignador, las cadenas y el propio DOM de los totales de vectores. Se verificaron `slots.Len() ≤ max(8, 3D)`, `cap(order) ≤ max(4, 2D)` y `cap(frames) ≤ max(4, 2H)` para los máximos de nombres distintos D y profundidad H.
+
+Capacidades en elementos, en orden `frames / slots / entries` para la base y `frames / slots / order` para la candidata. Los máximos de bytes son simultáneos. El pico del índice incluye la tabla antigua hasta la transferencia de la nueva y el de los tres vectores añade los marcos.
+
+| Carga | Capacidades base | Capacidades candidata | Pico índice, B / C (bytes) | Pico tres vectores, B / C (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| Cadena 4 096 | 4096 / 8192 / 4096 | 4096 / 8192 / 4096 | 262 144 / 131 072 | 557 056 / 425 984 |
+| 4 096 + 1 024 y | 8192 / 8192 / 8192 | 8192 / 8192 / 8192 | 458 752 / 131 072 | 1 048 576 / 720 896 |
+| 4 096 + 1 024 y con k | 8192 / 16384 / 8192 | 8192 / 8192 / 8192 | 524 288 / 131 072 | 1 114 112 / 720 896 |
+| Cadena 8 192 | 8192 / 16384 / 8192 | 8192 / 16384 / 8192 | 524 288 / 262 144 | 1 114 112 / 851 968 |
+| 10 000 homónimos | 16384 / 8 / 4 | 16384 / 8 / 4 | 256 / 96 | 1 179 904 / 1 179 744 |
+| 0 + 24 000 únicos con k | 4 / 8 / 8 | 4 / 8 / 4 | 448 / 96 | 736 / 384 |
+| 32 + 24 000 únicos con k | 64 / 128 / 128 | 64 / 64 / 64 | 7 168 / 1 024 | 11 776 / 5 632 |
+| Largo, únicos con k | 4 / 8 / 8 | 4 / 8 / 4 | 448 / 96 | 736 / 384 |
+| Ambos login y registro | 4 / 16 / 8 | 4 / 8 / 4 | 512 / 96 | 800 / 384 |
+| Panel | 8 / 16 / 8 | 8 / 8 / 4 | 512 / 96 | 1 088 / 672 |
+| Flexbox | 16 / 32 / 32 | 16 / 16 / 16 | 1 792 / 256 | 2 944 / 1 408 |
+
+Durante las primeras 4 096 aperturas, la duplicación mayor de `slots` solapó 4 096 y 8 192 celdas (98 304 bytes). Con el primer hermano se duplicaron las capacidades físicas de `frames` y `order` de 4 096 a 8 192. Aumentaron sus reservas en 294 912 y 32 768 bytes respectivamente. Los hermanos posteriores las reutilizaron. El coste constante por par observado en #10 se refiere a los sondeos.
+
+El pico residente del proceso completo se midió con `wait4` en KiB para 39 entradas. Por entrada y pasada se tomaron tres parejas compiladas (mediana), una en ejecución directa y sendos controles que preparaban la misma fuente sin llamar al analizador. La primera pasada, con limitación de CPU del grupo, dio una mediana de las diferencias de 0 KiB en compilado y +380 KiB en directo (+336 KiB en la preparación directa). Se conservó y se repitió invirtiendo el orden inicial. En la repetición solo un control de preparación registró limitación y se midió de nuevo la pareja. La tabla recoge la segunda pasada. Las columnas indican base / candidata.
+
+| Carga | Preparación compilada | Con DOM compilado | Preparación directa | Con DOM directo |
+| --- | ---: | ---: | ---: | ---: |
+| Cadena 4 096, archivo de 27 571 bytes | 768 / 768 | 2 176 / 2 048 | 26 616 / 26 900 | 26 680 / 26 884 |
+| 4 096 + 1 024 y | 768 / 768 | 2 304 / 2 176 | 27 432 / 27 540 | 27 348 / 27 620 |
+| 4 096 + 1 024 y con k | 768 / 768 | 2 560 / 2 304 | 27 256 / 27 584 | 27 444 / 27 704 |
+| 10 000 homónimos | 896 / 896 | 3 456 / 3 456 | 28 080 / 28 612 | 28 144 / 28 436 |
+| 0 + 24 000 únicos con k | 1 792 / 1 792 | 8 896 / 8 892 | 39 876 / 40 536 | 39 924 / 40 256 |
+| 1 + 32 768 únicos | 1 792 / 1 792 | 6 312 / 6 312 | 38 904 / 39 912 | 38 856 / 39 920 |
+| Largo, únicos con k | 1 536 / 1 536 | 4 668 / 4 668 | 36 248 / 36 692 | 36 276 / 36 544 |
+| Login estático | 768 / 768 | 768 / 768 | 26 696 / 26 944 | 26 600 / 27 092 |
+| Login interactivo | 768 / 768 | 768 / 768 | 26 484 / 26 972 | 26 660 / 26 896 |
+| Registro | 768 / 768 | 768 / 768 | 26 604 / 26 936 | 26 556 / 27 032 |
+| Panel | 768 / 768 | 768 / 768 | 26 680 / 26 936 | 26 712 / 26 868 |
+| Flexbox | 1 664 / 1 664 | 5 360 / 5 360 | 37 492 / 38 256 | 37 592 / 38 372 |
+
+En la repetición, el pico compilado bajó en 18 entradas, fue igual en 19 y subió en dos bajo el nombre largo (+4 KiB con nombres únicos y +24 KiB con `y` y un hijo). En directo, con la CLI y el intérprete incluidos, subió en las 39 entradas, con mediana de +308 KiB. El control de preparación directa ya aumentó una mediana de 332 KiB. Estos máximos corresponden a procesos distintos y no se pueden restar para aislar la memoria del DOM.
+
+### Comparación de las nueve etapas
+
+Pasaron las 19 pruebas anteriores y `dom.html.TestOpenIndex`, el formato de 48 archivos, la comprobación de ambos paquetes, el bloqueo, los originales de AetherUI, los nueve ejemplos en ambos modos y los cuatro rechazos de propiedad y privacidad. Las semillas, recuentos y [ocho huellas SHA-256](#mediciones-y-huellas) de entrada, referencia y ambas salidas coincidieron con los de la etapa 9 de la base. En cada serie se rechazaron 61 cambios de filas, 40 copias inválidas de coincidencias y 80 de declaraciones.
+
+| Serie | Casos HTML | Filas HTML por modo | Total por modo | Diferencias |
+| --- | ---: | ---: | ---: | ---: |
+| Habitual | 2 522 | 13 092 | 172 505 | 0 |
+| Ampliada | 5 532 | 42 468 | 770 333 | 0 |
+
+Los tiempos de los consumidores completos incluyen su E/S. En la serie habitual fueron 17,836 s y 40 508 KiB en directo, 0,169 s y 8 320 KiB en compilado. En la ampliada fueron 179,913 s y 101 536 KiB en directo, 1,788 s y 54 448 KiB en compilado. Coincidieron con otros controles.
+
+La evidencia de C se conservó por separado en `indice-html-c-evidencia.zip`, SHA-256 `1e60c527ad7b71b01ae19a660369bb7f5b53433d119c39cd785030915be95f6b`. Incluye el manifiesto, los cambios respecto a `898934b`, los programas de reproducción, las muestras, los resúmenes por orden, los contadores y los registros. Se verificaron sus huellas y la reconstrucción de los 97 archivos en una carpeta nueva.
+
+### Validación independiente de D
+
+**PASS** sobre el manifiesto de 97 archivos `03162f4eeb6bbdc94b092c7092d1dccd82d9922e6acab30bc38394bc4338ab67`, antes de añadir este dictamen, con el paquete `a11c193d158a16ce41a4e21ad435422f8ae47f8b6abf64fc78c051425b623ecb`. D verificó el bloqueo, el formato de 48 archivos, los costes, la confianza y las 20 pruebas. Repitió `bash scripts/check.sh --both`. Coincidieron las ocho huellas de la etapa 9, las 172 505 y 770 333 filas por modo y los recuentos HTML. Se detectaron las 61 alteraciones y las 40 y 80 copias inválidas en cada serie. Pasaron los nueve ejemplos y cuatro rechazos externos. El consumidor ampliado empleó 171,988 s y 101 600 KiB en ejecución directa, 1,604 s y 54 644 KiB en compilada.
+
+D confirmó los 49 perfiles de contadores por revisión, la simulación de [#10](https://github.com/Hackerprod/Nexo/issues/10) y la detección de once mutaciones. Una prueba propia con 173 claves de igual hash vació dos veces 512 celdas. Otras 202 operaciones, con semilla `412062026`, dieron 26 817 filas idénticas a AetherUI en ambas revisiones y modos. También se comprobaron 32 768 niveles y 1 024 grupos de homónimos, incluso con pila nativa de 512 KiB. No hubo reservas en 547 105 llamadas a `Current`, 539 963 a `Locate`, 85 488 a `LocateValue`, 484 430 a `Close` y 23 548 a `Key.Hash`.
+
+En la repetición de D mejoraron las 34 cargas en ambos órdenes. La candidata ganó 670 de 684 parejas compiladas sin limitación de CPU, incluidas 24 parejas adicionales del panel. Con 4 096 antepasados y 1 024 pares simples, las medianas e intervalos intercuartílicos fueron 7,975 [7,032–9,632] y 1,092 [0,927–1,331] ms por análisis. La mediana del cambio por pareja fue −86,2 %, con −85,7 % y −87,4 % por orden. Con hijo fue −85,6 %. En la cadena sin hermanos el cambio fue −19,9 % con fuente construida y −9,1 % con archivo.
+
+D obtuvo dos series de picos residentes sobre 39 cargas. Repitió las parejas afectadas por limitación de CPU. En ambas la mediana de la diferencia compilada fue 0 KiB y tres cargas subieron 4 KiB. En directo la mediana aumentó 368 y 352 KiB. La preparación sin análisis aumentó 300 y 384 KiB. Esas diferencias corresponden al proceso completo.
+
+La coordinación repitió por separado la serie ampliada con GCC y ASan + UBSan, incluida la comprobación de fugas, y una ejecución nativa con pila de 512 KiB. Las dos dieron la huella publicada de la serie ampliada. Otro consumidor contrastó 106 199 entradas, con 1 275 001 filas por modo, en ejecución directa, compilada y con los mismos detectores. En 347 páginas y 2 428 entradas de texto literal, el orden, el identificador y los bytes de 6 550 elementos `style` coincidieron con `dom_style_source` de AetherUI.
+
+En una copia de prueba con hash fijo 65 535, los 1 384 documentos de la traza de cierres conservaron 106 509 filas al analizar y otras tantas al reemplazar, tanto en ejecución directa como compilada. Con el hash de producción y 4 096 antepasados, la instrumentación independiente del C generado contó 1, 4, 5, 9 y 3 lecturas adicionales de celdas por repetición para pares simples, pares con hijo, cierre de antepasado, dos nombres alternos y homónimos anidados. Se midieron 0, 1, 2, 256, 512 y 1 024 repeticiones. La tabla permaneció en 8 192 celdas. Esta mejora local no resuelve [#10 en Nexo](https://github.com/Hackerprod/Nexo/issues/10).
+
+Se volvieron a comprobar los originales y la revisión de Nexo. Las incidencias [#23](https://github.com/Hackerprod/Nexo/issues/23) y [#24](https://github.com/Hackerprod/Nexo/issues/24), confirmadas durante la preparación del registro de propiedades, afectan a listas constantes. Este índice utiliza listas mutables de enteros.
+
 ## Etapa 9 · Lectura de declaraciones CSS y estilos en línea
 
 ### Ejecución de C

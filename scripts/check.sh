@@ -18,7 +18,7 @@ grep -Eq 'bien[[:space:]]+css[.]tokens[.]TestBoundedNumber' "$build/nexo-tests"
 for test in TestOwnerAndBounds TestNonreciprocalRemove; do
     grep -Eq "bien[[:space:]]+dom[.]$test" "$build/nexo-tests"
 done
-for test in TestKeyCollision entities.TestReferenceBounds tokens.TestTokenLimits; do
+for test in TestKeyCollision TestOpenIndex entities.TestReferenceBounds tokens.TestTokenLimits; do
     grep -F 'bien' "$build/nexo-tests" | grep -Fq "dom.html.$test"
 done
 for test in tokens.TestSelectorTokens parser.TestSelectorRollback parser.TestSelectorRecovery \

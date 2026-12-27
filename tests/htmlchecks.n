@@ -120,6 +120,45 @@ fn Deep() {
     Release(edit d);
 }
 
+fn RepeatedSiblings() {
+    var source = "";
+    for i in 0..<4096 {
+        edit source.Append("<a{i}>");
+    }
+    edit source.Append("<y></Y>".Repeat(1024));
+    edit source.Append("<b></y><t/></b></A0><z/>");
+    var d = dom.ParseHtml(source);
+    let root = dom.Root(d);
+    AssertEq(dom.ChildCount(d, root), 2);
+    var parent = root;
+    for i in 0..<4096 {
+        parent = Child(d, parent, 0);
+        Tag(d, parent, "a{i}");
+        AssertEq(dom.StyleNodeId(d, parent), Some(i + 1));
+        AssertEq(dom.ChildCount(d, parent), if i == 4095 then 1025 else 1);
+    }
+    for i in 0..<1024 {
+        let child = Child(d, parent, i);
+        Tag(d, child, "y");
+        AssertEq(dom.StyleNodeId(d, child), Some(4097 + i));
+        AssertEq(dom.ChildCount(d, child), 0);
+    }
+    // El cierre ajeno de y no debe retirar b, el último hermano abierto.
+    let b = Child(d, parent, 1024);
+    Tag(d, b, "b");
+    AssertEq(dom.StyleNodeId(d, b), Some(5121));
+    AssertEq(dom.ChildCount(d, b), 1);
+    let t = Child(d, b, 0);
+    Tag(d, t, "t");
+    AssertEq(dom.StyleNodeId(d, t), Some(5122));
+    AssertEq(dom.ChildCount(d, t), 0);
+    let z = Child(d, root, 1);
+    Tag(d, z, "z");
+    AssertEq(dom.StyleNodeId(d, z), Some(5123));
+    AssertEq(dom.ChildCount(d, z), 0);
+    Release(edit d);
+}
+
 fn Wide(longName: view Bool) {
     let name = "x".Repeat(100000);
     let pairs = "<y></y>".Repeat(10000);
@@ -184,6 +223,7 @@ pub fn Run(stress: view Bool) with unrestricted {
         LargeText(false);
         LargeText(true);
         Deep();
+        RepeatedSiblings();
         Wide(false);
         Wide(true);
         ManyAttributes();
