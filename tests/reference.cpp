@@ -87,7 +87,7 @@ void boxes() {
 }
 
 int main() {
-    std::cout << std::setprecision(9);
+    std::cout << std::setprecision(std::numeric_limits<float>::max_digits10);
     aether_thicknessf t{3, 8, 2, 7};
     std::cout << aether_thicknessf_horizontal(t) << ' ' << aether_thicknessf_vertical(t) << '\n';
     for (float a = -12; a < 33; ++a) {

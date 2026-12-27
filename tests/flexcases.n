@@ -1,0 +1,173 @@
+// Lee el catálogo compartido por stdin. Cada comando resolve reutiliza la lista vigente.
+use std.console;
+use std.math;
+use std.parse;
+use ui.flex;
+use ui.flex.Basis;
+use ui.flex.Error;
+
+fn Number(s: view String) -> Result<F32, I64> {
+    return match s {
+        "nan" => {
+            value: Ok(F32(math.Ln(-1.0)));
+        },
+        "inf" => {
+            value: Ok(-F32(math.Ln(0.0)));
+        },
+        "-inf" => {
+            value: Ok(F32(math.Ln(0.0)));
+        },
+        _ => {
+            value: Ok(F32(parse.F64(s)?));
+        }
+    };
+}
+
+fn Optional(s: view String) -> Result<Option<F32>, I64> {
+    if s == "_" {
+        return Ok(None);
+    }
+    return Ok(Some(Number(s)?));
+}
+
+fn ReadBasis(fields: view List<String>, i: view I64) -> Result<Basis, I64> {
+    let content = Number(fields[i + 2])?;
+    return match fields[i] {
+        "content" => {
+            value: Ok(Basis.Content(content));
+        },
+        "length" => {
+            let resolved = if fields[i + 4] == "1" then Optional(fields[i + 3])? else None;
+            value: Ok(Basis.Length(resolved, content));
+        },
+        "auto" or "unknown" => {
+            value: Ok(Basis.Auto(Optional(fields[i + 1])?, content));
+        },
+        _ => {
+            value: Err(1);
+        }
+    };
+}
+
+fn ReadMinimum(fields: view List<String>, i: view I64) -> Result<flex.Minimum, I64> {
+    let scroll = fields[i] == "1";
+    let content = Number(fields[i + 1])?;
+    let specified = Optional(fields[i + 2])?;
+    let transferred = Optional(fields[i + 3])?;
+    let maximum = Optional(fields[i + 4])?;
+    return Ok(flex.Minimum(scroll, content, specified, transferred, maximum));
+}
+
+fn ReadItem(fields: view List<String>, i: view I64) -> Result<flex.Item, I64> {
+    var item = flex.NewItem(ReadBasis(fields, i)?);
+    item.Min = Optional(fields[i + 5])?;
+    item.AutoMin = ReadMinimum(fields, i + 6)?;
+    item.Max = Optional(fields[i + 11])?;
+    item.Margins = Number(fields[i + 12])?;
+    item.Grow = Number(fields[i + 13])?;
+    item.Shrink = Number(fields[i + 14])?;
+    item.Decoration = Number(fields[i + 15])?;
+    return Ok(item);
+}
+
+fn Flag(value: view Bool) -> String {
+    return if value then "b1" else "b0";
+}
+
+fn Seed(kind: view String, preferred: view Option<F32>, content: view F32) -> String {
+    return "{kind} {Flag(preferred != None)} {preferred.Or(F32(0))} {content}";
+}
+
+fn Defaults(id: view String, item: view flex.Item) {
+    let seed = match item.Basis {
+        Basis.Auto(x, c) => {
+            value: Seed("auto", x, c);
+        },
+        Basis.Content(c) => {
+            value: Seed("content", None, c);
+        },
+        Basis.Length(x, c) => {
+            value: Seed("length", x, c);
+        }
+    };
+    let m = item.AutoMin;
+    let automatic = "{Flag(m.Scroll)} {m.Content} {Flag(m.Specified != None)} {Flag(m.Transferred != None)} {Flag(m.Maximum != None)}";
+    let limits = "{Flag(item.Min != None)} {automatic} {Flag(item.Max != None)}";
+    Print("{id} new {seed} {limits} {item.Margins} {item.Grow} {item.Shrink} {item.Decoration}");
+}
+
+fn Dump(id: view String, output: view flex.Resolution) {
+    Print("{id} resolve ok {output.Items.Len()} {output.Lines.Len()}");
+    for i in 0..<output.Items.Len() {
+        let item = output.Items[i];
+        Print("{id} item {i} {item.Base} {item.Hypothetical} {item.Target} {Flag(item.Frozen)} {item.InnerBase}");
+    }
+    for i in 0..<output.Lines.Len() {
+        let line = output.Lines[i];
+        var indices = "";
+        for index in line.Start..<line.End {
+            edit indices.Append(" {index}");
+        }
+        Print("{id} line {i} {line.HypotheticalOuter} {line.End - line.Start}{indices}");
+    }
+}
+
+fn Execute(fields: view List<String>, items: edit List<flex.Item>) -> Result<(), I64> {
+    match fields[0] {
+        "items" => {
+            edit items.Clear();
+        },
+        "item" => {
+            edit items.Push(ReadItem(fields, 1)?);
+        },
+        "new" => {
+            Defaults(fields[1], flex.NewItem(ReadBasis(fields, 2)?));
+        },
+        "base" => {
+            let size = flex.BaseSize(ReadBasis(fields, 2)?);
+            Print("{fields[1]} base ok {size}");
+        },
+        "minimum" => {
+            let size = flex.AutomaticMinimum(ReadMinimum(fields, 2)?);
+            Print("{fields[1]} minimum ok {size}");
+        },
+        "hypothetical" => {
+            match flex.HypotheticalSize(Number(fields[2])?, ReadItem(fields, 3)?) {
+                Ok(size) => {
+                    Print("{fields[1]} hypothetical ok {size}");
+                },
+                Err(Error.NonFiniteHypothetical) => {
+                    Print("{fields[1]} hypothetical err NonFiniteHypothetical");
+                }
+            }
+        },
+        "resolve" or "null" => {
+            match flex.Resolve(items, Optional(fields[2])?, Number(fields[3])?, fields[4] == "1") {
+                Ok(output) => {
+                    Dump(fields[1], output);
+                },
+                Err(Error.NonFiniteHypothetical) => {
+                    Print("{fields[1]} resolve err NonFiniteHypothetical");
+                }
+            }
+        },
+        _ => {
+            return Err(1);
+        }
+    }
+    return Ok(());
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    var items: List<flex.Item> = [];
+    while true {
+        match console.ReadLine()? {
+            Some(line) => {
+                Execute(line.Words(), edit items)?;
+            },
+            None => {
+                return Ok(());
+            }
+        }
+    }
+}
