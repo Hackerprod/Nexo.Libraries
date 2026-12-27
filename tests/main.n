@@ -1,9 +1,12 @@
 mod geometry;
 mod flexcases;
+mod lengthcases;
 
 fn Main() -> Result<(), I64> {
     Print("@geometry");
     geometry.Run();
     Print("@flex");
-    return flexcases.Run();
+    flexcases.Run()?;
+    Print("@lengths");
+    return lengthcases.Run();
 }

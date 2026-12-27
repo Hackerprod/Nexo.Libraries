@@ -160,13 +160,22 @@ fn Execute(fields: view List<String>, items: edit List<flex.Item>) -> Result<(),
 
 pub fn Run() -> Result<(), I64> with unrestricted {
     var items: List<flex.Item> = [];
+    var queried = false;
     while true {
         match console.ReadLine()? {
             Some(line) => {
-                Execute(line.Words(), edit items)?;
+                if line == "@lengths" {
+                    return if queried then Ok(()) else Err(1);
+                }
+                let fields = line.Words();
+                if fields.IsEmpty() {
+                    return Err(1);
+                }
+                Execute(fields, edit items)?;
+                queried = queried or (fields[0] != "items" and fields[0] != "item");
             },
             None => {
-                return Ok(());
+                return Err(1);
             }
         }
     }

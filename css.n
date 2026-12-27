@@ -1,5 +1,9 @@
+mod calc;
+mod tokens;
+mod underflow;
 use super.maxF32;
 use std.math;
+use std.text;
 
 pub struct Context {
     pub Reference: F32;
@@ -57,17 +61,109 @@ pub fn Resolve(length: view Length, c: view Context) -> Option<F32> with no_io {
             value: F64(if c.Height != c.Height then c.Width else math.Max(c.Height, c.Width)) * F64(x) / 100.0;
         },
         Length.Linear(px, percent, em, rem, vw, vh) => {
-            value: F64(px) * scale
-                + F64(c.Reference) * F64(percent) / 100.0
-                + F64(c.Font) * F64(em)
-                + F64(c.RootFont) * F64(rem)
-                + F64(c.Width) * F64(vw) / 100.0
-                + F64(c.Height) * F64(vh) / 100.0;
+            var sum = F64(px) * scale;
+            sum += F64(c.Reference) * F64(percent) / 100.0;
+            sum += F64(c.Font) * F64(em);
+            sum += F64(c.RootFont) * F64(rem);
+            sum += F64(c.Width) * F64(vw) / 100.0;
+            sum += F64(c.Height) * F64(vh) / 100.0;
+            value: sum;
         }
     };
+    return Component(result);
+}
+
+pub enum Numeric {
+    Number(F64),
+    Dimension(Length)
+}
+
+pub struct NumericLiteral {
+    pub Value: Numeric;
+    pub Original: F64;
+}
+
+fn Component(x: view F64) -> Option<F32> {
     // Las dos comparaciones excluyen también NaN.
-    if result >= -maxF32 and result <= maxF32 {
-        return Some(F32(result));
+    if x >= -maxF32 and x <= maxF32 {
+        return Some(F32(x));
     }
     return None;
+}
+
+// El identificador no incluye blancos ni el signo de porcentaje.
+pub fn LengthFromUnit(ident: view String, value: view F32) -> Option<Length> with no_io {
+    if not (F64(value) >= -maxF32 and F64(value) <= maxF32) {
+        return None;
+    }
+    return tokens.Unit(ident, 0, ident.ByteLen(), value);
+}
+
+fn Literal(source: view String, start: view I64, limit: view I64) -> Option<NumericLiteral> {
+    var at = start;
+    let token = tokens.Read(source, edit at, limit)?;
+    while at < limit and tokens.Space(source.ByteAt(at)) {
+        at += 1;
+    }
+    return if at == limit then Some(token) else None;
+}
+
+fn Start(source: view String, limit: view I64) -> I64 {
+    var at = 0;
+    while at < limit and tokens.Space(source.ByteAt(at)) {
+        at += 1;
+    }
+    return at;
+}
+
+// Conserva el número anterior al redondeo de las dimensiones a F32.
+pub fn ParseNumericLiteral(text: view String) -> Option<NumericLiteral> with no_io {
+    return Literal(text, Start(text, text.ByteLen()), text.ByteLen());
+}
+
+// Exige la llamada completa. Un resultado sin unidad sigue siendo Number.
+pub fn ParseCalc(text: view String, allowNestedCalc: view Bool) -> Option<Numeric> with no_io {
+    return calc.Read(text, 0, text.ByteLen(), allowNestedCalc);
+}
+
+const nul: String = comptime text.FromBytes([0]).Or("");
+
+// Las dos entradas de longitud siguen el límite del const char* de AetherUI.
+pub fn ParseLengthWith(text: view String, allowNestedCalc: view Bool) -> Option<Length> with no_io {
+    var limit = text.IndexOf(nul).Or(text.ByteLen());
+    let start = Start(text, limit);
+    if start == limit {
+        return None;
+    }
+    while limit > start and tokens.Space(text.ByteAt(limit - 1)) {
+        limit -= 1;
+    }
+    let first = text.ByteAt(start);
+    // Una llamada a calc() puede empezar con un comentario.
+    if first == 99 or first == 67 or first == 47 {
+        match calc.Read(text, start, limit, allowNestedCalc)? {
+            Numeric.Dimension(length) => {
+                return Some(length);
+            },
+            Numeric.Number(_) => {
+                return None;
+            }
+        }
+    }
+    if first == 97 and limit - start == 4 and text.SliceBytes(start, limit).Or("") == "auto" {
+        return Some(Length.Auto);
+    }
+    let token = Literal(text, start, limit)?;
+    return match token.Value {
+        Numeric.Number(n) => {
+            value: Some(Length.Px(Component(n)?));
+        },
+        Numeric.Dimension(length) => {
+            value: Some(length);
+        }
+    };
+}
+
+pub fn ParseLength(text: view String) -> Option<Length> with no_io {
+    return ParseLengthWith(text, false);
 }

@@ -7,7 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 examples = re.findall(r"^```nexo\n(.*?)^```$", (root / "README.md").read_text(), re.M | re.S)
-expected = ["20.0 8.0 160.0 64.0", "0..<2 110.0 80.0"]
+expected = ["20.0 8.0 160.0 64.0", "0..<2 110.0 80.0", "192.0"]
 if len(examples) != len(expected):
     raise SystemExit("Revisar el número de ejemplos Nexo del README")
 
@@ -18,6 +18,10 @@ with tempfile.TemporaryDirectory() as tmp:
     consumer.mkdir()
     for source in [root / "nexo.toml", *root.glob("*.n")]:
         shutil.copy(source, package)
+    for source in (root / "css").rglob("*.n"):
+        destination = package / source.relative_to(root)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(source, destination)
     (consumer / "nexo.toml").write_text('''[package]
 name = "demo"
 version = "0.1.0"

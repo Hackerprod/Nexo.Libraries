@@ -6,6 +6,18 @@ from pathlib import Path
 
 
 def field(token, kind):
+    if kind in ("bits64", "bits32", "resolved"):
+        if kind == "resolved" and token == "none":
+            return None
+        if not token.isascii() or not token.isdecimal():
+            raise ValueError(token)
+        bits = int(token)
+        value = struct.unpack("!d", struct.pack("!Q", bits))[0]
+        if not math.isfinite(value):
+            raise ValueError(token)
+        if kind != "bits64" and struct.unpack("!f", struct.pack("!f", value))[0] != value:
+            raise ValueError(token)
+        return bits
     if kind == "f":
         value = float(token)
         if math.isnan(value):
@@ -40,6 +52,20 @@ def catalog(path):
                 raise SystemExit(f"Catálogo Flex incorrecto en {case}")
             seen.add(case)
             yield case, "resolve" if op == "null" else op, count
+
+
+def length_catalog(path):
+    seen = set()
+    for row in path.read_text().splitlines():
+        case, op, nested, value, source = row.split()
+        if (case in seen or op not in ("unit", "length", "with", "literal", "calc")
+                or nested not in ("0", "1") or (nested == "1" and op not in ("with", "calc"))
+                or not math.isfinite(float(value))):
+            raise SystemExit(f"Catálogo de longitudes incorrecto en {case}")
+        if source != "_":
+            bytes.fromhex(source).decode("utf-8")
+        seen.add(case)
+        yield case, op, nested
 
 
 class Comparison:
@@ -131,15 +157,49 @@ class Comparison:
                 self.check(case, op, "ok", "f")
         print(f"etapa 2, {self.mode}, {len(cases)} casos, {self.row} filas idénticas")
 
+    def lengths(self, cases):
+        self.start(3, "@lengths")
+        for case, op, nested in cases:
+            row = self.read(case)
+            if row[3:4] == ["err"]:
+                self.check(case, op, nested, "err")
+                continue
+            prefix = [case, op, nested, "ok"]
+            if op == "literal":
+                prefix.append("bits64")
+            fields = row[len(prefix):]
+            if fields[:1] == ["number"] and op in ("literal", "calc"):
+                self.check(*prefix, "number", "bits64")
+                continue
+            if len(fields) < 2 or fields[0] != "dimension":
+                self.fail()
+            unit = fields[1]
+            if op == "calc" and unit != "linear":
+                self.fail()
+            if unit == "linear" and op in ("length", "with", "calc"):
+                count = 6
+            elif unit == "auto" and op in ("length", "with"):
+                count = 0
+            elif unit in ("px", "em", "rem", "vw", "vh", "vmin", "vmax") or (unit == "%" and op != "unit"):
+                count = 1
+            else:
+                self.fail()
+            self.check(*prefix, "dimension", unit, *(["bits32"] * count), "resolved", "resolved", "resolved")
+        print(f"etapa 3, {self.mode}, {self.row} filas idénticas")
+
 
 def main(root):
     cases = list(catalog(root / "flex-input"))
+    lengths = list(length_catalog(root / "lengths-input"))
     if not cases:
         raise SystemExit("No hay casos Flex")
+    if not lengths:
+        raise SystemExit("No hay casos de longitudes")
     for mode in ("run", "build"):
         comparison = Comparison(root, mode)
         comparison.geometry()
         comparison.flex(cases)
+        comparison.lengths(lengths)
         comparison.finish()
 
 

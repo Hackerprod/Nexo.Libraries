@@ -1,0 +1,233 @@
+use super.Component;
+use super.Length;
+use super.Numeric;
+use super.tokens;
+use std.math;
+
+// La forma interna solo admite longitudes lineales. Los componentes se guardan
+// en el mismo orden que Length.Linear y se vuelven a redondear en cada paso.
+type Components = Array<F32, length: 6>;
+
+enum Operand {
+    Number(F64),
+    Linear(Components)
+}
+
+fn Primary(value: view Numeric) -> Option<Operand> {
+    let z = F32(0);
+    return match value {
+        Numeric.Number(n) => {
+            value: Some(Operand.Number(n));
+        },
+        Numeric.Dimension(Length.Px(x)) => {
+            value: Some(Operand.Linear([x, z, z, z, z, z]));
+        },
+        Numeric.Dimension(Length.Percent(x)) => {
+            value: Some(Operand.Linear([z, x, z, z, z, z]));
+        },
+        Numeric.Dimension(Length.Em(x)) => {
+            value: Some(Operand.Linear([z, z, x, z, z, z]));
+        },
+        Numeric.Dimension(Length.Rem(x)) => {
+            value: Some(Operand.Linear([z, z, z, x, z, z]));
+        },
+        Numeric.Dimension(Length.Vw(x)) => {
+            value: Some(Operand.Linear([z, z, z, z, x, z]));
+        },
+        Numeric.Dimension(Length.Vh(x)) => {
+            value: Some(Operand.Linear([z, z, z, z, z, x]));
+        },
+        _ => {
+            value: None;
+        }
+    };
+}
+
+fn Output(value: view Operand) -> Numeric {
+    return match value {
+        Operand.Number(n) => {
+            value: Numeric.Number(n);
+        },
+        Operand.Linear(v) => {
+            value: Numeric.Dimension(Length.Linear(v[0], v[1], v[2], v[3], v[4], v[5]));
+        }
+    };
+}
+
+fn Number(x: view F64) -> Option<Operand> {
+    if math.Bits(x).ShiftRight(52).BitAnd(2047) == 2047 {
+        return None;
+    }
+    return Some(Operand.Number(x));
+}
+
+fn Sum(left: view Option<Operand>, right: view Operand, subtract: view Bool) -> Option<Operand> {
+    let sign = if subtract then F32(-1) else F32(1);
+    match left {
+        None => {
+            return Some(right);
+        },
+        Some(Operand.Number(a)) => {
+            match right {
+                Operand.Number(b) => {
+                    return Number(a + F64(sign) * b);
+                },
+                _ => {
+                    return None;
+                }
+            }
+        },
+        Some(Operand.Linear(a)) => {
+            match right {
+                Operand.Linear(b) => {
+                    var terms = a;
+                    for i in 0..<terms.Len() {
+                        let x = a[i] + sign * b[i];
+                        terms[i] = Component(F64(x))?;
+                    }
+                    return Some(Operand.Linear(terms));
+                },
+                _ => {
+                    return None;
+                }
+            }
+        }
+    }
+}
+
+fn Scale(components: view Components, factor: view F64, divide: view Bool) -> Option<Operand> {
+    var terms = components;
+    for edit term in terms {
+        let x = if divide then F64(term) / factor else F64(term) * factor;
+        term = Component(x)?;
+    }
+    return Some(Operand.Linear(terms));
+}
+
+fn Product(left: view Option<Operand>, right: view Operand, divide: view Bool) -> Option<Operand> {
+    if left.IsNone() {
+        return Some(right);
+    }
+    match right {
+        Operand.Number(b) => {
+            if divide and b == 0.0 {
+                return None;
+            }
+            match left? {
+                Operand.Number(a) => {
+                    let x = if divide then a / b else a * b;
+                    if x == 0.0 and a != 0.0 and b != 0.0 {
+                        return None;
+                    }
+                    return Number(x);
+                },
+                Operand.Linear(v) => {
+                    return Scale(v, b, divide);
+                }
+            }
+        },
+        Operand.Linear(v) => {
+            match left? {
+                Operand.Number(a) if not divide => {
+                    return Scale(v, a, false);
+                },
+                _ => {
+                    return None;
+                }
+            }
+        }
+    }
+}
+
+// Los comentarios separan tokens. Solo un blanco CSS exterior al comentario
+// cuenta a la izquierda o a la derecha de + y -.
+fn Skip(source: view String, at: edit I64, limit: view I64) -> Option<Bool> {
+    var space = false;
+    while at < limit {
+        if tokens.Space(source.ByteAt(at)) {
+            space = true;
+            at += 1;
+        } else if limit - at >= 2 and source.ByteAt(at) == 47 and source.ByteAt(at + 1) == 42 {
+            at += 2;
+            while limit - at >= 2 and (source.ByteAt(at) != 42 or source.ByteAt(at + 1) != 47) {
+                at += 1;
+            }
+            if limit - at < 2 {
+                return None;
+            }
+            at += 2;
+        } else {
+            break;
+        }
+    }
+    return Some(space);
+}
+
+fn Opens(source: view String, at: view I64, limit: view I64) -> Bool {
+    return limit - at >= 5 and tokens.Equals(source, at, at + 5, "calc(");
+}
+
+struct Group {
+    sum: Option<Operand>;
+    subtract: Bool;
+    product: Option<Operand>;
+    divide: Bool;
+}
+
+// Cada grupo conserva su suma y el producto aún pendiente. Al cerrar un
+// paréntesis, la suma terminada pasa a ser el primario del grupo anterior.
+pub fn Read(source: view String, start: view I64, limit: view I64, nested: view Bool) -> Option<Numeric> with no_io {
+    var at = start;
+    Drop(Skip(source, edit at, limit)?);
+    if not Opens(source, at, limit) {
+        return None;
+    }
+    at += 5;
+    Drop(Skip(source, edit at, limit)?);
+    var stack: List<Group> = [];
+    var group = Group(None, false, None, false);
+    while at < limit {
+        let paren = source.ByteAt(at) == 40;
+        if paren or (nested and Opens(source, at, limit)) {
+            edit stack.Push(group);
+            group = Group(None, false, None, false);
+            at += if paren then 1 else 5;
+            Drop(Skip(source, edit at, limit)?);
+            continue;
+        }
+        let literal = tokens.Read(source, edit at, limit)?;
+        var operand = Primary(literal.Value)?;
+        while true {
+            let product = Product(group.product, operand, group.divide)?;
+            let before = Skip(source, edit at, limit)?;
+            if at == limit {
+                return None;
+            }
+            let op = source.ByteAt(at);
+            at += 1;
+            if op == 42 or op == 47 {
+                Drop(Skip(source, edit at, limit)?);
+                group.product = Some(product);
+                group.divide = op == 47;
+                break;
+            }
+            let sum = Sum(group.sum, product, group.subtract)?;
+            if op == 41 {
+                if stack.IsEmpty() {
+                    Drop(Skip(source, edit at, limit)?);
+                    return if at == limit then Some(Output(sum)) else None;
+                }
+                group = (edit stack.Pop())?;
+                operand = sum;
+                continue;
+            }
+            let after = Skip(source, edit at, limit)?;
+            if (op != 43 and op != 45) or not before or not after {
+                return None;
+            }
+            group = Group(Some(sum), op == 45, None, false);
+            break;
+        }
+    }
+    return None;
+}
