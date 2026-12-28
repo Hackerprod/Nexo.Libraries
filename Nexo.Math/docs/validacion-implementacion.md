@@ -1,6 +1,6 @@
 # Nexo.Math 0.1.0 · validación independiente de la implementación
 
-**Dictamen D · PASS funcional en la cuarta revisión, 28 de diciembre de 2026.** El candidato `3fa3beb` resuelve D1–D6. M1–M5 y la distribución pasan. El banco principal conserva la imagen de ejecución de `100e811`. M6 queda pendiente de la nueva medición de QR. Se conserva el historial en orden cronológico.
+**Dictamen final D · PASS en M1–M6, 28 de diciembre de 2026.** La revisión de `cc6343c` confirma las correcciones D1–D6, la equivalencia del banco principal y la nueva campaña de QR. El historial conserva los fallos y las condiciones de aceptación de cada revisión.
 
 ## Primera revisión · FAIL en M1, M4, M5 y el cierre conjunto de M6
 
@@ -366,3 +366,41 @@ nexo check --costs --json > "$OUT/costes.json"
 - **Datos y controles.** Los tres programas del banco principal dieron las mismas 60 salidas completas, y sus variantes de diagnóstico las mismas 42, al ejecutar ambas revisiones con cero repeticiones de medida. Los datos, condiciones de compilación y fuentes de los controladores coinciden salvo el auxiliar de generación de informes corregido por D6. En una copia de `100e811`, `python -B benchmarks/confirmar.py --auditar` verificó 4.460 registros y 672 controles auxiliares. Al ejecutarlo en `3fa3beb` se rechazó correctamente la atribución de esas muestras a otro paquete.
 
 **Alcance del dictamen.** La equivalencia acredita que los 20 casos del [banco principal](../benchmarks/resultados/informe.md) ejercitan la misma imagen de ejecución bajo las condiciones registradas. Los tiempos y las huellas de la campaña siguen atribuidos a `100e811`. En el ensayo adicional de QR cambiaron las secciones `.text` de Nexo, Ampliada y SinVectorizar. Se debe verificar la [nueva identidad de QR](../pruebas/resultados/identidad-qr.json) frente a los binarios de su próxima campaña y revisar esa medición antes de cerrar M6.
+
+## Quinta revisión · PASS final de Nexo.Math 0.1.0
+
+Revisé el commit `cc6343cba71f1001765d19daa41a72ce149e01cf` de Nexo.Libraries con Nexo 0.9.0 `b87b8031`. La huella del paquete es `sha256:51c2a34a14fdf1a2ab7d5ab6f315a06da846a6b5f6cba676580aa810c348666b`. La biblioteca y los programas de medida conservan el código aprobado en `3fa3beb`. Entre esa revisión y `bb64f3f`, usada para medir QR, solo cambió el dictamen. Después se actualizaron los documentos, las evidencias y los dos comprobadores Python de reproducción y equivalencia.
+
+| Entrega | Dictamen final |
+|---|---|
+| M1 · paquete y valores | **PASS**. Se mantienen los bloqueos, las 87 funciones y métodos de la API, sus contratos y las normas fijas corregidas. |
+| M2 · geometría | **PASS**. Pasan ejemplos, pruebas de orientación y composición y el contraste independiente de 10.500 giros. |
+| M3 · matrices | **PASS**. Pasan los controles de préstamos y costes, las verificaciones de vistas, productos, dimensiones y escrituras y los 120 productos con extremos IEEE. |
+| M4 · factorizaciones | **PASS**. Confirmados los determinantes, las sustituciones y las decisiones de rango y pivote. Los 1.902 casos de D5 y los 3.726 adicionales de la cuarta revisión siguen dando los resultados esperados. |
+| M5 · cálculo | **PASS**. Pasan las normas dinámicas, reducciones, probabilidades, integración y bisección, incluidas las 741 semisumas racionales. |
+| M6 · distribución y comparación | **PASS**. Reproducción limpia, protección de destinos, 20 casos principales y ensayo adicional de QR verificados. Los diagnósticos de los casos con cociente superior a 2 están identificados. |
+
+### Verificación del candidato y de la distribución
+
+Cotejé los 253 archivos del candidato con Git. Las 126 rutas originales conservan su correspondencia y los tres conjuntos históricos siguen íntegros. Los 311 enlaces locales del candidato resolvían dentro del paquete. Los dos corpus, sus binarios y las salidas de los tres modos coincidieron por bytes con la cuarta revisión. El [control de destinos](../pruebas/resultados/destinos.json) verificó los 15 lanzadores y la reproducción externa de los 18 archivos de D6.
+
+La [reproducción completa](../pruebas/resultados/reproducción.json) contrastó 60 huellas. Pasaron 23.248 entradas de los dos corpus y las 2.716 del subconjunto de tres modos. Se verificaron 18.471 entradas y 126 bloques por variante de QR. Con el dictamen final, la distribución completa pasó 54 pruebas y 10 documentales. La copia mínima pasó 48 y 5 respectivamente.
+
+Para repetir los controles desde la raíz de esta revisión, con las herramientas del [banco](../benchmarks/README.md) y GNU Binutils, ejecutar las órdenes siguientes. La primera comprobación en la copia aislada verifica los bloqueos antes de las órdenes que podrían regenerarlos.
+
+```sh
+set -eu
+cd Nexo.Math
+OUT=$(mktemp -d)
+python -B pruebas/reproducir.py "$OUT/repro" --binarios --qr
+python -B benchmarks/qr/comparar.py --auditar
+python -B benchmarks/qr/variantes.py --auditar
+python -B benchmarks/carga.py
+```
+
+### Identidad, mediciones y alcance del PASS
+
+- **Banco principal.** Conserva las muestras y los identificadores de `100e811`. Repetí el contraste de los [seis ejecutables](../pruebas/resultados/equivalencia.json). Coinciden sus 24 segmentos de carga y las 102 salidas completas de programas y casos. La reconstrucción independiente de 4.460 registros y 672 controles confirmó 900 muestras aceptadas, un mínimo de 182.425.222 ns y una MAD relativa máxima de 4,8854 %. Los 14 casos que superan el umbral tienen [diagnóstico](../benchmarks/resultados/diagnóstico/resumen.json).
+- **Nueva campaña de QR.** La [identidad previa](../pruebas/resultados/identidad-qr.json) coincide con el [entorno medido](../benchmarks/qr/resultados/entorno.json) y con la recompilación limpia en las 16 fuentes, los dos bloqueos, los tres archivos C y los siete ejecutables. Reconstruí las cargas y las soluciones diádicas, las sumas de control, el orden de los programas y los estadísticos de los 180 registros. Las tres series pasaron en el primer intento. Las 135 muestras de 15 rondas tuvieron mínimo de 179.574.727 ns y MAD relativa máxima de 3,8663 %. En 90 ejecuciones adicionales sobre la CPU 2, los cinco programas en los tres tamaños conservaron sus controles al duplicar el trabajo. Las 15 medianas de crecimiento estuvieron entre 1,850 y 2,201, con mediana global de 1,999.
+- **Variantes y perfil.** Verifiqué 81 registros auxiliares y 153 del ensayo aislado. Tres de los nueve grupos cortos superan el 5 % de MAD relativa y se consideran exploratorios. El control de 15 rondas alcanzó una MAD relativa máxima de 3,2467 %. Recompilé y ejecuté el [perfil instrumentado](../benchmarks/qr/perfil/control.json). Coincidieron la huella del binario y el mapa de símbolos, las soluciones y las sumas de control, así como los recuentos de llamadas a `Qr`, `Apply` y `Difference`. Los porcentajes de tiempo variaron con el muestreo.
+- **Interpretación.** En los [tres tamaños de QR](../benchmarks/qr/README.md), las razones de tiempo Nexo/Eigen fueron de 32,619 a 38,681 y Nexo/nalgebra de 15,033 a 37,714. La ruta que siempre aplica la transformación ampliada tardó de 8,63 a 37,51 veces lo que la ruta entregada. El PASS acredita los contratos y el protocolo de comprobación. Los cocientes describen esas cargas y las garantías de cada programa en el entorno registrado. La revisión final no identificó otra carencia de Nexo.
