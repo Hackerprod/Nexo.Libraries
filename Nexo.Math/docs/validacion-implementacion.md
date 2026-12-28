@@ -1,6 +1,6 @@
 # Nexo.Math 0.1.0 · validación independiente de la implementación
 
-**Dictamen D · FAIL en la tercera revisión, 28 de diciembre de 2026.** El candidato `100e811` corrige D1–D4 y la proyección casi ortogonal. Quedan D5, pérdida de ortogonalidad en QR, y D6, escritura dentro del paquete por una entrada auxiliar del banco. Las tres revisiones se conservan en orden cronológico.
+**Dictamen D · PASS funcional en la cuarta revisión, 28 de diciembre de 2026.** El candidato `3fa3beb` resuelve D1–D6. M1–M5 y la distribución pasan. El banco principal conserva la imagen de ejecución de `100e811`. M6 queda pendiente de la nueva medición de QR. Se conserva el historial en orden cronológico.
 
 ## Primera revisión · FAIL en M1, M4, M5 y el cierre conjunto de M6
 
@@ -323,3 +323,46 @@ nexo check --costs --json > "$OUT/costes.json"
 - **Coste de los empates, observación sin bloqueo.** Probé el ejecutable de QR con una matriz de orden 48 formada por un bloque B y la diagonal [h,1]. Para construir B usé `random.Random(311531)` y 46×46 enteros sucesivos de `randint(-4,4)` por filas, más 256 en la diagonal. En ambos bancos, cada componente de b es la suma de su fila y la solución es el vector de unos. Tanto h=2 como h=1 dieron κ₂≈279 y soluciones correctas. El empate tardío con h=1 activa el coste de Bareiss descrito en la [guía](qr.md). Las dos comprobaciones de 15 rondas, en CPU 1 y 3, tuvieron MAD relativas máximas del 12,56 % y 5,83 %. El cociente de tiempos queda **inconcluso**. Esta observación se mantiene separada de los casos obligatorios.
 
 **Condición de cierre de la tercera revisión.** Revalidar la ortogonalidad de las colas de D5 tras uno o varios reflectores, conservar las decisiones de rango y pivote, comprobar que la entrada de D6 rechaza destinos internos antes de escribir y repetir la verificación con las huellas del candidato corregido. Las cifras de rendimiento siguen asociadas a los ejecutables y controladores identificados en sus informes.
+
+## Cuarta revisión · PASS funcional, M6 pendiente de medición de QR
+
+Revisé el commit `3fa3bebdf42f856a5a6d8458abaae295f22894ea` de Nexo.Libraries, paquete `sha256:51c2a34a14fdf1a2ab7d5ab6f315a06da846a6b5f6cba676580aa810c348666b`. Se mantienen Nexo 0.9.0 `b87b8031`, la [propuesta](propuesta.md) y la [enmienda de distribución](distribucion.md). Los ensayos se hicieron en copias aisladas.
+
+| Entrega | Resultado de la cuarta revisión |
+|---|---|
+| M1 · paquete y valores | **PASS**. La API conserva las 87 funciones y métodos. Respecto a `100e811`, en `nexo doc --json` solo cambiaron siete números de línea. Pasan las normas fijas de D3. |
+| M2 · geometría | **PASS**. Se reprodujeron los contratos, ejemplos y 10.500 giros independientes. |
+| M3 · matrices | **PASS**. Verificados los cuatro pares de controles de compilación y 120 productos con extremos IEEE. |
+| M4 · factorizaciones | **PASS**. Corregida la ortogonalidad de D5. Se conservan las soluciones, el rango y las permutaciones de D1–D4. Pasaron además 1.152 determinantes, 1.050 ajustes subnormales, 1.719 casos de pivotes y 4.684 proyecciones de los lotes anteriores. |
+| M5 · cálculo | **PASS**. Se reprodujeron las 741 semisumas, las 3.000 comparaciones entre normas fijas y dinámicas, las reducciones, las probabilidades y la integración. |
+| M6 · distribución y comparación | **PASS** en distribución, D6, reproducción funcional y equivalencia del banco principal. **Sin ejecutar** la nueva campaña de QR en este corte. El cierre conjunto sigue pendiente. |
+
+### D5 y D6 resueltos
+
+- **Ortogonalidad.** El programa de la tercera revisión pasa ahora en el intérprete y en las dos compilaciones. Con m=3 y h=s, la segunda columna de Q es `[0, -0.7071067811865475, -0.7071067811865476]`. El producto del consumidor da 1 en la segunda diagonal de QᵀQ. Se mantienen rango 1, `RankDeficient(1)` y la diagonal de R redondeada a −s. Las 1.902 matrices de entrada de SHA-256 `1abbf81ef2bb9271ff43ee535fcae4ed49bfda46bd0c75102a2644c5b05a1001` dieron cero discrepancias con los mismos esperados que antes detectaban 1.091 fallos. Se comprobó la [escala propia de cada reflector](qr.md) y que solo afecta a la diagonal correspondiente.
+- **Nuevos límites.** En un ensayo independiente con semilla 179129 generé 3.726 matrices con dos columnas y permutaciones de filas y columnas, variando la escala del pivote entre 2⁻¹⁰¹⁰ y 2¹⁰¹⁸. Partí de un prefijo de filas `[2x, -x]` y colas `[0, kᵢ·s]` con enteros de ambos signos. La dirección restante es proporcional a los kᵢ. Para obtener la diagonal esperada redondeé √S en la malla entera, con S = Σ kᵢ² y t = ⌊√S⌋. Se elige t+1 cuando 4S > (2t+1)². Coincidieron por bits las 2.939 magnitudes subnormales y las 787 normales. Hubo 381 casos de rango completo y 3.345 de rango 1. El máximo de ‖QᵀQ−I‖∞ fue inferior a 1,56·10⁻¹⁵. Las dos compilaciones dieron salidas idénticas.
+- **Destinos.** El reproductor de D6 rechazó la ruta histórica y la ruta inexistente antes de crear directorios. Comprobé que el inventario de archivos y directorios de la copia permaneció intacto. Con una carpeta externa se reprodujeron los 18 archivos históricos por contenido. El [control permanente](../pruebas/destinos.py) confirmó el rechazo de los destinos internos por los 15 lanzadores y del bloqueo obsoleto sin reescribirlo.
+
+### Reproducción y equivalencia del banco principal
+
+Desde una copia de `3fa3beb` se ejecutaron las órdenes siguientes con las dependencias del [banco](../benchmarks/README.md).
+
+```sh
+cd Nexo.Math
+OUT=$(mktemp -d)
+for p in ejemplos pruebas/contratos pruebas/corpus benchmarks/nexo
+do
+    nexo lock "$p" --check
+done
+nexo lock --check
+python -B pruebas/reproducir.py "$OUT/repro" --binarios --qr
+cmp pruebas/resultados/equivalencia.json "$OUT/repro/banco/equivalencia.json"
+nexo check --costs --json > "$OUT/costes.json"
+```
+
+- **Distribución.** Los 262 archivos cotejados con Git conservan el mapa de los 126 originales y los 19, 10 y 20 archivos históricos. Los 309 enlaces locales del candidato resuelven dentro del paquete. La copia completa pasó 54 pruebas y 10 documentales. La mínima pasó 48 y 5 respectivamente. La aplicación hermana funcionó en los tres modos. Los 111 contratos explícitos `no_alloc` dieron `verified` y `never`.
+- **Oráculos.** Se verificaron los 1.887 casos principales y 21.361 ampliados. En los subconjuntos de 774 y 1.942 entradas coincidieron los tres modos. Pasaron 18.471 casos de QR y 126 bloques por variante. Coincidieron las [60 huellas](../pruebas/resultados/reproducción.json). No observé una nueva carencia del compilador.
+- **Seis ejecutables.** Además de ejecutar la [prueba de equivalencia](../pruebas/equivalencia.py), comparé los binarios recién compilados con los que conservé de mi reproducción de `100e811`, verificando antes sus huellas frente al informe de esa revisión. Con `readelf -lW`, `-SW` y `-sW` comprobé los límites de los segmentos, las secciones y los símbolos. Coinciden por bytes las seis secciones `.text`, los 24 segmentos `PT_LOAD` y las páginas completas de archivo de 4.096 bytes que los contienen. Los cuatro binarios de Eigen y nalgebra son idénticos. Las dos compilaciones de Nexo difieren cada una en 30 bytes de nombres de símbolos locales de `.strtab`, en los 16 grupos de posiciones del [registro](../pruebas/resultados/equivalencia.json). El último byte de archivo de las páginas de carga está en el desplazamiento 118.783 de ambos binarios. La tabla comienza en 119.712.
+- **Datos y controles.** Los tres programas del banco principal dieron las mismas 60 salidas completas, y sus variantes de diagnóstico las mismas 42, al ejecutar ambas revisiones con cero repeticiones de medida. Los datos, condiciones de compilación y fuentes de los controladores coinciden salvo el auxiliar de generación de informes corregido por D6. En una copia de `100e811`, `python -B benchmarks/confirmar.py --auditar` verificó 4.460 registros y 672 controles auxiliares. Al ejecutarlo en `3fa3beb` se rechazó correctamente la atribución de esas muestras a otro paquete.
+
+**Alcance del dictamen.** La equivalencia acredita que los 20 casos del [banco principal](../benchmarks/resultados/informe.md) ejercitan la misma imagen de ejecución bajo las condiciones registradas. Los tiempos y las huellas de la campaña siguen atribuidos a `100e811`. En el ensayo adicional de QR cambiaron las secciones `.text` de Nexo, Ampliada y SinVectorizar. Se debe verificar la [nueva identidad de QR](../pruebas/resultados/identidad-qr.json) frente a los binarios de su próxima campaña y revisar esa medición antes de cerrar M6.
