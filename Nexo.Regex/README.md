@@ -152,4 +152,4 @@ nexo check examples/consumer
 nexo run examples/consumer
 ```
 
-El [informe funcional](docs/validacion-funcional.md) describe la máquina, la [validación externa](tests/README.md), los [casos de LangArena](bench/README.md) y la evidencia regenerable. Los comparadores solo se usan en desarrollo.
+El [informe funcional](docs/validacion-funcional.md) describe la máquina, la [validación externa](tests/README.md), los [casos de LangArena](bench/README.md) y la evidencia regenerable. El [informe de rendimiento](docs/rendimiento.md) recoge tiempos, memoria, diferencias por operación y [datos brutos](bench/results/). Los comparadores solo se usan en desarrollo.

@@ -1,6 +1,6 @@
 # Verificación funcional de Nexo.Regex 0.1.0
 
-Este informe cubre los pasos 1 a 3 de la [propuesta](propuesta.md). Se ejecutaron Nexo 0.9.0 [b87b803](https://github.com/Hackerprod/Nexo/tree/b87b8031c08f1e1afec119aa438cf64d5ae7d989/compilador), GCC 14.2.0, CPython 3.12.14, RE2 de Debian 20240702 (`pkg-config` 11.0.0) y PCRE2 de 8 bits 10.46 en Linux x86‑64. Los registros de LangArena documentan una ejecución funcional completa por tamaño. Las comparaciones de medianas del paso 4 se evalúan por separado.
+Este informe cubre los pasos 1 a 3 de la [propuesta](propuesta.md). Se ejecutaron Nexo 0.9.0 [b87b803](https://github.com/Hackerprod/Nexo/tree/b87b8031c08f1e1afec119aa438cf64d5ae7d989/compilador), GCC 14.2.0, CPython 3.12.14, RE2 de Debian 20240702 (`pkg-config` 11.0.0) y PCRE2 de 8 bits 10.46 en Linux x86‑64. Los registros de LangArena documentan una ejecución funcional completa por tamaño. El [informe de rendimiento del paso 4](rendimiento.md) presenta los lotes cronometrados y otra auditoría sobre las cargas reales.
 
 ## Resultados observados
 
@@ -11,6 +11,7 @@ Este informe cubre los pasos 1 a 3 de la [propuesta](propuesta.md). Se ejecutaro
 | `nexo test --doc` | 5 ejemplos correctos. Los dos negativos comprueban privacidad y efectos. |
 | Consumidor local, intérprete y binario `--no-hot` | Coinciden las comprobaciones de todos los métodos y la salida `hola $1` |
 | Comparación diferencial | 10 440 parejas válidas, incluidas 400 mutaciones válidas. 10 440 sustituciones por variante. Cero divergencias sin justificar. |
+| [Prefijos y alternativas](evidencia/prefixes.jsonl) | 51 patrones × 832 textos, 42 432 parejas. Las dos variantes coincidieron con RE2 en todas las respuestas. |
 | Entradas inválidas | 2 085 por variante con el código esperado, cero abortos |
 | Programa máximo | 16 384 instrucciones y 32 grupos. 17 695 840 bytes lógicos de trabajo con capturas. |
 | Entradas adversas de 1 MiB más `!` | Rechazo sin desbordar la pila en `IsMatch`, `Find` y `Captures` |

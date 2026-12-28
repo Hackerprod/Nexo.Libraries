@@ -6,6 +6,7 @@ Desde `Nexo.Regex/`, con Nexo 0.9.0, Python 3.12, GCC y pkg-config para RE2 y PC
 nexo test
 nexo test --doc
 python3 tests/differential.py --seed 20261228
+python3 tests/prefixes.py
 python3 tests/verify.py
 ```
 
@@ -51,6 +52,16 @@ El programa guarda en `tests/.work/` los lotes `inputs.jsonl` y `answers.jsonl` 
 
 ```sh
 (cd tests/.work && sha256sum -c ../../docs/evidencia/lotes.sha256)
+```
+
+## Prefijos y alternativas
+
+[prefixes.py](prefixes.py) contrasta 51 patrones con las dos variantes y RE2. Recorre todas las cadenas de cero a tres escalares de un alfabeto de nueve elementos, con NUL, espacio, mayúsculas, `ñ` y emoji. Incorpora doce entradas más largas para un total de 832 textos y 42 432 parejas. Las familias cubren bytes obligatorios, delimitadores de clases, alternativas ambiguas, capturas, anclas, plegado, repeticiones y caminos anulables. La comparación incluye la coincidencia total, los grupos, los rangos y las sustituciones.
+
+Las [huellas por patrón](../docs/evidencia/prefixes.jsonl) corresponden a las respuestas de RE2 en orden de generación. Las diferencias se guardan con la entrada, la variante y la respuesta en `tests/.work/prefix-divergences.jsonl`. El programa falla si aparece alguna y conserva los lotes anteriores de la semilla 20261228.
+
+```sh
+cmp tests/.work/prefixes.jsonl docs/evidencia/prefixes.jsonl
 ```
 
 ## Estrés, escalado y reservas
