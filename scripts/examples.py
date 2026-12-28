@@ -8,7 +8,8 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 examples = re.findall(r"^```nexo\n(.*?)^```$", (root / "README.md").read_text(), re.M | re.S)
 expected = ["20.0 8.0 160.0 64.0", "0..<2 110.0 80.0", "192.0", "1.0 0.25 1.0 0.0", "Guardar true false",
-            "Café & té 2 false", "true 1 save 1 1 2", "true 2 true", "2 color var(--Ink) true true true"]
+            "Café & té 2 false", "true 1 save 1 1 2", "true 2 true", "2 color var(--Ink) true true true",
+            "20px 90px 7px"]
 if len(examples) != len(expected):
     raise SystemExit("Revisar el número de ejemplos Nexo del README")
 
@@ -36,7 +37,7 @@ ui = { path = "../Nexo.UI" }
     calls = []
     for index, code in enumerate(examples, 1):
         # Comprobar cada consumidor exactamente como se publica. Construir
-        # los módulos solo después de las nueve comprobaciones individuales.
+        # los módulos solo después de las diez comprobaciones individuales.
         (consumer / "main.n").write_text(code)
         subprocess.run(["nexo", "check"], cwd=consumer, check=True)
         name = f"example{index}"
@@ -50,7 +51,7 @@ ui = { path = "../Nexo.UI" }
             *calls, "    return Ok(());", "}"]
     (consumer / "main.n").write_text("\n".join(main) + "\n")
     direct = subprocess.check_output(["nexo", "run", "--no-hot"], cwd=consumer)
-    subprocess.run(["nexo", "build", "-o", "example"], cwd=consumer, check=True)
+    subprocess.run(["nexo", "build", "--no-hot", "-o", "example"], cwd=consumer, check=True)
     compiled = subprocess.check_output(["./example"], cwd=consumer)
     for mode, result in (("run", direct), ("build", compiled)):
         lines = result.splitlines(keepends=True)
@@ -89,6 +90,19 @@ fn Main() {
 fn Main() {
     let fake = selector.Selector(0, 0);
     Print(selector.StepCount(fake));
+}
+'''),
+        ("NX-E1308", '''use ui.variable;
+fn Main() {
+    let fake = variable.Sources([], [], false);
+    let scope = variable.Compute(variable.Empty(), fake, variable.Defaults());
+    Print(variable.LocalCount(scope));
+}
+'''),
+        ("NX-E1308", '''use ui.variable;
+fn Main() {
+    let fake = variable.Scope(0, 0, 0, None);
+    Print(variable.LocalCount(fake));
 }
 '''),
     ]

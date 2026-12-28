@@ -1,0 +1,387 @@
+// Una sola sección ordenada. B anuncia el número de operaciones, P/D/I/G
+// reemplazan las fuentes, C/H crean versiones y F libera un extremo retenido.
+use std.console;
+use std.map;
+use std.parse;
+use super.codec.{Decode, Encode};
+use super.variablerecipes.{Batch, Generate, Consumer};
+use ui.variable;
+use ui.variable.{Source, Sources, Scope, Limits, Channel, Resolution, Status};
+use ui.declaration;
+use ui.dom;
+
+struct Scenario {
+    scopes: List<Scope>;
+    live: List<Bool>;
+    batch: Batch;
+    ready: Bool;
+}
+
+fn Integer(s: view String) -> Result<I64, I64> {
+    let n = parse.I64(s)?;
+    return if "{n}" == s then Ok(n) else Err(1);
+}
+
+fn Bounded(s: view String, max: view I64) -> Result<I64, I64> {
+    let n = Integer(s)?;
+    return if n >= 0 and n <= max then Ok(n) else Err(1);
+}
+
+// #11. El texto del presupuesto y el del saldo cubren todo U64.
+pub fn Work(s: view String) -> Result<U64, I64> with no_alloc, no_io {
+    if s.IsEmpty() or s.ByteLen() > 20 or (s.ByteLen() > 1 and s.ByteAt(0) == 48) {
+        return Err(1);
+    }
+    var value = U64(0);
+    for i in 0..<s.ByteLen() {
+        let c = s.ByteAt(i);
+        if c < 48 or c > 57 {
+            return Err(1);
+        }
+        let digit = U64(c - 48);
+        if value > 1844674407370955161 or (value == 1844674407370955161 and digit > 5) {
+            return Err(1);
+        }
+        value = value * 10 + digit;
+    }
+    return Ok(value);
+}
+
+fn ReadLimits(f: view List<String>, at: view I64) -> Result<Limits, I64> {
+    let depth = Integer(f[at])?.TryI32()?;
+    let bytes = Integer(f[at + 1])?.TryI32()?;
+    return Ok(Limits(depth, bytes, Work(f[at + 2])?));
+}
+
+fn Block(body: view String, inline: view Bool) -> Result<declaration.Block, I64> {
+    if not inline {
+        return declaration.Parse(body).OrErr(1);
+    }
+    var d = dom.NewDocument();
+    let node = dom.CreateElement(edit d, "div");
+    dom.SetAttribute(edit d, node, "style", body).OrErr(1)?;
+    let block = declaration.Inline(d, node).OrErr(1)?.OrErr(1)?;
+    return Ok(move block);
+}
+
+fn Project(items: view List<declaration.Declaration>, dropped: view I64) -> Result<Sources, I64> {
+    if dropped == -1 {
+        return variable.Collect(items).OrErr(1);
+    }
+    let loser = items.Get(dropped).OrErr(1)?;
+    if not loser.Custom or (loser.Name != "--Brand" and loser.Name != "--j") {
+        return Err(1);
+    }
+    match variable.Collect(items) {
+        Err(variable.Error.DuplicateName(name)) => {
+            AssertEq(name, loser.Name);
+        },
+        _ => {
+            return Err(1);
+        }
+    }
+    var selected: List<declaration.Declaration> = [];
+    var found = false;
+    for i in 0..<items.Len() {
+        if i != dropped {
+            if items[i].Name == loser.Name and items[i].Value == "37px" {
+                found = true;
+            }
+            edit selected.Push(items[i]);
+        }
+    }
+    if not found {
+        return Err(1);
+    }
+    return variable.Collect(selected).OrErr(1);
+}
+
+fn Prepare(f: view List<String>) -> Result<Batch, I64> {
+    var names: List<String> = [];
+    if f[2] == "G" {
+        if f.Len() != 5 {
+            return Err(1);
+        }
+        return Generate(f[3], Integer(f[4])?);
+    }
+    if f[2] == "P" {
+        if f.Len() < 4 or f.Len() != 4 + 4 * Bounded(f[3], 512)? {
+            return Err(1);
+        }
+        var inputs: List<Source> = [];
+        var i = 4;
+        while i < f.Len() {
+            let name = Decode(f[i])?;
+            let value = Decode(f[i + 1])?;
+            let initial = Bounded(f[i + 2], 1)? == 1;
+            var alt: Option<String> = None;
+            if f[i + 3] != "-" {
+                alt = Some(Decode(f[i + 3])?);
+            }
+            edit names.Push(name);
+            edit inputs.Push(Source(name, value, initial, move alt));
+            i += 4;
+        }
+        let sources = variable.Prepare(inputs).OrErr(1)?;
+        return Ok(Batch(move sources, move names, false));
+    }
+    if f.Len() < 6 or f.Len() != 6 + Bounded(f[5], 512)? {
+        return Err(1);
+    }
+    let block = Block(Decode(f[3])?, f[2] == "I")?;
+    let sources = Project(block.Items, Integer(f[4])?)?;
+    for i in 6..<f.Len() {
+        edit names.Push(Decode(f[i])?);
+    }
+    return Ok(Batch(move sources, move names, false));
+}
+
+fn Version(s: view Scenario, id: view String) -> Result<I64, I64> {
+    let v = Bounded(id, s.live.Len() - 1)?;
+    return if s.live[v] then Ok(v) else Err(1);
+}
+
+fn View(name: view String) -> Result<Channel, I64> {
+    if name == "N" {
+        return Ok(Channel.Normal);
+    }
+    return if name == "B" then Ok(Channel.Backdrop) else Err(1);
+}
+
+fn Flag(test: view Bool) -> I64 {
+    return if test then 1 else 0;
+}
+
+fn Report(id: view String, tag: view String, version: view String, channel: view String, key: view String, work: view String, answer: view Option<Resolution>) {
+    match answer {
+        None => {
+            Print("{id} {tag} {version} {channel} {key} {work} 0 - - - -");
+        },
+        Some(r) => {
+            let exhausted = r.Status == Status.WorkExhausted;
+            let code = if exhausted then "W" else if r.Status == Status.Invalid then "I" else "V";
+            AssertEq(r.Status == Status.Valid or r.Value.IsEmpty(), true);
+            Print("{id} {tag} {version} {channel} {key} {work} 1 {code} {Encode(r.Value)} {Flag(exhausted)} {r.Remaining}");
+        }
+    }
+}
+
+fn Publish(s: edit Scenario, id: view String, line: view String, f: view List<String>) -> Result<(), I64> {
+    if f.Len() < 5 or Integer(f[3])? != s.scopes.Len() {
+        return Err(1);
+    }
+    let parent = Version(s, f[4])?;
+    if f[2] == "H" {
+        if f.Len() != 6 or f[5] != "50000" {
+            return Err(1);
+        }
+        var scope = s.scopes[parent];
+        let empty = variable.Prepare([]).OrErr(1)?;
+        let limits = variable.Defaults();
+        for i in 0..<50000 {
+            scope = variable.Compute(scope, empty, limits);
+            AssertEq(variable.LocalCount(scope), 0);
+        }
+        Print("{line} {variable.LocalCount(scope)}");
+        edit s.scopes.Push(move scope);
+    } else {
+        if f.Len() != 8 or not s.ready or s.batch.Single {
+            return Err(1);
+        }
+        let limits = ReadLimits(f, 5)?;
+        let scope = variable.Compute(s.scopes[parent], s.batch.Inputs, limits);
+        let count = variable.LocalCount(scope);
+        AssertEq(count, s.batch.Names.Len());
+        Print("{line} {count}");
+        for i in 0..=count {
+            let key = if i < count then s.batch.Names[i] else "--absent-test";
+            let encoded = Encode(key);
+            for channel in ["N", "B"] {
+                let ch = View(channel)?;
+                let root = variable.Root(s.scopes[parent], s.batch.Inputs, key, ch, limits);
+                let here = variable.Local(scope, key, ch);
+                let visible = variable.Lookup(scope, key, ch);
+                AssertEq(root, here);
+                AssertEq(visible, here);
+                AssertEq(here.IsSome(), i < count);
+                Report(id, "R", f[3], channel, encoded, "-", root);
+                Report(id, "L", f[3], channel, encoded, "-", here);
+                Report(id, "K", f[3], channel, encoded, "-", visible);
+            }
+        }
+        edit s.scopes.Push(move scope);
+    }
+    edit s.live.Push(true);
+    return Ok(());
+}
+
+fn Measure(scope: view Scope, sources: view Sources, named: view Bool, text: view String, channel: view Channel, limits: view Limits) -> Option<Resolution> {
+    if named {
+        return variable.Root(scope, sources, text, channel, limits);
+    }
+    return Some(variable.Resolve(scope, text, channel, limits));
+}
+
+fn Query(s: view Scenario, id: view String, line: view String, f: view List<String>) -> Result<(), I64> {
+    if f.Len() < 6 {
+        return Err(1);
+    }
+    let op = f[2];
+    let index = Version(s, f[3])?;
+    let channel = View(f[4])?;
+    if op == "L" or op == "K" {
+        if f.Len() != 6 {
+            return Err(1);
+        }
+        let key = Decode(f[5])?;
+        let answer = if op == "L" then variable.Local(s.scopes[index], key, channel) else variable.Lookup(s.scopes[index], key, channel);
+        Print(line);
+        Report(id, op, f[3], f[4], f[5], "-", answer);
+        return Ok(());
+    }
+    let named = op == "R" or op == "Y";
+    let sweep = op == "Y" or op == "Z";
+    if not ((named and s.ready) or op == "Q" or op == "T" or op == "X" or op == "E" or op == "M" or op == "Z") {
+        return Err(1);
+    }
+    if op == "M" {
+        if f.Len() != 11 and f.Len() != 12 {
+            return Err(1);
+        }
+        for i in 9..<f.Len() {
+            Decode(f[i])?;
+        }
+    } else if f.Len() != (if sweep or op == "E" or op == "T" then 10 else 9) {
+        return Err(1);
+    }
+    let at = if op == "T" then 7 else 6;
+    var limits = ReadLimits(f, at)?;
+    let cap = if sweep then Bounded(f[9], 8192)? else 0;
+    if sweep and (cap == 0 or limits.Work != 1048576) {
+        return Err(1);
+    }
+    let input = if op == "T" then Consumer(f[5], Integer(f[6])?)? else Decode(f[5])?;
+    let key = if named then f[5] else "-";
+    let result = Measure(s.scopes[index], s.batch.Inputs, named, input, channel, limits);
+    var count = U64(0);
+    if sweep {
+        let measured = result.OrErr(1)?;
+        if measured.Status == Status.WorkExhausted or measured.Remaining > limits.Work {
+            return Err(1);
+        }
+        let cost = limits.Work - measured.Remaining;
+        if cost > U64(cap) {
+            return Err(1);
+        }
+        count = cost.TryAdd(2)?;
+        Print("{line} {cost}");
+    } else if op == "X" {
+        Print("{line} {Flag(declaration.HasVariable(input))} {Flag(declaration.ValidPending(input))}");
+    } else {
+        if op == "E" or op == "M" {
+            let success = result.OrErr(1)?;
+            AssertEq(success.Status, Status.Valid);
+            if op == "E" {
+                AssertEq(success.Value, Decode(f[9])?);
+            }
+        }
+        Print(line);
+    }
+    Report(id, op, f[3], f[4], key, f[at + 2], result);
+    limits.Work = 0;
+    while limits.Work < count {
+        let trial = Measure(s.scopes[index], s.batch.Inputs, named, input, channel, limits);
+        Report(id, op, f[3], f[4], key, "{limits.Work}", trial);
+        limits.Work += 1;
+    }
+    return Ok(());
+}
+
+fn Operation(s: edit Scenario, line: view String, f: view List<String>) -> Result<(), I64> {
+    let id = "{f[0]} {f[1]}";
+    match f[2] {
+        "P" or "D" or "I" or "G" => {
+            s.batch = Prepare(f)?;
+            s.ready = true;
+            Print(line);
+        },
+        "F" => {
+            if f.Len() != 4 or f[3] == "0" {
+                return Err(1);
+            }
+            let index = Version(s, f[3])?;
+            s.live[index] = false;
+            s.scopes[index] = variable.Empty();
+            Print(line);
+        },
+        "C" or "H" => {
+            Publish(edit s, id, line, f)?;
+        },
+        _ => {
+            Query(s, id, line, f)?;
+        }
+    }
+    return Ok(());
+}
+
+fn Fields(line: view String) -> Result<List<String>, I64> {
+    if line.ByteLen() > 2097152 {
+        return Err(1);
+    }
+    let fields = line.Split(" ");
+    if fields.Len() < 3 {
+        return Err(1);
+    }
+    for word in fields {
+        if word.IsEmpty() {
+            return Err(1);
+        }
+    }
+    return Ok(move fields);
+}
+
+fn ValidId(id: view String) -> Bool {
+    if id.IsEmpty() or id.ByteLen() > 64 {
+        return false;
+    }
+    for i in 0..<id.ByteLen() {
+        let b = id.ByteAt(i);
+        if not ((b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 45) {
+            return false;
+        }
+    }
+    return true;
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    var seen = map.New<String, Bool>();
+    while true {
+        match console.ReadLine()? {
+            None => {
+                return if seen.IsEmpty() then Err(1) else Ok(());
+            },
+            Some(header) => {
+                let h = Fields(header)?;
+                if h.Len() != 4 or not ValidId(h[0]) or seen.Has(h[0]) or h[1] != "0" or h[2] != "B" {
+                    return Err(1);
+                }
+                let count = Bounded(h[3], 2048)?;
+                if count == 0 {
+                    return Err(1);
+                }
+                edit seen.Set(h[0], true);
+                Print(header);
+                let blank = Batch(variable.Prepare([]).OrErr(1)?, [], false);
+                var s = Scenario([variable.Empty()], [true], move blank, false);
+                for i in 1..=count {
+                    let line = console.ReadLine()?.OrErr(1)?;
+                    let fields = Fields(line)?;
+                    if fields[0] != h[0] or fields[1] != "{i}" {
+                        return Err(1);
+                    }
+                    Operation(edit s, line, fields)?;
+                }
+            }
+        }
+    }
+}

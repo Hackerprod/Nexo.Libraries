@@ -1,7 +1,8 @@
 use std.math;
 use std.text;
-use super.{Block, Declaration, Error, Kind, Serialization, components, pending, textual};
-use super.lexer.Next;
+use super.{Block, Declaration, Error, Kind, Serialization, components, pending};
+use package.textual;
+use package.lexer.Next;
 
 const maxBytes: I64 = comptime 16777216;
 const maxSegments: I64 = comptime 65536;

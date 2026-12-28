@@ -13,9 +13,15 @@ mod matchcases;
 mod matchchecks;
 mod declarationcases;
 mod declarationchecks;
+mod variablerecipes;
+mod variablecases;
+mod variablechecks;
 use std.cli;
 
 fn Main() -> Result<(), I64> {
+    if cli.Get(0) == Some("--variables") {
+        return variablecases.Run();
+    }
     Print("@geometry");
     geometry.Run();
     Print("@flex");
@@ -38,5 +44,8 @@ fn Main() -> Result<(), I64> {
     matchcases.Run()?;
     Print("@declarations");
     declarationchecks.Run(cli.Get(0) == Some("--stress"))?;
-    return declarationcases.Run();
+    declarationcases.Run()?;
+    Print("@variables");
+    variablechecks.Run()?;
+    return variablecases.Run();
 }

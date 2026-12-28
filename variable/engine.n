@@ -1,0 +1,545 @@
+use super.{Scope, Sources, Input, Channel, Resolution, Status, Limits, Key, Blank, Table, Canonical, output};
+use package.declaration.{Kind, Token};
+use package.lexer.Counted;
+use package.textual.{Budget, Take};
+use std.map;
+
+fn Probe(b: edit Budget, n: view U64) -> Bool {
+    return Take(edit b, 1) and Take(edit b, n);
+}
+
+// Se puede saltar únicamente la parte que cabe entera. El primer nivel
+// incompleto debe conservar el saldo de sus cargos parciales.
+fn Charge(b: edit Budget, n: view U64, misses: view I64, hit: view Bool) -> Bool {
+    let cost = n + 2;
+    let available = b.Remaining / cost;
+    let levels = U64(misses);
+    let whole = if levels < available then levels else available;
+    if not Take(edit b, whole * cost) {
+        return false;
+    }
+    if whole < levels {
+        return Probe(edit b, n) and Take(edit b, 1);
+    }
+    return not hit or Probe(edit b, n);
+}
+
+fn Distance(level: view I64, definition: view I64) -> I64 {
+    AssertEq(definition <= level, true);
+    return level - definition;
+}
+
+struct Value {
+    text: String;
+    terminal: Bool;
+}
+
+fn Select(input: view Input, channel: view Channel) -> Option<Value> {
+    if input.initial {
+        return None;
+    }
+    if channel == Channel.Backdrop {
+        match input.original {
+            Some(text) => {
+                return Some(Value(text, false));
+            },
+            None => {}
+        }
+    }
+    return Some(Value(input.value, false));
+}
+
+fn Acquire(parent: view Scope, sources: view Sources, named: view Bool, channel: view Channel, key: view Key, b: edit Budget) -> Option<Value> {
+    let n = U64(key.name.ByteLen());
+    if named {
+        if not Probe(edit b, n) {
+            return None;
+        }
+        let at = sources.position.Get(key).Or(-1);
+        if at >= 0 {
+            return Select(sources.items[at], channel);
+        }
+    }
+    match Table(parent, channel).Get(key) {
+        None => {
+            Charge(edit b, n, parent.level, false);
+        },
+        Some(entry) => {
+            if Charge(edit b, n, Distance(parent.level, entry.level), true) {
+                if entry.result.Status == Status.Valid {
+                    return Some(Value(entry.result.Value, true));
+                }
+                if entry.result.Status == Status.WorkExhausted {
+                    b.Exhausted = true;
+                }
+            }
+        }
+    }
+    return None;
+}
+
+// Índice efímero por resolución. Una baja mantiene la clave inactiva (-1)
+// para que las reactivaciones no creen más huecos ni entradas físicas.
+struct Counts {
+    starts: I64;
+    ends: I64;
+    peak: I64;
+    held: I64;
+}
+
+fn Activate(active: edit Map<Key, I64>, key: view Key, index: view I64, b: edit Budget, counts: edit Counts) -> Bool {
+    let n = U64(key.name.ByteLen());
+    if not Probe(edit b, n) or not Take(edit b, n) or not Probe(edit b, n) or not Take(edit b, n) {
+        return false;
+    }
+    edit active.Set(key, index);
+    counts.starts += 1;
+    counts.held = active.Len();
+    if counts.starts - counts.ends > counts.peak {
+        counts.peak = counts.starts - counts.ends;
+    }
+    return true;
+}
+
+fn Deactivate(active: edit Map<Key, I64>, key: view Key, b: edit Budget, counts: edit Counts) -> Bool {
+    if not Probe(edit b, U64(key.name.ByteLen())) {
+        return false;
+    }
+    edit active.Set(key, -1);
+    counts.ends += 1;
+    return true;
+}
+
+fn Balance(blocks: edit Bytes, t: view Token, b: edit Budget) -> Bool {
+    if t.Kind == Kind.Open or t.Kind == Kind.Function {
+        if not Take(edit b, 1) {
+            return false;
+        }
+        let close = if t.Delimiter == 40 then 41 else if t.Delimiter == 91 then 93 else 125;
+        edit blocks.Push(U8(close));
+    } else if t.Kind == Kind.Close {
+        return (edit blocks.Pop()) == Some(t.Delimiter);
+    }
+    return true;
+}
+
+struct Call {
+    begin: I64;
+    end: I64;
+    fallback: I64;
+    close: I64;
+    after: I64;
+}
+
+fn NoCall() -> Call {
+    return Call(-1, -1, -1, -1, -1);
+}
+
+// El primer barrido exige equilibrio incluso en la alternativa descartada.
+// Solo se interpreta una alternativa cuando le toca abrir su propio marco.
+fn Invocation(s: view String, start: view I64, end: view I64, b: edit Budget) -> Option<Call> {
+    var call = NoCall();
+    var extra = false;
+    var at = start;
+    var blocks: Bytes = [];
+    while at < end {
+        let t = Counted(s, at, end, edit b);
+        if b.Exhausted or t.Kind == Kind.Error or t.Kind == Kind.End {
+            return None;
+        }
+        at = t.End;
+        if blocks.IsEmpty() {
+            if t.Kind == Kind.Close and t.Delimiter == 41 {
+                call.close = t.Begin;
+                call.after = t.End;
+                return if call.begin >= 0 and not extra then Some(call) else None;
+            }
+            if call.fallback < 0 and t.Kind == Kind.Comma {
+                call.fallback = t.End;
+                continue;
+            }
+            if call.fallback < 0 and t.Kind != Kind.Whitespace and t.Kind != Kind.Comment {
+                if call.begin < 0 and t.Kind == Kind.Ident and t.Dashed {
+                    call.begin = t.Begin;
+                    call.end = t.End;
+                } else {
+                    extra = true;
+                }
+            }
+        }
+        if not Balance(edit blocks, t, edit b) {
+            return None;
+        }
+    }
+    return None;
+}
+
+@derive(PartialEq)
+enum Phase {
+    Scanning,
+    Raw,
+    Fallback,
+    Failed
+}
+
+struct Frame {
+    source: String;
+    at: I64;
+    end: I64;
+    depth: I64;
+    out: output.Buffer;
+    blocks: Bytes;
+    phase: Phase;
+    call: Call;
+    key: Option<Key>;
+    cyclic: Bool;
+    invalid: Bool;
+    terminal: Bool;
+}
+
+fn Open(s: view String, start: view I64, end: view I64, depth: view I64, key: view Option<Key>, terminal: view Bool) -> Frame {
+    return Frame(s, start, end, depth, output.New(), [], Phase.Scanning, NoCall(), key, false, false, terminal);
+}
+
+fn Recover(f: edit Frame, maxDepth: view I64, b: edit Budget) -> Option<Frame> {
+    if f.phase != Phase.Fallback and not f.cyclic and f.call.fallback >= 0 and f.depth < maxDepth and Take(edit b, 1) {
+        f.phase = Phase.Fallback;
+        return Some(Open(f.source, f.call.fallback, f.call.close, f.depth + 1, None, false));
+    }
+    f.invalid = true;
+    f.phase = Phase.Scanning;
+    return None;
+}
+
+fn Invoke(f: edit Frame, stack: edit List<Frame>, active: edit Map<Key, I64>, parent: view Scope, sources: view Sources, named: view Bool, channel: view Channel, maxDepth: view I64, b: edit Budget, counts: edit Counts) -> Option<Frame> {
+    f.phase = Phase.Failed;
+    let call = Invocation(f.source, f.at, f.end, edit b)?;
+    f.at = call.after;
+    f.call = call;
+    let name = output.Decode(f.source, call.begin, call.end, edit b)?;
+    if not Probe(edit b, U64(name.ByteLen())) {
+        return None;
+    }
+    let key = Canonical(name);
+    let found = active.Get(key).Or(-1);
+    f.phase = Phase.Scanning;
+    if found >= 0 {
+        for i in found..<stack.Len() {
+            if not Take(edit b, 1) {
+                return None;
+            }
+            stack[i].cyclic = true;
+        }
+        if not Take(edit b, 1) {
+            return None;
+        }
+        f.cyclic = true;
+    } else {
+        let acquired = Acquire(parent, sources, named, channel, key, edit b);
+        if b.Exhausted {
+            return None;
+        }
+        match acquired {
+            Some(input) => {
+                if f.depth < maxDepth {
+                    var child: Option<Key> = None;
+                    if not input.terminal {
+                        if not Activate(edit active, key, stack.Len() + 1, edit b, edit counts) {
+                            return None;
+                        }
+                        child = Some(key);
+                    }
+                    if not Take(edit b, 1) {
+                        return None;
+                    }
+                    f.phase = Phase.Raw;
+                    return Some(Open(input.text, 0, input.text.ByteLen(), f.depth + 1, child, input.terminal));
+                }
+            },
+            None => {}
+        }
+    }
+    return Recover(edit f, maxDepth, edit b);
+}
+
+// El marco actual queda fuera de la lista. Los antecesores están suspendidos
+// mientras se analiza una dependencia o alternativa. Se reanudan con Pop.
+fn Run(parent: view Scope, sources: view Sources, source: view String, end: view I64, root: view Option<Key>, channel: view Channel, limits: view Limits, b: edit Budget, counts: edit Counts) -> Option<String> {
+    let named = root.IsSome();
+    let depth = if named then 1 else 0;
+    let maxDepth = I64(limits.MaxDepth);
+    let limit = I64(limits.MaxExpansionBytes);
+    if maxDepth < depth or not Take(edit b, 1) {
+        return None;
+    }
+    var active = map.New<Key, I64>();
+    match root {
+        Some(key) => {
+            if not Activate(edit active, key, 0, edit b, edit counts) {
+                return None;
+            }
+        },
+        None => {}
+    }
+    var stack: List<Frame> = [];
+    var f = Open(source, 0, end, depth, root, false);
+    while not b.Exhausted {
+        if f.phase == Phase.Failed or f.at == f.end {
+            var ok = f.phase != Phase.Failed and not f.cyclic and not f.invalid and f.blocks.IsEmpty();
+            match f.key {
+                Some(key) => {
+                    if not Deactivate(edit active, key, edit b, edit counts) {
+                        return None;
+                    }
+                },
+                None => {}
+            }
+            match edit stack.Pop() {
+                None => {
+                    if not ok {
+                        return None;
+                    }
+                    return output.Compact(f.out, edit b);
+                },
+                Some(move suspended) => {
+                    var caller = move suspended;
+                    if ok and not caller.invalid {
+                        ok = output.Join(edit caller.out, f.out, limit, edit b);
+                    }
+                    if b.Exhausted {
+                        return None;
+                    }
+                    f = move caller;
+                    if ok {
+                        f.phase = Phase.Scanning;
+                    } else {
+                        match Recover(edit f, maxDepth, edit b) {
+                            Some(move fallback) => {
+                                edit stack.Push(move f);
+                                f = move fallback;
+                            },
+                            None => {}
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        let token = Counted(f.source, f.at, f.end, edit b);
+        if b.Exhausted {
+            return None;
+        }
+        if token.Kind == Kind.Error or token.Kind == Kind.End {
+            f.phase = Phase.Failed;
+            continue;
+        }
+        f.at = token.End;
+        if not f.terminal and token.Kind == Kind.Function and token.IsVar {
+            match Invoke(edit f, edit stack, edit active, parent, sources, named, channel, maxDepth, edit b, edit counts) {
+                Some(move next) => {
+                    edit stack.Push(move f);
+                    f = move next;
+                },
+                None => {}
+            }
+        } else if not Balance(edit f.blocks, token, edit b) {
+            f.phase = Phase.Failed;
+        } else if not f.invalid {
+            let text = f.source;
+            if not output.Literal(edit f.out, text, token, limit, edit b) {
+                // Un error semántico inhibe la escritura, pero no la lectura
+                // de dependencias posteriores ni la detección de ciclos.
+                f.invalid = true;
+            }
+        }
+    }
+    return None;
+}
+
+fn Publish(b: edit Budget, n: view U64) -> Bool {
+    return Probe(edit b, n) and Probe(edit b, n) and Take(edit b, n);
+}
+
+fn Finish(b: view Budget, value: view Option<String>) -> Resolution {
+    if b.Exhausted {
+        return Resolution(Status.WorkExhausted, "", b.Remaining);
+    }
+    match value {
+        Some(text) => {
+            return Resolution(Status.Valid, text, b.Remaining);
+        },
+        None => {
+            return Resolution(Status.Invalid, "", b.Remaining);
+        }
+    }
+}
+
+fn Calculate(parent: view Scope, sources: view Sources, input: view Input, channel: view Channel, limits: view Limits, counts: edit Counts) -> Resolution {
+    var b = Budget(limits.Work, false);
+    let n = U64(input.key.name.ByteLen());
+    var result: Option<String> = None;
+    if Probe(edit b, n) and limits.MaxExpansionBytes >= 0 {
+        match Select(input, channel) {
+            Some(value) => {
+                let m = value.text.ByteLen();
+                if Take(edit b, U64(m)) and Take(edit b, 1) {
+                    result = Run(parent, sources, value.text, m, Some(input.key), channel, limits, edit b, edit counts);
+                    match result {
+                        Some(text) => {
+                            let z = U64(text.ByteLen());
+                            if Publish(edit b, z) and Take(edit b, z) {
+                                Take(edit b, z);
+                            }
+                        },
+                        None => {}
+                    }
+                }
+            },
+            None => {}
+        }
+    }
+    // Incluso si una lectura anterior se agotó, se intenta publicar la clave.
+    Publish(edit b, n);
+    return Finish(b, result);
+}
+
+pub fn Named(parent: view Scope, sources: view Sources, at: view I64, channel: view Channel, limits: view Limits) -> Resolution with no_io {
+    var counts = Counts(0, 0, 0, 0);
+    return Calculate(parent, sources, sources.items[at], channel, limits, edit counts);
+}
+
+fn Length(source: view String, b: edit Budget) -> Option<I64> {
+    var at = 0;
+    while Take(edit b, 1) {
+        if at == source.ByteLen() or source.ByteAt(at) == 0 {
+            return Some(at);
+        }
+        at += 1;
+    }
+    return None;
+}
+
+pub fn Consumer(scope: view Scope, source: view String, channel: view Channel, limits: view Limits) -> Resolution with no_io {
+    var b = Budget(limits.Work, false);
+    if limits.MaxExpansionBytes >= 0 {
+        match Length(source, edit b) {
+            Some(end) => {
+                var counts = Counts(0, 0, 0, 0);
+                let result = Run(scope, Blank(), source, end, None, channel, limits, edit b, edit counts);
+                match result {
+                    Some(text) => {
+                        Publish(edit b, U64(text.ByteLen()));
+                    },
+                    None => {}
+                }
+                return Finish(b, result);
+            },
+            None => {}
+        }
+    }
+    return Finish(b, None);
+}
+
+fn LiteralCharge(b: edit Budget, n: view U64, misses: view I64, hit: view Bool) -> Bool {
+    for i in 0..<misses {
+        if not Take(edit b, 1) or not Take(edit b, n) or not Take(edit b, 1) {
+            return false;
+        }
+    }
+    return not hit or (Take(edit b, 1) and Take(edit b, n));
+}
+
+fn TestLevelCharges() {
+    for n in 0..=8 {
+        for misses in 0..=16 {
+            for hit in [true, false] {
+                for work in 0..=180 {
+                    var a = Budget(U64(work), false);
+                    var b = a;
+                    let ok = LiteralCharge(edit a, U64(n), misses, hit);
+                    AssertEq(Charge(edit b, U64(n), misses, hit), ok);
+                    AssertEq(a.Exhausted, b.Exhausted);
+                    AssertEq(a.Remaining, b.Remaining);
+                }
+            }
+        }
+    }
+}
+
+fn Extreme(n: view U64, misses: view I64, hit: view Bool, left: view U64, exhausted: view Bool) {
+    var b = Budget(18446744073709551615, false);
+    AssertEq(Charge(edit b, n, misses, hit), not exhausted);
+    AssertEq(b.Remaining, left);
+    AssertEq(b.Exhausted, exhausted);
+}
+
+fn TestLevelExtremes() {
+    Extreme(3, 3689348814741910323, false, 0, false);
+    Extreme(3, 3689348814741910324, false, 0, true);
+    Extreme(3, 3689348814741910322, true, 1, false);
+    Extreme(4, 3074457345618258603, false, 2, true);
+    Extreme(9223372036854775807, 2, false, 9223372036854775805, true);
+    let max = 9223372036854775807;
+    AssertEq(Distance(max, max), 0);
+    AssertEq(Distance(max, max - 1), 1);
+}
+
+fn TestAcquisition() {
+    let nul = [U8(0)].ToText().Or("!");
+    for s in ["", "abc", "🙂", "{nul}x", "a{nul}x", "ab{nul}x", "🙂{nul}ignored"] {
+        let end = s.IndexOf(nul).Or(s.ByteLen());
+        for i in 0..=s.ByteLen() + 2 {
+            var b = Budget(U64(i), false);
+            let length = Length(s, edit b);
+            if i <= end {
+                AssertEq(length, None);
+                AssertEq(b.Exhausted, true);
+                AssertEq(b.Remaining, U64(0));
+            } else {
+                AssertEq(length, Some(end));
+                AssertEq(b.Exhausted, false);
+                AssertEq(b.Remaining, U64(i - end - 1));
+            }
+        }
+    }
+}
+
+fn VerifyActive(sources: view Sources, total: view I64, peak: view I64, depth: view I32) {
+    var counts = Counts(0, 0, 0, 0);
+    let result = Calculate(super.Empty(), sources, sources.items[0], Channel.Normal, Limits(depth, 65536, 16777216), edit counts);
+    AssertEq(result.Status, Status.Valid);
+    AssertEq(result.Value, "");
+    AssertEq(counts.starts, total);
+    AssertEq(counts.ends, total);
+    AssertEq(counts.held, 4097);
+    AssertEq(counts.peak, peak);
+}
+
+fn TestRepeatedActive() -> Result<(), I64> {
+    for repeated in [2048, 4096, 8192] {
+        var entries: List<super.Source> = [];
+        for i in 0..<4095 {
+            edit entries.Push(super.Source("--k{i}", "var(--k{i + 1})", false, None));
+        }
+        edit entries.Push(super.Source("--k4095", "var(--empty)".Repeat(repeated), false, None));
+        edit entries.Push(super.Source("--empty", "", false, None));
+        let sources = super.Prepare(entries).OrErr(1)?;
+        VerifyActive(sources, 4096 + repeated, 4097, 4097);
+    }
+    return Ok(());
+}
+
+fn TestSerialActive() -> Result<(), I64> {
+    for prefix in ["first", "second"] {
+        var entries = [super.Source("--{prefix}", "", false, None)];
+        var text = "";
+        for i in 0..<4096 {
+            edit entries.Push(super.Source("--{prefix}{i}", "", false, None));
+            edit text.Append("var(--{prefix}{i})");
+        }
+        entries[0].Value = move text;
+        let sources = super.Prepare(entries).OrErr(1)?;
+        VerifyActive(sources, 4097, 2, 2);
+    }
+    return Ok(());
+}

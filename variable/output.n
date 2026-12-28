@@ -1,0 +1,204 @@
+// Límites de token y cargos de los bloques lógicos del resolutor original.
+// El crecimiento físico de Bytes es independiente de esa contabilidad.
+use package.declaration.{Token, Serialization, EscapeTail};
+use package.textual.{Budget, Take, HasIdent, NextCode, Emit};
+
+struct Edge {
+    kind: Serialization;
+    delim: U8;
+    starts: Bool;
+    exact: Bool;
+}
+
+pub struct Buffer {
+    bytes: Bytes;
+    sizes: List<I64>;
+    first: Edge;
+    last: Edge;
+    joined: Bool;
+}
+
+pub fn New() -> Buffer with no_io {
+    let edge = Edge(Serialization.End, 0, false, false);
+    return Buffer([], [], edge, edge, false);
+}
+
+fn Delim(e: view Edge, c: view U8) -> Bool {
+    return e.kind == Serialization.Delimiter and e.delim == c;
+}
+
+fn NeedsComment(a: view Edge, b: view Edge) -> Bool {
+    if (Delim(a, 60) and Delim(b, 33)) or (Delim(a, 33) and b.starts) or (a.exact and Delim(b, 62)) {
+        return true;
+    }
+    let number = b.kind == Serialization.Number or b.kind == Serialization.Percentage or b.kind == Serialization.Dimension;
+    let name = b.kind == Serialization.Ident or b.kind == Serialization.Function or b.kind == Serialization.Url or b.kind == Serialization.BadUrl or b.kind == Serialization.Cdc or Delim(b, 45);
+    if a.kind == Serialization.Ident or a.kind == Serialization.AtKeyword or a.kind == Serialization.Hash or a.kind == Serialization.Dimension or a.kind == Serialization.Number or Delim(a, 35) or Delim(a, 45) {
+        if a.kind == Serialization.Ident and b.kind == Serialization.OpenParenthesis {
+            return true;
+        }
+        if a.kind == Serialization.Number and b.kind == Serialization.Delimiter {
+            return b.delim == 37;
+        }
+        return name or number;
+    }
+    if Delim(a, 64) {
+        return name;
+    }
+    if Delim(a, 46) or Delim(a, 43) {
+        return number;
+    }
+    return Delim(a, 47) and Delim(b, 42);
+}
+
+fn Fits(size: view I64, bytes: view I64, extra: view I64, limit: view I64) -> Bool {
+    return size <= limit and extra <= limit - size and bytes <= limit - size - extra;
+}
+
+fn Pair(b: edit Budget, n: view U64) -> Bool {
+    return Take(edit b, n) and Take(edit b, n);
+}
+
+// Sin sugerencia de reserva cada tramo cabe completo por la comprobación
+// previa. Por tanto cada bloque abre con min(256, pendientes) y se llena.
+fn Block(out: edit Buffer, n: view I64, b: edit Budget) -> Bool {
+    if not Take(edit b, U64(n)) or not Pair(edit b, U64(n)) {
+        return false;
+    }
+    edit out.sizes.Push(n);
+    return true;
+}
+
+fn Write(out: edit Buffer, s: view String, begin: view I64, end: view I64, b: edit Budget) -> Bool {
+    var at = begin;
+    while at < end {
+        let n = if end - at > 256 then 256 else end - at;
+        if not Block(edit out, n, edit b) {
+            return false;
+        }
+        for i in at..<at + n {
+            edit out.bytes.Push(s.ByteAt(i));
+        }
+        at += n;
+    }
+    return true;
+}
+
+// Solo la falta de espacio admite intentar otra alternativa. Se detecta
+// antes de escribir. Un fallo de trabajo descarta toda la operación.
+fn Begin(out: edit Buffer, bytes: view I64, extra: view I64, separate: view Bool, limit: view I64, b: edit Budget) -> Bool {
+    let overhead = if separate then 4 + extra else extra;
+    return Fits(out.bytes.Len(), bytes, overhead, limit) and Take(edit b, 1) and (not separate or Write(edit out, "/**/", 0, 4, edit b));
+}
+
+pub fn Literal(out: edit Buffer, s: view String, t: view Token, limit: view I64, b: edit Budget) -> Bool with no_io {
+    let current = Edge(t.Serialization, t.Delimiter, t.StartsDoubleHyphen, t.ExactDoubleHyphen);
+    let first = out.bytes.IsEmpty();
+    let separate = not first and out.joined and NeedsComment(out.last, current);
+    let slash = t.EscapeTail == EscapeTail.Backslash;
+    let cr = t.EscapeTail == EscapeTail.HexCr;
+    let hex = t.EscapeTail == EscapeTail.Hex;
+    let extra = if slash then 2 else if hex then 1 else 0;
+    if not Begin(edit out, t.End - t.Begin, extra, separate, limit, edit b) {
+        return false;
+    }
+    let end = if slash or cr then t.End - 1 else t.End;
+    if not Write(edit out, s, t.Begin, end, edit b) {
+        return false;
+    }
+    if slash and not Write(edit out, "�", 0, 3, edit b) {
+        return false;
+    }
+    if (cr or hex) and not Write(edit out, " ", 0, 1, edit b) {
+        return false;
+    }
+    if first {
+        out.first = current;
+    }
+    out.last = current;
+    out.joined = false;
+    return true;
+}
+
+pub fn Join(out: edit Buffer, child: view Buffer, limit: view I64, b: edit Budget) -> Bool with no_io {
+    let first = out.bytes.IsEmpty();
+    let separate = not first and not child.bytes.IsEmpty() and NeedsComment(out.last, child.first);
+    if not Begin(edit out, child.bytes.Len(), 0, separate, limit, edit b) {
+        return false;
+    }
+    if not child.bytes.IsEmpty() {
+        for n in child.sizes {
+            if not Block(edit out, n, edit b) {
+                return false;
+            }
+        }
+        edit out.bytes.Append(child.bytes[0..<child.bytes.Len()]);
+        if first {
+            out.first = child.first;
+        }
+        out.last = child.last;
+    }
+    out.joined = true;
+    return true;
+}
+
+fn Header(b: edit Budget, size: view I64) -> Bool {
+    return Take(edit b, U64(size)) and Take(edit b, 1) and Take(edit b, 1);
+}
+
+pub fn Compact(out: view Buffer, b: edit Budget) -> Option<String> with no_io {
+    if not Header(edit b, out.bytes.Len()) {
+        return None;
+    }
+    for n in out.sizes {
+        if not Pair(edit b, U64(n)) or not Take(edit b, 1) {
+            return None;
+        }
+    }
+    return Some(out.bytes.ToText().Or(""));
+}
+
+// Las claves abren bloques de 256 incluso para un solo escalar y no están
+// sujetas al límite de expansión. Un escalar puede atravesar dos bloques.
+fn AppendCode(out: edit Bytes, code: view I64, b: edit Budget) -> Bool {
+    let width = if code < 128 then 1 else if code < 2048 then 2 else if code < 65536 then 3 else 4;
+    let free = 256 - out.Len() % 256;
+    if free == 256 and not Take(edit b, 256) {
+        return false;
+    }
+    if width > free and (not Pair(edit b, U64(free)) or not Take(edit b, 256)) {
+        return false;
+    }
+    if not Pair(edit b, U64(if width > free then width - free else width)) {
+        return false;
+    }
+    Emit(edit out, code);
+    return true;
+}
+
+pub fn Decode(s: view String, start: view I64, end: view I64, b: edit Budget) -> Option<String> with no_io {
+    if not HasIdent(s, start, end, edit b) {
+        return None;
+    }
+    var out: Bytes = [];
+    var at = start;
+    var tail = EscapeTail.None;
+    while at < end {
+        let code = NextCode(s, edit at, end, edit b, edit tail);
+        if code < 0 or b.Exhausted or not AppendCode(edit out, code, edit b) {
+            return None;
+        }
+    }
+    if not Header(edit b, out.Len()) {
+        return None;
+    }
+    var left = out.Len();
+    while left > 0 {
+        let n = if left < 256 then left else 256;
+        if not Pair(edit b, U64(n)) or not Take(edit b, 1) {
+            return None;
+        }
+        left -= n;
+    }
+    return Some(out.ToText().Or(""));
+}

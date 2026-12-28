@@ -1,6 +1,6 @@
 # Nexo.UI
 
-Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md), [analizar HTML](docs/etapas/06-html-plan.md), [compilar selectores CSS](docs/etapas/07-selectores-plan.md), [evaluarlos sobre el DOM](docs/etapas/08-coincidencias-plan.md) y [leer declaraciones CSS y estilos en línea](docs/etapas/09-declaraciones-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas nueve etapas.
+Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md), [analizar HTML](docs/etapas/06-html-plan.md), [compilar selectores CSS](docs/etapas/07-selectores-plan.md), [evaluarlos sobre el DOM](docs/etapas/08-coincidencias-plan.md), [leer declaraciones CSS y estilos en línea](docs/etapas/09-declaraciones-plan.md) y [resolver propiedades personalizadas por ámbito](docs/etapas/10-variables-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas diez etapas.
 
 ## Uso local
 
@@ -306,7 +306,7 @@ fn Main() -> Result<(), I64> {
 
 `Parse` devuelve `Result<Block, Error>`. `Inline` devuelve `Result<Option<Block>, Error>`. El atributo ausente, un nodo inválido o un nodo que no sea elemento dan `Ok(None)`. Un atributo vacío produce un bloque presente sin declaraciones. Las consultas de [`ui.declaration`](declaration.n) toman sus entradas por `view` y garantizan `no_io`. Los resultados sobreviven a la fuente y al documento. Pasa el bloque por `view` al consultarlo para evitar copiar toda la lista.
 
-Los elementos de `Block.Items` mantienen el orden, los nombres desconocidos y los duplicados. Cada `Declaration` incluye el nombre decodificado, el valor, `Important`, `Custom`, `HasVariable` y `ValidPending`. Los nombres ordinarios se pliegan solo en ASCII. `--Ink` y `--ink` son distintos. Los comentarios se sustituyen por blancos, salvo LF. Una propiedad personalizada conserva en `OriginalValue` su valor anterior a ese cambio si difiere. Las dos formas de `backdrop-filter` usan el valor original. El registro de propiedades, sus gramáticas, la cascada y la sustitución de variables quedan para etapas posteriores. Aquí se conserva también `content` y se omite el recorte de SP, TAB, CR y LF que el compilador realiza al procesar propiedades individuales.
+Los elementos de `Block.Items` mantienen el orden, los nombres desconocidos y los duplicados. Cada `Declaration` incluye el nombre decodificado, el valor, `Important`, `Custom`, `HasVariable` y `ValidPending`. Los nombres ordinarios se pliegan solo en ASCII. `--Ink` y `--ink` son distintos. Los comentarios se sustituyen por blancos, salvo LF. Una propiedad personalizada conserva en `OriginalValue` su valor anterior a ese cambio si difiere. Las dos formas de `backdrop-filter` usan el valor original. El registro de propiedades, sus gramáticas y la cascada quedan para etapas posteriores. La etapa 10 permite sustituir variables tras seleccionar los ganadores. Aquí se conserva también `content` y se omite el recorte de SP, TAB, CR y LF que el compilador realiza al procesar propiedades individuales.
 
 En `bad;x:;--v:;color:var()` hay cuatro segmentos, un nombre sin dos puntos y un valor ordinario vacío. Se publican los segmentos 2 y 3. El último tiene `HasVariable` verdadero y `ValidPending` falso. `SegmentCount` es la suma de `MalformedCount`, `EmptyCount` y `Items.Len()`. `ByteCount` mide la entrada efectiva. `LexicalError` indica si el barrido de comentarios encontró algún token de error. `Begin`, `Colon` y `End` son posiciones de byte UTF-8 desde cero en esa entrada. El intervalo `[Begin, End)` incluye los blancos y excluye el punto y coma exterior.
 
@@ -323,15 +323,62 @@ Solo la lectura de bloques e inline se detiene en el primer NUL. Se admiten hast
 
 Para N bytes efectivos, D niveles de anidación, K elementos y Z bytes publicados, el trabajo amortizado es `O(N + K + Z)` y la memoria con resultados es `O(N + D + K + Z)`. La búsqueda de `style` añade `O(log(A + 1))` para A atributos. Los lectores usan pilas planas de profundidad D. `TokenAt` y `HasVariable` no reservan memoria. Una porción puede retener el almacenamiento del texto de origen.
 
+## Etapa 10 · Propiedades personalizadas y sustitución de `var()`
+
+[El módulo `ui.variable`](docs/etapas/10-variables-plan.md) recibe un ganador por nombre personalizado y elemento. El padre calcula `--alias` con su propio `--base`. El hijo cambia la base y hereda el alias ya calculado. El ejemplo imprime `20px 90px 7px`.
+
+```nexo
+use ui.declaration;
+use ui.variable;
+use ui.variable.{Channel, Status};
+
+fn Main() -> Result<(), I64> {
+    let limits = variable.Defaults();
+    let channel = Channel.Normal;
+    let a = declaration.Parse("--base:20px;--alias:var(--base)").OrErr(1)?;
+    let b = declaration.Parse("--base:90px;width:var(--alias)").OrErr(1)?;
+    let first = variable.Collect(a.Items).OrErr(1)?;
+    let second = variable.Collect(b.Items).OrErr(1)?;
+    let parent = variable.Compute(variable.Empty(), first, limits);
+    let child = variable.Compute(parent, second, limits);
+    let width = variable.Resolve(child, b.Items[1].Value, channel, limits);
+    let base = variable.Lookup(child, "--base", channel).OrErr(1)?;
+    let fallback = variable.Resolve(child, "var(--missing,7px)", channel, limits);
+    if width.Status != Status.Valid or base.Status != Status.Valid or fallback.Status != Status.Valid {
+        return Err(1);
+    }
+    Print("{width.Value} {base.Value} {fallback.Value}");
+    return Ok(());
+}
+```
+
+| Operación | Contrato |
+|---|---|
+| `Collect(items)` | Toma los `Custom` de un bloque de `Parse` o `Inline`. Pide nombres decodificados con `--` y al menos un byte más. Devuelve `Error.InvalidName` si falta ese prefijo o sufijo y `Error.DuplicateName` ante la primera repetición, incluso si cambia la prioridad. Selecciona los ganadores antes de llamar. |
+| `Prepare(inputs)` | Recibe una lista de `Source(Name, Value, Initial, OriginalValue)` con claves y valores ya clasificados. Conserva los NUL internos. Solo rechaza duplicados. Con `Initial = false`, `"initial"` sigue siendo texto literal. |
+| `Empty()` y `Compute(parent, sources, limits)` | Parten de un padre ausente y crean un nivel inmutable por elemento, incluso sin entradas locales. El nivel del padre debe ser menor que `9223372036854775807` también en uso aislado. Una infracción de esta precondición detiene el programa. |
+| `Root(parent, sources, name, channel, limits)` | Calcula una sola raíz local. Devuelve `None` si falta en las fuentes. Para sus dependencias busca primero entre todas las fuentes locales y luego en el padre. |
+| `LocalCount(scope)`, `Local(scope, name, channel)` y `Lookup(scope, name, channel)` | Cuentan las entradas locales una vez por nombre, consultan solo ese nivel o leen la definición visible más cercana. Una consulta ausente da `None`. Las claves distinguen caja y composición Unicode. |
+| `Resolve(scope, source, channel, limits)` | Sustituye sobre los valores calculados. El primer NUL termina el texto del consumidor. Conserva los bytes de la alternativa desde la primera coma exterior. Puede insertar `/**/` para impedir que se fusionen tokens. Un resultado válido como `10/**/px` todavía debe pasar la gramática de destino. |
+
+`Collect` y `Prepare` devuelven `Result<Sources, Error>`. Tanto las fuentes como los ámbitos `Scope` pueden sobrevivir a los argumentos que los crearon. Pasar una lista vacía a `Prepare` y crear el nivel correspondiente con `Compute` permite contar un elemento sin propiedades locales.
+
+En `Collect`, la clasificación usa `Value` sin SP, TAB, CR ni LF en los extremos e ignora la caja ASCII. `inherit` y `unset` dejan visible al antecesor. `initial` y `revert` publican un valor inválido que lo oculta. Los demás valores, incluido `revert-layer`, conservan su texto. `Channel.Normal` usa la fuente con comentarios enmascarados. Para `backdrop-filter` y `-webkit-backdrop-filter` elige `Channel.Backdrop`, que prefiere `OriginalValue` y usa esa misma vista en todas las dependencias. Los canales se comparten si el padre ya los comparte y ninguna fuente local no inicial tiene un original presente.
+
+Cada `Resolution` trae `Status`, `Value` y `Remaining`. `Valid` admite texto vacío. `Invalid` permite una alternativa exterior, por ejemplo al referirse a un ciclo. `WorkExhausted` se propaga incluso si hay alternativa. Los dos fallos devuelven texto vacío. `Defaults()` entrega `Limits(32, 65536, 1048576)` para `MaxDepth: I32`, `MaxExpansionBytes: I32` y `Work: U64`. El consumidor empieza a profundidad cero y una raíz nombrada a uno. Un límite de expansión cero admite un resultado vacío. Cada raíz y cada consumidor estrenan un presupuesto con todo el intervalo de `U64`. Un cargo que no cabe puede dejar saldo positivo. Gastar el saldo exacto permite terminar con éxito. Las lecturas devuelven el saldo guardado de la raíz. La profundidad de sustitución es independiente del número de ámbitos.
+
+Preparar fuentes cuesta en promedio tiempo proporcional a las entradas y bytes inspeccionados. `Compute` recorre una vez las fuentes por vista efectiva y paga la resolución de cada raíz y la inserción de cada terminal. `Root` evita calcular las demás raíces. Las expansiones repetidas vuelven a consumir trabajo. Los índices comparten versiones y guardan el hash de cada nombre. Durante la preparación se copian una vez los bytes útiles de cada nombre, incluso si ya era compacto. Las dos vistas reutilizan esa clave. Las colisiones pueden exigir comparar claves completas. Las pilas y los bloques crecen con lo procesado. El índice de activos retiene todos los nombres distintos de la operación hasta su fin. Los ámbitos conservan claves y valores compactos, mientras un bloque o unas fuentes aún vivos pueden retener textos de origen mayores. Véanse [mediciones y límites](VALIDACION.md).
+
 ## Verificación
 
-Para usar la biblioteca basta con Nexo. Para contrastarla con AetherUI en Linux se necesitan también Git, Bash, awk, Python 3, compiladores C y C++20 y un enlazador compatible con `--gc-sections`.
+Para usar la biblioteca basta con Nexo. Para contrastarla con AetherUI en Linux se necesitan también Git, Bash, awk, Python 3, compiladores C y C++20 y un enlazador compatible con `--gc-sections`. La comprobación del motor completo requiere además CMake y Make.
 
 Desde la raíz de Nexo.UI, usa un clon independiente de seguimiento para Nexo y el árbol de referencia de AetherUI indicado en el [plan](PLAN.md).
 
 ```bash
 NEXO_REPO=../Nexo-seguimiento bash scripts/upstream.sh
 AETHER=../AetherUI CXX=g++ bash scripts/check.sh
+AETHER=../AetherUI CXX=g++ bash scripts/check-variable-runtime.sh
 ```
 
-El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los nueve ejemplos de este archivo desde un consumidor aislado. Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM, 3 000 fuentes HTML, 3 200 fuentes de selectores, 3 200 consultas de coincidencia y 5 000 fuentes de declaraciones aleatorias con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Con `bash scripts/check.sh --both` se ejecutan la serie habitual y la ampliada en orden, reutilizando la compilación y las comprobaciones comunes. Cada serie conserva sus propias entradas, referencias, ejecuciones, controles negativos y huellas SHA-256. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
+El primer comando consulta `origin/main` y avisa con salida distinta de cero si difiere de `nexo.rev`. El segundo usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los diez ejemplos de este archivo desde un consumidor aislado. Para comprobar que los ámbitos liberan los textos grandes usa [una prueba de memoria](tests/variablememory.n) y una copia temporal del C que emite Nexo, compilada con `CC` (por defecto `gcc`). Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM, 3 000 fuentes HTML, 3 200 fuentes de selectores, 3 200 consultas de coincidencia, 5 000 fuentes de declaraciones y 4 000 escenarios de variables aleatorios con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Con `bash scripts/check.sh --both` se ejecutan la serie habitual y la ampliada en orden, reutilizando la compilación y las comprobaciones comunes. Cada serie conserva sus propias entradas, referencias, ejecuciones, controles negativos y huellas SHA-256. El tercer comando construye el núcleo original en un directorio temporal, ejecuta ocho pruebas nativas y contrasta los eventos de ámbitos y sustituciones del motor. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).

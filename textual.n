@@ -1,0 +1,417 @@
+use package.declaration.EscapeTail;
+
+// Cero sirve para la anticipación. El fin solo se reconoce por la longitud.
+pub fn Peek(s: view String, at: view I64) -> U8 with no_alloc, no_io {
+    return if at >= 0 and at < s.ByteLen() then s.ByteAt(at) else 0;
+}
+
+pub fn Continuation(b: view U8) -> Bool with no_alloc, no_io {
+    return b >= 128 and b < 192;
+}
+
+pub fn Lower(c: view I64) -> I64 with no_alloc, no_io {
+    return if c >= 65 and c <= 90 then c + 32 else c;
+}
+
+pub fn Fold(s: view String) -> String with no_io {
+    for i in 0..<s.ByteLen() {
+        let c = s.ByteAt(i);
+        if c >= 65 and c <= 90 {
+            var bytes = s.ToBytes();
+            for j in i..<bytes.Len() {
+                bytes[j] = U8(Lower(I64(bytes[j])));
+            }
+            return bytes.ToText().Or("");
+        }
+    }
+    return s;
+}
+
+pub fn Newline(b: view U8) -> Bool with no_alloc, no_io {
+    return b == 10 or b == 12 or b == 13;
+}
+
+pub fn White(b: view U8) -> Bool with no_alloc, no_io {
+    return b == 32 or b == 9 or Newline(b);
+}
+
+fn SkipWhite(s: view String, start: view I64, end: view I64) -> I64 with no_alloc, no_io {
+    var at = start;
+    while at < end and White(s.ByteAt(at)) {
+        at += 1;
+    }
+    return at;
+}
+
+pub fn SkipOne(s: view String, at: edit I64) with no_alloc, no_io {
+    let cr = Peek(s, at) == 13;
+    at += 1;
+    if cr and Peek(s, at) == 10 {
+        at += 1;
+    }
+}
+
+pub fn Digit(b: view U8) -> Bool with no_alloc, no_io {
+    return b >= 48 and b <= 57;
+}
+
+pub fn Hex(b: view U8) -> I64 with no_alloc, no_io {
+    if Digit(b) {
+        return I64(b) - 48;
+    }
+    let c = Lower(I64(b));
+    return if c >= 97 and c <= 102 then c - 87 else -1;
+}
+
+fn Start(b: view U8) -> Bool {
+    return b == 95 or b >= 128 or (b >= 65 and b <= 90) or (b >= 97 and b <= 122);
+}
+
+pub fn Named(b: view U8) -> Bool with no_alloc, no_io {
+    return Start(b) or Digit(b) or b == 45;
+}
+
+// Un límite finito de U64, incluso el máximo, se distingue de la lectura
+// libre. El agotamiento queda marcado, pero todavía se puede intentar el
+// cargo final de publicación de una clave.
+pub struct Budget {
+    pub Remaining: U64;
+    pub Exhausted: Bool;
+}
+
+// Dos tipos de lector permiten especializar la ruta sin presupuesto
+// sin reservar un valor centinela del dominio de U64. En ejecución directa
+// conviene omitir los cargos vacíos por byte de lectura y por blanco.
+pub trait Reader {
+    fn Pay(self: edit) -> Bool with no_alloc, no_io;
+    fn Current(self: edit, s: view String, at: view I64, end: view I64) -> U8 with no_alloc, no_io;
+    fn Read(self: edit, s: view String, at: view I64, ahead: view I64, end: view I64) -> U8 with no_alloc, no_io;
+    fn Whites(self: edit, s: view String, start: view I64, end: view I64) -> I64 with no_alloc, no_io;
+    fn Stopped(self: view) -> Bool with no_alloc, no_io;
+}
+
+pub struct Free {}
+
+impl Reader for Free {
+    fn Current(self: edit, s: view String, at: view I64, end: view I64) -> U8 with no_alloc, no_io {
+        return if at < end then s.ByteAt(at) else 0;
+    }
+
+    fn Read(self: edit, s: view String, at: view I64, ahead: view I64, end: view I64) -> U8 with no_alloc, no_io {
+        return if ahead < end - at then s.ByteAt(at + ahead) else 0;
+    }
+
+    fn Whites(self: edit, s: view String, start: view I64, end: view I64) -> I64 with no_alloc, no_io {
+        return SkipWhite(s, start, end);
+    }
+
+    fn Pay(self: edit) -> Bool with no_alloc, no_io {
+        return true;
+    }
+
+    fn Stopped(self: view) -> Bool with no_alloc, no_io {
+        return false;
+    }
+}
+
+impl Reader for Budget {
+    fn Current(self: edit, s: view String, at: view I64, end: view I64) -> U8 with no_alloc, no_io {
+        return if at < end and (edit self.Pay()) then s.ByteAt(at) else 0;
+    }
+
+    fn Read(self: edit, s: view String, at: view I64, ahead: view I64, end: view I64) -> U8 with no_alloc, no_io {
+        return if ahead < end - at and (edit self.Pay()) then s.ByteAt(at + ahead) else 0;
+    }
+
+    fn Whites(self: edit, s: view String, start: view I64, end: view I64) -> I64 with no_alloc, no_io {
+        var at = start;
+        while at < end and (edit self.Pay()) and White(s.ByteAt(at)) {
+            at += 1;
+        }
+        return at;
+    }
+
+    fn Pay(self: edit) -> Bool with no_alloc, no_io {
+        return not self.Exhausted and Take(edit self, 1);
+    }
+
+    fn Stopped(self: view) -> Bool with no_alloc, no_io {
+        return self.Exhausted;
+    }
+}
+
+pub fn Take(b: edit Budget, count: view U64) -> Bool with no_alloc, no_io {
+    if count > b.Remaining {
+        b.Exhausted = true;
+        return false;
+    }
+    b.Remaining -= count;
+    return true;
+}
+
+pub fn HasEscape<B: Reader>(s: view String, at: view I64, end: view I64, b: edit B) -> Bool with no_alloc, no_io {
+    return (edit b.Current(s, at, end)) == 92 and not Newline(edit b.Read(s, at, 1, end));
+}
+
+pub fn HasIdent<B: Reader>(s: view String, at: view I64, end: view I64, b: edit B) -> Bool with no_alloc, no_io {
+    let c = edit b.Current(s, at, end);
+    if Start(c) or HasEscape(s, at, end, edit b) {
+        return true;
+    }
+    return c == 45 and (Start(edit b.Read(s, at, 1, end)) or (edit b.Read(s, at, 1, end)) == 45 or HasEscape(s, at + 1, end, edit b));
+}
+
+// String ya garantiza UTF-8. El primer byte determina cuántas lecturas
+// adicionales cobrar, sin anticipar el inicio del siguiente escalar.
+fn ReadScalar<B: Reader>(s: view String, at: edit I64, end: view I64, b: edit B) -> I64 {
+    let first = I64(edit b.Current(s, at, end));
+    at += 1;
+    if first < 128 {
+        return first;
+    }
+    let more = if first < 224 then 1 else if first < 240 then 2 else 3;
+    var code = if more == 1 then first - 192 else if more == 2 then first - 224 else first - 240;
+    for i in 0..<more {
+        let next = edit b.Current(s, at, end);
+        if b.Stopped() {
+            return 0;
+        }
+        code = code * 64 + I64(next) - 128;
+        at += 1;
+    }
+    return code;
+}
+
+pub fn ReadEscape<B: Reader>(s: view String, at: edit I64, end: view I64, b: edit B, tail: edit EscapeTail) -> I64 with no_alloc, no_io {
+    at += 1;
+    if at == end {
+        tail = EscapeTail.Backslash;
+        return 65533;
+    }
+    if Hex(edit b.Current(s, at, end)) < 0 {
+        return ReadScalar(s, edit at, end, edit b);
+    }
+    let digits = at;
+    var code = 0;
+    while at - digits < 6 and at < end and not b.Stopped() {
+        let h = Hex(edit b.Current(s, at, end));
+        if h < 0 {
+            break;
+        }
+        code = code * 16 + h;
+        at += 1;
+    }
+    if White(edit b.Current(s, at, end)) {
+        let c = edit b.Current(s, at, end);
+        at += 1;
+        if c == 13 and (edit b.Current(s, at, end)) == 10 {
+            at += 1;
+        } else if c == 13 and at == end {
+            tail = EscapeTail.HexCr;
+        }
+    } else if at == end {
+        tail = EscapeTail.Hex;
+    }
+    if code == 0 or code > 1114111 or (code >= 55296 and code <= 57343) {
+        return 65533;
+    }
+    return code;
+}
+
+// La segunda pasada de un nombre de var() usa este mismo paso, intercalando
+// la escritura cobrada de cada escalar con la lectura del siguiente.
+pub fn NextCode<B: Reader>(s: view String, at: edit I64, end: view I64, b: edit B, tail: edit EscapeTail) -> I64 with no_alloc, no_io {
+    if not (edit b.Pay()) {
+        return -1;
+    }
+    let c = s.ByteAt(at);
+    if Named(c) {
+        // El nombre ya leyó este byte. La decodificación de un escalar
+        // ASCII cuesta otra lectura lógica sin volver a cargarlo.
+        if c < 128 {
+            if not (edit b.Pay()) {
+                return -1;
+            }
+            at += 1;
+            return I64(c);
+        }
+        return ReadScalar(s, edit at, end, edit b);
+    }
+    if HasEscape(s, at, end, edit b) {
+        return ReadEscape(s, edit at, end, edit b, edit tail);
+    }
+    return -1;
+}
+
+fn EscapeAt(s: view String, at: view I64) -> Bool {
+    var b = Free();
+    return HasEscape(s, at, s.ByteLen(), edit b);
+}
+
+fn IdentAt(s: view String, at: view I64) -> Bool {
+    var b = Free();
+    return HasIdent(s, at, s.ByteLen(), edit b);
+}
+
+fn Scalar(s: view String, at: edit I64) -> I64 {
+    var b = Free();
+    return ReadScalar(s, edit at, s.ByteLen(), edit b);
+}
+
+fn Escape(s: view String, at: edit I64, tail: edit EscapeTail) -> I64 {
+    var b = Free();
+    return ReadEscape(s, edit at, s.ByteLen(), edit b, edit tail);
+}
+
+// No se crea una lista intermedia por escalar o escape. El NUL literal
+// escapado se conserva en un nombre y cada otro lector aplica su política.
+pub fn Emit(out: edit Bytes, c: view I64) with no_io {
+    if c < 128 {
+        edit out.Push(U8(c));
+        return;
+    }
+    if c < 2048 {
+        edit out.Push(U8(192 + c / 64));
+    } else {
+        if c < 65536 {
+            edit out.Push(U8(224 + c / 4096));
+        } else {
+            edit out.Push(U8(240 + c / 262144));
+            edit out.Push(U8(128 + c / 4096 % 64));
+        }
+        edit out.Push(U8(128 + c / 64 % 64));
+    }
+    edit out.Push(U8(128 + c % 64));
+}
+
+pub fn Identifier(s: view String) -> Option<String> with no_io {
+    if not IdentAt(s, 0) {
+        return None;
+    }
+    var at = 0;
+    var tail = EscapeTail.None;
+    var out: Bytes = [];
+    // Copiar el prefijo solo al encontrar el primer escape.
+    while at < s.ByteLen() {
+        let b = s.ByteAt(at);
+        if Named(b) {
+            if not out.IsEmpty() {
+                edit out.Push(b);
+            }
+            at += 1;
+        } else if EscapeAt(s, at) {
+            if out.IsEmpty() {
+                edit out.Reserve(s.ByteLen());
+                for i in 0..<at {
+                    edit out.Push(s.ByteAt(i));
+                }
+            }
+            Emit(edit out, Escape(s, edit at, edit tail));
+        } else {
+            return None;
+        }
+    }
+    return Some(if out.IsEmpty() then s else out.ToText().Or(""));
+}
+
+pub fn Quote(b: view U8) -> Bool with no_alloc, no_io {
+    return b == 34 or b == 39;
+}
+
+pub fn BadUrl(b: view U8) -> Bool with no_alloc, no_io {
+    return Quote(b) or b == 40 or b <= 8 or b == 11 or (b >= 14 and b <= 31) or b == 127;
+}
+
+// Con comillas, la continuación de línea no emite datos. En una URL sin
+// comillas solo se admite blanco literal antes del cierre.
+fn Content(s: view String, at: edit I64, quote: view U8, url: view Bool) -> Option<String> {
+    var out: Bytes = [];
+    var tail = EscapeTail.None;
+    while at < s.ByteLen() {
+        let b = s.ByteAt(at);
+        if (quote != 0 and b == quote) or (quote == 0 and b == 41) {
+            at += 1;
+            return Some(out.ToText().Or(""));
+        }
+        if quote == 0 and White(b) {
+            at = SkipWhite(s, at, s.ByteLen());
+            if Peek(s, at) != 41 {
+                return None;
+            }
+            continue;
+        }
+        if Newline(b) or (quote == 0 and BadUrl(b)) {
+            return None;
+        }
+        var code = 0;
+        if b == 92 {
+            if at + 1 == s.ByteLen() {
+                return None;
+            }
+            if Newline(s.ByteAt(at + 1)) {
+                if quote == 0 {
+                    return None;
+                }
+                at += 1;
+                SkipOne(s, edit at);
+                continue;
+            }
+            code = Escape(s, edit at, edit tail);
+        } else {
+            code = Scalar(s, edit at);
+        }
+        if code == 0 and url {
+            return None;
+        }
+        Emit(edit out, if code == 0 then 65533 else code);
+    }
+    return None;
+}
+
+pub fn Quoted(s: view String) -> Option<String> with no_io {
+    let quote = Peek(s, 0);
+    if not Quote(quote) {
+        return None;
+    }
+    var at = 1;
+    let result = Content(s, edit at, quote, false)?;
+    return if at == s.ByteLen() then Some(result) else None;
+}
+
+pub fn Url(s: view String) -> Option<String> with no_io {
+    var at = SkipWhite(s, 0, s.ByteLen());
+    for i in 0..<4 {
+        if Lower(I64(Peek(s, at))) != I64("url(".ByteAt(i)) {
+            return None;
+        }
+        at += 1;
+    }
+    at = SkipWhite(s, at, s.ByteLen());
+    let b = Peek(s, at);
+    let quote = if Quote(b) then b else U8(0);
+    if quote != 0 {
+        at += 1;
+    }
+    let result = Content(s, edit at, quote, true)?;
+    if quote != 0 {
+        at = SkipWhite(s, at, s.ByteLen());
+        if Peek(s, at) != 41 {
+            return None;
+        }
+        at += 1;
+    }
+    if result.IsEmpty() or SkipWhite(s, at, s.ByteLen()) != s.ByteLen() {
+        return None;
+    }
+    return Some(result);
+}
+
+fn TestUnicodeEscapes() {
+    AssertEq(Identifier("a\\é\\1f642\\00006a\r\nZ"), Some("aé🙂jZ"));
+    AssertEq(Identifier("\\0\\d800\\110000\\"), Some("����"));
+    AssertEq(Identifier("\\61  x"), None);
+    AssertEq(Quoted("'a\\\r\nb\\5c 41'"), Some("ab\\41"));
+    AssertEq(Quoted("'a'junk"), None);
+    AssertEq(Url(" URL( 'x\\20 y' ) "), Some("x y"));
+    AssertEq(Url("url(x )y"), None);
+}

@@ -273,6 +273,9 @@ pub fn Run() -> Result<(), I64> with unrestricted {
     while true {
         match console.ReadLine()? {
             Some(line) => {
+                if line == "@variables" {
+                    return if seen.IsEmpty() then Err(1) else Ok(());
+                }
                 let f = line.Split(" ");
                 if f.Len() < 3 or f[0].IsEmpty() or seen.Has(f[0]) {
                     return Err(1);
@@ -281,7 +284,7 @@ pub fn Run() -> Result<(), I64> with unrestricted {
                 Project(f)?;
             },
             None => {
-                return if seen.IsEmpty() then Err(1) else Ok(());
+                return Err(1);
             }
         }
     }

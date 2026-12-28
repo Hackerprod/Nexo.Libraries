@@ -1,5 +1,6 @@
-use super.{Token, Kind, Component, Priority, Delimiter, textual};
-use super.lexer.Next;
+use super.{Token, Kind, Component, Priority, Delimiter};
+use package.textual;
+use package.lexer.Next;
 
 pub fn Close(c: view U8) -> U8 with no_alloc, no_io {
     return if c == 40 then 41 else if c == 91 then 93 else 125;

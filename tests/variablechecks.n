@@ -1,0 +1,157 @@
+// Comprobaciones propias del consumidor, sin extender el contrato del motor.
+use ui.variable;
+use ui.variable.{Resolution, Status, Source, Channel, Error, Scope};
+use ui.declaration;
+use ui.dom;
+use super.variablecases.Work;
+use super.codec.Decode;
+
+fn Rejected() -> Result<(), I64> {
+    let duplicate = [Source("", "", false, None), Source("", "initial", true, None)];
+    match variable.Prepare(duplicate) {
+        Err(e) => {
+            AssertEq(e, Error.DuplicateName(""));
+        },
+        Ok(_) => {
+            return Err(1);
+        }
+    }
+    for pair in ["--x:inherit;--x:red!important", "--x:unset;--x:unset", "--x:1!important;--\\78:2;--x:3"] {
+        let block = declaration.Parse(pair).OrErr(1)?;
+        match variable.Collect(block.Items) {
+            Err(e) => {
+                AssertEq(e, Error.DuplicateName("--x"));
+            },
+            Ok(_) => {
+                return Err(1);
+            }
+        }
+    }
+    var b = declaration.Parse("--good:1;--other:2").OrErr(1)?;
+    for key in ["", "--", "other", "-x", " --x", "\\2d\\2d name"] {
+        b.Items[1].Name = key;
+        match variable.Collect(b.Items) {
+            Err(e) => {
+                AssertEq(e, Error.InvalidName(key));
+            },
+            Ok(_) => {
+                return Err(1);
+            }
+        }
+    }
+    b.Items[1].Custom = false;
+    let valid = variable.Collect(b.Items).OrErr(1)?;
+    let scope = variable.Compute(variable.Empty(), valid, variable.Defaults());
+    AssertEq(variable.LocalCount(scope), 1);
+    return Ok(());
+}
+
+fn Classified() -> Result<(), I64> {
+    let limits = variable.Defaults();
+    let inputs = variable.Prepare([Source("--x", "parent", false, None)]).OrErr(1)?;
+    let parent = variable.Compute(variable.Empty(), inputs, limits);
+    var block = declaration.Parse("--x:placeholder").OrErr(1)?;
+    block.Items[0].OriginalValue = Some("raw");
+    let keywords = [" \tInHerIT \r", "\nUnSet ", "\tINITIAL", "revert\r"];
+    for i in 0..<keywords.Len() {
+        block.Items[0].Value = keywords[i];
+        let s = variable.Collect(block.Items).OrErr(1)?;
+        let child = variable.Compute(parent, s, limits);
+        for ch in [Channel.Normal, Channel.Backdrop] {
+            let visible = variable.Lookup(child, "--x", ch).OrErr(1)?;
+            if i >= 2 {
+                AssertEq(visible.Status, Status.Invalid);
+                AssertEq(variable.Local(child, "--x", ch), Some(visible));
+            } else {
+                AssertEq(variable.Root(parent, s, "--x", ch, limits), None);
+                AssertEq(visible.Value, "parent");
+            }
+        }
+    }
+    let ff = Decode("0c")?;
+    for literal in ["{ff}inherit", "initial{ff}", " revert-layer ", "  \\69 nherit ", ""] {
+        block.Items[0].Value = literal;
+        let s = variable.Collect(block.Items).OrErr(1)?;
+        let child = variable.Compute(parent, s, limits);
+        let local = variable.Local(child, "--x", Channel.Normal).OrErr(1)?;
+        AssertEq(local.Status, Status.Valid);
+        AssertEq(local.Value, literal);
+        AssertEq(variable.Local(child, "--x", Channel.Backdrop).OrErr(1)?.Value, "raw");
+    }
+    return Ok(());
+}
+
+fn Detached() -> Result<variable.Sources, I64> {
+    var d = dom.NewDocument();
+    let node = dom.CreateElement(edit d, "div");
+    dom.SetAttribute(edit d, node, "style", "--base:20px;--alias:var(--base);--mask:x/**/y").OrErr(1)?;
+    let block = declaration.Inline(d, node).OrErr(1)?.OrErr(1)?;
+    dom.ReplaceHtml(edit d, "<body/>");
+    return variable.Collect(block.Items).OrErr(1);
+}
+
+fn Children() -> Result<List<Scope>, I64> {
+    let sources = Detached()?;
+    let limits = variable.Defaults();
+    let parent = variable.Compute(variable.Empty(), sources, limits);
+    var children: List<Scope> = [];
+    for n in ["90px", "40px"] {
+        var inputs = [Source("--base", n, false, None)];
+        let values = variable.Prepare(inputs).OrErr(1)?;
+        inputs[0].Value = "other";
+        edit children.Push(variable.Compute(parent, values, limits));
+    }
+    return Ok(move children);
+}
+
+fn Retain() -> Result<(), I64> {
+    let children = Children()?;
+    let limits = variable.Defaults();
+    let channel = Channel.Normal;
+    for i in 0..=1 {
+        let old = variable.Lookup(children[i], "--alias", channel).OrErr(1)?;
+        AssertEq(old.Status, Status.Valid);
+        AssertEq(old.Value, "20px");
+        AssertEq(variable.Local(children[i], "--alias", channel), None);
+        let expected = if i == 0 then "90px" else "40px";
+        AssertEq(variable.Local(children[i], "--base", channel).OrErr(1)?.Value, expected);
+        AssertEq(variable.Resolve(children[i], "var(--mask)", channel, limits).Value, "x    y");
+        AssertEq(variable.Resolve(children[i], "var(--mask)", Channel.Backdrop, limits).Value, "x/**/y");
+        AssertEq(variable.Lookup(children[i], "--alias", channel), Some(old));
+    }
+    return Ok(());
+}
+
+fn Record() -> Result<(), I64> {
+    var limits = variable.Defaults();
+    let channel = Channel.Normal;
+    let sources = variable.Prepare([Source("--x", "ok", false, None)]).OrErr(1)?;
+    let s = variable.Compute(variable.Empty(), sources, limits);
+    AssertEq(variable.Resolve(s, "", channel, limits), Resolution(Status.Valid, "", 1048570));
+    AssertEq(variable.Resolve(s, "a", channel, limits), Resolution(Status.Valid, "a", 1048553));
+    AssertEq(variable.Resolve(s, "var(--x)", channel, limits), Resolution(Status.Valid, "ok", 1048197));
+    AssertEq(variable.Resolve(s, "var(--x,var())", channel, limits), Resolution(Status.Valid, "ok", 1048169));
+    AssertEq(variable.Resolve(s, "var(--x, var())", channel, limits), Resolution(Status.Valid, "ok", 1048166));
+    AssertEq(variable.Resolve(s, "var(--x,[)", channel, limits), Resolution(Status.Invalid, "", 1048518));
+    AssertEq(variable.Resolve(s, "ok var(--x)]", channel, limits).Value, "");
+    limits.Work = 260;
+    AssertEq(variable.Resolve(s, "var(--x)", channel, limits), Resolution(Status.WorkExhausted, "", 207));
+    for decimal in ["0", "5", "6", "7", "9223372036854775807", "9223372036854775808", "18446744073709551615"] {
+        limits.Work = Work(decimal)?;
+        AssertEq("{limits.Work}", decimal);
+        let r = variable.Resolve(s, "", channel, limits);
+        if limits.Work >= 6 {
+            AssertEq(r, Resolution(Status.Valid, "", limits.Work - 6));
+        } else {
+            AssertEq(r.Status, Status.WorkExhausted);
+        }
+    }
+    return Ok(());
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    Rejected()?;
+    Classified()?;
+    Retain()?;
+    return Record();
+}

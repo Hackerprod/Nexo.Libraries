@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import math
 import re
 import struct
+import variable_compare
 from pathlib import Path
 
 
@@ -45,6 +46,9 @@ def field(token, kind):
     if kind == "u32":
         if not token.isascii() or not token.isdecimal() or not 0 <= int(token) < 2**32 or str(int(token)) != token:
             raise ValueError(token)
+        return token
+    if kind == "work64":
+        variable_compare.number(token)
         return token
     if kind in ("bits64", "bits32", "resolved", "channel"):
         if kind == "resolved" and token == "none":
@@ -1023,6 +1027,8 @@ CONTROLS = {
     (9, "decl-empty", "inline"): [("atributo ausente o vacío", 2, "-")],
 }
 
+CONTROLS.update(variable_compare.CONTROLS)
+
 
 class Comparison:
     def __init__(self, root, files, controls=False):
@@ -1358,6 +1364,8 @@ def main(root, controls=False):
         comparison.selectors(selector_catalog(root / "selectors-input"))
         comparison.matches(match_catalog(root / "matches-input"))
         comparison.declarations(declaration_catalog(root / "declarations-input"))
+        variable_compare.check_section(root)
+        variable_compare.compare(comparison)
         comparison.finish()
 
 

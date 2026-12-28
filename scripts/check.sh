@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export LC_ALL=C
+export LC_ALL=C PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")/.."
 if (( $# > 1 )) || [[ $# == 1 && $1 != --stress && $1 != --both ]]; then
     echo "Uso: bash scripts/check.sh [--stress | --both]" >&2
@@ -13,29 +13,29 @@ trap 'rm -rf "$build"' EXIT
 echo "AetherUI $(git -C "$ref" rev-parse HEAD)"
 nexo version
 nexo check
-nexo test | tee "$build/nexo-tests"
-grep -Eq 'bien[[:space:]]+css[.]tokens[.]TestBoundedNumber' "$build/nexo-tests"
-for test in TestOwnerAndBounds TestNonreciprocalRemove; do
-    grep -Eq "bien[[:space:]]+dom[.]$test" "$build/nexo-tests"
-done
-for test in TestKeyCollision TestOpenIndex entities.TestReferenceBounds tokens.TestTokenLimits; do
-    grep -F 'bien' "$build/nexo-tests" | grep -Fq "dom.html.$test"
-done
-for test in tokens.TestSelectorTokens parser.TestSelectorRollback parser.TestSelectorRecovery \
-            conditions.TestMatchOrdinals evaluation.TestMatchColumns evaluation.TestMatchHasBoundary; do
-    grep -F 'bien' "$build/nexo-tests" | grep -Fq "selector.$test"
-done
-for test in textual.TestUnicodeEscapes lexer.TestLexicalTails components.TestOuterComponents \
-            pending.TestPendingPhases block.TestEffectiveBytes block.TestMasking block.TestAtomicPublication; do
-    grep -F 'bien' "$build/nexo-tests" | grep -Fq "declaration.$test"
-done
+nexo test --timeout 240 --json > "$build/tests.json" || { cat "$build/tests.json"; exit 1; }
+nexo check --costs --json > "$build/costs.json"
+nexo check --trust --json > "$build/trust.json"
+python3 scripts/internal.py "$build"
 nexo fmt . --check
 (
     cd tests
     nexo lock --check
     nexo check
-    nexo build -o "$build/compiled"
+    nexo build --no-hot -o "$build/compiled"
+    nexo run --no-hot variablememory.n | tee "$build/memory-run"
+    nexo build --no-hot --emit-c variablememory.n -o "$build/memory.c"
 )
+# Los bytes del resultado no muestran si una clave retiene una reserva grande.
+# Instrumentar solo la copia temporal del consumidor de memoria y su runtime.
+python3 scripts/variable_memory.py "$build/memory.c" "$build/observed.c"
+"${CC:-gcc}" -std=gnu11 -O2 -fno-strict-aliasing -ffp-contract=off -pthread \
+    "$build/observed.c" -lm -ldl -o "$build/memory"
+"$build/memory" 2>&1 | tee "$build/memory-build"
+for mode in run build; do
+    grep -Fqx "PASS conservación de claves y resultados" "$build/memory-$mode"
+done
+grep -Fqx "PASS 12 orígenes liberados y 36 resultados compactos" "$build/memory-build"
 
 cxx=("${CXX:-g++}" -std=c++20 -I"$native/include" -I"$native/src" -I"$native/src/style_runtime"
      -pthread -ffunction-sections -fdata-sections)
@@ -140,8 +140,8 @@ check_selector_original "$native/tests/test_class_token_consumers.cpp" '[1-9][0-
     "$matcher" "$build/element_node.o"
 grep -Eq '[1-9][0-9]* locale pairs' "$build/test_class_token_consumers.log"
 # El puente es la única unidad que contiene style_source_compiler.cpp.
-# El resolutor se enlaza solo con los dos originales que lo invocan.
-for source in style_runtime/{variable_resolver,frozen_runtime_metadata} css/{background_layers,frozen_c_string}; do
+# Reutilizar el resolutor en las pruebas originales y el adaptador de variables.
+for source in style_runtime/{variable_resolver,custom_property_scope,frozen_runtime_metadata} css/{background_layers,frozen_c_string}; do
     "${cxx[@]}" -c "$native/src/$source.cpp" -o "$build/${source##*/}.o"
 done
 link_declaration() {
@@ -161,7 +161,7 @@ test_declaration() {
         echo "$target original superado"
     fi
 }
-resolver=("$build"/{css_variable_tokens,variable_resolver,frozen_runtime_metadata,frozen_c_string}.o)
+resolver=("$build"/{css_variable_tokens,variable_resolver,custom_property_scope,frozen_runtime_metadata,frozen_c_string}.o)
 compiler=("$build"/{style_source_compiler,selector_parser,rule_index,media_condition,css_variable_tokens,css_length,linear_gradient,color_rgba,aether_abi}.o)
 test_declaration important_tokens "$native/tests/test_important_tokens.cpp" \
     "CSS important tokens: 456 checks passed" "$build/css_variable_tokens.o"
@@ -173,13 +173,22 @@ test_declaration background_layers "$native/tests/test_background_layers.cpp" ""
     "$build"/{background_layers,linear_gradient,color_rgba,css_variable_tokens,css_length,aether_abi}.o
 test_declaration css_variable_boundaries "$native/tests/test_css_variable_boundaries.cpp" \
     "PASS variable boundaries: 57991 checks" "${resolver[@]}"
+test_declaration computed_custom_property_scope "$native/tests/test_computed_custom_property_scope.cpp" \
+    "computed custom property scope: 7937 checks passed" "${resolver[@]}"
 test_declaration declaration_strings tests/declaration_strings.cpp \
     "PASS parcial string_decoder identifier_decoder lexical string_hex_spans" "${resolver[@]}"
 test_declaration declaration_compiler tests/declaration_compiler.cpp \
     "PASS compile_declarations, inline, hoja y límites atómicos" "${compiler[@]}"
 link_declaration declarations tests/declaration_reference.cpp \
     "$build"/{style_source_compiler,css_variable_tokens,selector_parser,selector_matcher}.o "${dom_objects[@]}"
+link_declaration variables tests/variable_reference.cpp "${compiler[@]}" \
+    "$build"/{variable_resolver,custom_property_scope,frozen_runtime_metadata,frozen_c_string}.o
+"${cxx[@]}" -O2 tests/variable_measure.cpp -o "$build/measure"
 python3 scripts/examples.py
+python3 scripts/variable_negative.py --readers "$build/variables" "$build/compiled" | tee "$build/readers"
+for mode in original run build; do
+    grep -Fqx "Etapa 10, lector $mode, 19 presupuestos y 13 recetas inválidas rechazadas" "$build/readers"
+done
 
 # Tiempo de pared y pico residente de cada consumidor completo, incluida
 # su E/S pero fuera de la generación, la compilación y la comparación.
@@ -207,9 +216,10 @@ run_series() {
     python3 scripts/selector_cases.py --aether "$ref" "$@" > "$dir/selectors-input"
     python3 scripts/match_cases.py --aether "$ref" "$@" > "$dir/matches-input"
     python3 scripts/declaration_cases.py --aether "$ref" "$@" > "$dir/declarations-input"
+    python3 scripts/variable_cases.py --aether "$ref" "$@" > "$dir/variables-input"
     {
         cat "$dir/flex-input"
-        for part in lengths colors dom html selectors matches declarations; do
+        for part in lengths colors dom html selectors matches declarations variables; do
             echo "@$part"
             cat "$dir/$part-input"
         done
@@ -217,7 +227,7 @@ run_series() {
     {
         echo "@geometry"
         "$build/geometry"
-        for part in flex lengths colors dom html selectors matches declarations; do
+        for part in flex lengths colors dom html selectors matches declarations variables; do
             echo "@$part"
             "$build/$part" < "$dir/$part-input"
         done
@@ -228,24 +238,31 @@ run_series() {
         measure_consumer "$name build" "$build/compiled" "$@" < "$dir/input" > "$dir/build"
     )
     python3 scripts/compare.py "$dir" --controls | tee "$dir/comparison"
-    test "$(grep -c '^Control negativo correcto ' "$dir/comparison")" -eq 61
+    test "$(grep -c '^Control negativo correcto ' "$dir/comparison")" -eq 80
     python3 -B scripts/match_negative.py "$dir" | tee "$dir/match-negative"
     grep -Fqx "Etapa 8, 40 copias inválidas rechazadas" "$dir/match-negative"
     python3 -B scripts/declaration_negative.py "$dir" | tee "$dir/declaration-negative"
     grep -Fqx "Etapa 9, 80 copias inválidas rechazadas" "$dir/declaration-negative"
 
+    python3 scripts/variable_negative.py "$dir" | tee "$dir/variable-negative"
+    grep -Fqx "Etapa 10, 171 copias inválidas rechazadas" "$dir/variable-negative"
+
     # El comparador ya ha leído cada fila. Exigir sus recuentos por modo.
-    local rows=(0 8390 4369 3415 7360 4585 13092 88784 10368 32142)
+    local rows=(0 8390 4369 3415 7360 4585 13092 88784 10368 32142 116628)
+    local variable_cases=2003 operations=13212 versions=2141
     local html_cases=2522 selector_cases=7047 queries=2248 declaration_cases=3942
     if [[ $name == ampliada ]]; then
-        rows=(0 8390 89795 21415 34351 13674 42468 264430 30068 265742)
+        rows=(0 8390 89795 21415 34351 13674 42468 264430 30068 265742 750853)
         html_cases=5532
         selector_cases=10253
         queries=5448
         declaration_cases=8972
+        variable_cases=6019
+        operations=65585
+        versions=14264
     fi
     for mode in run build; do
-        for stage in {1..9}; do
+        for stage in {1..10}; do
             grep -Eq "^etapa $stage, $mode, ([0-9]+ (casos|consultas), )?${rows[stage]} filas idénticas$" "$dir/comparison"
         done
         grep -Fqx "etapa 6, $mode, $html_cases casos, ${rows[6]} filas idénticas" "$dir/comparison"
@@ -253,11 +270,18 @@ run_series() {
         grep -Fqx "etapa 8, $mode, $queries consultas, ${rows[8]} filas idénticas" "$dir/comparison"
         grep -Fqx "etapa 9, $mode, $declaration_cases casos, ${rows[9]} filas idénticas" "$dir/comparison"
         grep -Fqx "etapa 9, $mode, 11 cuerpos de RegistrationView, 45 declaraciones" "$dir/comparison"
+        grep -Fqx "etapa 10, $mode, $variable_cases casos, ${rows[10]} filas idénticas" "$dir/comparison"
+        grep -Fqx "etapa 10, $mode, 6724 consultas de matriz, 21 pares explícitos, 25 particiones" "$dir/comparison"
+        grep -Fqx "etapa 10, $mode, $operations operaciones, $versions versiones, 76 barridos, 42533 intentos adicionales" "$dir/comparison"
         if [[ $name == ampliada ]]; then
+            grep -Fq "etapa 10, $mode, 4000 escenarios aleatorios, 28000 consultas," "$dir/comparison"
             grep -Fq "etapa 9, $mode, 5000 fuentes aleatorias," "$dir/comparison"
             grep -Fq "etapa 8, $mode, 3200 consultas aleatorias," "$dir/comparison"
         fi
     done
+    if [[ $name == ampliada ]]; then
+        python3 scripts/variable_measure.py "$dir" "$build/compiled" "$build/measure"
+    fi
     local digest
     for part in input expected run build; do
         digest=$(sha256sum "$dir/$part")

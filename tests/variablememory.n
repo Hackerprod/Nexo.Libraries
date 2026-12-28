@@ -1,0 +1,104 @@
+// Consumidor aislado de la prueba de retención. Los puntos MemoryInput,
+// MemoryCheckpoint y MemoryResult se observan también en el C emitido.
+use ui.variable;
+use ui.variable.{Channel, Resolution, Scope, Source, Sources, Status};
+use ui.declaration;
+
+const key: String = comptime "--abcdefghijklmnopqrstuv";
+const clean: String = comptime "abcdefghijklmnopqrstuvwx";
+const raw: String = comptime "ABCDEFGHIJKLMNOPQRSTUVWX";
+
+struct Saved {
+    child: Scope;
+    root: Resolution;
+    alternate: Resolution;
+    consumer: Resolution;
+    duplicate: String;
+    invalid: String;
+}
+
+fn MemoryInput(text: view String, whole: view Bool) {
+    AssertEq(text.ByteLen(), 24);
+}
+
+fn Large(text: view String, whole: view Bool) -> Result<String, I64> {
+    let tail = "!".Repeat(16777216);
+    let large = "{text}{tail}";
+    let short = if whole then large.Replace(tail, "") else large.SliceBytes(0, 24)?;
+    AssertEq(short, text);
+    MemoryInput(short, whole);
+    return Ok(short);
+}
+
+fn Rejected(result: view Result<Sources, variable.Error>, duplicate: view Bool) -> Result<String, I64> {
+    match result {
+        Err(variable.Error.DuplicateName(name)) => {
+            AssertEq(duplicate, true);
+            return Ok(name);
+        },
+        Err(variable.Error.InvalidName(name)) => {
+            AssertEq(duplicate, false);
+            return Ok(name);
+        },
+        Ok(_) => {
+            return Err(1);
+        }
+    }
+}
+
+fn Keep(prepared: view Bool, whole: view Bool) -> Result<Saved, I64> {
+    let name = Large(key, whole)?;
+    let text = Large(clean, whole)?;
+    let original = Large(raw, whole)?;
+    let input = Source(name, text, false, Some(original));
+    let item = declaration.Declaration(name, text, Some(original), false, true, false, true, 0, 0, 0, 0);
+    let invalid = declaration.Declaration(text, "", None, false, true, false, true, 0, 0, 0, 0);
+    let sources = if prepared then variable.Prepare([input]).OrErr(1)? else variable.Collect([item]).OrErr(1)?;
+    let duplicate = if prepared then Rejected(variable.Prepare([input, input]), true)? else Rejected(variable.Collect([item, item]), true)?;
+    let bad = Rejected(variable.Collect([invalid]), false)?;
+    let limits = variable.Defaults();
+    let empty = variable.Empty();
+    let parent = variable.Compute(empty, sources, limits);
+    let root = variable.Root(empty, sources, name, Channel.Normal, limits).OrErr(1)?;
+    let alternate = variable.Root(empty, sources, name, Channel.Backdrop, limits).OrErr(1)?;
+    AssertEq(variable.Local(parent, name, Channel.Normal), Some(root));
+    AssertEq(variable.Local(parent, name, Channel.Backdrop), Some(alternate));
+    let child = variable.Compute(parent, variable.Prepare([]).OrErr(1)?, limits);
+    let consumer = variable.Resolve(child, text, Channel.Normal, limits);
+    return Ok(Saved(child, root, alternate, consumer, duplicate, bad));
+}
+
+fn MemoryResult(text: view String, expected: view String) {
+    AssertEq(text, expected);
+}
+
+fn MemoryCheckpoint(saved: view Saved) -> Result<(), I64> {
+    MemoryResult(saved.duplicate, key);
+    MemoryResult(saved.invalid, clean);
+    AssertEq(saved.consumer.Status, Status.Valid);
+    MemoryResult(saved.consumer.Value, clean);
+    MemoryResult(saved.root.Value, clean);
+    MemoryResult(saved.alternate.Value, raw);
+    for channel in [Channel.Normal, Channel.Backdrop] {
+        let expected = if channel == Channel.Normal then clean else raw;
+        let result = variable.Lookup(saved.child, key, channel).OrErr(1)?;
+        AssertEq(result.Status, Status.Valid);
+        AssertEq(result, if channel == Channel.Normal then saved.root else saved.alternate);
+        MemoryResult(result.Value, expected);
+        let resolved = variable.Resolve(saved.child, "var({key})", channel, variable.Defaults());
+        AssertEq(resolved.Status, Status.Valid);
+        MemoryResult(resolved.Value, expected);
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    for prepared in [true, false] {
+        for whole in [true, false] {
+            let saved = Keep(prepared, whole)?;
+            MemoryCheckpoint(saved)?;
+        }
+    }
+    Print("PASS conservación de claves y resultados");
+    return Ok(());
+}
