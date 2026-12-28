@@ -1,0 +1,920 @@
+// Factores propietarios. Se copia una vez la vista de entrada y cada solución tiene su propio búfer.
+
+use std.core;
+use std.math;
+use package.limites;
+use package.limites.Binary;
+use package.{Error, Finite, AllFinite, Checked, Scale, Length, epsilon};
+use super.{Matrix, MatrixView, Zeros};
+mod product;
+mod pivots;
+
+// LU con pivoteo parcial por filas. A[p,:] = L*U.
+@derive(Format)
+pub struct LuFactor {
+    packed: Matrix;
+    order: List<I64>;
+    odd: Bool;
+    diagonal: F64;
+}
+
+// Cholesky inferior para una matriz simétrica definida positiva.
+@derive(Format)
+pub struct CholeskyFactor {
+    lower: Matrix;
+}
+
+// QR de Householder con pivoteo de columnas. A[:,p] = Q*R con Q delgada.
+@derive(Format)
+pub struct QrFactor {
+    packed: Matrix;
+    // Una fila, una cabeza y un exponente local por paso de QR.
+    reflectors: List<Reflector>;
+    order: List<I64>;
+    exponents: List<I64>;
+    rank: I64;
+}
+
+// Solución en el orden original de las incógnitas y norma euclídea del residuo.
+@derive(Format)
+pub struct Fit {
+    pub Solution: List<F64>;
+    pub ResidualNorm: F64;
+}
+
+fn Shape(a: view MatrixView, square: view Bool) -> Result<(), Error> {
+    if a.rows == 0 or a.cols == 0 {
+        return Err(Error.Empty);
+    }
+    if square and a.rows != a.cols {
+        return Err(Error.NotSquare);
+    }
+    if a.rows < a.cols {
+        return Err(Error.ShapeMismatch);
+    }
+    return Ok(());
+}
+
+fn Input(a: view MatrixView, square: view Bool) -> Result<Matrix, Error> {
+    Shape(a, square)?;
+    for i in 0..<a.rows {
+        for j in 0..<a.cols {
+            if not Finite(a.At(i, j)) {
+                return Err(Error.NonFinite);
+            }
+        }
+    }
+    return Ok(a.Copy());
+}
+
+fn RightHand(b: view Slice<F64>, n: view I64) -> Result<(), Error> {
+    if Len(b) != n {
+        return Err(Error.LengthMismatch);
+    }
+    if not AllFinite(b) {
+        return Err(Error.NonFinite);
+    }
+    return Ok(());
+}
+
+// Esta comprobación se aplica a cada división de sustitución, incluso en la inversa.
+fn Quotient(value: view F64, diagonal: view F64) -> Result<F64, Error> {
+    let q = value / diagonal;
+    if not Finite(q) or (value != 0.0 and q == 0.0) {
+        return Err(Error.OutOfRange);
+    }
+    return Ok(q);
+}
+
+fn Permutation(n: view I64) -> List<I64> {
+    var p: List<I64> = [];
+    edit p.Reserve(n);
+    for i in 0..<n {
+        edit p.Push(i);
+    }
+    return move p;
+}
+
+fn SwapOrder(p: edit List<I64>, i: view I64, j: view I64) {
+    let value = p[i];
+    p[i] = p[j];
+    p[j] = value;
+}
+
+fn SwapValues(x: edit List<F64>, i: view I64, j: view I64) {
+    let value = x[i];
+    x[i] = x[j];
+    x[j] = value;
+}
+
+// Factoriza una matriz cuadrada finita. Singular(i) indica pivote cero y
+// SmallPivot(i) indica un pivote relativo al máximo original ≤ nε.
+// Guarda el producto diagonal. Cerca de los límites usa hasta 2n enteros temporales.
+pub fn Lu(a: view MatrixView) -> Result<LuFactor, Error> with no_block, no_suspend, no_io {
+    var w = Input(a, true)?;
+    let n = a.rows;
+    let scale = Scale(w.data);
+    var p = Permutation(n);
+    var odd = false;
+    for k in 0..<n {
+        var pivot = k;
+        var largest = 0.0;
+        for i in k..<n {
+            let value = math.Abs(w.data[i * n + k]);
+            if not Finite(value) {
+                return Err(Error.OutOfRange);
+            }
+            if value > largest {
+                largest = value;
+                pivot = i;
+            }
+        }
+        if largest == 0.0 {
+            return Err(Error.Singular(k));
+        }
+        if largest / scale <= F64(n) * epsilon {
+            return Err(Error.SmallPivot(k));
+        }
+        if pivot != k {
+            SwapOrder(edit p, k, pivot);
+            odd = not odd;
+            for j in 0..<n {
+                SwapValues(edit w.data, k * n + j, pivot * n + j);
+            }
+        }
+        let base = k * n;
+        let diagonal = w.data[base + k];
+        // Los valores de la fila que sale de la submatriz ya no volverán a ser candidatos.
+        for j in k + 1..<n {
+            if not Finite(w.data[base + j]) {
+                return Err(Error.OutOfRange);
+            }
+        }
+        for i in k + 1..<n {
+            let row = i * n;
+            let multiplier = w.data[row + k] / diagonal;
+            w.data[row + k] = multiplier;
+            if multiplier != 0.0 {
+                for j in k + 1..<n {
+                    w.data[row + j] -= multiplier * w.data[base + j];
+                }
+            }
+        }
+    }
+    let diagonal = product.Diagonal(w);
+    return Ok(LuFactor(move w, move p, odd, diagonal));
+}
+
+// Resuelve un sistema cuadrado mediante LU. Para más cargas, conserva Lu(a).
+pub fn Solve(a: view MatrixView, b: view Slice<F64>) -> Result<List<F64>, Error> with no_block, no_suspend, no_io {
+    Shape(a, true)?;
+    RightHand(b, a.rows)?;
+    let factor = Lu(a)?;
+    return factor.Solve(b);
+}
+
+fn UpperSolve(matrix: view Matrix, x: edit Slice<F64>) -> Result<(), Error> {
+    let n = matrix.cols;
+    for step in 0..<n {
+        let i = n - 1 - step;
+        var value = x[i];
+        for j in i + 1..<n {
+            value -= matrix.data[i * n + j] * x[j];
+        }
+        x[i] = Quotient(value, matrix.data[i * n + i])?;
+    }
+    return Ok(());
+}
+
+fn Triangle(a: view Matrix, lower: view Bool) -> Matrix {
+    let n = a.cols;
+    var values: List<F64> = [];
+    edit values.Reserve(n * n);
+    for i in 0..<n {
+        for j in 0..<n {
+            var value = 0.0;
+            if lower and i == j {
+                value = 1.0;
+            }
+            if (lower and j < i) or (not lower and j >= i) {
+                value = a.data[i * n + j];
+            }
+            edit values.Push(value);
+        }
+    }
+    return Matrix(n, n, move values);
+}
+
+// Representación binaria sin redondear subnormales. Todo valor no nulo
+// equivale a value * 2^exponent con 1 <= abs(value) < 2.
+fn Split(x: view F64) -> Binary {
+    if x == 0.0 {
+        return Binary(x, 0);
+    }
+    var size = math.Abs(x);
+    var extra = 0;
+    if size < math.FromBits(4503599627370496) {
+        size *= 18014398509481984.0;
+        extra = 54;
+    }
+    let bits = math.Bits(size);
+    let value = math.FromBits(4607182418800017408 + bits.BitAnd(4503599627370495));
+    return Binary(if x < 0.0 then -value else value, I64(bits.ShiftRight(52)) - 1023 - extra);
+}
+
+extend LuFactor {
+    // Índice de la fila original que ocupa ahora la posición i.
+    pub fn Row(self: view, i: view I64) -> Option<I64> with no_alloc, no_block, no_suspend, no_io {
+        return self.order.Get(i);
+    }
+
+    // Copia de la triangular inferior con diagonal unitaria explícita.
+    pub fn Lower(self: view) -> Matrix with no_block, no_suspend, no_io {
+        return Triangle(self.packed, true);
+    }
+
+    // Copia de la triangular superior.
+    pub fn Upper(self: view) -> Matrix with no_block, no_suspend, no_io {
+        return Triangle(self.packed, false);
+    }
+
+    fn Substitute(self: view, x: edit Slice<F64>) -> Result<(), Error> {
+        let n = self.packed.rows;
+        for i in 0..<n {
+            var value = x[i];
+            for j in 0..<i {
+                value -= self.packed.data[i * n + j] * x[j];
+            }
+            x[i] = Checked(value)?;
+        }
+        return UpperSolve(self.packed, edit x);
+    }
+
+    // Solución de Ax=b en una lista nueva. Exige longitud n y datos finitos.
+    pub fn Solve(self: view, b: view Slice<F64>) -> Result<List<F64>, Error> with no_block, no_suspend, no_io {
+        let n = self.packed.rows;
+        RightHand(b, n)?;
+        var x: List<F64> = [];
+        edit x.Reserve(n);
+        for i in 0..<n {
+            edit x.Push(b[self.order[i]]);
+        }
+        self.Substitute(edit x)?;
+        return Ok(move x);
+    }
+
+    // Determinante escalado con el signo de la permutación. Cero por redondeo o infinito dan OutOfRange.
+    pub fn Determinant(self: view) -> Result<F64, Error> with no_alloc, no_block, no_suspend, no_io {
+        if self.diagonal == 0.0 {
+            return Err(Error.OutOfRange);
+        }
+        return Checked(if self.odd then -self.diagonal else self.diagonal);
+    }
+
+    // Resuelve las columnas de la identidad. Reserva n² para la salida y n para una columna.
+    pub fn Inverse(self: view) -> Result<Matrix, Error> with no_block, no_suspend, no_io {
+        let n = self.packed.rows;
+        var inverse = Zeros(n, n)?;
+        var x = core.FillList(0.0, n);
+        for col in 0..<n {
+            for i in 0..<n {
+                x[i] = if self.order[i] == col then 1.0 else 0.0;
+            }
+            self.Substitute(edit x)?;
+            for i in 0..<n {
+                inverse.data[i * n + col] = x[i];
+            }
+        }
+        return Ok(move inverse);
+    }
+}
+
+// Comprueba finitud, simetría exacta y positividad de cada radicando. A=L*Lᵀ.
+pub fn Cholesky(a: view MatrixView) -> Result<CholeskyFactor, Error> with no_block, no_suspend, no_io {
+    var w = Input(a, true)?;
+    let n = a.rows;
+    for i in 0..<n {
+        for j in 0..<i {
+            if w.data[i * n + j] != w.data[j * n + i] {
+                return Err(Error.NotSymmetric);
+            }
+            w.data[j * n + i] = 0.0;
+        }
+    }
+    for i in 0..<n {
+        let row = i * n;
+        for j in 0..=i {
+            let col = j * n;
+            var value = w.data[row + j];
+            for k in 0..<j {
+                value -= w.data[row + k] * w.data[col + k];
+            }
+            if not Finite(value) {
+                return Err(Error.OutOfRange);
+            }
+            if i == j {
+                if value <= 0.0 {
+                    return Err(Error.NotPositiveDefinite(i));
+                }
+                w.data[row + j] = math.Sqrt(value);
+            } else {
+                w.data[row + j] = Checked(value / w.data[col + j])?;
+            }
+        }
+    }
+    return Ok(CholeskyFactor(move w));
+}
+
+extend CholeskyFactor {
+    // Vista prestada de L, con ceros en el triángulo superior.
+    pub fn Lower(self: view) -> MatrixView from(self) with no_alloc, no_block, no_suspend, no_io {
+        return self.lower.AsView();
+    }
+
+    // Sustituciones en L y Lᵀ. Devuelve una lista nueva de longitud n.
+    pub fn Solve(self: view, b: view Slice<F64>) -> Result<List<F64>, Error> with no_block, no_suspend, no_io {
+        let n = self.lower.rows;
+        RightHand(b, n)?;
+        var x = b.ToList();
+        for i in 0..<n {
+            var value = x[i];
+            for j in 0..<i {
+                value -= self.lower.data[i * n + j] * x[j];
+            }
+            x[i] = Quotient(value, self.lower.data[i * n + i])?;
+        }
+        for step in 0..<n {
+            let i = n - 1 - step;
+            var value = x[i];
+            for j in i + 1..<n {
+                value -= self.lower.data[j * n + i] * x[j];
+            }
+            x[i] = Quotient(value, self.lower.data[i * n + i])?;
+        }
+        return Ok(move x);
+    }
+}
+
+// Escala de la parte activa de una sola columna, después de elegir el pivote.
+// El exponente afecta a su diagonal de R, nunca a las entradas anteriores.
+@derive(Format)
+struct Reflector {
+    row: I64;
+    head: F64;
+    exponent: I64;
+}
+
+// Separamos el exponente de cada columna y de cada entrada del segundo
+// miembro. La transformación de un dato enorme no borra los datos diminutos
+// de otras columnas o filas. Los ceros quedan con exponente canónico cero.
+fn Scaled(value: view F64, power: view I64) -> Binary {
+    let v = Split(value);
+    return Binary(v.Value, if v.Value == 0.0 then 0 else v.Exponent + power);
+}
+
+fn Power(exponent: view I64) -> F64 {
+    return math.FromBits(U64(exponent + 1023).ShiftLeft(52));
+}
+
+// Solo la última operación puede redondear en el intervalo subnormal.
+fn Restore(x: view Binary) -> F64 {
+    if x.Exponent >= -1022 and x.Exponent <= 1023 {
+        return x.Value * Power(x.Exponent);
+    }
+    if x.Exponent > 1023 {
+        return x.Value * math.FromBits(9218868437227405312);
+    }
+    if x.Exponent < -1075 {
+        return x.Value * 0.0;
+    }
+    return (x.Value * Power(x.Exponent + 54)) / 18014398509481984.0;
+}
+
+fn Larger(a: view Binary, b: view Binary) -> Bool {
+    if a.Value == 0.0 or b.Value == 0.0 {
+        return a.Value > b.Value;
+    }
+    return if a.Exponent == b.Exponent then a.Value > b.Value else a.Exponent > b.Exponent;
+}
+
+fn AddScaled(a: view Binary, b: view Binary) -> Binary {
+    if a.Value == 0.0 {
+        return b;
+    }
+    if b.Value == 0.0 {
+        return a;
+    }
+    let delta = b.Exponent - a.Exponent;
+    if delta > 55 {
+        return b;
+    }
+    if delta < -55 {
+        return a;
+    }
+    return Scaled(a.Value + b.Value * Power(delta), a.Exponent);
+}
+
+fn TimesScaled(a: view Binary, factor: view F64) -> Binary {
+    let b = Split(factor);
+    return Scaled(a.Value * b.Value, a.Exponent + b.Exponent);
+}
+
+// La división se hace en la escala original de la solución, con dos operandos
+// normales. Así se evita redondear primero el cociente y volverlo subnormal.
+fn DivideScaled(value: view Binary, diagonal: view Binary) -> Result<F64, Error> {
+    if value.Value == 0.0 {
+        return Ok(0.0);
+    }
+    let exponent = value.Exponent - diagonal.Exponent;
+    if exponent < -1075 or exponent > 1024 {
+        return Err(Error.OutOfRange);
+    }
+    let half = exponent / 2;
+    return Quotient(value.Value * Power(half), diagonal.Value * Power(half - exponent));
+}
+
+// Cada reflector se guarda mediante la columna original z (cabeza aparte),
+// y la diagonal d, de signo opuesto. H[k,:]=zᵀ/d. En particular z[k]/d
+// no depende del redondeo de 1+|z[k]/d|. Si z no tiene cola, H = I.
+fn Ratio(x: view Binary, y: view F64) -> Binary {
+    let d = Split(y);
+    return Scaled(x.Value / d.Value, x.Exponent - d.Exponent);
+}
+
+fn Product(x: view Binary, y: view Binary) -> Binary {
+    return Scaled(x.Value * y.Value, x.Exponent + y.Exponent);
+}
+
+fn SwapBinary(y: edit Slice<Binary>, k: view I64, row: view I64) {
+    let value = y[k];
+    y[k] = y[row];
+    y[row] = value;
+}
+
+// Se proyecta sobre la columna z sin reconstruir su cabeza a partir de τ.
+// Para la cola se descompone y como (y[k]/z[k])·z + r. Como H·z = d·eₖ,
+// basta transformar r, con r[k]=0. El numerador z[k]·y[i]−z[i]·y[k]
+// se suma antes de redondear. Incluso las columnas casi paralelas conservan
+// la componente pequeña. Todas las transformaciones usan el mismo camino.
+fn Apply(a: view Matrix, head: view F64, k: view I64, y: edit Slice<Binary>) {
+    let n = a.cols;
+    let diagonal = a.data[k * n + k];
+    if head == diagonal {
+        return;
+    }
+    let before = y[k];
+    let leading = Split(head);
+    var sum = limites.Zero();
+    limites.Accumulate(edit sum, leading, before);
+    var remainder = limites.Zero();
+    var parallel = true;
+    for i in k + 1..<a.rows {
+        let entry = Split(a.data[i * n + k]);
+        if entry.Value != 0.0 {
+            limites.Accumulate(edit sum, entry, y[i]);
+            if before.Value != 0.0 {
+                var cross = limites.Zero();
+                limites.Accumulate(edit cross, leading, y[i]);
+                limites.Accumulate(edit cross, Binary(-entry.Value, entry.Exponent), before);
+                y[i] = Ratio(limites.Total(cross), head);
+            }
+            limites.Accumulate(edit remainder, entry, y[i]);
+        }
+        if y[i].Value != 0.0 {
+            parallel = false;
+        }
+    }
+    if parallel {
+        // Para y = λ·z, usar directamente H·y = λ·d·eₖ evita redondear
+        // el cuadrado de la diagonal antes de dividirlo por ella.
+        y[k] = Product(Ratio(before, head), Split(diagonal));
+        return;
+    }
+    y[k] = Ratio(limites.Total(sum), diagonal);
+    // y'[i] = r[i] + (z[i]/(z[k]−d))·(zᵀr/d). Se divide primero
+    // por −d para que la suma de las magnitudes del divisor no desborde.
+    let correction = Ratio(Ratio(limites.Total(remainder), diagonal), 1.0 - head / diagonal);
+    if correction.Value != 0.0 {
+        for i in k + 1..<a.rows {
+            let factor = Ratio(Split(a.data[i * n + k]), -diagonal);
+            y[i] = AddScaled(y[i], Product(factor, correction));
+        }
+    }
+}
+
+// Cada entrada de una columna transformada está acotada por la norma
+// original ya validada. El redondeo puede exceder M junto a ese límite.
+fn Bounded(x: view Binary) -> F64 {
+    if x.Exponent > 1023 {
+        let maximum = math.FromBits(9218868437227405311);
+        return if x.Value < 0.0 then -maximum else maximum;
+    }
+    return Restore(x);
+}
+
+// En escalas normales y sin cancelaciones próximas a la precisión de
+// los datos, la forma directa de Householder basta. Primero se comprueba
+// toda la columna. Un rechazo deja intacto el vector para la vía ampliada.
+fn Direct(a: view Matrix, head: view F64, k: view I64, y: edit Slice<F64>) -> Bool {
+    let n = a.cols;
+    let diagonal = a.data[k * n + k];
+    if diagonal == head {
+        return true;
+    }
+    let minimum = Power(-450);
+    let maximum = Power(450);
+    if math.Abs(diagonal) < minimum or math.Abs(diagonal) > maximum {
+        return false;
+    }
+    var sum = 0.0;
+    var correction = 0.0;
+    var absolute = 0.0;
+    var squares = 0.0;
+    for i in k..<a.rows {
+        let z = if i == k then head else a.data[i * n + k];
+        if (z != 0.0 and math.Abs(z) < minimum) or (y[i] != 0.0 and math.Abs(y[i]) < minimum) or math.Abs(y[i]) > maximum {
+            return false;
+        }
+        let term = z * y[i];
+        let part = term - correction;
+        let next = sum + part;
+        correction = (next - sum) - part;
+        sum = next;
+        absolute += math.Abs(term);
+        squares += y[i] * y[i];
+    }
+    var projection = sum / diagonal;
+    // Un producto indistinguible de cero dentro del error de acumulación
+    // exige transformar también la cola con diferencias ampliadas.
+    if math.Abs(sum) < (F64(a.rows) + 4.0) * (128.0 * epsilon) * absolute {
+        return false;
+    }
+    if math.Abs(sum) < absolute / 64.0 {
+        // Una proyección casi ortogonal necesita el producto completo.
+        var precise = limites.Zero();
+        limites.Accumulate(edit precise, Split(head), Split(y[k]));
+        for i in k + 1..<a.rows {
+            limites.Accumulate(edit precise, Split(a.data[i * n + k]), Split(y[i]));
+        }
+        projection = Restore(Ratio(limites.Total(precise), diagonal));
+    }
+    // Si la cola tiene menos de 1/64 de la energía de la columna,
+    // preservar también las diferencias de productos de cada fila.
+    if 64.0 * projection * projection > 63.0 * squares {
+        return false;
+    }
+    let factor = (projection - y[k]) / (head - diagonal);
+    y[k] = projection;
+    for i in k + 1..<a.rows {
+        y[i] += a.data[i * n + k] * factor;
+    }
+    return true;
+}
+
+fn Transform(a: view Matrix, head: view F64, k: view I64, y: edit Slice<F64>, work: edit Slice<Binary>) {
+    if Direct(a, head, k, edit y) {
+        return;
+    }
+    for i in k..<a.rows {
+        work[i] = Split(y[i]);
+    }
+    Apply(a, head, k, edit work);
+    for i in k..<a.rows {
+        y[i] = Bounded(work[i]);
+    }
+}
+
+fn Reflect(a: edit Matrix, k: view I64, row: view I64, norm: view Binary, values: edit Slice<F64>, work: edit Slice<Binary>) -> Reflector {
+    let n = a.cols;
+    // Retirar las direcciones anteriores puede dejar una cola subnormal
+    // incluso si la columna original tenía escala ordinaria. Amplificar
+    // tanto z como su norma conserva el reflector y evita usar RN(s√2)=s
+    // como divisor al transformar el resto de la matriz o materializar Q.
+    let power = if norm.Exponent < -1022 then norm.Exponent else 0;
+    if power != 0 {
+        for i in k..<a.rows {
+            let index = i * n + k;
+            a.data[index] = Restore(Scaled(a.data[index], -power));
+        }
+    }
+    let head = a.data[k * n + k];
+    var axial = true;
+    for i in k + 1..<a.rows {
+        if a.data[i * n + k] != 0.0 {
+            axial = false;
+            break;
+        }
+    }
+    let reflector = Reflector(row, head, power);
+    if axial {
+        return reflector;
+    }
+    let length = if power == 0 then Bounded(norm) else norm.Value;
+    let diagonal = if head < 0.0 then length else -length;
+    a.data[k * n + k] = diagonal;
+    for j in k + 1..<n {
+        for i in k..<a.rows {
+            values[i] = a.data[i * n + j];
+        }
+        Transform(a, head, k, edit values, edit work);
+        for i in k..<a.rows {
+            a.data[i * n + j] = values[i];
+        }
+    }
+    return reflector;
+}
+
+// Un intervalo conservador permite resolver un máximo bien separado sin
+// construir enteros grandes para cada candidata. La resta de dos cuadrados
+// solo se acepta si los intervalos no se tocan, lejos también del umbral.
+// En otro caso el llamador compara los numeradores enteros completos.
+fn ClearPivot(a: view Matrix, k: view I64, powers: view Slice<I64>, norm: view Binary, initial: view Binary, exponent: view I64) -> I64 {
+    let n = a.cols;
+    if a.rows > 4294967296 or norm.Value == 0.0 or norm.Exponent < -1022 or norm.Exponent > 1023 {
+        return -1;
+    }
+    let diagonal = Restore(norm);
+    var largest = 0.0;
+    var second = 0.0;
+    var scale = initial.Value * initial.Value;
+    var pivot = -1;
+    for j in k + 1..<n {
+        // Unidades de 2^exponent. La primera norma queda entre uno y dos
+        // y los productos de la estimación no desbordan ni cerca de M.
+        let shift = powers[j] - exponent;
+        let factor = if shift >= -1022 and shift <= 1023 then Power(shift) else 0.0;
+        var squares = 0.0;
+        var projection = 0.0;
+        for i in k..<a.rows {
+            let value = a.data[i * n + j];
+            let y = if factor != 0.0 then value * factor else Restore(Scaled(value, shift));
+            squares += y * y;
+            projection += (a.data[i * n + k] / diagonal) * y;
+        }
+        scale = math.Max(scale, squares);
+        let remaining = squares - projection * projection;
+        if remaining > largest {
+            pivot = j;
+            second = largest;
+            largest = remaining;
+        } else if remaining > second {
+            second = remaining;
+        }
+    }
+    // Cauchy acota ∑|zᵢyᵢ| por ‖z‖·‖y‖. Con mε < 10^-6, cada suma
+    // de productos aporta menos de 2mε en esa escala. Se reserva margen
+    // para el cuadrado de la proyección, la raíz, la resta y ambas columnas.
+    let margin = 128.0 * (F64(a.rows) + 4.0) * epsilon * scale;
+    return if largest - second > margin then pivot else -1;
+}
+
+// Acepta m≥n>0 y datos finitos. Elige la primera columna de mayor norma restante.
+// Resuelve las comparaciones dudosas en la escala original. Una norma que desborda da
+// OutOfRange. La pérdida de rango se informa al consultar Rank o LeastSquares.
+pub fn Qr(a: view MatrixView) -> Result<QrFactor, Error> with no_block, no_suspend, no_io {
+    var w = Input(a, false)?;
+    let m = w.rows;
+    let n = w.cols;
+    var order = Permutation(n);
+    var exponents = core.FillList(0, n);
+    var reflectors = core.FillList(Reflector(0, 0.0, 0), n);
+    var work = core.FillList(Binary(0.0, 0), if n == 1 then 0 else m);
+    var values = core.FillList(0.0, if n == 1 then 0 else m);
+    // Solo se amplifican las columnas pequeñas. Así se conservan hasta los
+    // últimos bits de una columna que contiene a la vez M y s.
+    for j in 0..<n {
+        var scale = 0.0;
+        for i in 0..<m {
+            scale = math.Max(scale, math.Abs(w.data[i * n + j]));
+        }
+        if scale != 0.0 and scale < 1.0 {
+            let power = Split(scale).Exponent;
+            exponents[j] = power;
+            for i in 0..<m {
+                w.data[i * n + j] = Restore(Scaled(w.data[i * n + j], -power));
+            }
+        }
+    }
+    var pivot = 0;
+    var first = limites.Column(w.data, 0, n, m);
+    for j in 1..<n {
+        let column = limites.Column(w.data, j, n, m);
+        if limites.Larger(column, 2 * (exponents[j] - exponents[pivot]), first) {
+            first = column;
+            pivot = j;
+        }
+    }
+    let firstPower = exponents[pivot];
+    // El primer pivote es el máximo de todas las normas originales.
+    let initial = limites.Root(first);
+    let exponent = initial.Exponent + firstPower;
+    if exponent > 1023 {
+        return Err(Error.OutOfRange);
+    }
+    let threshold = limites.Threshold(first, m);
+    var rank = if limites.Larger(first, 104, threshold) then 1 else 0;
+    var rounded = false;
+    var decisions = pivots.Decisions([], 0);
+    for k in 0..<n {
+        if pivot != k {
+            SwapOrder(edit order, k, pivot);
+            SwapOrder(edit exponents, k, pivot);
+            for i in 0..<m {
+                SwapValues(edit w.data, i * n + k, i * n + pivot);
+            }
+        }
+        let current = limites.Column(w.data, k * n + k, n, m - k);
+        let norm = limites.Root(current);
+        if k + 1 < n {
+            let clear = if Len(decisions.Order) == 0 then ClearPivot(w, k, exponents, norm, initial, exponent) else -1;
+            if clear < 0 and rounded and Len(decisions.Order) == 0 {
+                // Las colas anteriores ya se redondearon. Reexaminar una
+                // sola vez las columnas originales y conservar las decisiones.
+                decisions = pivots.Review(a, order, k);
+                rank = decisions.Rank;
+            }
+            if Len(decisions.Order) != 0 {
+                pivot = k + 1;
+                while order[pivot] != decisions.Order[k + 1] {
+                    pivot += 1;
+                }
+            } else if clear >= 0 {
+                pivot = clear;
+                if rank == k + 1 {
+                    rank += 1;
+                }
+            } else {
+                // Comparar las normas de las colas antes de redondear las
+                // proyecciones evita alterar un empate por una última cifra.
+                pivot = k + 1;
+                let base = k * n;
+                var best = limites.Remaining(current, w.data, base + k, base + pivot, n, m - k);
+                for j in k + 2..<n {
+                    let area = limites.Remaining(current, w.data, base + k, base + j, n, m - k);
+                    if limites.Greater(area, 2 * (exponents[j] - exponents[pivot]), best) {
+                        best = area;
+                        pivot = j;
+                    }
+                }
+                let shift = 104 + 2 * (exponents[pivot] - firstPower);
+                if rank == k + 1 and limites.Greater(best, shift, limites.Combine(current, threshold)) {
+                    rank += 1;
+                }
+            }
+        }
+        // Elegir la cabeza de mayor magnitud mantiene pequeños los
+        // coeficientes de la cola. El intercambio pertenece al reflector,
+        // no a las columnas ya empaquetadas. Q lo deshace en orden inverso.
+        var row = k;
+        for i in k + 1..<m {
+            if math.Abs(w.data[i * n + k]) > math.Abs(w.data[row * n + k]) {
+                row = i;
+            }
+        }
+        if row != k {
+            for j in k..<n {
+                SwapValues(edit w.data, k * n + j, row * n + j);
+            }
+        }
+        reflectors[k] = Reflect(edit w, k, row, norm, edit values, edit work);
+        rounded = rounded or reflectors[k].head != w.data[k * n + k];
+    }
+    return Ok(QrFactor(move w, move reflectors, move order, move exponents, rank));
+}
+
+fn Residual(tail: view Slice<Binary>) -> Result<F64, Error> {
+    var largest = Binary(0.0, 0);
+    for x in tail {
+        let size = Binary(math.Abs(x.Value), x.Exponent);
+        if Larger(size, largest) {
+            largest = size;
+        }
+    }
+    if largest.Value == 0.0 {
+        return Ok(0.0);
+    }
+    // Para una cola grande se conserva la prueba exacta del límite superior.
+    if largest.Exponent >= 990 {
+        var raw: List<F64> = [];
+        edit raw.Reserve(Len(tail));
+        for x in tail {
+            edit raw.Push(Checked(Restore(x))?);
+        }
+        return Checked(Length(raw));
+    }
+    var sum = 0.0;
+    for x in tail {
+        let part = Restore(Scaled(x.Value, x.Exponent - largest.Exponent));
+        sum += part * part;
+    }
+    return Checked(Restore(Scaled(math.Sqrt(sum), largest.Exponent)));
+}
+
+extend QrFactor {
+    // Longitud del prefijo con |Rii|/|R00| > mε. Cero cuando R00=0.
+    pub fn Rank(self: view) -> I64 with no_alloc, no_block, no_suspend, no_io {
+        return self.rank;
+    }
+
+    // Índice original de la columna que ocupa la posición j.
+    pub fn Column(self: view, j: view I64) -> Option<I64> with no_alloc, no_block, no_suspend, no_io {
+        return self.order.Get(j);
+    }
+
+    // Copia de R en la escala original, redondeada sobre la malla F64.
+    // La resolución interna usa la triangular escalada sin este redondeo.
+    pub fn Upper(self: view) -> Matrix with no_block, no_suspend, no_io {
+        var out = Triangle(self.packed, false);
+        for i in 0..<out.rows {
+            for j in i..<out.cols {
+                let index = i * out.cols + j;
+                let local = if i == j then self.reflectors[i].exponent else 0;
+                let power = self.exponents[j] + local;
+                var value = Restore(Scaled(out.data[index], power));
+                if i == j and out.data[index] != 0.0 and math.Abs(value) <= math.FromBits(4503599627370496) {
+                    // Evitar el doble redondeo de la mantisa al retirar
+                    // las escalas de una diagonal subnormal.
+                    let n = self.packed.cols;
+                    let length = limites.TinyLength(self.reflectors[i].head, self.packed.data, index + n, n, self.packed.rows - i - 1, power);
+                    value = if out.data[index] < 0.0 then -length else length;
+                }
+                // La norma de la columna se comprobó antes de factorizar.
+                // Cada |Rij| está acotado por ella, salvo error de redondeo.
+                if Finite(value) {
+                    out.data[index] = value;
+                } else {
+                    let maximum = math.FromBits(9218868437227405311);
+                    out.data[index] = if value < 0.0 then -maximum else maximum;
+                }
+            }
+        }
+        return move out;
+    }
+
+    // Materializa las primeras n columnas de Q aplicando los reflectores en orden inverso.
+    pub fn Orthogonal(self: view) -> Result<Matrix, Error> with no_block, no_suspend, no_io {
+        let n = self.packed.cols;
+        let m = self.packed.rows;
+        var out = Zeros(m, n)?;
+        var work = core.FillList(Binary(0.0, 0), m);
+        var values = core.FillList(0.0, m);
+        for col in 0..<n {
+            for i in 0..<m {
+                values[i] = if i == col then 1.0 else 0.0;
+            }
+            for step in 0..=col {
+                let k = col - step;
+                let reflector = self.reflectors[k];
+                Transform(self.packed, reflector.head, k, edit values, edit work);
+                SwapValues(edit values, k, reflector.row);
+            }
+            for i in 0..<m {
+                out.data[i * n + col] = Checked(values[i])?;
+            }
+        }
+        return Ok(move out);
+    }
+
+    // Resuelve en rango completo aplicando Qᵀ a b. Reserva m pares de mantisa y
+    // exponente, n soluciones y hasta m−n escalares para residuos cercanos al máximo.
+    pub fn LeastSquares(self: view, b: view Slice<F64>) -> Result<Fit, Error> with no_block, no_suspend, no_io {
+        let m = self.packed.rows;
+        let n = self.packed.cols;
+        RightHand(b, m)?;
+        if self.rank != n {
+            return Err(Error.RankDeficient(self.rank));
+        }
+        var y: List<Binary> = [];
+        edit y.Reserve(m);
+        for x in b {
+            edit y.Push(Split(x));
+        }
+        for k in 0..<n {
+            let reflector = self.reflectors[k];
+            SwapBinary(edit y, k, reflector.row);
+            Apply(self.packed, reflector.head, k, edit y);
+        }
+        let residual = Residual(y[n..<m])?;
+        var solution = core.FillList(0.0, n);
+        for step in 0..<n {
+            let i = n - 1 - step;
+            var value = y[i];
+            for j in i + 1..<n {
+                value = AddScaled(value, TimesScaled(y[j], -self.packed.data[i * n + j]));
+            }
+            let diagonal = Scaled(self.packed.data[i * n + i], self.exponents[i] + self.reflectors[i].exponent);
+            let x = DivideScaled(value, diagonal)?;
+            solution[self.order[i]] = x;
+            y[i] = Scaled(x, self.exponents[i]);
+        }
+        return Ok(Fit(move solution, residual));
+    }
+}
+
+// Ajuste de mínimos cuadrados por QR con pivoteo. No forma las ecuaciones normales.
+pub fn LeastSquares(a: view MatrixView, b: view Slice<F64>) -> Result<Fit, Error> with no_block, no_suspend, no_io {
+    Shape(a, false)?;
+    RightHand(b, a.rows)?;
+    let qr = Qr(a)?;
+    return qr.LeastSquares(b);
+}

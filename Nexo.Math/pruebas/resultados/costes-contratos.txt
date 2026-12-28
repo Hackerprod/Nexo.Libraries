@@ -1,0 +1,20 @@
+main.n
+  9: `Calcular` no reserva memoria (comprobado)
+  24: `TestCostes` reserva siempre en 3 sitios
+      25:24 llama a `Identity`, que llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      26:61 crea una lista
+      27:24 llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  32: `Main` reserva siempre en 2 sitios
+      33:5 llama a `TestCostes`, que crea una lista, en la línea 26; puede repetirse
+      34:5 llama a `TestOtrosContratos`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en ../../dense/factor/pivots.n:218; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  37: `Controles` no reserva memoria (comprobado)
+  44: `Escalares` no reserva memoria (comprobado)
+  59: `Transformar` no reserva memoria (comprobado)
+  69: `TestOtrosContratos` puede reservar en 4 sitios
+      70:31 llama a `Identity`, que llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      72:25 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      73:25 llama a `Cholesky`, que llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      74:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en ../../dense/factor/pivots.n:218; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`

@@ -1,0 +1,11 @@
+use nm.dense;
+use std.test;
+
+fn Mirar(a: view dense.Matrix) -> dense.MatrixView from(a) {
+    return a.AsView();
+}
+
+fn Main() {
+    let a = test.Value(dense.Identity(1));
+    AssertEq(Mirar(a).Get(0, 0), Some(1.0));
+}

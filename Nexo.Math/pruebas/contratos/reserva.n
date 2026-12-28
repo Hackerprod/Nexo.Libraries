@@ -1,0 +1,12 @@
+// compile_fail NX-E0412
+use nm.dense;
+use std.test;
+
+fn Copiar(a: view dense.MatrixView) -> dense.Matrix with no_alloc, no_block, no_suspend, no_io {
+    return a.Copy();
+}
+
+fn Main() {
+    let a = test.Value(dense.Identity(1));
+    AssertEq(Copiar(a.AsView()).Get(0, 0), Some(1.0));
+}

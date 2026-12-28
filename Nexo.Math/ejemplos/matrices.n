@@ -1,0 +1,23 @@
+// Multiplicación rectangular con una vista transpuesta y destino reutilizable.
+
+use std.test;
+use nexomath.dense;
+
+pub fn Rectangular() with unrestricted {
+    let data: Array<F64, length: 6> = [1.0, 4.0, 2.0, 5.0, 3.0, 6.0];
+    let columns = test.Value(dense.Borrow(3, 2, data));
+    let a = columns.Transpose();
+    let b = test.Value(dense.FromRows(3, 2, [7.0, 8.0, 9.0, 10.0, 11.0, 12.0]));
+    var c = test.Value(dense.Zeros(2, 2));
+    test.Value(dense.Gemm(a, b.AsView(), edit c));
+    AssertEq(c.Get(0, 0), Some(58.0));
+    AssertEq(c.Get(1, 1), Some(154.0));
+    let copy = c.AsView().Copy();
+    test.Value(dense.Gemm(a, b.AsView(), edit c, alpha: -2.0, beta: 0.5));
+    AssertEq(copy.Get(0, 1), Some(64.0));
+    AssertEq(c.Get(0, 1), Some(-96.0));
+}
+
+fn TestRectangular() {
+    Rectangular();
+}

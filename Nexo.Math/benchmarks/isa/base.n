@@ -1,0 +1,23 @@
+use std.core;
+use std.time;
+
+fn Axpy(a: view Slice<F64>, x: view F64, y: edit Slice<F64>) with no_alloc, no_io, no_block, no_suspend {
+    for i in 0..<Len(y) {
+        y[i] += x * a[i];
+    }
+}
+
+fn Main() {
+    let a = core.FillList(0.5, 2048);
+    var y = core.FillList(0.0, 2048);
+    let start = time.Ticks();
+    for j in 0..<1000000 {
+        Axpy(a, F64(j % 7), edit y);
+    }
+    let elapsed = time.Ticks() - start;
+    var total = 0.0;
+    for v in y {
+        total += v;
+    }
+    Print("{elapsed} {total}");
+}

@@ -1,0 +1,48 @@
+{
+  "nexo": "nexo 0.9.0",
+  "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+  "kernel": "6.18.64",
+  "cpu": 2,
+  "pasos": 3000000,
+  "huella_fuente": "361cba3f0beebe72214cffac247fae6ffcf027878dc18f661c04044548d6094e",
+  "huella_C": "74a623c866734838a9b8f5e107601bf55f1fda403bcd170b8163f39322e8f16f",
+  "opciones": [
+    {
+      "orden": "nexo build --no-hot --cc gcc base.n --target-cpu x86-64-v3",
+      "salida": "opción desconocida: --target-cpu",
+      "código": 2
+    },
+    {
+      "orden": "nexo build --no-hot --cc gcc base.n -- -mavx2",
+      "salida": "opción desconocida: --",
+      "código": 2
+    }
+  ],
+  "órdenes": [
+    "nexo --version",
+    "gcc --version",
+    "nexo check base.n --costs",
+    "nexo build --no-hot --cc gcc base.n -o normal",
+    "nexo build --no-hot --emit-c base.n -o base.c",
+    "gcc -std=gnu11 -w -fno-strict-aliasing -ffp-contract=off -O3 -DNDEBUG -fopt-info-vec-optimized=directo.txt base.c -pthread -lm -ldl -o directo",
+    "gcc -std=gnu11 -w -fno-strict-aliasing -ffp-contract=off -O3 -DNDEBUG -mavx2 -fopt-info-vec-optimized=avx2.txt base.c -pthread -lm -ldl -o avx2"
+  ],
+  "resumen": {
+    "normal": {
+      "mediana_ns": 1193204275,
+      "MAD_rel": 0.05115349339491765,
+      "mínimo_ns": 1101103020
+    },
+    "directo": {
+      "mediana_ns": 1185862025,
+      "MAD_rel": 0.041162820775882424,
+      "mínimo_ns": 1079330905
+    },
+    "avx2": {
+      "mediana_ns": 990925220,
+      "MAD_rel": 0.04074547017786065,
+      "mínimo_ns": 925912573
+    }
+  },
+  "directo_sobre_avx2": 1.1967220139981904
+}

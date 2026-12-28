@@ -1,0 +1,227 @@
+// Reducciones, probabilidades y cálculo escalar. Los recorridos respetan el orden de índice.
+
+use std.math;
+use package.{Error, Finite, AllFinite, Checked, Length, Accumulator};
+
+// Producto escalar IEEE desde +0. LengthMismatch si difieren las longitudes.
+pub fn Dot(x: view Slice<F64>, y: view Slice<F64>) -> Result<F64, Error> with no_alloc, no_block, no_suspend, no_io {
+    if Len(x) != Len(y) {
+        return Err(Error.LengthMismatch);
+    }
+    var value = 0.0;
+    for i in 0..<Len(x) {
+        value += x[i] * y[i];
+    }
+    return Ok(value);
+}
+
+// Norma euclídea escalada. La secuencia vacía da +0. NaN prevalece sobre infinito.
+pub fn Norm(x: view Slice<F64>) -> F64 with no_alloc, no_block, no_suspend, no_io {
+    return Length(x);
+}
+
+// Suma compensada de Neumaier sobre datos finitos. La secuencia vacía da +0.
+pub fn Sum(x: view Slice<F64>) -> Result<F64, Error> with no_alloc, no_block, no_suspend, no_io {
+    if not AllFinite(x) {
+        return Err(Error.NonFinite);
+    }
+    var acc = Accumulator(0.0, 0.0);
+    for value in x {
+        edit acc.AddTerm(value);
+    }
+    // Un desbordamiento de la suma o corrección sigue siendo no finito al final.
+    return Checked(acc.Total());
+}
+
+// Compensa la suma de productos ya redondeados. Exige finitud y longitud común.
+pub fn DotAccurate(x: view Slice<F64>, y: view Slice<F64>) -> Result<F64, Error> with no_alloc, no_block, no_suspend, no_io {
+    if Len(x) != Len(y) {
+        return Err(Error.LengthMismatch);
+    }
+    if not AllFinite(x) or not AllFinite(y) {
+        return Err(Error.NonFinite);
+    }
+    var acc = Accumulator(0.0, 0.0);
+    for i in 0..<Len(x) {
+        edit acc.AddTerm(x[i] * y[i]);
+    }
+    return Checked(acc.Total());
+}
+
+fn MaximumIndex(x: view Slice<F64>) -> Result<I64, Error> {
+    if Len(x) == 0 {
+        return Err(Error.Empty);
+    }
+    var index = 0;
+    for i in 0..<Len(x) {
+        if not Finite(x[i]) {
+            return Err(Error.NonFinite);
+        }
+        if x[i] > x[index] {
+            index = i;
+        }
+    }
+    return Ok(index);
+}
+
+// Logaritmo de la suma de exponenciales. Exige al menos un dato y todos finitos.
+// Separa una aparición del máximo para conservar incrementos menores que un ulp de 1.
+pub fn LogSumExp(x: view Slice<F64>) -> Result<F64, Error> with no_alloc, no_block, no_suspend, no_io {
+    let pivot = MaximumIndex(x)?;
+    let maximum = x[pivot];
+    var rest = Accumulator(0.0, 0.0);
+    for i in 0..<Len(x) {
+        if i != pivot {
+            edit rest.AddTerm(math.Exp(x[i] - maximum));
+        }
+    }
+    let t = rest.Total();
+    let u = 1.0 + t;
+    let correction = if u == 1.0 then t else math.Ln(u) * (t / (u - 1.0));
+    return Checked(maximum + correction);
+}
+
+// Probabilidades de una fila no vacía y finita. Verifica las longitudes y la entrada antes de escribir.
+pub fn SoftmaxInto(x: view Slice<F64>, out: edit Slice<F64>) -> Result<(), Error> with no_alloc, no_block, no_suspend, no_io {
+    if Len(x) != Len(out) {
+        return Err(Error.LengthMismatch);
+    }
+    let pivot = MaximumIndex(x)?;
+    let maximum = x[pivot];
+    var sum = Accumulator(0.0, 0.0);
+    for i in 0..<Len(x) {
+        let term = math.Exp(x[i] - maximum);
+        out[i] = term;
+        edit sum.AddTerm(term);
+    }
+    // Hay al menos un término igual a 1 y todos están en [0,1].
+    let total = sum.Total();
+    for edit value in out {
+        value /= total;
+    }
+    return Ok(());
+}
+
+// Intervalo final y semisuma correctamente redondeada. Iterations cuenta solo evaluaciones interiores.
+@derive(Format, PartialEq)
+pub struct Root {
+    pub Value: F64;
+    pub Low: F64;
+    pub High: F64;
+    pub Iterations: I64;
+}
+
+// Ramas de midpoint de libstdc++ 14.2. Se evita tanto desbordar la suma como
+// redondear dos veces al dividir un subnormal antes de sumar.
+fn Midpoint(a: view F64, b: view F64) -> F64 {
+    let large = math.FromBits(9218868437227405311) * 0.5;
+    let small = math.FromBits(9007199254740992);
+    if math.Abs(a) <= large and math.Abs(b) <= large {
+        return (a + b) * 0.5;
+    }
+    if math.Abs(a) < small {
+        return a + b * 0.5;
+    }
+    if math.Abs(b) < small {
+        return a * 0.5 + b;
+    }
+    return a * 0.5 + b * 0.5;
+}
+
+fn Evaluation(x: view F64) -> Result<F64, Error> {
+    if not Finite(x) {
+        return Err(Error.NonFinite);
+    }
+    return Ok(x);
+}
+
+// Busca la raíz de una función continua con cambio de signo en lo<hi. Requiere
+// absTol≥0, 0≤relTol<1, alguna tolerancia positiva y presupuesto positivo.
+pub fn Bisect<F: Call(view F64) -> F64 with {create(unrestricted), copy(unrestricted), call(no_alloc, no_block, no_suspend, no_io), drop(unrestricted)}>(f: view F, lo: view F64, hi: view F64, absTol: view F64, relTol: view F64, maxIterations: view I64) -> Result<Root, Error> with no_alloc, no_block, no_suspend, no_io {
+    if not Finite(lo) or not Finite(hi) or not Finite(absTol) or not Finite(relTol) {
+        return Err(Error.NonFinite);
+    }
+    if lo >= hi or maxIterations <= 0 or absTol < 0.0 or relTol < 0.0 or relTol >= 1.0 or (absTol == 0.0 and relTol == 0.0) {
+        return Err(Error.InvalidParameter);
+    }
+    let first = Evaluation(f(lo))?;
+    if first == 0.0 {
+        return Ok(Root(lo, lo, lo, 0));
+    }
+    let last = Evaluation(f(hi))?;
+    if last == 0.0 {
+        return Ok(Root(hi, hi, hi, 0));
+    }
+    let negative = first < 0.0;
+    if negative == (last < 0.0) {
+        return Err(Error.NoBracket);
+    }
+    var left = lo;
+    var right = hi;
+    var count = 0;
+    while true {
+        let middle = Midpoint(left, right);
+        let d = math.Max(right - middle, middle - left);
+        let tolerance = math.Max(absTol, relTol * math.Abs(middle));
+        if d <= tolerance {
+            return Ok(Root(middle, left, right, count));
+        }
+        if count >= maxIterations {
+            return Err(Error.NoConvergence(count));
+        }
+        if middle == left or middle == right {
+            return Err(Error.Stagnation);
+        }
+        let value = Evaluation(f(middle))?;
+        count += 1;
+        if value == 0.0 {
+            return Ok(Root(middle, middle, middle, count));
+        }
+        if (value < 0.0) == negative {
+            left = middle;
+        } else {
+            right = middle;
+        }
+    }
+}
+
+// Simpson compuesto con 2 a 2^53 paneles pares, nodos crecientes y suma compensada.
+// Invierte el signo si b<a y devuelve +0 sin evaluar si a=b.
+pub fn Simpson<F: Call(view F64) -> F64 with {create(unrestricted), copy(unrestricted), call(no_alloc, no_block, no_suspend, no_io), drop(unrestricted)}>(f: view F, a: view F64, b: view F64, panels: view I64) -> Result<F64, Error> with no_alloc, no_block, no_suspend, no_io {
+    if panels < 2 or panels > 9007199254740992 or panels % 2 != 0 {
+        return Err(Error.InvalidParameter);
+    }
+    if not Finite(a) or not Finite(b) {
+        return Err(Error.NonFinite);
+    }
+    if a == b {
+        return Ok(0.0);
+    }
+    let low = math.Min(a, b);
+    let high = math.Max(a, b);
+    let width = Checked(high - low)?;
+    let step = width / F64(panels);
+    if step == 0.0 {
+        return Err(Error.Stagnation);
+    }
+    var sum = Accumulator(0.0, 0.0);
+    edit sum.AddTerm(Evaluation(f(low))?);
+    var previous = low;
+    for i in 1..<panels {
+        let node = Checked(low + F64(i) * step)?;
+        if node <= previous or node >= high {
+            return Err(Error.Stagnation);
+        }
+        previous = node;
+        let weight = if i % 2 == 0 then 2.0 else 4.0;
+        let value = Evaluation(f(node))?;
+        edit sum.AddTerm(Checked(weight * value)?);
+        if not Finite(sum.Total()) {
+            return Err(Error.OutOfRange);
+        }
+    }
+    edit sum.AddTerm(Evaluation(f(high))?);
+    let total = Checked(sum.Total())?;
+    let integral = Checked(if step < 1.0 then (step * total) / 3.0 else (step / 3.0) * total)?;
+    return Ok(if b < a then -integral else integral);
+}

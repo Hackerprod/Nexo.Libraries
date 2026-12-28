@@ -1,0 +1,90 @@
+{
+  "órdenes": [
+    "gcc -std=gnu11 -w -fno-strict-aliasing -ffp-contract=off -O3 -DNDEBUG -fopt-info-vec-optimized=bucles.txt ../nexo.c -pthread -lm -ldl -o recompilado",
+    "gcc -std=gnu11 -w -fno-strict-aliasing -ffp-contract=off -O3 -DNDEBUG -fno-tree-vectorize sin-vectorizar.c -pthread -lm -ldl -o Nexo",
+    "g++ -std=c++20 -O3 -DNDEBUG -ffp-contract=off -DEIGEN_DONT_PARALLELIZE -DEIGEN_DONT_VECTORIZE -fno-tree-vectorize -I $EIGEN_INCLUDE_DIR main.cpp -o $OUT/diagnóstico/Eigen",
+    "cargo build --release --locked"
+  ],
+  "MMTEST_FEATURE": "sse2",
+  "RUSTFLAGS": "-C no-vectorize-loops -C no-vectorize-slp",
+  "C_sha256": "2f5fd5ffb735e9a1ba4e025007bd0d4bcdda4720f6ae97f215ef219a623aeef6",
+  "funciones": {
+    "GemvInto": {
+      "línea": 10433,
+      "comprobaciones_índice_estáticas": 13,
+      "versiones_de_bucle_sin_prueba_interior": 2,
+      "reservas_explícitas": 0
+    },
+    "RowsProduct": {
+      "línea": 10615,
+      "comprobaciones_índice_estáticas": 5,
+      "versiones_de_bucle_sin_prueba_interior": 2,
+      "reservas_explícitas": 0
+    },
+    "Gemm": {
+      "línea": 10715,
+      "comprobaciones_índice_estáticas": 2,
+      "versiones_de_bucle_sin_prueba_interior": 0,
+      "reservas_explícitas": 0
+    },
+    "Input": {
+      "línea": 10956,
+      "comprobaciones_índice_estáticas": 0,
+      "versiones_de_bucle_sin_prueba_interior": 0,
+      "reservas_explícitas": 0
+    },
+    "Lu": {
+      "línea": 11107,
+      "comprobaciones_índice_estáticas": 8,
+      "versiones_de_bucle_sin_prueba_interior": 1,
+      "reservas_explícitas": 0
+    },
+    "UpperSolve": {
+      "línea": 11339,
+      "comprobaciones_índice_estáticas": 5,
+      "versiones_de_bucle_sin_prueba_interior": 1,
+      "reservas_explícitas": 0
+    },
+    "Cholesky": {
+      "línea": 11575,
+      "comprobaciones_índice_estáticas": 9,
+      "versiones_de_bucle_sin_prueba_interior": 2,
+      "reservas_explícitas": 0
+    },
+    "SoftmaxInto": {
+      "línea": 12524,
+      "comprobaciones_índice_estáticas": 3,
+      "versiones_de_bucle_sin_prueba_interior": 0,
+      "reservas_explícitas": 0
+    },
+    "Vec3_Cross": {
+      "línea": 25566,
+      "comprobaciones_índice_estáticas": 0,
+      "versiones_de_bucle_sin_prueba_interior": 0,
+      "reservas_explícitas": 0
+    },
+    "LuFactor_Substitute": {
+      "línea": 26712,
+      "comprobaciones_índice_estáticas": 4,
+      "versiones_de_bucle_sin_prueba_interior": 1,
+      "reservas_explícitas": 0
+    },
+    "LuFactor_Solve": {
+      "línea": 26777,
+      "comprobaciones_índice_estáticas": 3,
+      "versiones_de_bucle_sin_prueba_interior": 1,
+      "reservas_explícitas": 1
+    },
+    "CholeskyFactor_Solve": {
+      "línea": 27016,
+      "comprobaciones_índice_estáticas": 10,
+      "versiones_de_bucle_sin_prueba_interior": 2,
+      "reservas_explícitas": 0
+    }
+  },
+  "variantes": {
+    "Nexo": "bb392a00157a842e597d4ca24a7c83c3f382945fdc039964269e6f003e012cf5",
+    "Eigen": "30d8606b5cebed0cc7c91818345f456a85e23ce15ff37a8a412e006305747c52",
+    "nalgebra": "8f65a5abcb0c25ccb3405a7f546629efce76080a32dc7c292a8372b68a51e6e5"
+  }
+}

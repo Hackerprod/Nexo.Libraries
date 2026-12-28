@@ -1,0 +1,174 @@
+// Coordenadas diestras, vectores columna, ángulos en radianes. En B*A actúa primero A.
+
+use std.math;
+use package.{Error, Finite, AllFinite, epsilon};
+use package.fixed.{Vec3, Vec4, Mat3, Mat4, FromRows3, FromRows4};
+
+// Cuaternión unitario. Las dos representaciones de signo opuesto giran igual.
+@derive(Format)
+pub struct Rotation {
+    q: Vec4;
+}
+
+// Normaliza (x,y,z,w). Exige datos finitos y norma distinta de cero.
+pub fn FromQuaternion(q: view Vec4) -> Result<Rotation, Error> with no_alloc, no_block, no_suspend, no_io {
+    return Ok(Rotation(q.Normalize()?));
+}
+
+// Giro positivo según la mano derecha. El eje puede tener cualquier longitud no nula.
+pub fn AxisAngle(axis: view Vec3, radians: view F64) -> Result<Rotation, Error> with no_alloc, no_block, no_suspend, no_io {
+    if not Finite(radians) {
+        return Err(Error.NonFinite);
+    }
+    let n = axis.Normalize()?;
+    let half = radians * 0.5;
+    let v = n * math.Sin(half);
+    return FromQuaternion(Vec4(v.X, v.Y, v.Z, math.Cos(half)));
+}
+
+extend Rotation {
+    // Componentes (x,y,z,w). La parte escalar es W.
+    pub fn Components(self: view) -> Vec4 with no_alloc, no_block, no_suspend, no_io {
+        return self.q;
+    }
+
+    // Gira un vector. Producto directo IEEE con la matriz de rotación.
+    pub fn Rotate(self: view, v: view Vec3) -> Vec3 with no_alloc, no_block, no_suspend, no_io {
+        return self.ToMat3() * v;
+    }
+
+    // Matriz diestra que actúa sobre columnas.
+    pub fn ToMat3(self: view) -> Mat3 with no_alloc, no_block, no_suspend, no_io {
+        let x = self.q.X;
+        let y = self.q.Y;
+        let z = self.q.Z;
+        let w = self.q.W;
+        let r = Vec3(1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - z * w), 2.0 * (x * z + y * w));
+        let s = Vec3(2.0 * (x * y + z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - x * w));
+        let t = Vec3(2.0 * (x * z - y * w), 2.0 * (y * z + x * w), 1.0 - 2.0 * (x * x + y * y));
+        return FromRows3(r, s, t);
+    }
+
+    // Producto de Hamilton renormalizado. Actúa primero other.
+    pub fn Compose(self: view, other: view Rotation) -> Result<Rotation, Error> with no_alloc, no_block, no_suspend, no_io {
+        let a = self.q;
+        let b = other.q;
+        let u = Vec3(a.X, a.Y, a.Z);
+        let v = Vec3(b.X, b.Y, b.Z);
+        let t = u * b.W + v * a.W + u.Cross(v);
+        return FromQuaternion(Vec4(t.X, t.Y, t.Z, a.W * b.W - u.Dot(v)));
+    }
+}
+
+// Traslación afín. Copia sus tres componentes a la última columna.
+pub fn Translation(offset: view Vec3) -> Mat4 with no_alloc, no_block, no_suspend, no_io {
+    let x = Vec4(1.0, 0.0, 0.0, offset.X);
+    let y = Vec4(0.0, 1.0, 0.0, offset.Y);
+    let z = Vec4(0.0, 0.0, 1.0, offset.Z);
+    return FromRows4(x, y, z, Vec4(0.0, 0.0, 0.0, 1.0));
+}
+
+// Escala afín. Copia los tres factores a la diagonal.
+pub fn Scaling(scale: view Vec3) -> Mat4 with no_alloc, no_block, no_suspend, no_io {
+    let x = Vec4(scale.X, 0.0, 0.0, 0.0);
+    let y = Vec4(0.0, scale.Y, 0.0, 0.0);
+    let z = Vec4(0.0, 0.0, scale.Z, 0.0);
+    return FromRows4(x, y, z, Vec4(0.0, 0.0, 0.0, 1.0));
+}
+
+fn Valid(v: view Vec3) -> Bool {
+    return Finite(v.X) and Finite(v.Y) and Finite(v.Z);
+}
+
+fn Transformed(m: view Mat4, v: view Vec3, w: view F64, project: view Bool) -> Result<Vec3, Error> {
+    let a = m.ToArray();
+    if not project and (a[12] != 0.0 or a[13] != 0.0 or a[14] != 0.0 or a[15] != 1.0) {
+        return Err(Error.InvalidParameter);
+    }
+    if not AllFinite(a) or not Valid(v) {
+        return Err(Error.NonFinite);
+    }
+    let r = m * Vec4(v.X, v.Y, v.Z, w);
+    let xyz = Vec3(r.X, r.Y, r.Z);
+    if not Valid(xyz) or not Finite(r.W) {
+        return Err(Error.OutOfRange);
+    }
+    if not project {
+        return Ok(xyz);
+    }
+    if r.W == 0.0 {
+        return Err(Error.Degenerate);
+    }
+    let out = Vec3(r.X / r.W, r.Y / r.W, r.Z / r.W);
+    if not Valid(out) {
+        return Err(Error.OutOfRange);
+    }
+    return Ok(out);
+}
+
+// Aplica w=1. Exige finitud y última fila [0,0,0,1].
+pub fn AffinePoint(m: view Mat4, v: view Vec3) -> Result<Vec3, Error> with no_alloc, no_block, no_suspend, no_io {
+    return Transformed(m, v, 1.0, false);
+}
+
+// Aplica w=0, sin traslación. Exige finitud y última fila [0,0,0,1].
+pub fn AffineDirection(m: view Mat4, v: view Vec3) -> Result<Vec3, Error> with no_alloc, no_block, no_suspend, no_io {
+    return Transformed(m, v, 0.0, false);
+}
+
+// Divide por w sin recorte. Exige finitud y rechaza w=0 con Degenerate.
+pub fn Project(m: view Mat4, v: view Vec3) -> Result<Vec3, Error> with no_alloc, no_block, no_suspend, no_io {
+    return Transformed(m, v, 1.0, true);
+}
+
+// Cámara en eye hacia target. Rechaza direcciones coincidentes y bases con seno ≤ 32ε.
+pub fn LookAtRh(eye: view Vec3, target: view Vec3, up: view Vec3) -> Result<Mat4, Error> with no_alloc, no_block, no_suspend, no_io {
+    if not Valid(eye) or not Valid(target) or not Valid(up) {
+        return Err(Error.NonFinite);
+    }
+    var back = eye - target;
+    if not Valid(back) {
+        back = eye * 0.5 - target * 0.5;
+    }
+    let z = back.Normalize().OrErr(Error.Degenerate)?;
+    let vertical = up.Normalize().OrErr(Error.Degenerate)?;
+    let cross = vertical.Cross(z);
+    if cross.Norm() <= 32.0 * epsilon {
+        return Err(Error.Degenerate);
+    }
+    let x = cross.Normalize()?;
+    let y = z.Cross(x);
+    let tx = -x.Dot(eye);
+    let ty = -y.Dot(eye);
+    let tz = -z.Dot(eye);
+    if not Finite(tx) or not Finite(ty) or not Finite(tz) {
+        return Err(Error.OutOfRange);
+    }
+    let rowX = Vec4(x.X, x.Y, x.Z, tx);
+    let rowY = Vec4(y.X, y.Y, y.Z, ty);
+    let rowZ = Vec4(z.X, z.Y, z.Z, tz);
+    return Ok(FromRows4(rowX, rowY, rowZ, Vec4(0.0, 0.0, 0.0, 1.0)));
+}
+
+// Proyección hacia −Z con profundidad 0 en near y 1 en far. Requiere 0<fovY<π,
+// aspecto positivo y 0<near<far. Rechaza factores que pierden su magnitud.
+pub fn PerspectiveRhZo(fovY: view F64, aspect: view F64, near: view F64, far: view F64) -> Result<Mat4, Error> with no_alloc, no_block, no_suspend, no_io {
+    if not Finite(fovY) or not Finite(aspect) or not Finite(near) or not Finite(far) {
+        return Err(Error.NonFinite);
+    }
+    if fovY <= 0.0 or fovY >= math.Pi() or aspect <= 0.0 or near <= 0.0 or near >= far {
+        return Err(Error.InvalidParameter);
+    }
+    let half = fovY * 0.5;
+    let y = math.Cos(half) / math.Sin(half);
+    let x = y / aspect;
+    let a = -far / (far - near);
+    let b = near * a;
+    if not Finite(x) or not Finite(y) or not Finite(a) or not Finite(b) or x == 0.0 or y == 0.0 or b == 0.0 {
+        return Err(Error.OutOfRange);
+    }
+    let rowX = Vec4(x, 0.0, 0.0, 0.0);
+    let rowY = Vec4(0.0, y, 0.0, 0.0);
+    let rowZ = Vec4(0.0, 0.0, a, b);
+    return Ok(FromRows4(rowX, rowY, rowZ, Vec4(0.0, 0.0, -1.0, 0.0)));
+}

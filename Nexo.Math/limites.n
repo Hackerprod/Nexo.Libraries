@@ -1,0 +1,390 @@
+// Cuadrados exactos de vectores F64 y raíz redondeada al par.
+use std.core;
+use std.math;
+
+const mask: U64 = comptime U64(134217727);
+
+// Una magnitud normalizada conserva los 53 bits aun si la norma original era subnormal.
+pub struct Binary {
+    pub Value: F64;
+    pub Exponent: I64;
+}
+
+// En unidades s=2^-1074, cada entrada es un entero de menos de 2^2098.
+// 164 dígitos de base 2^27 admiten hasta 2^63 cuadrados y dos factores de 63 bits.
+pub struct Squares {
+    digits: Array<U64, length: 164>;
+    highest: I64;
+}
+
+fn AddDigit(sum: edit Slice<U64>, index: view I64, value: view U64) {
+    var i = index;
+    var carry = value;
+    while carry > 0 {
+        carry += sum[i];
+        sum[i] = carry.BitAnd(mask);
+        carry = carry.ShiftRight(27);
+        i += 1;
+    }
+}
+
+// Producto de dos enteros de 53 bits. Acotar los términos antes de desplazar
+// permite sumar en cualquier posición del acumulador sin desbordar U64.
+fn Product(sum: edit Slice<U64>, x: view U64, y: view U64, offset: view I64) {
+    let at = offset / 27;
+    let shift = offset % 27;
+    let a = x.BitAnd(mask);
+    let b = x.ShiftRight(27);
+    let c = y.BitAnd(mask);
+    let d = y.ShiftRight(27);
+    let terms: Array<U64, length: 3> = [a * c, a * d + b * c, b * d];
+    for k in 0..<3 {
+        AddDigit(edit sum, at + k, terms[k].BitAnd(mask).ShiftLeft(shift));
+        AddDigit(edit sum, at + k + 1, terms[k].ShiftRight(27).ShiftLeft(shift));
+    }
+}
+
+fn Highest(digits: view Slice<U64>) -> I64 {
+    for step in 0..<Len(digits) {
+        let i = Len(digits) - 1 - step;
+        if digits[i] != 0 {
+            var size = digits[i];
+            var top = i * 27;
+            while size > 1 {
+                size = size.ShiftRight(1);
+                top += 1;
+            }
+            return top;
+        }
+    }
+    return -1;
+}
+
+fn Bit(digits: view Slice<U64>, index: view I64) -> U64 {
+    if index < 0 or index >= Len(digits) * 27 {
+        return U64(0);
+    }
+    return digits[index / 27].ShiftRight(index % 27).BitAnd(1);
+}
+
+fn Below(digits: view Slice<U64>, index: view I64) -> Bool {
+    if index <= 0 {
+        return false;
+    }
+    for i in 0..<index / 27 {
+        if digits[i] != 0 {
+            return true;
+        }
+    }
+    return digits[index / 27].BitAnd(U64(1).ShiftLeft(index % 27) - 1) != 0;
+}
+
+fn Square(digits: edit Slice<U64>, value: view F64) {
+    let bits = math.Bits(value).BitAnd(9223372036854775807);
+    let biased = I64(bits.ShiftRight(52));
+    if biased == 0 {
+        if bits != 0 {
+            Product(edit digits, bits, bits, 0);
+        }
+    } else {
+        let mantissa = 4503599627370496 + bits.BitAnd(4503599627370495);
+        Product(edit digits, mantissa, mantissa, 2 * (biased - 1));
+    }
+}
+
+// Suma en unidades s², sin normalizar ni redondear cada componente.
+pub fn Column(values: view Slice<F64>, start: view I64, stride: view I64, count: view I64) -> Squares with no_alloc, no_block, no_suspend, no_io {
+    var digits: Array<U64, length: 164> = core.FillArray(U64(0));
+    for i in 0..<count {
+        Square(edit digits, values[start + i * stride]);
+    }
+    let high = Highest(digits);
+    return Squares(digits, high);
+}
+
+// Raíz entera por pares de bits. Tras count+1 pasos hay una mantisa y
+// un bit de guarda. El resto y los bits sin consumir distinguen el empate.
+fn RoundedRoot(digits: view Slice<U64>, top: view I64, count: view I64) -> U64 {
+    var root = U64(0);
+    var rem = U64(0);
+    for i in 0..=count {
+        let bit = 2 * (top - i);
+        rem = 4 * rem + Bit(digits, bit + 1) * 2 + Bit(digits, bit);
+        let trial = 4 * root + 1;
+        root *= 2;
+        if rem >= trial {
+            root += 1;
+            rem -= trial;
+        }
+    }
+    var mantissa = root.ShiftRight(1);
+    if root.BitAnd(1) != 0 and (mantissa.BitAnd(1) != 0 or rem != 0 or Below(digits, 2 * (top - count))) {
+        mantissa += 1;
+    }
+    return mantissa;
+}
+
+pub fn Root(sum: view Squares) -> Binary with no_alloc, no_block, no_suspend, no_io {
+    if sum.highest < 0 {
+        return Binary(0.0, 0);
+    }
+    let top = sum.highest / 2;
+    let mantissa = RoundedRoot(sum.digits, top, 53);
+    if mantissa == 9007199254740992 {
+        return Binary(1.0, top - 1073);
+    }
+    return Binary(math.FromBits(4602678819172646912 + mantissa), top - 1074);
+}
+
+// La diagonal exportada cerca de s se redondea directamente en unidades
+// de s. La cabeza del reflector está aparte de la cola empaquetada.
+// Se usa hasta el primer intervalo normal incluido, con un máximo de 53 bits.
+pub fn TinyLength(head: view F64, values: view Slice<F64>, start: view I64, stride: view I64, count: view I64, power: view I64) -> F64 with no_alloc, no_block, no_suspend, no_io {
+    var digits: Array<U64, length: 164> = core.FillArray(U64(0));
+    Square(edit digits, head);
+    for i in 0..<count {
+        Square(edit digits, values[start + i * stride]);
+    }
+    let high = Highest(digits);
+    let top = high / 2;
+    let bits = top + power + 1;
+    if high < 0 or bits < 0 {
+        return 0.0;
+    }
+    return math.FromBits(RoundedRoot(digits, top, bits));
+}
+
+fn Multiply(a: view Squares, m: view I64) -> Squares {
+    var result: Array<U64, length: 164> = core.FillArray(U64(0));
+    var rest = U64(m);
+    var shift = 0;
+    while rest > 0 {
+        let factor = rest.BitAnd(mask);
+        for j in 0..<a.highest / 27 + 1 {
+            if a.digits[j] != 0 {
+                AddDigit(edit result, j + shift, a.digits[j] * factor);
+            }
+        }
+        rest = rest.ShiftRight(27);
+        shift += 1;
+    }
+    let high = Highest(result);
+    return Squares(result, high);
+}
+
+// m² veces el cuadrado de la primera diagonal. El 2^-104 de ε² se
+// incorpora a la comparación de exponentes, sin redondear la división.
+pub fn Threshold(first: view Squares, m: view I64) -> Squares with no_alloc, no_block, no_suspend, no_io {
+    return Multiply(Multiply(first, m), m);
+}
+
+// Comparación exacta de a·2^delta con b. Al coincidir los bits superiores,
+// se comparan bloques de 27 bits, incluida cualquier cola subnormal.
+pub fn Larger(a: view Squares, delta: view I64, b: view Squares) -> Bool with no_alloc, no_block, no_suspend, no_io {
+    return Compare(a.digits, a.highest, delta, b.digits, b.highest);
+}
+
+fn Compare(a: view Slice<U64>, topA: view I64, delta: view I64, b: view Slice<U64>, topB: view I64) -> Bool {
+    if topA < 0 or topB < 0 {
+        return topA > topB;
+    }
+    if topA + delta != topB {
+        return topA + delta > topB;
+    }
+    var i = topB / 27;
+    while i >= 0 {
+        let offset = 27 * i - delta;
+        var left = U64(0);
+        if offset >= 0 {
+            let j = offset / 27;
+            let shift = offset % 27;
+            left = a[j].ShiftRight(shift);
+            if shift != 0 and j + 1 < Len(a) {
+                left += a[j + 1].ShiftLeft(27 - shift).BitAnd(mask);
+            }
+        } else if offset > -27 {
+            left = a[0].ShiftLeft(-offset).BitAnd(mask);
+        }
+        if left != b[i] {
+            return left > b[i];
+        }
+        i -= 1;
+    }
+    return Below(a, -delta);
+}
+
+// Si z es el pivote e y una candidata, el cuadrado de la siguiente
+// norma restante es (‖z‖²‖y‖²−(zᵀy)²)/‖z‖². El denominador es común.
+// Este numerador exacto solo decide orden y rango. El ajuste usa QR.
+pub struct Area {
+    digits: Array<U64, length: 328>;
+    highest: I64;
+}
+
+fn Subtract(a: edit Slice<U64>, b: view Slice<U64>, last: view I64) {
+    var borrow = U64(0);
+    for i in 0..=last {
+        let diff = a[i] + 134217728 - b[i] - borrow;
+        a[i] = diff.BitAnd(mask);
+        borrow = 1 - diff.ShiftRight(27);
+    }
+}
+
+// Producto escalar de dos columnas, en unidades s².
+pub struct Signed {
+    pub Negative: Bool;
+    pub Magnitude: Squares;
+}
+
+pub fn Digits(x: view Squares) -> Slice<U64> from(x) with no_alloc, no_block, no_suspend, no_io {
+    let count = if x.highest < 0 then 0 else x.highest / 27 + 1;
+    return x.digits[0..<count];
+}
+
+pub fn Cross(values: view Slice<F64>, first: view I64, second: view I64, stride: view I64, count: view I64) -> Signed with no_alloc, no_block, no_suspend, no_io {
+    var positive: Array<U64, length: 164> = core.FillArray(U64(0));
+    var negative: Array<U64, length: 164> = core.FillArray(U64(0));
+    for i in 0..<count {
+        let a = values[first + i * stride];
+        let b = values[second + i * stride];
+        if a == 0.0 or b == 0.0 {
+            continue;
+        }
+        let x = math.Bits(math.Abs(a));
+        let y = math.Bits(math.Abs(b));
+        let left = I64(x.ShiftRight(52));
+        let right = I64(y.ShiftRight(52));
+        let c = if left == 0 then x else x.BitAnd(4503599627370495) + 4503599627370496;
+        let d = if right == 0 then y else y.BitAnd(4503599627370495) + 4503599627370496;
+        let offset = math.Max(0, left - 1) + math.Max(0, right - 1);
+        if (a < 0.0) == (b < 0.0) {
+            Product(edit positive, c, d, offset);
+        } else {
+            Product(edit negative, c, d, offset);
+        }
+    }
+    for step in 0..<164 {
+        let i = 163 - step;
+        if positive[i] != negative[i] {
+            if positive[i] > negative[i] {
+                Subtract(edit positive, negative, 163);
+                return Signed(false, Squares(positive, Highest(positive)));
+            }
+            Subtract(edit negative, positive, 163);
+            return Signed(true, Squares(negative, Highest(negative)));
+        }
+    }
+    let zero: Array<U64, length: 164> = core.FillArray(U64(0));
+    return Signed(false, Squares(zero, -1));
+}
+
+// Dos enteros de hasta 164 dígitos dan a lo sumo 328 dígitos.
+pub fn Combine(a: view Squares, b: view Squares) -> Area with no_alloc, no_block, no_suspend, no_io {
+    var digits: Array<U64, length: 328> = core.FillArray(U64(0));
+    if a.highest >= 0 and b.highest >= 0 {
+        for i in 0..=a.highest / 27 {
+            if a.digits[i] != 0 {
+                for j in 0..=b.highest / 27 {
+                    if b.digits[j] != 0 {
+                        AddDigit(edit digits, i + j, a.digits[i] * b.digits[j]);
+                    }
+                }
+            }
+        }
+    }
+    return Area(digits, Highest(digits));
+}
+
+pub fn Remaining(pivot: view Squares, values: view Slice<F64>, first: view I64, second: view I64, stride: view I64, count: view I64) -> Area with no_alloc, no_block, no_suspend, no_io {
+    var size = Combine(pivot, Column(values, second, stride, count));
+    let dot = Cross(values, first, second, stride, count).Magnitude;
+    if dot.highest >= 0 {
+        let removed = Combine(dot, dot);
+        Subtract(edit size.digits, removed.digits, size.highest / 27);
+        size.highest = Highest(size.digits);
+    }
+    return size;
+}
+
+pub fn Greater(a: view Area, delta: view I64, b: view Area) -> Bool with no_alloc, no_block, no_suspend, no_io {
+    return Compare(a.digits, a.highest, delta, b.digits, b.highest);
+}
+
+// Desde M/2, se decide el redondeo con todos los bits antes de clasificar
+// el desbordamiento. El resultado finito de esta rama siempre es normal.
+pub fn UpperLength(values: view Slice<F64>, start: view I64, stride: view I64, count: view I64, estimate: view F64) -> F64 with no_alloc, no_block, no_suspend, no_io {
+    if estimate < math.FromBits(9218868437227405311) * 0.5 {
+        return estimate;
+    }
+    let norm = Root(Column(values, start, stride, count));
+    if norm.Exponent > 1023 {
+        return math.FromBits(9218868437227405312);
+    }
+    return norm.Value * math.FromBits(U64(norm.Exponent + 1023).ShiftLeft(52));
+}
+
+// Una proyección puede ser diminuta aunque los vectores sean grandes. Sumar
+// los productos con signo antes de dividir evita el redondeo de 1−τ en QR.
+pub struct Dot {
+    positive: Array<U64, length: 210>;
+    negative: Array<U64, length: 210>;
+}
+
+pub fn Zero() -> Dot with no_alloc, no_block, no_suspend, no_io {
+    let digits: Array<U64, length: 210> = core.FillArray(U64(0));
+    return Dot(digits, digits);
+}
+
+// Los 5670 bits cubren productos de exponentes desde −3384 hasta +2285.
+// Incluyen dos F64 cualesquiera y los valores escalados del segundo miembro
+// que incluso tras dividir por s pueden dar un resultado representable.
+pub fn Accumulate(sum: edit Dot, x: view Binary, y: view Binary) with no_alloc, no_block, no_suspend, no_io {
+    let offset = x.Exponent + y.Exponent + 3384 - 104;
+    if x.Value == 0.0 or y.Value == 0.0 or offset < 0 {
+        return;
+    }
+    let a = math.Bits(x.Value).BitAnd(4503599627370495) + 4503599627370496;
+    let b = math.Bits(y.Value).BitAnd(4503599627370495) + 4503599627370496;
+    if (x.Value < 0.0) == (y.Value < 0.0) {
+        Product(edit sum.positive, a, b, offset);
+    } else {
+        Product(edit sum.negative, a, b, offset);
+    }
+}
+
+fn Difference(a: view Slice<U64>, b: view Slice<U64>, sign: view F64, last: view I64) -> Binary {
+    var digits: Array<U64, length: 210> = core.FillArray(U64(0));
+    var borrow = U64(0);
+    for i in 0..=last {
+        let diff = a[i] + 134217728 - b[i] - borrow;
+        digits[i] = diff.BitAnd(mask);
+        borrow = 1 - diff.ShiftRight(27);
+    }
+    let top = Highest(digits);
+    var mantissa = U64(0);
+    for j in 0..<53 {
+        mantissa = 2 * mantissa + Bit(digits, top - j);
+    }
+    if Bit(digits, top - 53) != 0 and (mantissa.BitAnd(1) != 0 or Below(digits, top - 53)) {
+        mantissa += 1;
+    }
+    if mantissa == 9007199254740992 {
+        return Binary(sign, top - 3383);
+    }
+    return Binary(sign * math.FromBits(4602678819172646912 + mantissa), top - 3384);
+}
+
+// Dividir el producto escalar por la diagonal requiere una mantisa con
+// exponente independiente. El producto puede exceder por sí solo el máximo.
+pub fn Total(sum: view Dot) -> Binary with no_alloc, no_block, no_suspend, no_io {
+    for step in 0..<210 {
+        let i = 209 - step;
+        if sum.positive[i] != sum.negative[i] {
+            if sum.positive[i] > sum.negative[i] {
+                return Difference(sum.positive, sum.negative, 1.0, i);
+            }
+            return Difference(sum.negative, sum.positive, -1.0, i);
+        }
+    }
+    return Binary(0.0, 0);
+}

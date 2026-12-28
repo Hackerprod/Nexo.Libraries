@@ -1,0 +1,22 @@
+qr.n
+  11: `Values` puede reservar en 2 sitios
+      13:10 llama a `List<F64>.Reserve`, que puede ampliar una lista
+      19:14 llama a `List<F64>.Push`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  24: `Main` reserva siempre en 15 sitios
+      25:28 llama a `ReadBytes`, que llama a `LoadBytes`, que puede crear un texto; puede repetirse
+      25:52 llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      26:45 llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      27:49 llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      30:14 llama a `Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      31:14 llama a `Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      32:14 llama a `Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      33:14 llama a `Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      34:50 crea una lista
+      35:43 crea una lista
+      40:29 llama a `Qr`, que llama a `Review`, que puede crear una lista, en ../../dense/factor/pivots.n:218; puede repetirse
+      41:33 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      53:15 puede unir textos en uno nuevo
+      53:17 puede pasar un valor a texto
+      53:27 puede pasar un valor a texto
+      cumple `no_suspend`

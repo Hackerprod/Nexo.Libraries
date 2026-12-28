@@ -1,0 +1,61 @@
+// Dos entradas y tres clases. Los desplazamientos de ±1000 se incorporan como sesgo común por fila.
+
+use std.math;
+use std.test;
+use nexomath.{dense, numeric};
+
+fn Calcular() -> Result<F64, nexomath.Error> with no_alloc, no_block, no_suspend, no_io {
+    let root = numeric.Bisect(fn(x: view F64) -> F64 {
+        return x * x - 2.0;
+    }, 0.0, 2.0, 0.000000000000001, 0.0, 60)?;
+    let area = numeric.Simpson(fn(x: view F64) -> F64 {
+        return x * x * x;
+    }, 0.0, 1.0, 16)?;
+    return Ok(root.Value * area);
+}
+
+pub fn Calculo() with unrestricted {
+    test.Near(test.Value(Calcular()), math.Sqrt(2.0) * 0.25, 0.000000000000001);
+}
+
+fn Probabilidades(x: view Slice<F64>, p: edit Slice<F64>) -> Result<F64, nexomath.Error> with no_alloc, no_block, no_suspend, no_io {
+    numeric.SoftmaxInto(x, edit p)?;
+    return numeric.Sum(p);
+}
+
+pub fn Clasificar() with unrestricted {
+    let input = test.Value(dense.FromRows(3, 2, [1.0, 0.0, 0.0, 1.0, -1.0, -1.0]));
+    let weights = test.Value(dense.FromRows(2, 3, [2.0, 0.0, -1.0, 0.0, 2.0, -1.0]));
+    let scores = test.Value(dense.Multiply(input.AsView(), weights.AsView()));
+    let expected = [2.0, 0.0, -1.0, 0.0, 2.0, -1.0, -2.0, -2.0, 2.0];
+    let classes = [0, 1, 2];
+    var p: Array<F64, length: 3> = [0.0, 0.0, 0.0];
+    var row: Array<F64, length: 3> = [0.0, 0.0, 0.0];
+    for i in 0..<input.Rows() {
+        let bias = if i % 2 == 0 then 1000.0 else -1000.0;
+        var denominator = 0.0;
+        for j in 0..<3 {
+            let value = scores.Get(i, j).Or(math.FromBits(9221120237041090560));
+            AssertEq(value, expected[i * 3 + j]);
+            row[j] = value + bias;
+            denominator += math.Exp(expected[i * 3 + j]);
+        }
+        test.Near(test.Value(Probabilidades(row, edit p)), 1.0, 0.00000000000001);
+        var best = 0;
+        for j in 0..<3 {
+            test.Near(p[j], math.Exp(expected[i * 3 + j]) / denominator, 0.00000000000001);
+            if p[j] > p[best] {
+                best = j;
+            }
+        }
+        AssertEq(best, classes[i]);
+    }
+}
+
+fn TestCalculo() {
+    Calculo();
+}
+
+fn TestClasificar() {
+    Clasificar();
+}

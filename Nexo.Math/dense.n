@@ -1,0 +1,304 @@
+// Matrices rectangulares por filas. Cada destino edit debe tener ya la forma de salida.
+
+use std.core;
+use package.Error;
+pub mod factor;
+
+// Propietario de una lista contigua. AsView presta los datos sin copiarlos.
+@derive(Format)
+pub struct Matrix {
+    rows: I64;
+    cols: I64;
+    data: List<F64>;
+}
+
+// Descriptor de solo lectura. Transpose y Block conservan el préstamo del dueño.
+@derive(Format)
+pub struct MatrixView {
+    rows: I64;
+    cols: I64;
+    data: Slice<F64>;
+    origin: I64;
+    rowStride: I64;
+    colStride: I64;
+}
+
+// Mantiene representables en I64 tanto los desplazamientos como el tamaño en bytes.
+fn Size(rows: view I64, cols: view I64) -> Result<I64, Error> {
+    if rows < 0 or cols < 0 {
+        return Err(Error.InvalidShape);
+    }
+    let length = rows.TryMul(cols).OrErr(Error.SizeOverflow)?;
+    let bytes = length.TryMul(8).OrErr(Error.SizeOverflow)?;
+    return Ok(length);
+}
+
+// Reserva rows*cols elementos inicializados en +0. Admite dimensiones nulas.
+pub fn Zeros(rows: view I64, cols: view I64) -> Result<Matrix, Error> with no_block, no_suspend, no_io {
+    let length = Size(rows, cols)?;
+    return Ok(Matrix(rows, cols, core.FillList(0.0, length)));
+}
+
+// Matriz identidad de orden n. Reserva n² elementos.
+pub fn Identity(n: view I64) -> Result<Matrix, Error> with no_block, no_suspend, no_io {
+    var out = Zeros(n, n)?;
+    for i in 0..<n {
+        out.data[i * n + i] = 1.0;
+    }
+    return Ok(move out);
+}
+
+// Consume values en orden de filas. Exige longitud exacta y conserva su búfer.
+pub fn FromRows(rows: view I64, cols: view I64, values: move List<F64>) -> Result<Matrix, Error> with no_alloc, no_block, no_suspend, no_io {
+    if Size(rows, cols)? != Len(values) {
+        return Err(Error.LengthMismatch);
+    }
+    return Ok(Matrix(rows, cols, move values));
+}
+
+// Vista por filas de una lista, arreglo o porción con longitud exacta.
+pub fn Borrow(rows: view I64, cols: view I64, values: view Slice<F64>) -> Result<MatrixView, Error> from(values) with no_alloc, no_block, no_suspend, no_io {
+    if Size(rows, cols)? != Len(values) {
+        return Err(Error.LengthMismatch);
+    }
+    return Ok(MatrixView(rows, cols, values, 0, cols, 1));
+}
+
+fn Inside(rows: view I64, cols: view I64, i: view I64, j: view I64) -> Bool {
+    return i >= 0 and j >= 0 and i < rows and j < cols;
+}
+
+extend Matrix {
+    // Número de filas, incluso cuando no hay columnas.
+    pub fn Rows(self: view) -> I64 with no_alloc, no_block, no_suspend, no_io {
+        return self.rows;
+    }
+
+    // Número de columnas, incluso cuando no hay filas.
+    pub fn Cols(self: view) -> I64 with no_alloc, no_block, no_suspend, no_io {
+        return self.cols;
+    }
+
+    // Elemento de índices i,j desde cero o None.
+    pub fn Get(self: view, i: view I64, j: view I64) -> Option<F64> with no_alloc, no_block, no_suspend, no_io {
+        if not Inside(self.rows, self.cols, i, j) {
+            return None;
+        }
+        return Some(self.data[i * self.cols + j]);
+    }
+
+    // Sustituye una entrada. OutOfBounds deja la matriz intacta.
+    pub fn Set(self: edit, i: view I64, j: view I64, value: view F64) -> Result<(), Error> with no_alloc, no_block, no_suspend, no_io {
+        if not Inside(self.rows, self.cols, i, j) {
+            return Err(Error.OutOfBounds);
+        }
+        self.data[i * self.cols + j] = value;
+        return Ok(());
+    }
+
+    // Vista de la matriz completa. Termina el préstamo antes de editarla.
+    pub fn AsView(self: view) -> MatrixView from(self) with no_alloc, no_block, no_suspend, no_io {
+        return MatrixView(self.rows, self.cols, self.data[0..<Len(self.data)], 0, self.cols, 1);
+    }
+}
+
+extend MatrixView {
+    // Filas lógicas de la vista.
+    pub fn Rows(self: view) -> I64 with no_alloc, no_block, no_suspend, no_io {
+        return self.rows;
+    }
+
+    // Columnas lógicas de la vista.
+    pub fn Cols(self: view) -> I64 with no_alloc, no_block, no_suspend, no_io {
+        return self.cols;
+    }
+
+    fn At(self: view, i: view I64, j: view I64) -> F64 {
+        return self.data[self.origin + i * self.rowStride + j * self.colStride];
+    }
+
+    // Elemento de índices lógicos i,j o None.
+    pub fn Get(self: view, i: view I64, j: view I64) -> Option<F64> with no_alloc, no_block, no_suspend, no_io {
+        if not Inside(self.rows, self.cols, i, j) {
+            return None;
+        }
+        return Some(self.At(i, j));
+    }
+
+    // Vista con las dimensiones y los saltos intercambiados.
+    pub fn Transpose(self: view) -> MatrixView from(self) with no_alloc, no_block, no_suspend, no_io {
+        return MatrixView(self.cols, self.rows, self.data, self.origin, self.colStride, self.rowStride);
+    }
+
+    // Vista de rows×cols a partir de row,col. Acepta intervalos vacíos en el borde.
+    pub fn Block(self: view, row: view I64, col: view I64, rows: view I64, cols: view I64) -> Result<MatrixView, Error> from(self) with no_alloc, no_block, no_suspend, no_io {
+        if row < 0 or col < 0 or row > self.rows or col > self.cols {
+            return Err(Error.OutOfBounds);
+        }
+        if rows < 0 or cols < 0 {
+            return Err(Error.InvalidShape);
+        }
+        if rows > self.rows - row or cols > self.cols - col {
+            return Err(Error.OutOfBounds);
+        }
+        var start = 0;
+        if rows != 0 and cols != 0 {
+            start = self.origin + row * self.rowStride + col * self.colStride;
+        }
+        return Ok(MatrixView(rows, cols, self.data, start, self.rowStride, self.colStride));
+    }
+
+    // Nueva matriz independiente con los elementos en su orden lógico.
+    pub fn Copy(self: view) -> Matrix with no_block, no_suspend, no_io {
+        var data: List<F64> = [];
+        if self.rows > 0 and self.cols > 0 {
+            edit data.Reserve(self.rows * self.cols);
+            for i in 0..<self.rows {
+                for j in 0..<self.cols {
+                    edit data.Push(self.At(i, j));
+                }
+            }
+        }
+        return Matrix(self.rows, self.cols, move data);
+    }
+}
+
+fn Combine(a: view MatrixView, b: view MatrixView, out: edit Matrix, subtract: view Bool) -> Result<(), Error> {
+    if a.rows != b.rows or a.cols != b.cols or out.rows != a.rows or out.cols != a.cols {
+        return Err(Error.ShapeMismatch);
+    }
+    if out.cols == 0 {
+        return Ok(());
+    }
+    for i in 0..<a.rows {
+        for j in 0..<a.cols {
+            let x = a.At(i, j);
+            let y = b.At(i, j);
+            out.data[i * out.cols + j] = if subtract then x - y else x + y;
+        }
+    }
+    return Ok(());
+}
+
+// Suma IEEE elemento a elemento. Las tres formas deben ser idénticas.
+pub fn AddInto(a: view MatrixView, b: view MatrixView, out: edit Matrix) -> Result<(), Error> with no_alloc, no_block, no_suspend, no_io {
+    return Combine(a, b, edit out, false);
+}
+
+// Resta IEEE elemento a elemento. Las tres formas deben ser idénticas.
+pub fn SubInto(a: view MatrixView, b: view MatrixView, out: edit Matrix) -> Result<(), Error> with no_alloc, no_block, no_suspend, no_io {
+    return Combine(a, b, edit out, true);
+}
+
+// Sobrescribe y con a*x. Longitudes de x e y iguales a las columnas y filas de a.
+pub fn GemvInto(a: view MatrixView, x: view Slice<F64>, y: edit Slice<F64>) -> Result<(), Error> with no_alloc, no_block, no_suspend, no_io {
+    if Len(x) != a.cols or Len(y) != a.rows {
+        return Err(Error.LengthMismatch);
+    }
+
+    // Cuatro acumuladores independientes comparten x[j] y conservan el orden de cada fila.
+    var first = 0;
+    if a.colStride == 1 {
+        let groups = a.rows / 4;
+        first = groups * 4;
+        for group in 0..<groups {
+            let i = group * 4;
+            let row0 = a.origin + (i + 0) * a.rowStride;
+            var sum0 = 0.0;
+            let row1 = a.origin + (i + 1) * a.rowStride;
+            var sum1 = 0.0;
+            let row2 = a.origin + (i + 2) * a.rowStride;
+            var sum2 = 0.0;
+            let row3 = a.origin + (i + 3) * a.rowStride;
+            var sum3 = 0.0;
+            for j in 0..<a.cols {
+                let value = x[j];
+                sum0 += a.data[row0 + j] * value;
+                sum1 += a.data[row1 + j] * value;
+                sum2 += a.data[row2 + j] * value;
+                sum3 += a.data[row3 + j] * value;
+            }
+            y[i + 0] = sum0;
+            y[i + 1] = sum1;
+            y[i + 2] = sum2;
+            y[i + 3] = sum3;
+        }
+    }
+    for i in first..<a.rows {
+        let row = a.origin + i * a.rowStride;
+        var sum = 0.0;
+        for j in 0..<a.cols {
+            sum += a.data[row + j * a.colStride] * x[j];
+        }
+        y[i] = sum;
+    }
+    return Ok(());
+}
+
+// Recorrer la fila de b de una vez permite reutilizar el mismo elemento izquierdo.
+// El bucle exterior sobre k conserva el orden de suma de cada componente.
+fn RowsProduct(a: view MatrixView, b: view MatrixView, out: edit Slice<F64>) {
+    for i in 0..<a.rows {
+        let row = a.origin + i * a.rowStride;
+        let offset = i * b.cols;
+        for j in 0..<b.cols {
+            out[offset + j] = 0.0;
+        }
+        for k in 0..<a.cols {
+            let x = a.data[row + k * a.colStride];
+            let start = b.origin + k * b.rowStride;
+            for j in 0..<b.cols {
+                out[offset + j] += x * b.data[start + j];
+            }
+        }
+    }
+}
+
+// C = alpha*A*B + beta*C. beta=0 omite la lectura de C. alpha=0 o k=0 omite A*B.
+// Se validan todas las formas antes de escribir. El índice de reducción es creciente.
+pub fn Gemm(a: view MatrixView, b: view MatrixView, out: edit Matrix, alpha: view F64 = 1.0, beta: view F64 = 0.0) -> Result<(), Error> with no_alloc, no_block, no_suspend, no_io {
+    if a.cols != b.rows or a.rows != out.rows or b.cols != out.cols {
+        return Err(Error.ShapeMismatch);
+    }
+    if Len(out.data) == 0 {
+        return Ok(());
+    }
+    if alpha == 0.0 or a.cols == 0 {
+        if beta == 0.0 {
+            for edit value in out.data {
+                value = 0.0;
+            }
+        } else {
+            for edit value in out.data {
+                value *= beta;
+            }
+        }
+        return Ok(());
+    }
+    if b.colStride == 1 and alpha == 1.0 and beta == 0.0 {
+        RowsProduct(a, b, edit out.data);
+        return Ok(());
+    }
+    for i in 0..<a.rows {
+        for j in 0..<b.cols {
+            var sum = 0.0;
+            for k in 0..<a.cols {
+                sum += a.At(i, k) * b.At(k, j);
+            }
+            let index = i * b.cols + j;
+            let product = alpha * sum;
+            out.data[index] = if beta == 0.0 then product else product + beta * out.data[index];
+        }
+    }
+    return Ok(());
+}
+
+// Producto IEEE en una nueva matriz de a.Rows() por b.Cols().
+pub fn Multiply(a: view MatrixView, b: view MatrixView) -> Result<Matrix, Error> with no_block, no_suspend, no_io {
+    if a.cols != b.rows {
+        return Err(Error.ShapeMismatch);
+    }
+    var out = Zeros(a.rows, b.cols)?;
+    Gemm(a, b, edit out)?;
+    return Ok(move out);
+}

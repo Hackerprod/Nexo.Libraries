@@ -1,0 +1,131 @@
+// Geometría, álgebra lineal y cálculo en precisión doble. Todos los índices parten de cero.
+
+use std.math;
+use package.limites.UpperLength;
+
+pub mod fixed;
+pub mod geometry;
+pub mod dense;
+pub mod numeric;
+mod limites;
+mod valores;
+mod espacio;
+mod matrices;
+mod sistemas;
+mod calculo;
+
+// Los índices describen la etapa fallida. RankDeficient contiene el rango estimado.
+@derive(PartialEq, Format)
+pub enum Error {
+    InvalidShape,
+    SizeOverflow,
+    LengthMismatch,
+    ShapeMismatch,
+    OutOfBounds,
+    Empty,
+    InvalidParameter,
+    NonFinite,
+    OutOfRange,
+    ZeroNorm,
+    Degenerate,
+    NotSquare,
+    Singular(I64),
+    SmallPivot(I64),
+    NotSymmetric,
+    NotPositiveDefinite(I64),
+    RankDeficient(I64),
+    NoBracket,
+    Stagnation,
+    NoConvergence(I64)
+}
+
+const epsilon: F64 = comptime math.FromBits(4372995238176751616);
+
+fn Finite(x: view F64) -> Bool {
+    return math.Bits(x).BitAnd(9218868437227405312) != 9218868437227405312;
+}
+
+fn AllFinite(x: view Slice<F64>) -> Bool {
+    for value in x {
+        if not Finite(value) {
+            return false;
+        }
+    }
+    return true;
+}
+
+fn Checked(x: view F64) -> Result<F64, Error> {
+    if not Finite(x) {
+        return Err(Error.OutOfRange);
+    }
+    return Ok(x);
+}
+
+// La escala no hereda el signo de -0. Un NaN prevalece sobre cualquier infinito.
+fn Scale(x: view Slice<F64>) -> F64 {
+    var scale = 0.0;
+    for value in x {
+        let size = math.Abs(value);
+        if size != size {
+            return size;
+        }
+        if size > scale {
+            scale = size;
+        }
+    }
+    return scale;
+}
+
+fn ScaledLength(x: view Slice<F64>, scale: view F64) -> F64 {
+    var total = 0.0;
+    for value in x {
+        let part = value / scale;
+        total += part * part;
+    }
+    return math.Sqrt(total);
+}
+
+fn Length(x: view Slice<F64>) -> F64 {
+    let scale = Scale(x);
+    if scale == 0.0 or not Finite(scale) {
+        return scale;
+    }
+    return UpperLength(x, 0, 1, Len(x), scale * ScaledLength(x, scale));
+}
+
+fn Unit(x: edit Slice<F64>) -> Result<(), Error> {
+    let scale = Scale(x);
+    if not Finite(scale) {
+        return Err(Error.NonFinite);
+    }
+    if scale == 0.0 {
+        return Err(Error.ZeroNorm);
+    }
+    let length = ScaledLength(x, scale);
+    for edit value in x {
+        value = (value / scale) / length;
+    }
+    return Ok(());
+}
+
+// Neumaier. Se conserva la parte de la suma que perdió el sumando menor.
+struct Accumulator {
+    sum: F64;
+    correction: F64;
+}
+
+extend Accumulator {
+    fn AddTerm(self: edit, value: view F64) {
+        let next = self.sum + value;
+        if math.Abs(self.sum) >= math.Abs(value) {
+            self.correction += (self.sum - next) + value;
+        } else {
+            self.correction += (value - next) + self.sum;
+        }
+        self.sum = next;
+    }
+
+    fn Total(self: view) -> F64 {
+        return self.sum + self.correction;
+    }
+}

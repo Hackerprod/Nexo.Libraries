@@ -1,0 +1,7 @@
+use nm.dense;
+use std.test;
+
+fn Main() {
+    let a = test.Value(dense.FromRows(1, 1, [2.0]));
+    AssertEq(a.Get(0, 0), Some(2.0));
+}

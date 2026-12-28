@@ -1,0 +1,13 @@
+// compile_fail NX-E1318
+use nm.dense;
+use std.test;
+
+fn Mirar() -> dense.MatrixView {
+    let a = test.Value(dense.Identity(1));
+    return a.AsView();
+}
+
+fn Main() {
+    let a = test.Value(dense.Identity(1));
+    AssertEq(Mirar().Get(0, 0), Some(1.0));
+}

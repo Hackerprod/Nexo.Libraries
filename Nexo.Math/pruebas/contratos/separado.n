@@ -1,0 +1,9 @@
+use nm.dense;
+use std.test;
+
+fn Main() {
+    var a = test.Value(dense.Identity(1));
+    var b = test.Value(dense.Zeros(1, 1));
+    let v = a.AsView();
+    test.Value(dense.Gemm(v, v, edit b));
+}

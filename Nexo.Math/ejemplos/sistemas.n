@@ -1,0 +1,35 @@
+// Equilibrio de dos grados de libertad y ajuste de una recta con ruido.
+
+use std.test;
+use nexomath.dense;
+use nexomath.dense.factor;
+
+pub fn Equilibrio() with unrestricted {
+    let k = test.Value(dense.FromRows(2, 2, [4.0, -2.0, -2.0, 3.0]));
+    let lu = test.Value(factor.Lu(k.AsView()));
+    let carga1 = [0.0, 4.0];
+    let carga2 = [6.0, -5.0];
+    AssertEq(test.Value(lu.Solve(carga1)), [1.0, 2.0]);
+    AssertEq(test.Value(lu.Solve(carga2)), [1.0, -1.0]);
+    let ch = test.Value(factor.Cholesky(k.AsView()));
+    let u = test.Value(ch.Solve(carga1));
+    test.Near(u[0], 1.0);
+    test.Near(u[1], 2.0);
+}
+
+pub fn Recta() with unrestricted {
+    let design = test.Value(dense.FromRows(3, 2, [1.0, 0.0, 1.0, 1.0, 1.0, 2.0]));
+    let samples = [1.0, 2.0, 2.0];
+    let fit = test.Value(factor.LeastSquares(design.AsView(), samples));
+    test.Near(fit.Solution[0], 7.0 / 6.0);
+    test.Near(fit.Solution[1], 0.5);
+    test.Near(fit.ResidualNorm * fit.ResidualNorm, 1.0 / 6.0);
+}
+
+fn TestEquilibrio() {
+    Equilibrio();
+}
+
+fn TestRecta() {
+    Recta();
+}

@@ -1,0 +1,81 @@
+// Núcleos sin reserva comprobados desde otro paquete.
+
+use nm.dense;
+use nm.{geometry, numeric};
+use nm.dense.factor;
+use nm.fixed.{Identity4, Vec3, Vec4};
+use std.test;
+
+fn Calcular(a: view dense.Matrix, b: view dense.Matrix, c: edit dense.Matrix) -> Result<(), nm.Error> with no_alloc, no_block, no_suspend, no_io {
+    let av = a.AsView();
+    let bv = b.AsView();
+    let block = av.Block(0, 0, av.Rows(), av.Cols())?;
+    let data: Array<F64, length: 6> = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+    let input = dense.Borrow(2, 3, data)?;
+    let x: Array<F64, length: 3> = [1.0, 1.0, 1.0];
+    var y: Array<F64, length: 2> = [0.0, 0.0];
+    dense.GemvInto(input, x, edit y)?;
+    edit c.Set(0, 0, y[0])?;
+    dense.AddInto(block, bv, edit c)?;
+    dense.SubInto(block, bv, edit c)?;
+    return dense.Gemm(block, bv.Transpose(), edit c);
+}
+
+fn TestCostes() {
+    let a = test.Value(dense.Identity(2));
+    let b = test.Value(dense.FromRows(2, 2, [1.0, 2.0, 3.0, 4.0]));
+    var c = test.Value(dense.Zeros(2, 2));
+    test.Value(Calcular(a, b, edit c));
+    AssertEq(c.Get(0, 1), Some(3.0));
+}
+
+fn Main() {
+    TestCostes();
+    TestOtrosContratos();
+}
+
+fn Controles(lu: view factor.LuFactor, ch: view factor.CholeskyFactor, qr: view factor.QrFactor) -> Result<F64, nm.Error> with no_alloc, no_block, no_suspend, no_io {
+    let lower = ch.Lower();
+    let det = lu.Determinant()?;
+    let p = lu.Row(0).Or(-1) + qr.Column(0).Or(-1);
+    return Ok(det + lower.Get(0, 0).Or(0.0) + F64(qr.Rank() + p));
+}
+
+fn Escalares(x: view Slice<F64>, p: edit Slice<F64>) -> Result<F64, nm.Error> with no_alloc, no_block, no_suspend, no_io {
+    let a = numeric.Dot(x, x)?;
+    let b = numeric.DotAccurate(x, x)?;
+    let c = numeric.LogSumExp(x)?;
+    let d = numeric.Norm(x);
+    numeric.SoftmaxInto(x, edit p)?;
+    let s = numeric.Sum(p)?;
+    let f = fn(t: view F64) -> F64 {
+        return t;
+    };
+    let r = numeric.Bisect(f, -1.0, 1.0, 0.5, 0.0, 5)?;
+    let area = numeric.Simpson(f, 0.0, 1.0, 2)?;
+    return Ok(a + b + c + d + s + r.Value + area);
+}
+
+fn Transformar(v: view Vec3) -> Result<Vec3, nm.Error> with no_alloc, no_block, no_suspend, no_io {
+    let a = geometry.AxisAngle(v, 0.0)?;
+    let b = geometry.FromQuaternion(Vec4(0.0, 0.0, 0.0, 1.0))?;
+    let c = a.Compose(b)?;
+    let m = Identity4() * geometry.Translation(v) * geometry.Scaling(Vec3(1.0, 1.0, 1.0));
+    let p = geometry.AffinePoint(m, v)?;
+    let d = geometry.AffineDirection(m, v)?;
+    return Ok(c.Rotate(p - d));
+}
+
+fn TestOtrosContratos() {
+    let identity = test.Value(dense.Identity(1));
+    let a = identity.AsView();
+    let lu = test.Value(factor.Lu(a));
+    let ch = test.Value(factor.Cholesky(a));
+    let qr = test.Value(factor.Qr(a));
+    AssertEq(test.Value(Controles(lu, ch, qr)), 3.0);
+    var p: Array<F64, length: 1> = [0.0];
+    let x: Array<F64, length: 1> = [1.0];
+    AssertEq(test.Value(Escalares(x, edit p)), 5.5);
+    let v = Vec3(1.0, 0.0, 0.0);
+    AssertEq(test.Value(Transformar(v)), v);
+}

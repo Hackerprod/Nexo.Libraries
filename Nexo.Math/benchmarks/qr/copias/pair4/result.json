@@ -1,0 +1,62 @@
+{
+  "cpu": 3,
+  "iterations": 4000000,
+  "nexo": "nexo 0.9.0",
+  "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+  "source": "da758f2585ff014c58fdd70c21eacb5cad9e83cbd8ee27dd0e4b86760387db6b",
+  "script": "1941ca632b18309738b34c0be6e62615e0268eb05947908ee9ff4f0597a50f82",
+  "variants": {
+    "normal": {
+      "c": "6aa908bbe65b995a2ad1a92c981ecc75290ed78c816e09158d3d2ca3b58e1698",
+      "executable": "96a95070687ba2ef82934a90eec3f770d730996af7ec835bf40f24cf1ada4c09",
+      "sub_rsp": 11880,
+      "rep_movs": 5,
+      "rep_stos": 2,
+      "median_ns": 856692222,
+      "mad_ns": 51551008,
+      "relative_mad": 0.060174478857355614,
+      "min_ns": 760902904,
+      "max_ns": 1002842419
+    },
+    "fields": {
+      "c": "84473cc09ad5c87e45906e62d9b1cbc5e4013d10fb3c244b486c955b3a48e991",
+      "executable": "8b3ccbea8765e5e7cd2b638e4deec87e2fbcc59d11e273ff73329514f95384e8",
+      "sub_rsp": 8536,
+      "rep_movs": 3,
+      "rep_stos": 2,
+      "median_ns": 580130337,
+      "mad_ns": 56824561,
+      "relative_mad": 0.0979513695040568,
+      "min_ns": 516005617,
+      "max_ns": 871318668
+    },
+    "zero": {
+      "c": "e499cbccc1859ccaa7906798788b68451ccd3247af7f53f58b8005a2bf8bd002",
+      "executable": "1f7df273f0ddac2b48916ea4040f3619f4d2eae77760b5126acd24315ea777d0",
+      "sub_rsp": 3576,
+      "rep_movs": 0,
+      "rep_stos": 1,
+      "median_ns": 190954565,
+      "mad_ns": 11820230,
+      "relative_mad": 0.06190074586590794,
+      "min_ns": 157285824,
+      "max_ns": 282897882
+    }
+  },
+  "text_sha256": "3834642965a7494279a3a17fb29f4383bc6b5f407b7cdee16104e917464663f6",
+  "checksum": 80202254080,
+  "build_commands": [
+    "nexo --version",
+    "gcc --version",
+    "nexo build --no-hot --cc gcc pair.n -o nexo-bin",
+    "nexo build --no-hot --emit-c pair.n -o normal.c",
+    "gcc -std=gnu11 -w -fno-strict-aliasing -ffp-contract=off -O3 -DNDEBUG normal.c -pthread -lm -ldl -o normal",
+    "objdump -d -Mintel --no-show-raw-insn normal",
+    "gcc -std=gnu11 -w -fno-strict-aliasing -ffp-contract=off -O3 -DNDEBUG fields.c -pthread -lm -ldl -o fields",
+    "objdump -d -Mintel --no-show-raw-insn fields",
+    "gcc -std=gnu11 -w -fno-strict-aliasing -ffp-contract=off -O3 -DNDEBUG zero.c -pthread -lm -ldl -o zero",
+    "objdump -d -Mintel --no-show-raw-insn zero",
+    "objcopy --dump-section .text=normal.text normal normal.copy",
+    "objcopy --dump-section .text=nexo-bin.text nexo-bin nexo-bin.copy"
+  ]
+}

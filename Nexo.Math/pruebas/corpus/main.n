@@ -1,0 +1,386 @@
+// Protocolo binario de entrada y palabras U64 decimales de salida. Véase ../verificar.py.
+
+use std.cli;
+use std.core;
+use nm.{geometry, numeric};
+use nm.fixed.{Vec2, Vec3, Vec4, FromRows2, FromRows3, FromRows4};
+use std.fs;
+use std.math;
+use std.test;
+use nm.dense;
+use nm.dense.factor;
+
+struct Input {
+    bytes: Bytes;
+    offset: I64;
+}
+
+extend Input {
+    fn Word(self: edit) -> U64 {
+        var bits = U64(0);
+        for i in 0..<8 {
+            bits = bits.BitOr(U64(self.bytes[self.offset + i]).ShiftLeft(8 * i));
+        }
+        self.offset += 8;
+        return bits;
+    }
+
+    fn Values(self: edit, n: view I64) -> List<F64> {
+        var out: List<F64> = [];
+        edit out.Reserve(n);
+        for i in 0..<n {
+            edit out.Push(math.FromBits(edit self.Word()));
+        }
+        return move out;
+    }
+}
+
+fn Emit(x: view F64) {
+    Print(math.Bits(x));
+}
+
+fn Vector(x: view Slice<F64>) {
+    for value in x {
+        Emit(value);
+    }
+}
+
+fn Matrix(a: view dense.MatrixView) {
+    for i in 0..<a.Rows() {
+        for j in 0..<a.Cols() {
+            Emit(a.Get(i, j).Or(math.FromBits(9221120237041090560)));
+        }
+    }
+}
+
+fn Systems(op: view I64, a: view dense.MatrixView, b: view Slice<F64>) {
+    if op == 1 {
+        let f = test.Value(factor.Lu(a));
+        for i in 0..<a.Rows() {
+            Print(f.Row(i).Or(-1));
+        }
+        Matrix(f.Lower().AsView());
+        Matrix(f.Upper().AsView());
+        Vector(test.Value(f.Solve(b)));
+        Matrix(test.Value(f.Inverse()).AsView());
+        Emit(test.Value(f.Determinant()));
+    } else if op == 2 {
+        let f = test.Value(factor.Cholesky(a));
+        Matrix(f.Lower());
+        Vector(test.Value(f.Solve(b)));
+    } else if op == 3 {
+        let f = test.Value(factor.Qr(a));
+        Print(f.Rank());
+        for i in 0..<a.Cols() {
+            Print(f.Column(i).Or(-1));
+        }
+        Matrix(test.Value(f.Orthogonal()).AsView());
+        Matrix(f.Upper().AsView());
+        let fit = test.Value(f.LeastSquares(b));
+        Vector(fit.Solution);
+        Emit(fit.ResidualNorm);
+    } else if op == 4 {
+        let f = test.Value(factor.Lu(a));
+        Print(test.Value(factor.Qr(a)).Rank());
+        Matrix(f.Upper().AsView());
+        Vector(test.Value(f.Solve(b)));
+    } else if op == 5 {
+        Print(test.Error(factor.Lu(a)));
+        let f = test.Value(factor.Qr(a));
+        Print(f.Rank());
+        Print(test.Error(f.LeastSquares(b)));
+    } else {
+        let f = test.Value(factor.Lu(a));
+        Print(test.Error(f.Solve(b)));
+        Print(test.Error(factor.Solve(a, b)));
+        Emit(test.Value(f.Solve([1.0]))[0]);
+        Emit(test.Value(f.Solve([0.0]))[0]);
+    }
+}
+
+fn Vectors(op: view I64, x: view Slice<F64>, y: view Slice<F64>) {
+    Emit(test.Value(numeric.Dot(x, y)));
+    if op == 7 or op == 11 {
+        Emit(test.Value(numeric.DotAccurate(x, y)));
+        Emit(test.Value(numeric.Sum(x)));
+    }
+    Emit(numeric.Norm(x));
+    if op != 7 {
+        let left = test.Value(dense.Borrow(1, Len(x), x));
+        let right = test.Value(dense.Borrow(Len(x), 1, y));
+        Matrix(test.Value(dense.Multiply(left, right)).AsView());
+        var dst: Array<F64, length: 1> = [1.0];
+        test.Value(dense.GemvInto(left, y, edit dst));
+        Emit(dst[0]);
+    }
+}
+
+fn Products(m: view I64, n: view I64, k: view I64, a: view Slice<F64>, b: view Slice<F64>) {
+    let left = test.Value(dense.Borrow(m, k, a));
+    let right = test.Value(dense.Borrow(k, n, b));
+    Matrix(test.Value(dense.Multiply(left, right)).AsView());
+    Matrix(test.Value(dense.Multiply(right.Transpose(), left.Transpose())).AsView());
+    var vec: List<F64> = [];
+    for i in 0..<k {
+        edit vec.Push(b[i * n]);
+    }
+    var y = core.FillList(0.0, m);
+    test.Value(dense.GemvInto(left, vec, edit y));
+    Vector(y);
+}
+
+fn Probabilities(x: view Slice<F64>) {
+    var p = core.FillList(0.0, Len(x));
+    test.Value(numeric.SoftmaxInto(x, edit p));
+    Vector(p);
+    Emit(test.Value(numeric.LogSumExp(x)));
+}
+
+fn Midpoint(data: view Slice<F64>) {
+    let center = data[3];
+    let multiplier = data[4];
+    let extra = data[5];
+    let f = fn(x: view F64) -> F64 {
+        return (x * multiplier - center) + extra;
+    };
+    let root = test.Value(numeric.Bisect(f, data[0], data[1], data[2], 0.0, 1));
+    Emit(root.Value);
+    Emit(root.Low);
+    Emit(root.High);
+    Print(root.Iterations);
+}
+
+fn Integral(degree: view I64, panels: view I64, interval: view Slice<F64>) {
+    let f = fn(x: view F64) -> F64 {
+        if degree == 0 {
+            return 1.0;
+        }
+        if degree == 1 {
+            return x;
+        }
+        if degree == 2 {
+            return x * x;
+        }
+        if degree == 3 {
+            return x * x * x;
+        }
+        return math.Sin(x);
+    };
+    Emit(test.Value(numeric.Simpson(f, interval[0], interval[1], panels)));
+}
+
+fn Invalid() {
+    let huge = 9223372036854775807;
+    let nan = math.FromBits(9221120237041090560);
+    let inf = math.FromBits(9218868437227405312);
+    let one = [1.0];
+    let empty: List<F64> = [];
+    var dst = [17.0];
+    Print(test.Error(dense.Zeros(-1, 1)));
+    Print(test.Error(dense.Zeros(huge, 1)));
+    Print(test.Error(dense.Zeros(huge, 2)));
+    Print(test.Error(dense.Borrow(1, 2, one)));
+    Print(test.Error(numeric.Dot(one, empty)));
+    Print(test.Error(numeric.DotAccurate([inf], one)));
+    Print(test.Error(numeric.Sum([nan])));
+    Print(test.Error(numeric.LogSumExp(empty)));
+    Print(test.Error(numeric.SoftmaxInto([nan], edit dst)));
+    Emit(dst[0]);
+    Print(test.Error(numeric.Simpson(fn(x: view F64) -> F64 {
+        return x;
+    }, 0.0, 1.0, 3)));
+    Print(test.Error(numeric.Bisect(fn(x: view F64) -> F64 {
+        return x * x + 1.0;
+    }, -1.0, 1.0, 0.1, 0.0, 2)));
+    Print(test.Error(geometry.AxisAngle(Vec3(0.0, 0.0, 0.0), 1.0)));
+}
+
+fn Rotation(data: view Slice<F64>) {
+    let axis = Vec3(data[0], data[1], data[2]);
+    let v = Vec3(data[3], data[4], data[5]);
+    let r = test.Value(geometry.AxisAngle(axis, data[6]));
+    let out = r.Rotate(v);
+    Emit(out.X);
+    Emit(out.Y);
+    Emit(out.Z);
+    Vector(r.ToMat3().ToArray());
+}
+
+fn Root(value: view F64) {
+    let f = fn(x: view F64) -> F64 {
+        return x * x - value;
+    };
+    let result = test.Value(numeric.Bisect(f, 0.0, value + 1.0, 0.000000000000001, 0.000000000000001, 80));
+    Emit(result.Value);
+    Emit(result.Low);
+    Emit(result.High);
+    Print(result.Iterations);
+}
+
+fn Fixed2(a: view Slice<F64>, b: view Slice<F64>, x: view Slice<F64>, y: view Slice<F64>) {
+    let left = FromRows2(Vec2(a[0], a[1]), Vec2(a[2], a[3]));
+    let right = FromRows2(Vec2(b[0], b[1]), Vec2(b[2], b[3]));
+    let u = Vec2(x[0], x[1]);
+    let v = Vec2(y[0], y[1]);
+    Emit(u.Dot(v));
+    Emit(u.Norm());
+    let unit = test.Value(u.Normalize());
+    Emit(unit.X);
+    Emit(unit.Y);
+    let mv = left * v;
+    Emit(mv.X);
+    Emit(mv.Y);
+    Vector((left * right).ToArray());
+}
+
+fn Fixed3(a: view Slice<F64>, b: view Slice<F64>, x: view Slice<F64>, y: view Slice<F64>) {
+    let left = FromRows3(Vec3(a[0], a[1], a[2]), Vec3(a[3], a[4], a[5]), Vec3(a[6], a[7], a[8]));
+    let right = FromRows3(Vec3(b[0], b[1], b[2]), Vec3(b[3], b[4], b[5]), Vec3(b[6], b[7], b[8]));
+    let u = Vec3(x[0], x[1], x[2]);
+    let v = Vec3(y[0], y[1], y[2]);
+    Emit(u.Dot(v));
+    Emit(u.Norm());
+    let unit = test.Value(u.Normalize());
+    Emit(unit.X);
+    Emit(unit.Y);
+    Emit(unit.Z);
+    let mv = left * v;
+    Emit(mv.X);
+    Emit(mv.Y);
+    Emit(mv.Z);
+    Vector((left * right).ToArray());
+}
+
+fn Fixed4(a: view Slice<F64>, b: view Slice<F64>, x: view Slice<F64>, y: view Slice<F64>) {
+    let left = FromRows4(Vec4(a[0], a[1], a[2], a[3]), Vec4(a[4], a[5], a[6], a[7]), Vec4(a[8], a[9], a[10], a[11]), Vec4(a[12], a[13], a[14], a[15]));
+    let right = FromRows4(Vec4(b[0], b[1], b[2], b[3]), Vec4(b[4], b[5], b[6], b[7]), Vec4(b[8], b[9], b[10], b[11]), Vec4(b[12], b[13], b[14], b[15]));
+    let u = Vec4(x[0], x[1], x[2], x[3]);
+    let v = Vec4(y[0], y[1], y[2], y[3]);
+    Emit(u.Dot(v));
+    Emit(u.Norm());
+    let unit = test.Value(u.Normalize());
+    Emit(unit.X);
+    Emit(unit.Y);
+    Emit(unit.Z);
+    Emit(unit.W);
+    let mv = left * v;
+    Emit(mv.X);
+    Emit(mv.Y);
+    Emit(mv.Z);
+    Emit(mv.W);
+    Vector((left * right).ToArray());
+}
+
+fn EmitFit(result: view Result<factor.Fit, nm.Error>) {
+    match result {
+        Ok(fit) => {
+            Print("Fit");
+            Vector(fit.Solution);
+            Emit(fit.ResidualNorm);
+        },
+        Err(error) => {
+            Print(error);
+        }
+    }
+}
+
+fn ExtremeQr(a: view dense.MatrixView, b: view Slice<F64>) {
+    match factor.Qr(a) {
+        Ok(qr) => {
+            Print(qr.Rank());
+            for j in 0..<a.Cols() {
+                Print(qr.Column(j).Or(-1));
+            }
+            Matrix(test.Value(qr.Orthogonal()).AsView());
+            Matrix(qr.Upper().AsView());
+            EmitFit(qr.LeastSquares(b));
+        },
+        Err(error) => {
+            Print(error);
+        }
+    }
+    EmitFit(factor.LeastSquares(a, b));
+}
+
+fn ExtremeNorm(x: view Slice<F64>) {
+    if Len(x) == 2 {
+        Emit(Vec2(x[0], x[1]).Norm());
+    } else if Len(x) == 3 {
+        Emit(Vec3(x[0], x[1], x[2]).Norm());
+    } else {
+        Emit(Vec4(x[0], x[1], x[2], x[3]).Norm());
+    }
+    Emit(numeric.Norm(x));
+    ExtremeQr(test.Value(dense.Borrow(Len(x), 1, x)), x);
+}
+
+fn Determinant(a: view dense.MatrixView) {
+    let lu = test.Value(factor.Lu(a));
+    match lu.Determinant() {
+        Ok(value) => {
+            Emit(value);
+        },
+        Err(error) => {
+            Print(error);
+        }
+    }
+}
+
+fn Main() {
+    let bytes = test.Value(fs.ReadBytes(test.Value(cli.Require(0))));
+    var input = Input(move bytes, 0);
+    while input.offset < Len(input.bytes) {
+        let op = I64(edit input.Word());
+        let m = I64(edit input.Word());
+        let n = I64(edit input.Word());
+        let k = I64(edit input.Word());
+        if op >= 1 and op <= 6 {
+            let a = edit input.Values(m * n);
+            let b = edit input.Values(m);
+            Systems(op, test.Value(dense.Borrow(m, n, a)), b);
+        } else if op == 7 or op == 11 or op == 17 {
+            let x = edit input.Values(n);
+            let y = edit input.Values(n);
+            Vectors(op, x, y);
+        } else if op == 8 {
+            let a = edit input.Values(m * k);
+            let b = edit input.Values(k * n);
+            Products(m, n, k, a, b);
+        } else if op == 9 {
+            Probabilities(edit input.Values(n));
+        } else if op == 10 {
+            let a = edit input.Values(n * n);
+            let b = edit input.Values(n * n);
+            let x = edit input.Values(n);
+            let y = edit input.Values(n);
+            if n == 2 {
+                Fixed2(a, b, x, y);
+            } else if n == 3 {
+                Fixed3(a, b, x, y);
+            } else {
+                Fixed4(a, b, x, y);
+            }
+        } else if op == 12 {
+            Midpoint(edit input.Values(6));
+        } else if op == 13 {
+            Integral(m, n, edit input.Values(2));
+        } else if op == 14 {
+            Invalid();
+        } else if op == 15 {
+            Rotation(edit input.Values(7));
+        } else if op == 16 {
+            Root((edit input.Values(1))[0]);
+        } else if op == 18 or op == 21 {
+            let a = edit input.Values(m * n);
+            let b = edit input.Values(m);
+            ExtremeQr(test.Value(dense.Borrow(m, n, a)), b);
+        } else if op == 19 {
+            let a = edit input.Values(n * n);
+            Determinant(test.Value(dense.Borrow(n, n, a)));
+        } else if op == 20 {
+            ExtremeNorm(edit input.Values(m));
+        } else {
+            Fail("operación desconocida");
+        }
+    }
+}

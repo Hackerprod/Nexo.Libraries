@@ -1,0 +1,142 @@
+use std.math;
+use std.test;
+use package.{Error, epsilon, numeric};
+use package.fixed.{Vec2, Vec3, Vec4, FromRows2, FromRows3, FromRows4, Identity2, Identity3, Identity4};
+
+fn TestNormaExtrema() {
+    let tiny = math.FromBits(1);
+    let normal = math.FromBits(4503599627370496);
+    let huge = math.FromBits(9218868437227405311);
+    let inf = math.FromBits(9218868437227405312);
+    let nan = math.FromBits(9221120237041090560);
+    AssertEq(math.Bits(Vec2(-0.0, -0.0).Norm()), U64(0));
+    AssertEq(math.Bits(Vec2(-0.0, 0.0).Norm()), U64(0));
+    AssertEq(Vec2(3.0, 4.0).Norm(), 5.0);
+    AssertEq(Vec3(0.0, -inf, 1.0).Norm(), inf);
+    let invalid = Vec4(inf, 2.0, nan, 0.0).Norm();
+    test.Check(invalid != invalid);
+    for x in [tiny, normal, math.Pow(2.0, -600.0), math.Pow(2.0, 600.0), huge] {
+        let v = Vec3(x, x, 0.0);
+        let y = 1.0 / math.Sqrt(2.0);
+        AssertEq(test.Value(v.Normalize()), Vec3(y, y, 0.0));
+        AssertEq(v.Norm(), x * math.Sqrt(2.0));
+    }
+    AssertEq(test.Error(Vec2(nan, 1.0).Normalize()), Error.NonFinite);
+    AssertEq(test.Error(Vec2(0.0, 0.0).Normalize()), Error.ZeroNorm);
+    AssertEq(test.Error(Vec3(0.0, inf, 0.0).Normalize()), Error.NonFinite);
+    AssertEq(test.Error(Vec3(-0.0, 0.0, 0.0).Normalize()), Error.ZeroNorm);
+    AssertEq(test.Error(Vec4(-inf, 0.0, nan, 0.0).Normalize()), Error.NonFinite);
+    AssertEq(test.Error(Vec4(0.0, 0.0, 0.0, 0.0).Normalize()), Error.ZeroNorm);
+}
+
+fn TestManoDerecha() {
+    let x = Vec3(1.0, 0.0, 0.0);
+    let y = Vec3(0.0, 1.0, 0.0);
+    AssertEq(x.Cross(y), Vec3(0.0, 0.0, 1.0));
+    AssertEq(y.Cross(x), -x.Cross(y));
+    let a = math.Pow(2.0, -538.0);
+    let b = math.Pow(2.0, -537.0);
+    AssertEq(math.Bits(Vec2(a, -0.0).Dot(Vec2(b, 1.0))), U64(0));
+    AssertEq(math.Bits(Vec4(2.0 * a, 0.0, 0.0, 0.0).Dot(Vec4(b, 0.0, 0.0, 0.0))), U64(1));
+}
+
+fn TestFijos2() {
+    let v = Vec2(1.0, 2.0);
+    let zero = Vec2(0.0, 0.0);
+    AssertEq(v + -v, zero);
+    AssertEq(v - zero, v);
+    AssertEq(v * 2.0, v + v);
+    AssertEq(v.Hadamard(v), Vec2(1.0, 4.0));
+    AssertEq(v.Dot(v), 5.0);
+    test.Near(test.Value(v.Normalize()).Norm(), 1.0, 16.0 * epsilon);
+    let a = FromRows2(Vec2(1.0, 2.0), Vec2(3.0, 4.0));
+    let identity = Identity2();
+    AssertEq(a + a - a, a);
+    AssertEq(a * 2.0, a + a);
+    AssertEq(a * identity, a);
+    AssertEq(identity * a, a);
+    AssertEq(a * v, Vec2(5.0, 11.0));
+    let original: Array<F64, length: 4> = [1.0, 2.0, 3.0, 4.0];
+    let square: Array<F64, length: 4> = [7.0, 10.0, 15.0, 22.0];
+    AssertEq(a.ToArray(), original);
+    AssertEq((a * a).ToArray(), square);
+    AssertEq(a.Transpose().Transpose(), a);
+    AssertEq(a.Transpose().Get(0, 1), Some(3.0));
+    for i in [-1, 2, 9223372036854775807] {
+        test.Check(a.Get(i, 0).IsNone());
+        test.Check(a.Get(0, i).IsNone());
+    }
+}
+
+fn TestFijos3() {
+    let v = Vec3(1.0, 2.0, 3.0);
+    let zero = Vec3(0.0, 0.0, 0.0);
+    AssertEq(v + -v, zero);
+    AssertEq(v - zero, v);
+    AssertEq(v * 2.0, v + v);
+    AssertEq(v.Hadamard(v), Vec3(1.0, 4.0, 9.0));
+    AssertEq(v.Dot(v), 14.0);
+    test.Near(test.Value(v.Normalize()).Norm(), 1.0, 16.0 * epsilon);
+    let a = FromRows3(Vec3(1.0, 2.0, 3.0), Vec3(4.0, 5.0, 6.0), Vec3(7.0, 8.0, 9.0));
+    let identity = Identity3();
+    AssertEq(a + a - a, a);
+    AssertEq(a * 2.0, a + a);
+    AssertEq(a * identity, a);
+    AssertEq(identity * a, a);
+    AssertEq(a * v, Vec3(14.0, 32.0, 50.0));
+    let original: Array<F64, length: 9> = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
+    let square: Array<F64, length: 9> = [30.0, 36.0, 42.0, 66.0, 81.0, 96.0, 102.0, 126.0, 150.0];
+    AssertEq(a.ToArray(), original);
+    AssertEq((a * a).ToArray(), square);
+    AssertEq(a.Transpose().Transpose(), a);
+    AssertEq(a.Transpose().Get(0, 1), Some(4.0));
+    for i in [-1, 3, 9223372036854775807] {
+        test.Check(a.Get(i, 0).IsNone());
+        test.Check(a.Get(0, i).IsNone());
+    }
+}
+
+fn TestFijos4() {
+    let v = Vec4(1.0, 2.0, 3.0, 4.0);
+    let zero = Vec4(0.0, 0.0, 0.0, 0.0);
+    AssertEq(v + -v, zero);
+    AssertEq(v - zero, v);
+    AssertEq(v * 2.0, v + v);
+    AssertEq(v.Hadamard(v), Vec4(1.0, 4.0, 9.0, 16.0));
+    AssertEq(v.Dot(v), 30.0);
+    test.Near(test.Value(v.Normalize()).Norm(), 1.0, 16.0 * epsilon);
+    let a = FromRows4(Vec4(1.0, 2.0, 3.0, 4.0), Vec4(5.0, 6.0, 7.0, 8.0), Vec4(9.0, 10.0, 11.0, 12.0), Vec4(13.0, 14.0, 15.0, 16.0));
+    let identity = Identity4();
+    AssertEq(a + a - a, a);
+    AssertEq(a * 2.0, a + a);
+    AssertEq(a * identity, a);
+    AssertEq(identity * a, a);
+    AssertEq(a * v, Vec4(30.0, 70.0, 110.0, 150.0));
+    let original: Array<F64, length: 16> = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0];
+    let square: Array<F64, length: 16> = [90.0, 100.0, 110.0, 120.0, 202.0, 228.0, 254.0, 280.0, 314.0, 356.0, 398.0, 440.0, 426.0, 484.0, 542.0, 600.0];
+    AssertEq(a.ToArray(), original);
+    AssertEq((a * a).ToArray(), square);
+    AssertEq(a.Transpose().Transpose(), a);
+    AssertEq(a.Transpose().Get(0, 1), Some(5.0));
+    for i in [-1, 4, 9223372036854775807] {
+        test.Check(a.Get(i, 0).IsNone());
+        test.Check(a.Get(0, i).IsNone());
+    }
+}
+
+fn TestFronteraDeNorma() {
+    let x = math.FromBits(9216302312224011387);
+    let top = math.FromBits(9218868437227405311);
+    let infinity = math.FromBits(9218868437227405312);
+    for i in 0..<3 {
+        let y = math.FromBits(9216157443250706045 + U64(i));
+        let expected = if i < 2 then top else infinity;
+        AssertEq(Vec2(x, y).Norm(), expected);
+        AssertEq(Vec3(x, y, 0.0).Norm(), expected);
+        AssertEq(Vec4(x, y, 0.0, 0.0).Norm(), expected);
+        AssertEq(numeric.Norm([x, y]), expected);
+        AssertEq(numeric.Norm([-y, 0.0, -x, 0.0]), expected);
+    }
+    AssertEq(Vec2(top, top).Norm(), infinity);
+    AssertEq(numeric.Norm([top, math.FromBits(1)]), top);
+}
