@@ -1,8 +1,52 @@
 # Revisión independiente de Nexo.Regex 0.1.0
 
-**PASS funcional en `8614da3`.** Queda cerrado el bloqueo de operadores de conjuntos de `972c84b`. Están verificados los pasos 1 a 3 del [apartado 7](propuesta.md#7-secuencia-de-entrega-para-la-revisión). Puede comenzar el paso 4, que requiere medir y comparar el rendimiento.
+**PASS final en `2742ca1`.** Se cumplen los cuatro pasos del [apartado 7](propuesta.md#7-secuencia-de-entrega-para-la-revisión) y los cinco criterios de aceptación del apartado 6. No quedan bloqueos ni divergencias funcionales sin explicar. La ventaja de los prefijos depende del patrón y de la entrada. En las mediciones publicadas, Nexo tardó 2,89 veces lo que tardó RE2 en los registros grandes y 0,82 veces en la plantilla grande.
 
-## Revalidación de `8614da3`
+## Verificación final
+
+Utilicé una extracción limpia de `2742ca123bb97ad049b15aa88c7731eea825adc9` en Debian 13 x86‑64 sobre AMD EPYC 9V74, con las versiones de la revisión inicial y afinidad al procesador lógico 3 para el banco. Contrasté las huellas del compilador y de las fuentes del [informe de rendimiento](rendimiento.md) con las de los archivos ejecutados y las revisiones indicadas en el informe.
+
+### Regresiones, prefijos y límites
+
+Pasaron `check`, `--costs`, `--trust`, formato, 21 pruebas, cinco ejemplos y el consumidor externo en intérprete y binario. La biblioteca sigue sin módulos de confianza propios ni dependencias de C. Reproduje los 12 525 casos diferenciales y los [42 432 casos de prefijos](evidencia/prefixes.jsonl) en las dos variantes, con las huellas publicadas. Se mantienen los dos tiempos agotados de Python y los dos límites de PCRE2 descritos en el [informe funcional](validacion-funcional.md). Repetí los contrastes propios de 97 520 parejas de capturas y 100 000 entradas mixtas, el recorrido de todos los escalares, las llamadas al cierre y los límites de entrada. No encontré regresiones.
+
+Desde `8614da3`, los cambios del motor se concentran en [la selección de prefijos](../engine/prefix.n) y [la búsqueda](../engine/vm.n). Un inicio anulable desactiva el filtro. El salto de byte obligatorio limita el tramo al presupuesto disponible y devuelve el crédito sobrante. La tabla de alternativas remite al inicio original cuando compiten dos ramas. En `C+L`, el salto de rachas exige que el literal ASCII `L` quede fuera de la clase `C`. Si aparece un carácter de varios bytes, se conserva el inicio de la racha para que decida la máquina.
+
+- Generé 17 920 parejas por cada una de esas tres familias con los 128 bytes ASCII, diez variantes y catorce textos. Incluí casos que impiden el atajo, NUL, aserciones, alternativas ambiguas, plegado, clases negadas, cierres perezosos y escalares suplementarios. Añadí 20 000 mezclas con semilla `740110`. En las 73 760 parejas, `FullMatch`, `Find` y todos los grupos de `Captures` coincidieron con RE2 anclado sucesivamente en las fronteras del documento original. Hubo 683 059 inicios válidos y 216 115 posiciones interiores rechazadas. Las dos sondas coincidieron también en las operaciones globales y la sustitución `$0`.
+- En diez búsquedas con tamaños de 4, 64, 1 024, 65 536 y 1 048 576 bytes de relleno comprobé el presupuesto mínimo, una unidad menos y una más. Los 50 umbrales dieron `WorkLimit` por debajo y el resultado esperado desde el umbral, con reutilización posterior del programa. Desde cero, `abc` ausente en `n` bytes de `x` o de `🙂` y `[0-9]+@` en `n` dígitos gastaron `n + 2` unidades. La búsqueda de `[a-z]+@` en `n` letras `x` seguidas de `@` gastó `5n + 5`.
+- Regeneré [la validación de límites](evidencia/verified.json) y las [394 filas de visitas](../bench/results/visits.csv) byte a byte. Las 53 495 486 llamadas a `Search` registraron cero reservas interiores. En `IsMatch`, `Find` y `Count` las reservas se limitaron a la preparación. Se cumplieron la cota `M × (N + 1)` por búsqueda y el factor máximo 2,1 al duplicar las entradas adversas desde 64 KiB. Los 22 casos cuadráticos agotaron exactamente 100 000 unidades. Sobre 8 MiB sin el literal de `abc[0-9]+`, las visitas pasaron de 8 388 609 a una, con 8 388 610 unidades cobradas por el motor optimizado.
+
+### Banco y evidencia
+
+| Comprobación independiente | Resultado |
+|---|---|
+| LangArena | Ejecuté la ronda corta y las tres grandes con los seis motores y variantes. Coincidieron los 48 registros con los publicados salvo tiempo, caudal y RSS. Verifiqué las cuatro sumas, los 26 recuentos y las seis huellas. Frente al original de Python volvieron a coincidir 203 325 intervalos de registros y 150 038 parejas de grupos de plantilla. |
+| [Operaciones](../bench/results/operations/raw.csv) | Repetí el piloto completo de 215 casos y 1 024 series. De los 13 591 lotes publicados, comprobé 2 222 calibraciones, 2 048 calentamientos válidos y 9 216 muestras válidas. Se descartaron 54 calentamientos y 51 muestras al repetir 36 series. El lote válido más corto duró 101,116 ms. |
+| [Primitivas](../bench/results/primitives/raw.csv) | Repetí los controles de las 56 series autónomas. Comprobé los 789 lotes publicados, incluidos 112 calentamientos y 504 muestras válidas. El lote válido más corto duró 101,415 ms. |
+| Resultados | Verifiqué por separado el orden alternado, las repeticiones, los controles y los reinicios. Recalculé medianas, desviaciones absolutas medianas, caudales y cocientes. Comprobé el RSS contra los registros y 341 valores de las tablas del informe dentro del redondeo. |
+
+Para operaciones y primitivas recalculé los resúmenes a partir de las nueve muestras publicadas de cada serie. En mis propias ejecuciones repetí los controles funcionales sin volver a cronometrar las nueve muestras. Las [186 filas de cocientes](../bench/results/operations/ratios.csv) mantienen fuera los límites esperados y la validación UTF‑8 de PCRE2. Confirmé las [112 diferencias de más de cinco veces](../bench/results/operations/investigate.csv) en 70 casos de tamaño objetivo de al menos 1 MiB. El informe analiza las diez familias y separa las siete diferencias del ensayo de primitivas.
+
+Los cocientes comparan operaciones con la misma salida observable. PCRE2 valida el documento aparte y distingue ejecución ordinaria y JIT. Python usa `findall` para el registro de LangArena. C++ construye las sustituciones con tramos y grupos. Las mediciones incluyen los costes propios de cada API. Las entradas adversas grandes se limitan a Nexo, su máquina general y RE2. La cota de espacio auxiliar es lógica y el RSS abarca el proceso. La afinidad no controla la frecuencia ni la carga del anfitrión.
+
+Reproduje en Nexo `b87b803` los diagnósticos `NX-E0111` al pasar un origen a `IndexOf`, `NX-E1402` al usar `FindByte` y `NX-E0412` para `SliceBytes` bajo `no_alloc`. La carencia de búsqueda acotada ya figura en [Hackerprod/Nexo#16](https://github.com/Hackerprod/Nexo/issues/16). El factor 56,27 frente a `memchr` en 8 MiB corresponde a la primitiva aislada. Entre bucles escalares la diferencia es del 0,15 %. No encontré otra carencia del lenguaje.
+
+### Reproducción de la revisión final
+
+Además del [lote de aceptación](#reproducción-del-lote-de-aceptación), ejecuté desde la raíz del paquete los siguientes controles. El [protocolo del banco](../bench/README.md) detalla las variables de procedencia, la afinidad y las órdenes para volver a medir las nueve muestras.
+
+```sh
+python3 tests/prefixes.py
+cmp tests/.work/prefixes.jsonl docs/evidencia/prefixes.jsonl
+python3 bench/verify_results.py
+python3 bench/run.py --suite operations --pilot --cpu 3
+python3 bench/audit.py
+cmp bench/.work/audit/visits.csv bench/results/visits.csv
+```
+
+## Historial de la revalidación de `8614da3`
+
+**PASS funcional en `8614da3`.** Queda cerrado el bloqueo de operadores de conjuntos de `972c84b`. Están verificados los pasos 1 a 3 del [apartado 7](propuesta.md#7-secuencia-de-entrega-para-la-revisión). Puede comenzar el paso 4, que requiere medir y comparar el rendimiento.
 
 Ejecuté las comprobaciones en una extracción limpia de `8614da37a3046b75baf0f569fbee21a6eca91d93` con las versiones indicadas en la revisión inicial. El único cambio del motor está en [`classes.n`](../engine/classes.n#L214). La detección de operadores dobles precede al diagnóstico de guion interior. El lector de rangos deja los dos guiones de una resta para la lectura del elemento siguiente. El [dialecto publicado](../README.md#dialecto) ya precisa los cuatro operadores y sus formas literales.
 
