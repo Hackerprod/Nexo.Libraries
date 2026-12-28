@@ -1,0 +1,35 @@
+// Consumidor local de Nexo.Math. Cada recorrido verifica su propio resultado.
+
+mod espacio;
+mod matrices;
+mod sistemas;
+mod calculo;
+use std.math;
+use std.test;
+use nexomath.fixed.{Vec2, Vec3, Vec4, Identity2, Identity3, Identity4};
+
+fn Valores() -> Result<F64, nexomath.Error> with no_alloc, no_io, no_block, no_suspend {
+    let x = Vec3(1.0, 0.0, 0.0);
+    let y = Vec3(0.0, 1.0, 0.0);
+    let z = x.Cross(y).Normalize()?;
+    let m = Identity4();
+    let p = (m * m.Transpose()) * Vec4(z.X, z.Y, z.Z, 1.0);
+    let a = Identity2() * Vec2(p.Z, p.W);
+    return Ok(math.Sqrt(a.Dot(a)) * (Identity3() * z).Norm());
+}
+
+fn TestValores() {
+    AssertEq(test.Value(Valores()), math.Sqrt(2.0));
+}
+
+fn Main() {
+    TestValores();
+    espacio.Camara();
+    espacio.Particulas();
+    matrices.Rectangular();
+    sistemas.Equilibrio();
+    sistemas.Recta();
+    calculo.Calculo();
+    calculo.Clasificar();
+    Print("Nexo.Math 0.1.0");
+}

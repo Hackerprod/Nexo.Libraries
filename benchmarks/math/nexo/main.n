@@ -1,0 +1,282 @@
+// Banco binario de dos entradas. Con cero repeticiones exporta cada componente fuera del reloj.
+
+use std.cli;
+use std.core;
+use std.fs;
+use std.math;
+use std.parse;
+use std.test;
+use std.time;
+use nm.{dense, numeric};
+use nm.dense.factor;
+use nm.fixed.{Vec3, Vec4, Mat4, FromRows4};
+
+struct Input {
+    bytes: Bytes;
+    offset: I64;
+}
+
+extend Input {
+    fn Value(self: edit) -> F64 {
+        var bits = U64(0);
+        for i in 0..<8 {
+            bits = bits.BitOr(U64(self.bytes[self.offset + i]).ShiftLeft(8 * i));
+        }
+        self.offset += 8;
+        return math.FromBits(bits);
+    }
+
+    fn Values(self: edit, n: view I64) -> List<F64> {
+        var out: List<F64> = [];
+        edit out.Reserve(n);
+        for i in 0..<n {
+            edit out.Push(edit self.Value());
+        }
+        return move out;
+    }
+
+    fn Vector3(self: edit) -> Vec3 {
+        let x = edit self.Value();
+        let y = edit self.Value();
+        let z = edit self.Value();
+        return Vec3(x, y, z);
+    }
+
+    fn Vector4(self: edit) -> Vec4 {
+        let v = edit self.Vector3();
+        return Vec4(v.X, v.Y, v.Z, edit self.Value());
+    }
+
+    fn Matrix4(self: edit) -> Mat4 {
+        let x = edit self.Vector4();
+        let y = edit self.Vector4();
+        let z = edit self.Vector4();
+        let w = edit self.Vector4();
+        return FromRows4(x, y, z, w);
+    }
+}
+
+struct Trial {
+    op: I64;
+    m: I64;
+    k: I64;
+    n: I64;
+    reps: I64;
+    dump: Bool;
+}
+
+fn Take(value: view F64, dump: view Bool) -> F64 {
+    if dump {
+        Print(math.Bits(value));
+    }
+    return value;
+}
+
+fn Vector(x: view Slice<F64>, dump: view Bool) -> F64 {
+    var sum = 0.0;
+    for value in x {
+        sum += Take(value, dump);
+    }
+    return sum;
+}
+
+fn Matrix(a: view dense.Matrix, dump: view Bool) -> F64 {
+    var sum = 0.0;
+    for i in 0..<a.Rows() {
+        for j in 0..<a.Cols() {
+            sum += Take(a.Get(i, j).Or(math.FromBits(9221120237041090560)), dump);
+        }
+    }
+    return sum;
+}
+
+fn Report(start: view I64, total: view F64, dump: view Bool) {
+    let elapsed = time.Ticks() - start;
+    if not dump {
+        Print("{elapsed} {math.Bits(total)}");
+    }
+}
+
+fn Fixed3(t: view Trial, input: edit Input) {
+    var a: List<Vec3> = [];
+    var b: List<Vec3> = [];
+    for bank in 0..<2 {
+        for i in 0..<t.m {
+            edit a.Push(edit input.Vector3());
+        }
+        for i in 0..<t.m {
+            edit b.Push(edit input.Vector3());
+        }
+    }
+    var total = 0.0;
+    let start = time.Ticks();
+    for r in 0..<t.reps {
+        var sum = 0.0;
+        let base = (r % 2) * t.m;
+        for i in base..<base + t.m {
+            if t.op == 1 {
+                sum += Take(a[i].Dot(b[i]), t.dump);
+            } else {
+                let v = a[i].Cross(b[i]);
+                sum += Take(v.X, t.dump);
+                sum += Take(v.Y, t.dump);
+                sum += Take(v.Z, t.dump);
+            }
+        }
+        total += sum;
+    }
+    Report(start, total, t.dump);
+}
+
+fn Fixed4(t: view Trial, input: edit Input) {
+    var a: List<Mat4> = [];
+    var b: List<Mat4> = [];
+    var v: List<Vec4> = [];
+    for bank in 0..<2 {
+        for i in 0..<t.m {
+            edit a.Push(edit input.Matrix4());
+        }
+        for i in 0..<t.m {
+            if t.op == 3 {
+                edit b.Push(edit input.Matrix4());
+            } else {
+                edit v.Push(edit input.Vector4());
+            }
+        }
+    }
+    var total = 0.0;
+    let start = time.Ticks();
+    for r in 0..<t.reps {
+        var sum = 0.0;
+        let base = (r % 2) * t.m;
+        for i in base..<base + t.m {
+            if t.op == 3 {
+                let values = (a[i] * b[i]).ToArray();
+                for value in values {
+                    sum += Take(value, t.dump);
+                }
+            } else {
+                let x = a[i] * v[i];
+                sum += Take(x.X, t.dump);
+                sum += Take(x.Y, t.dump);
+                sum += Take(x.Z, t.dump);
+                sum += Take(x.W, t.dump);
+            }
+        }
+        total += sum;
+    }
+    Report(start, total, t.dump);
+}
+
+fn Products(t: view Trial, input: edit Input) {
+    let a0 = edit input.Values(t.m * t.k);
+    let b0 = edit input.Values(t.k * t.n);
+    let a1 = edit input.Values(t.m * t.k);
+    let b1 = edit input.Values(t.k * t.n);
+    let a = [test.Value(dense.Borrow(t.m, t.k, a0)), test.Value(dense.Borrow(t.m, t.k, a1))];
+    let b = [test.Value(dense.Borrow(t.k, t.n, b0)), test.Value(dense.Borrow(t.k, t.n, b1))];
+    let x: List<Slice<F64>> = [b0[0..<Len(b0)], b1[0..<Len(b1)]];
+    var y = core.FillList(0.0, t.m);
+    var c = test.Value(dense.Zeros(t.m, t.n));
+    var total = 0.0;
+    let start = time.Ticks();
+    for r in 0..<t.reps {
+        let j = r % 2;
+        if t.op == 5 {
+            test.Value(dense.GemvInto(a[j], x[j], edit y));
+            total += Vector(y, t.dump);
+        } else if t.op == 6 {
+            test.Value(dense.Gemm(a[j], b[j], edit c));
+            total += Matrix(c, t.dump);
+        } else {
+            let fresh = test.Value(dense.Multiply(a[j], b[j]));
+            total += Matrix(fresh, t.dump);
+        }
+    }
+    Report(start, total, t.dump);
+}
+
+fn Systems(t: view Trial, input: edit Input) {
+    let n = t.m;
+    let count = if t.op == 10 then 1 else 16;
+    let a0 = edit input.Values(n * n);
+    let b0 = edit input.Values(count * n);
+    let a1 = edit input.Values(n * n);
+    let b1 = edit input.Values(count * n);
+    let a = [test.Value(dense.Borrow(n, n, a0)), test.Value(dense.Borrow(n, n, a1))];
+    var rhs: List<Slice<F64>> = [];
+    for i in 0..<count {
+        edit rhs.Push(b0[i * n..<(i + 1) * n]);
+    }
+    for i in 0..<count {
+        edit rhs.Push(b1[i * n..<(i + 1) * n]);
+    }
+    var factors: List<factor.LuFactor> = [];
+    if t.op == 9 {
+        for j in 0..<2 {
+            edit factors.Push(test.Value(factor.Lu(a[j])));
+        }
+    }
+    var total = 0.0;
+    let start = time.Ticks();
+    for r in 0..<t.reps {
+        let j = r % 2;
+        if t.op == 8 {
+            let lu = test.Value(factor.Lu(a[j]));
+            let x = test.Value(lu.Solve(rhs[j * count]));
+            total += Vector(x, t.dump);
+        } else if t.op == 9 {
+            var sum = 0.0;
+            for h in 0..<16 {
+                let x = test.Value(factors[j].Solve(rhs[j * count + h]));
+                sum += Vector(x, t.dump);
+            }
+            total += sum;
+        } else {
+            let ch = test.Value(factor.Cholesky(a[j]));
+            let x = test.Value(ch.Solve(rhs[j]));
+            total += Vector(x, t.dump);
+        }
+    }
+    Report(start, total, t.dump);
+}
+
+fn Probability(t: view Trial, input: edit Input) {
+    let values = edit input.Values(2 * t.m * t.k);
+    var out = core.FillList(0.0, t.m * t.k);
+    var total = 0.0;
+    let start = time.Ticks();
+    for r in 0..<t.reps {
+        let base = (r % 2) * t.m * t.k;
+        for i in 0..<t.m {
+            let lo = i * t.k;
+            let hi = lo + t.k;
+            test.Value(numeric.SoftmaxInto(values[base + lo..<base + hi], edit out[lo..<hi]));
+        }
+        total += Vector(out, t.dump);
+    }
+    Report(start, total, t.dump);
+}
+
+fn Number(i: view I64) -> I64 {
+    return test.Value(parse.I64(test.Value(cli.Require(i))));
+}
+
+fn Main() {
+    let reps = Number(5);
+    let t = Trial(Number(1), Number(2), Number(3), Number(4), if reps == 0 then 2 else reps, reps == 0);
+    let bytes = test.Value(fs.ReadBytes(test.Value(cli.Require(0))));
+    var input = Input(move bytes, 0);
+    if t.op <= 2 {
+        Fixed3(t, edit input);
+    } else if t.op <= 4 {
+        Fixed4(t, edit input);
+    } else if t.op <= 7 {
+        Products(t, edit input);
+    } else if t.op <= 10 {
+        Systems(t, edit input);
+    } else {
+        Probability(t, edit input);
+    }
+    AssertEq(input.offset, Len(input.bytes));
+}

@@ -1,0 +1,323 @@
+{
+  "estado": "verificado",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "semilla_sistemas": 20261228,
+  "semilla_vectores": 20261229,
+  "sha256": "4d588aa775510b17116d771416f4dfc740566d4968cf4d20a8685cdda34c3039",
+  "pequeños": "4c29d8581b17cf43e25a556b08d3b1f32a30fbea37a4cf4701960054ae28293f",
+  "casos": 1140,
+  "casos_pequeños": 75,
+  "familias": {
+    "LU": 120,
+    "Cholesky": 120,
+    "QR": 120,
+    "condición alta": 1,
+    "pivote pequeño": 1,
+    "división subnormal": 1,
+    "vectores": 120,
+    "productos": 120,
+    "probabilidades": 126,
+    "dimensión fija": 125,
+    "geometría": 120,
+    "bisección": 120,
+    "extremos finitos": 10,
+    "IEEE especiales": 6,
+    "semisuma": 9,
+    "Simpson": 20,
+    "rechazos": 1
+  },
+  "salidas_pequeñas": {
+    "intérprete": "02961ae5cd0d54bed809896e0e648fa03ffe63c8d1eff1bc2319516698abdff5",
+    "normal": "02961ae5cd0d54bed809896e0e648fa03ffe63c8d1eff1bc2319516698abdff5",
+    "debug": "02961ae5cd0d54bed809896e0e648fa03ffe63c8d1eff1bc2319516698abdff5"
+  },
+  "salida": "084ca8e18767f9bb51cf03788bbee74e7e39863a4b369655a632537c301db178",
+  "peores": {
+    "LU condición": {
+      "caso": 84,
+      "fracción": 0.0037370171653966318,
+      "error": "3.7370171653966318",
+      "límite": "1000.0"
+    },
+    "LU reconstrucción": {
+      "caso": 75,
+      "fracción": 0.0014439814508298023,
+      "error": "5.811323644522303766e-14",
+      "límite": "4.0245140553452074528e-11"
+    },
+    "inversa": {
+      "caso": 108,
+      "fracción": 0.00151824951171875,
+      "error": "8.630249292984615295e-17",
+      "límite": "5.6843418860808012417e-14"
+    },
+    "LU determinante frente a SciPy": {
+      "caso": 201,
+      "fracción": 0.002396931831042256,
+      "error": "2.7917990832029328314e-38",
+      "límite": "1.1647386242056691595e-35"
+    },
+    "LU residuo": {
+      "caso": 3,
+      "fracción": 0.001555450450035749,
+      "error": "5.3468954795427708904e-19",
+      "límite": "3.437522217065727253e-16"
+    },
+    "LU solución frente a SciPy": {
+      "caso": 39,
+      "fracción": 0.00024296761698161575,
+      "error": "2.775557561562891351e-17",
+      "límite": "1.1423569922788949779e-13"
+    },
+    "Cholesky condición": {
+      "caso": 46,
+      "fracción": 0.0024499061130611346,
+      "error": "2.4499061130611346",
+      "límite": "1000.0"
+    },
+    "Cholesky reconstrucción": {
+      "caso": 217,
+      "fracción": 0.006960123615259232,
+      "error": "2.0914259907245380532e-16",
+      "límite": "3.0048690315490067526e-14"
+    },
+    "Cholesky frente a SciPy": {
+      "caso": 115,
+      "fracción": 0.0013924973075967243,
+      "error": "6.9388939039072283776e-17",
+      "límite": "4.9830573215849797333e-14"
+    },
+    "Cholesky residuo": {
+      "caso": 217,
+      "fracción": 0.0030002954671857623,
+      "error": "1.4972832002024816234e-16",
+      "límite": "4.9904524956900782237e-14"
+    },
+    "Cholesky solución frente a SciPy": {
+      "caso": 181,
+      "fracción": 0.001214912583156185,
+      "error": "2.2204460492503130808e-16",
+      "límite": "1.8276591090050961798e-13"
+    },
+    "QR condición": {
+      "caso": 293,
+      "fracción": 0.0022805991211346235,
+      "error": "2.2805991211346237",
+      "límite": "1000.0"
+    },
+    "QR reconstrucción": {
+      "caso": 185,
+      "fracción": 0.005162012483681462,
+      "error": "9.4315001094398207004e-18",
+      "límite": "1.8270975010725720722e-15"
+    },
+    "QR ortogonalidad": {
+      "caso": 227,
+      "fracción": 0.011577017605304718,
+      "error": "1.3161545217945692932e-15",
+      "límite": "1.1368683772161603e-13"
+    },
+    "ajuste Aᵀr": {
+      "caso": 254,
+      "fracción": 0.0009250955117603684,
+      "error": "1.4114931445874390192e-11",
+      "límite": "1.5257809887127247872e-08"
+    },
+    "ajuste norma del residuo": {
+      "caso": 152,
+      "fracción": 0.007785048828129908,
+      "error": "9.0961433611892986184e-14",
+      "límite": "1.1684118573954193783e-11"
+    },
+    "QR solución frente a SciPy": {
+      "caso": 152,
+      "fracción": 0.007088095317406691,
+      "error": "1.360023205165816762e-15",
+      "límite": "1.9187428276054928161e-13"
+    },
+    "Dot": {
+      "caso": 507,
+      "fracción": 0.0327413100426467,
+      "error": "2.563048962501013e-19",
+      "límite": "7.828180849094164e-18"
+    },
+    "DotAccurate": {
+      "caso": 1017,
+      "fracción": 0.015785728058916818,
+      "error": "4.85722573273506e-17",
+      "límite": "3.0769728926068625e-15"
+    },
+    "Sum": {
+      "caso": 603,
+      "fracción": 0.0041446664977293655,
+      "error": "2.3283064365386963e-10",
+      "límite": "5.6175965854291224e-08"
+    },
+    "norma relativa": {
+      "caso": 681,
+      "fracción": 0.07200227259691602,
+      "error": "2.55803458759786e-16",
+      "límite": "3.552713678800501e-15"
+    },
+    "GEMM": {
+      "caso": 526,
+      "fracción": 0.05661119015896745,
+      "error": "2.700324044881921e-17",
+      "límite": "4.769947491475197e-16"
+    },
+    "GEMV": {
+      "caso": 424,
+      "fracción": 0.04690663696452667,
+      "error": "9.124900604573072e-17",
+      "límite": "1.9453325147726565e-15"
+    },
+    "softmax": {
+      "caso": 953,
+      "fracción": 0.015625,
+      "error": "2.2204460492503130808e-16",
+      "límite": "1.4210854715202004e-14"
+    },
+    "logsumexp": {
+      "caso": 737,
+      "fracción": 0.01064473758957469,
+      "error": "1.512708193668955161e-16",
+      "límite": "1.4210854715202004e-14"
+    },
+    "suma de probabilidades": {
+      "caso": 953,
+      "fracción": 0.015625,
+      "error": "2.220446049250313e-16",
+      "límite": "1.4210854715202004e-14"
+    },
+    "fixed.Dot": {
+      "caso": 840,
+      "fracción": 0.042237674034257815,
+      "error": "1.2513981779882044e-16",
+      "límite": "2.9627535289306648e-15"
+    },
+    "normalización": {
+      "caso": 366,
+      "fracción": 0.0078125,
+      "error": "1.1102230246251565404e-16",
+      "límite": "1.4210854715202004e-14"
+    },
+    "fixed matriz-vector": {
+      "caso": 600,
+      "fracción": 0.04565495764129515,
+      "error": "1.66961003399008e-16",
+      "límite": "3.657018033195827e-15"
+    },
+    "fixed matriz-matriz": {
+      "caso": 762,
+      "fracción": 0.04308163608786276,
+      "error": "6.430176505499776e-18",
+      "límite": "1.492556246560777e-16"
+    },
+    "rotación": {
+      "caso": 841,
+      "fracción": 0.0546875,
+      "error": "7.771561172376095783e-16",
+      "límite": "1.4210854715202004e-14"
+    },
+    "matriz de rotación": {
+      "caso": 661,
+      "fracción": 0.0625,
+      "error": "8.8817841970012523234e-16",
+      "límite": "1.4210854715202004e-14"
+    },
+    "raíz positiva": {
+      "caso": 800,
+      "fracción": 0.06819034649585164,
+      "error": "9.690431070318316238e-16",
+      "límite": "1.4210854715202004e-14"
+    },
+    "logsumexp corrección relativa": {
+      "caso": 1083,
+      "fracción": 0.0,
+      "error": "0.0",
+      "límite": "3.552713678800501e-15"
+    },
+    "norma subnormal (pasos)": {
+      "caso": 1095,
+      "fracción": 0.0,
+      "error": "0",
+      "límite": "2"
+    },
+    "Simpson frente a SciPy": {
+      "caso": 1137,
+      "fracción": 0.015624991926805632,
+      "error": "2.2204449019803904347e-16",
+      "límite": "1.4210854715202004e-14"
+    }
+  },
+  "mal_condicionados": [
+    {
+      "caso": 360,
+      "condición": 1099511627776.0,
+      "rango": 2,
+      "pivotes": [
+        1.0,
+        9.094947017729282e-13
+      ],
+      "residuo": 0.0
+    },
+    {
+      "caso": 361,
+      "condición": 4503599627370496.0,
+      "rango": 1,
+      "fallo": "SmallPivot(1) y RankDeficient(1)"
+    }
+  ],
+  "órdenes": [
+    [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    [
+      "nexo",
+      "check"
+    ],
+    [
+      "nexo",
+      "fmt",
+      ".",
+      "--check"
+    ],
+    [
+      "nexo",
+      "run",
+      "--no-hot",
+      ".",
+      "$OUT/pequeños.bin"
+    ],
+    [
+      "nexo",
+      "build",
+      "--no-hot",
+      "-o",
+      "$OUT/normal"
+    ],
+    [
+      "$OUT/normal",
+      "$OUT/pequeños.bin"
+    ],
+    [
+      "nexo",
+      "build",
+      "--no-hot",
+      "--debug",
+      "-o",
+      "$OUT/debug"
+    ],
+    [
+      "$OUT/debug",
+      "$OUT/pequeños.bin"
+    ],
+    [
+      "$OUT/normal",
+      "$OUT/corpus.bin"
+    ]
+  ]
+}

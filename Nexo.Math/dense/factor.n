@@ -1,0 +1,521 @@
+// Factores propietarios. Se copia una vez la vista de entrada y cada solución tiene su propio búfer.
+
+use std.core;
+use std.math;
+use package.{Error, Finite, AllFinite, Checked, Scale, Length, epsilon};
+use super.{Matrix, MatrixView, Zeros};
+
+// LU con pivoteo parcial por filas. A[p,:] = L*U.
+@derive(Format)
+pub struct LuFactor {
+    packed: Matrix;
+    order: List<I64>;
+    odd: Bool;
+}
+
+// Cholesky inferior para una matriz simétrica definida positiva.
+@derive(Format)
+pub struct CholeskyFactor {
+    lower: Matrix;
+}
+
+// QR de Householder con pivoteo de columnas. A[:,p] = Q*R con Q delgada.
+@derive(Format)
+pub struct QrFactor {
+    packed: Matrix;
+    tau: List<F64>;
+    order: List<I64>;
+    rank: I64;
+}
+
+// Solución en el orden original de las incógnitas y norma euclídea del residuo.
+@derive(Format)
+pub struct Fit {
+    pub Solution: List<F64>;
+    pub ResidualNorm: F64;
+}
+
+fn Shape(a: view MatrixView, square: view Bool) -> Result<(), Error> {
+    if a.rows == 0 or a.cols == 0 {
+        return Err(Error.Empty);
+    }
+    if square and a.rows != a.cols {
+        return Err(Error.NotSquare);
+    }
+    if a.rows < a.cols {
+        return Err(Error.ShapeMismatch);
+    }
+    return Ok(());
+}
+
+fn Input(a: view MatrixView, square: view Bool) -> Result<Matrix, Error> {
+    Shape(a, square)?;
+    for i in 0..<a.rows {
+        for j in 0..<a.cols {
+            if not Finite(a.At(i, j)) {
+                return Err(Error.NonFinite);
+            }
+        }
+    }
+    return Ok(a.Copy());
+}
+
+fn RightHand(b: view Slice<F64>, n: view I64) -> Result<(), Error> {
+    if Len(b) != n {
+        return Err(Error.LengthMismatch);
+    }
+    if not AllFinite(b) {
+        return Err(Error.NonFinite);
+    }
+    return Ok(());
+}
+
+// Esta comprobación se aplica a cada división de sustitución, incluso en la inversa.
+fn Quotient(value: view F64, diagonal: view F64) -> Result<F64, Error> {
+    let q = value / diagonal;
+    if not Finite(q) or (value != 0.0 and q == 0.0) {
+        return Err(Error.OutOfRange);
+    }
+    return Ok(q);
+}
+
+fn Permutation(n: view I64) -> List<I64> {
+    var p: List<I64> = [];
+    edit p.Reserve(n);
+    for i in 0..<n {
+        edit p.Push(i);
+    }
+    return move p;
+}
+
+fn SwapOrder(p: edit List<I64>, i: view I64, j: view I64) {
+    let value = p[i];
+    p[i] = p[j];
+    p[j] = value;
+}
+
+fn SwapValues(x: edit List<F64>, i: view I64, j: view I64) {
+    let value = x[i];
+    x[i] = x[j];
+    x[j] = value;
+}
+
+// Factoriza una matriz cuadrada finita. Singular(i) indica pivote cero y
+// SmallPivot(i) indica un pivote relativo al máximo original ≤ nε.
+pub fn Lu(a: view MatrixView) -> Result<LuFactor, Error> with no_block, no_suspend, no_io {
+    var w = Input(a, true)?;
+    let n = a.rows;
+    let scale = Scale(w.data);
+    var p = Permutation(n);
+    var odd = false;
+    for k in 0..<n {
+        var pivot = k;
+        var largest = 0.0;
+        for i in k..<n {
+            let value = math.Abs(w.data[i * n + k]);
+            if not Finite(value) {
+                return Err(Error.OutOfRange);
+            }
+            if value > largest {
+                largest = value;
+                pivot = i;
+            }
+        }
+        if largest == 0.0 {
+            return Err(Error.Singular(k));
+        }
+        if largest / scale <= F64(n) * epsilon {
+            return Err(Error.SmallPivot(k));
+        }
+        if pivot != k {
+            SwapOrder(edit p, k, pivot);
+            odd = not odd;
+            for j in 0..<n {
+                SwapValues(edit w.data, k * n + j, pivot * n + j);
+            }
+        }
+        let base = k * n;
+        let diagonal = w.data[base + k];
+        // Los valores de la fila que sale de la submatriz ya no volverán a ser candidatos.
+        for j in k + 1..<n {
+            if not Finite(w.data[base + j]) {
+                return Err(Error.OutOfRange);
+            }
+        }
+        for i in k + 1..<n {
+            let row = i * n;
+            let multiplier = w.data[row + k] / diagonal;
+            w.data[row + k] = multiplier;
+            if multiplier != 0.0 {
+                for j in k + 1..<n {
+                    w.data[row + j] -= multiplier * w.data[base + j];
+                }
+            }
+        }
+    }
+    return Ok(LuFactor(move w, move p, odd));
+}
+
+// Resuelve un sistema cuadrado mediante LU. Para más cargas, conserva Lu(a).
+pub fn Solve(a: view MatrixView, b: view Slice<F64>) -> Result<List<F64>, Error> with no_block, no_suspend, no_io {
+    Shape(a, true)?;
+    RightHand(b, a.rows)?;
+    let factor = Lu(a)?;
+    return factor.Solve(b);
+}
+
+fn UpperSolve(matrix: view Matrix, x: edit Slice<F64>) -> Result<(), Error> {
+    let n = matrix.cols;
+    for step in 0..<n {
+        let i = n - 1 - step;
+        var value = x[i];
+        for j in i + 1..<n {
+            value -= matrix.data[i * n + j] * x[j];
+        }
+        x[i] = Quotient(value, matrix.data[i * n + i])?;
+    }
+    return Ok(());
+}
+
+fn Triangle(a: view Matrix, lower: view Bool) -> Matrix {
+    let n = a.cols;
+    var values: List<F64> = [];
+    edit values.Reserve(n * n);
+    for i in 0..<n {
+        for j in 0..<n {
+            var value = 0.0;
+            if lower and i == j {
+                value = 1.0;
+            }
+            if (lower and j < i) or (not lower and j >= i) {
+                value = a.data[i * n + j];
+            }
+            edit values.Push(value);
+        }
+    }
+    return Matrix(n, n, move values);
+}
+
+// Un factor no nulo tiene mantisa en [1,2). Normalizar antes de multiplicar
+// impide que la magnitud del prefijo determine el resultado.
+fn AccumulateProduct(value: view F64, mantissa: edit F64, exponent: edit I64) {
+    var size = math.Abs(value);
+    if size < math.FromBits(4503599627370496) {
+        size *= 18014398509481984.0;
+        exponent -= 54;
+    }
+    let bits = math.Bits(size);
+    exponent += I64(bits.ShiftRight(52)) - 1023;
+    let normalized = math.FromBits(4607182418800017408 + bits.BitAnd(4503599627370495));
+    mantissa *= if value < 0.0 then -normalized else normalized;
+    if math.Abs(mantissa) >= 2.0 {
+        mantissa *= 0.5;
+        exponent += 1;
+    }
+}
+
+extend LuFactor {
+    // Índice de la fila original que ocupa ahora la posición i.
+    pub fn Row(self: view, i: view I64) -> Option<I64> with no_alloc, no_block, no_suspend, no_io {
+        return self.order.Get(i);
+    }
+
+    // Copia de la triangular inferior con diagonal unitaria explícita.
+    pub fn Lower(self: view) -> Matrix with no_block, no_suspend, no_io {
+        return Triangle(self.packed, true);
+    }
+
+    // Copia de la triangular superior.
+    pub fn Upper(self: view) -> Matrix with no_block, no_suspend, no_io {
+        return Triangle(self.packed, false);
+    }
+
+    fn Substitute(self: view, x: edit Slice<F64>) -> Result<(), Error> {
+        let n = self.packed.rows;
+        for i in 0..<n {
+            var value = x[i];
+            for j in 0..<i {
+                value -= self.packed.data[i * n + j] * x[j];
+            }
+            x[i] = Checked(value)?;
+        }
+        return UpperSolve(self.packed, edit x);
+    }
+
+    // Solución de Ax=b en una lista nueva. Exige longitud n y datos finitos.
+    pub fn Solve(self: view, b: view Slice<F64>) -> Result<List<F64>, Error> with no_block, no_suspend, no_io {
+        let n = self.packed.rows;
+        RightHand(b, n)?;
+        var x: List<F64> = [];
+        edit x.Reserve(n);
+        for i in 0..<n {
+            edit x.Push(b[self.order[i]]);
+        }
+        self.Substitute(edit x)?;
+        return Ok(move x);
+    }
+
+    // Determinante escalado con el signo de la permutación. Cero por redondeo o infinito dan OutOfRange.
+    pub fn Determinant(self: view) -> Result<F64, Error> with no_alloc, no_block, no_suspend, no_io {
+        var exponent = 0;
+        var mantissa = if self.odd then -1.0 else 1.0;
+        let n = self.packed.rows;
+        for i in 0..<n {
+            AccumulateProduct(self.packed.data[i * n + i], edit mantissa, edit exponent);
+        }
+        if exponent < -1075 or exponent > 1023 {
+            return Err(Error.OutOfRange);
+        }
+        let extra = if exponent < -1022 then 54 else 0;
+        let scale = math.FromBits(U64(exponent + extra + 1023).ShiftLeft(52));
+        let value = mantissa * scale;
+        let result = if extra == 0 then value else value / 18014398509481984.0;
+        if result == 0.0 {
+            return Err(Error.OutOfRange);
+        }
+        return Checked(result);
+    }
+
+    // Resuelve las columnas de la identidad. Reserva n² para la salida y n para una columna.
+    pub fn Inverse(self: view) -> Result<Matrix, Error> with no_block, no_suspend, no_io {
+        let n = self.packed.rows;
+        var inverse = Zeros(n, n)?;
+        var x = core.FillList(0.0, n);
+        for col in 0..<n {
+            for i in 0..<n {
+                x[i] = if self.order[i] == col then 1.0 else 0.0;
+            }
+            self.Substitute(edit x)?;
+            for i in 0..<n {
+                inverse.data[i * n + col] = x[i];
+            }
+        }
+        return Ok(move inverse);
+    }
+}
+
+// Comprueba finitud, simetría exacta y positividad de cada radicando. A=L*Lᵀ.
+pub fn Cholesky(a: view MatrixView) -> Result<CholeskyFactor, Error> with no_block, no_suspend, no_io {
+    var w = Input(a, true)?;
+    let n = a.rows;
+    for i in 0..<n {
+        for j in 0..<i {
+            if w.data[i * n + j] != w.data[j * n + i] {
+                return Err(Error.NotSymmetric);
+            }
+            w.data[j * n + i] = 0.0;
+        }
+    }
+    for i in 0..<n {
+        let row = i * n;
+        for j in 0..=i {
+            let col = j * n;
+            var value = w.data[row + j];
+            for k in 0..<j {
+                value -= w.data[row + k] * w.data[col + k];
+            }
+            if not Finite(value) {
+                return Err(Error.OutOfRange);
+            }
+            if i == j {
+                if value <= 0.0 {
+                    return Err(Error.NotPositiveDefinite(i));
+                }
+                w.data[row + j] = math.Sqrt(value);
+            } else {
+                w.data[row + j] = Checked(value / w.data[col + j])?;
+            }
+        }
+    }
+    return Ok(CholeskyFactor(move w));
+}
+
+extend CholeskyFactor {
+    // Vista prestada de L, con ceros en el triángulo superior.
+    pub fn Lower(self: view) -> MatrixView from(self) with no_alloc, no_block, no_suspend, no_io {
+        return self.lower.AsView();
+    }
+
+    // Sustituciones en L y Lᵀ. Devuelve una lista nueva de longitud n.
+    pub fn Solve(self: view, b: view Slice<F64>) -> Result<List<F64>, Error> with no_block, no_suspend, no_io {
+        let n = self.lower.rows;
+        RightHand(b, n)?;
+        var x = b.ToList();
+        for i in 0..<n {
+            var value = x[i];
+            for j in 0..<i {
+                value -= self.lower.data[i * n + j] * x[j];
+            }
+            x[i] = Quotient(value, self.lower.data[i * n + i])?;
+        }
+        for step in 0..<n {
+            let i = n - 1 - step;
+            var value = x[i];
+            for j in i + 1..<n {
+                value -= self.lower.data[j * n + i] * x[j];
+            }
+            x[i] = Quotient(value, self.lower.data[i * n + i])?;
+        }
+        return Ok(move x);
+    }
+}
+
+// Recalcular la norma evita cancelaciones de una actualización por diferencias de cuadrados.
+fn ColumnNorm(a: view Matrix, start: view I64, j: view I64) -> Result<F64, Error> {
+    var scale = 0.0;
+    for i in start..<a.rows {
+        let value = math.Abs(a.data[i * a.cols + j]);
+        if value > scale {
+            scale = value;
+        }
+    }
+    if scale == 0.0 {
+        return Ok(0.0);
+    }
+    var squares = 0.0;
+    for i in start..<a.rows {
+        let x = a.data[i * a.cols + j] / scale;
+        squares += x * x;
+    }
+    return Checked(scale * math.Sqrt(squares));
+}
+
+// H = I - tau*v*vᵀ. v[k]=1 queda implícito y la cola de v ocupa la parte inferior.
+// Escalar antes de formar (x[k] - diagonal) permite tratar una diagonal casi máxima.
+fn Reflect(a: edit Matrix, k: view I64, norm: view F64) -> Result<F64, Error> {
+    let n = a.cols;
+    let head = a.data[k * n + k];
+    if norm == 0.0 or k + 1 == a.rows {
+        return Ok(0.0);
+    }
+    let diagonal = if head < 0.0 then norm else -norm;
+    let tau = 1.0 + math.Abs(head) / norm;
+    for i in k + 1..<a.rows {
+        a.data[i * n + k] = (a.data[i * n + k] / -diagonal) / tau;
+    }
+    a.data[k * n + k] = diagonal;
+    for j in k + 1..<n {
+        var projection = a.data[k * n + j];
+        for i in k + 1..<a.rows {
+            projection += a.data[i * n + k] * a.data[i * n + j];
+        }
+        let update = Checked(tau * projection)?;
+        a.data[k * n + j] = Checked(a.data[k * n + j] - update)?;
+        for i in k + 1..<a.rows {
+            a.data[i * n + j] = Checked(a.data[i * n + j] - a.data[i * n + k] * update)?;
+        }
+    }
+    return Ok(tau);
+}
+
+// Acepta m≥n>0 y datos finitos. Elige la primera columna de mayor norma restante.
+// La pérdida de rango se informa al consultar Rank o resolver LeastSquares.
+pub fn Qr(a: view MatrixView) -> Result<QrFactor, Error> with no_block, no_suspend, no_io {
+    var w = Input(a, false)?;
+    let m = w.rows;
+    let n = w.cols;
+    var order = Permutation(n);
+    var tau = core.FillList(0.0, n);
+    var rank = 0;
+    for k in 0..<n {
+        var pivot = k;
+        var best = 0.0;
+        for j in k..<n {
+            let norm = ColumnNorm(w, k, j)?;
+            if norm > best {
+                best = norm;
+                pivot = j;
+            }
+        }
+        if pivot != k {
+            SwapOrder(edit order, k, pivot);
+            for i in 0..<m {
+                SwapValues(edit w.data, i * n + k, i * n + pivot);
+            }
+        }
+        tau[k] = Reflect(edit w, k, best)?;
+        if rank == k and w.data[0] != 0.0 and math.Abs(w.data[k * n + k]) / math.Abs(w.data[0]) > F64(m) * epsilon {
+            rank += 1;
+        }
+    }
+    return Ok(QrFactor(move w, move tau, move order, rank));
+}
+
+// Una columna contigua (b) o con salto (Q). No construye reflectores de m×m.
+fn Apply(a: view Matrix, tau: view F64, k: view I64, out: edit Slice<F64>, col: view I64, stride: view I64) -> Result<(), Error> {
+    if tau == 0.0 {
+        return Ok(());
+    }
+    var projection = out[k * stride + col];
+    for i in k + 1..<a.rows {
+        projection += a.data[i * a.cols + k] * out[i * stride + col];
+    }
+    let update = Checked(tau * projection)?;
+    out[k * stride + col] = Checked(out[k * stride + col] - update)?;
+    for i in k + 1..<a.rows {
+        out[i * stride + col] = Checked(out[i * stride + col] - a.data[i * a.cols + k] * update)?;
+    }
+    return Ok(());
+}
+
+extend QrFactor {
+    // Longitud del prefijo con |Rii|/|R00| > mε. Cero cuando R00=0.
+    pub fn Rank(self: view) -> I64 with no_alloc, no_block, no_suspend, no_io {
+        return self.rank;
+    }
+
+    // Índice original de la columna que ocupa la posición j.
+    pub fn Column(self: view, j: view I64) -> Option<I64> with no_alloc, no_block, no_suspend, no_io {
+        return self.order.Get(j);
+    }
+
+    // Copia de la triangular R de tamaño n×n.
+    pub fn Upper(self: view) -> Matrix with no_block, no_suspend, no_io {
+        return Triangle(self.packed, false);
+    }
+
+    // Materializa las primeras n columnas de Q aplicando los reflectores en orden inverso.
+    pub fn Orthogonal(self: view) -> Result<Matrix, Error> with no_block, no_suspend, no_io {
+        let n = self.packed.cols;
+        var out = Zeros(self.packed.rows, n)?;
+        for col in 0..<n {
+            out.data[col * n + col] = 1.0;
+        }
+        for step in 0..<n {
+            let k = n - 1 - step;
+            for col in k..<n {
+                Apply(self.packed, self.tau[k], k, edit out.data, col, n)?;
+            }
+        }
+        return Ok(move out);
+    }
+
+    // Resuelve en rango completo aplicando Qᵀ a b. Reserva m para el trabajo y n para la solución.
+    pub fn LeastSquares(self: view, b: view Slice<F64>) -> Result<Fit, Error> with no_block, no_suspend, no_io {
+        let m = self.packed.rows;
+        let n = self.packed.cols;
+        RightHand(b, m)?;
+        if self.rank != n {
+            return Err(Error.RankDeficient(self.rank));
+        }
+        var y = b.ToList();
+        for k in 0..<n {
+            Apply(self.packed, self.tau[k], k, edit y, 0, 1)?;
+        }
+        let residual = Checked(Length(y[n..<m]))?;
+        UpperSolve(self.packed, edit y)?;
+        var solution = core.FillList(0.0, n);
+        for j in 0..<n {
+            solution[self.order[j]] = y[j];
+        }
+        return Ok(Fit(move solution, residual));
+    }
+}
+
+// Ajuste de mínimos cuadrados por QR con pivoteo. No forma las ecuaciones normales.
+pub fn LeastSquares(a: view MatrixView, b: view Slice<F64>) -> Result<Fit, Error> with no_block, no_suspend, no_io {
+    Shape(a, false)?;
+    RightHand(b, a.rows)?;
+    let qr = Qr(a)?;
+    return qr.LeastSquares(b);
+}

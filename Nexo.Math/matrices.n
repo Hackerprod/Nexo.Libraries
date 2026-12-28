@@ -1,0 +1,189 @@
+use std.math;
+use std.test;
+use package.{dense, Error};
+use package.fixed.{Vec2, FromRows2};
+
+const limit: I64 = comptime 9223372036854775807;
+
+fn TestFormas() {
+    let empty: List<F64> = [];
+    AssertEq(test.Error(dense.Zeros(-1, 0)), Error.InvalidShape);
+    AssertEq(test.Error(dense.Identity(-1)), Error.InvalidShape);
+    AssertEq(test.Error(dense.FromRows(0, -1, [])), Error.InvalidShape);
+    AssertEq(test.Error(dense.Borrow(-1, 1, empty)), Error.InvalidShape);
+    for n in [1, 2] {
+        AssertEq(test.Error(dense.Zeros(limit, n)), Error.SizeOverflow);
+        AssertEq(test.Error(dense.Identity(limit)), Error.SizeOverflow);
+        AssertEq(test.Error(dense.FromRows(limit, n, [])), Error.SizeOverflow);
+        AssertEq(test.Error(dense.Borrow(limit, n, empty)), Error.SizeOverflow);
+    }
+    AssertEq(test.Error(dense.Borrow(1, 1, empty)), Error.LengthMismatch);
+    AssertEq(test.Error(dense.FromRows(0, 1, [1.0])), Error.LengthMismatch);
+    let identity = test.Value(dense.Identity(0));
+    AssertEq(identity.Rows(), 0);
+    let strip = test.Value(dense.Zeros(limit, 0));
+    let sv = strip.AsView();
+    let row = sv.Transpose();
+    AssertEq(row.Cols(), limit);
+    AssertEq(row.Copy().Cols(), limit);
+    AssertEq(test.Value(row.Block(0, limit, 0, 0)).Rows(), 0);
+    AssertEq(test.Error(dense.Multiply(strip.AsView(), row)), Error.SizeOverflow);
+    var dest = strip.AsView().Copy();
+    test.Value(dense.AddInto(strip.AsView(), strip.AsView(), edit dest));
+    test.Value(dense.SubInto(strip.AsView(), strip.AsView(), edit dest));
+    test.Value(dense.Gemm(strip.AsView(), identity.AsView(), edit dest));
+    AssertEq(dest.Rows(), limit);
+    AssertEq(dest.Cols(), 0);
+    let block = test.Value(sv.Block(limit, 0, 0, 0));
+    AssertEq(block.Cols(), 0);
+}
+
+fn TestVistas() {
+    var a = test.Value(dense.FromRows(2, 3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]));
+    let original = a.AsView();
+    let t = original.Transpose();
+    AssertEq(t.Rows(), 3);
+    AssertEq(t.Cols(), 2);
+    for i in 0..<3 {
+        AssertEq(t.Get(i, 0), Some(F64(i + 1)));
+        AssertEq(t.Get(i, 1), Some(F64(i + 4)));
+        AssertEq(t.Transpose().Get(1, i), a.Get(1, i));
+    }
+    let inside = test.Value(t.Block(1, 0, 2, 2));
+    let copy = inside.Copy();
+    AssertEq(copy.Get(0, 0), Some(2.0));
+    AssertEq(copy.Get(1, 1), Some(6.0));
+    AssertEq(test.Value(inside.Block(1, 1, 1, 1)).Get(0, 0), Some(6.0));
+    AssertEq(test.Value(t.Block(3, 2, 0, 0)).Rows(), 0);
+    AssertEq(test.Error(t.Block(1, 0, limit, 1)), Error.OutOfBounds);
+    AssertEq(test.Error(t.Block(0, 1, 1, limit)), Error.OutOfBounds);
+    AssertEq(test.Error(t.Block(-1, 0, 0, 0)), Error.OutOfBounds);
+    AssertEq(test.Error(t.Block(0, limit, 0, 0)), Error.OutOfBounds);
+    AssertEq(test.Error(t.Block(0, 0, -1, 0)), Error.InvalidShape);
+    AssertEq(test.Error(t.Block(0, 0, 0, -1)), Error.InvalidShape);
+    Drop(inside);
+    Drop(t);
+    Drop(original);
+    test.Value(edit a.Set(1, 2, -8.0));
+    AssertEq(copy.Get(1, 1), Some(6.0));
+    for i in [-1, 2, limit] {
+        test.Check(a.Get(i, 0).IsNone());
+        test.Check(a.AsView().Transpose().Get(0, i).IsNone());
+        AssertEq(test.Error(edit a.Set(i, 0, 0.0)), Error.OutOfBounds);
+    }
+    for j in [-1, 3, limit] {
+        test.Check(a.Get(0, j).IsNone());
+        test.Check(a.AsView().Get(0, j).IsNone());
+        AssertEq(test.Error(edit a.Set(0, j, 0.0)), Error.OutOfBounds);
+    }
+    AssertEq(a.Get(1, 2), Some(-8.0));
+    let data: Array<F64, length: 4> = [9.0, 1.0, 2.0, 8.0];
+    let slice = test.Value(dense.Borrow(1, 2, data[1..<3]));
+    AssertEq(slice.Get(0, 1), Some(2.0));
+}
+
+fn TestProductoRectangular() {
+    let a = test.Value(dense.FromRows(2, 3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]));
+    let b = test.Value(dense.FromRows(3, 2, [7.0, 8.0, 9.0, 10.0, 11.0, 12.0]));
+    let av = a.AsView();
+    let bv = b.AsView();
+    var c = test.Value(dense.Multiply(av, bv));
+    let ct = test.Value(dense.Multiply(bv.Transpose(), av.Transpose()));
+    let expected = [58.0, 64.0, 139.0, 154.0];
+    for i in 0..<2 {
+        for j in 0..<2 {
+            AssertEq(c.Get(i, j), Some(expected[i * 2 + j]));
+            AssertEq(ct.Get(j, i), c.Get(i, j));
+        }
+    }
+    test.Value(dense.Gemm(av, bv, edit c, alpha: -2.0, beta: 0.5));
+    AssertEq(c.Get(0, 0), Some(-87.0));
+    AssertEq(c.Get(1, 1), Some(-231.0));
+    let matrix = FromRows2(Vec2(1.0, 2.0), Vec2(3.0, 4.0));
+    let buffer = matrix.ToArray();
+    let viewA = test.Value(dense.Borrow(2, 2, buffer));
+    let squared = test.Value(dense.Multiply(viewA, viewA));
+    for i in 0..<2 {
+        for j in 0..<2 {
+            AssertEq(squared.Get(i, j), (matrix * matrix).Get(i, j));
+        }
+    }
+    var out = test.Value(dense.Zeros(2, 3));
+    test.Value(dense.AddInto(av, bv.Transpose(), edit out));
+    AssertEq(out.Get(0, 2), Some(14.0));
+    test.Value(dense.SubInto(av, bv.Transpose(), edit out));
+    AssertEq(out.Get(0, 2), Some(-8.0));
+    var y = [42.0, 42.0];
+    ProbarGemv(av, edit y);
+    AssertEq(y, [14.0, 32.0]);
+}
+
+fn ProbarGemv(a: view dense.MatrixView, y: edit Slice<F64>) {
+    let x = [1.0, 2.0, 3.0];
+    test.Value(dense.GemvInto(a, x, edit y));
+}
+
+fn TestErroresSinEscritura() {
+    let a = test.Value(dense.Zeros(2, 3));
+    let b = test.Value(dense.Zeros(1, 3));
+    let av = a.AsView();
+    let bv = b.AsView();
+    var c = test.Value(dense.FromRows(2, 3, [42.0, 2.0, 3.0, 4.0, 5.0, 6.0]));
+    AssertEq(test.Error(dense.AddInto(av, bv, edit c)), Error.ShapeMismatch);
+    AssertEq(test.Error(dense.SubInto(av, bv, edit c)), Error.ShapeMismatch);
+    AssertEq(test.Error(dense.Gemm(av, av, edit c)), Error.ShapeMismatch);
+    AssertEq(test.Error(dense.Gemm(av, av.Transpose(), edit c)), Error.ShapeMismatch);
+    AssertEq(test.Error(dense.Multiply(av, av)), Error.ShapeMismatch);
+    AssertEq(c.Get(0, 0), Some(42.0));
+    AssertEq(c.Get(1, 2), Some(6.0));
+    var y = [42.0, 2.0];
+    let x = [1.0, 2.0, 3.0];
+    AssertEq(test.Error(dense.GemvInto(av, x[0..<2], edit y)), Error.LengthMismatch);
+    AssertEq(test.Error(dense.GemvInto(av, x, edit y[0..<1])), Error.LengthMismatch);
+    AssertEq(y, [42.0, 2.0]);
+    AssertEq(av.Get(0, 0), Some(0.0));
+}
+
+fn TestCoeficientes() {
+    let nan = math.FromBits(9221120237041090560);
+    let invalid = test.Value(dense.FromRows(1, 1, [nan]));
+    let x = invalid.AsView();
+    let good = test.Value(dense.Identity(1));
+    let i = good.AsView();
+    var y = x.Copy();
+    test.Value(dense.Gemm(i, i, edit y));
+    AssertEq(y.Get(0, 0), Some(1.0));
+    test.Value(dense.Gemm(x, x, edit y, alpha: 0.0, beta: -2.0));
+    AssertEq(y.Get(0, 0), Some(-2.0));
+    test.Value(dense.Gemm(x, x, edit y, alpha: -0.0));
+    AssertEq(math.Bits(y.Get(0, 0).Or(nan)), U64(0));
+    let left = test.Value(dense.Zeros(2, 0));
+    let right = test.Value(dense.Zeros(0, 3));
+    let empty = test.Value(dense.Multiply(left.AsView(), right.AsView()));
+    AssertEq(empty.Rows(), 2);
+    AssertEq(empty.Cols(), 3);
+    AssertEq(math.Bits(empty.Get(1, 2).Or(nan)), U64(0));
+    let a = math.Pow(2.0, -538.0);
+    let b = math.Pow(2.0, -537.0);
+    for k in 1..=2 {
+        let pair = [F64(k) * a, b];
+        let u = test.Value(dense.Borrow(1, 1, pair[0..<1]));
+        let v = test.Value(dense.Borrow(1, 1, pair[1..<2]));
+        test.Value(dense.Gemm(u, v, edit y));
+        AssertEq(math.Bits(y.Get(0, 0).Or(nan)), U64(k - 1));
+        var result = [nan];
+        test.Value(dense.GemvInto(u, pair[1..<2], edit result));
+        AssertEq(math.Bits(result[0]), U64(k - 1));
+    }
+}
+
+fn TestGemvConResto() {
+    let a = test.Value(dense.FromRows(5, 2, [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, -1.0, 2.0, 0.0, 0.0]));
+    let transpose = a.AsView().Transpose().Copy();
+    let x = [2.0, 3.0];
+    var y = [1.0, 1.0, 1.0, 1.0, 1.0];
+    test.Value(dense.GemvInto(a.AsView(), x, edit y));
+    AssertEq(y, [2.0, 3.0, 5.0, 4.0, 0.0]);
+    test.Value(dense.GemvInto(transpose.AsView().Transpose(), x, edit y));
+    AssertEq(y, [2.0, 3.0, 5.0, 4.0, 0.0]);
+}

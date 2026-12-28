@@ -1,0 +1,200 @@
+use std.math;
+use std.test;
+use package.{Error, epsilon, dense};
+use package.dense.factor;
+
+fn Value(a: view dense.MatrixView, i: view I64, j: view I64) -> F64 {
+    return a.Get(i, j).Or(math.FromBits(9221120237041090560));
+}
+
+fn TestFactoresLu() {
+    let a = test.Value(dense.FromRows(2, 2, [0.0, 2.0, 1.0, 3.0]));
+    let av = a.AsView();
+    let b = [4.0, 7.0];
+    let lu = test.Value(factor.Lu(av));
+    AssertEq(lu.Row(0), Some(1));
+    test.Check(lu.Row(-1).IsNone());
+    test.Check(lu.Row(2).IsNone());
+    AssertEq(test.Value(lu.Solve(b)), [1.0, 2.0]);
+    AssertEq(test.Value(factor.Solve(av, b)), [1.0, 2.0]);
+    AssertEq(test.Value(lu.Solve([0.0, 1.0])), [1.0, 0.0]);
+    AssertEq(b, [4.0, 7.0]);
+    AssertEq(av.Get(0, 1), Some(2.0));
+    AssertEq(test.Value(lu.Determinant()), -2.0);
+    let inv = test.Value(lu.Inverse());
+    let product = test.Value(dense.Multiply(av, inv.AsView()));
+    AssertEq(product.Get(0, 0), Some(1.0));
+    AssertEq(product.Get(1, 1), Some(1.0));
+    AssertEq(product.Get(0, 1), Some(0.0));
+    AssertEq(product.Get(1, 0), Some(0.0));
+    let cycle = test.Value(dense.FromRows(3, 3, [0.0, 0.0, 1.0, 2.0, 0.0, 1.0, 1.0, 3.0, 1.0]));
+    let f = test.Value(factor.Lu(cycle.AsView()));
+    let l = f.Lower();
+    let u = f.Upper();
+    let result = test.Value(dense.Multiply(l.AsView(), u.AsView()));
+    let p = [1, 2, 0];
+    for i in 0..<3 {
+        AssertEq(f.Row(i), Some(p[i]));
+        AssertEq(l.Get(i, i), Some(1.0));
+        for j in 0..<3 {
+            AssertEq(result.Get(i, j), cycle.Get(p[i], j));
+        }
+    }
+    AssertEq(test.Value(f.Determinant()), 6.0);
+}
+
+fn TestCholesky() {
+    let a = test.Value(dense.FromRows(2, 2, [4.0, 2.0, 2.0, 3.0]));
+    let f = test.Value(factor.Cholesky(a.AsView()));
+    let l = f.Lower();
+    AssertEq(l.Get(0, 0), Some(2.0));
+    AssertEq(l.Get(1, 1), Some(math.Sqrt(2.0)));
+    AssertEq(l.Get(0, 1), Some(0.0));
+    let p = test.Value(dense.Multiply(l, l.Transpose()));
+    let b = [8.0, 8.0];
+    let x = test.Value(f.Solve(b));
+    test.Near(x[0], 1.0, 16.0 * epsilon);
+    test.Near(x[1], 2.0, 16.0 * epsilon);
+    for i in 0..<2 {
+        for j in 0..<2 {
+            test.Near(Value(p.AsView(), i, j), Value(a.AsView(), i, j), 16.0 * epsilon);
+        }
+    }
+    AssertEq(b, [8.0, 8.0]);
+    AssertEq(test.Error(f.Solve([1.0])), Error.LengthMismatch);
+    AssertEq(test.Error(f.Solve([0.0, math.FromBits(9218868437227405312)])), Error.NonFinite);
+}
+
+fn TestAjuste() {
+    let a = test.Value(dense.FromRows(3, 2, [1.0, 0.0, 1.0, 1.0, 1.0, 2.0]));
+    let b = [1.0, 2.0, 2.0];
+    let qr = test.Value(factor.Qr(a.AsView()));
+    AssertEq(qr.Column(0), Some(1));
+    AssertEq(qr.Column(1), Some(0));
+    test.Check(qr.Column(2).IsNone());
+    AssertEq(qr.Rank(), 2);
+    let q = test.Value(qr.Orthogonal());
+    let r = qr.Upper();
+    let p = test.Value(dense.Multiply(q.AsView(), r.AsView()));
+    let qtq = test.Value(dense.Multiply(q.AsView().Transpose(), q.AsView()));
+    for j in 0..<2 {
+        for i in 0..<3 {
+            test.Near(Value(p.AsView(), i, j), Value(a.AsView(), i, 1 - j), 128.0 * epsilon);
+        }
+        for i in 0..<2 {
+            test.Near(Value(qtq.AsView(), i, j), if i == j then 1.0 else 0.0, 128.0 * epsilon);
+        }
+    }
+    let fit = test.Value(qr.LeastSquares(b));
+    test.Near(fit.Solution[0], 7.0 / 6.0, 32.0 * epsilon);
+    test.Near(fit.Solution[1], 0.5, 32.0 * epsilon);
+    test.Near(fit.ResidualNorm, math.Sqrt(1.0 / 6.0), 32.0 * epsilon);
+    AssertEq(test.Value(factor.LeastSquares(a.AsView(), b)).Solution, fit.Solution);
+    AssertEq(b, [1.0, 2.0, 2.0]);
+    AssertEq(test.Error(qr.LeastSquares([1.0])), Error.LengthMismatch);
+    AssertEq(test.Error(qr.LeastSquares([1.0, 1.0, math.FromBits(9218868437227405312)])), Error.NonFinite);
+}
+
+fn TestRangoYPivotes() {
+    let zero = test.Value(dense.Zeros(2, 2));
+    let singular = test.Value(dense.FromRows(2, 2, [1.0, 2.0, 1.0, 2.0]));
+    let tiny = test.Value(dense.FromRows(2, 2, [1.0, 0.0, 0.0, epsilon]));
+    let b = [1.0, 1.0];
+    AssertEq(test.Error(factor.Lu(zero.AsView())), Error.Singular(0));
+    AssertEq(test.Error(factor.Lu(singular.AsView())), Error.Singular(1));
+    AssertEq(test.Error(factor.Lu(tiny.AsView())), Error.SmallPivot(1));
+    AssertEq(test.Error(factor.Solve(singular.AsView(), b)), Error.Singular(1));
+    AssertEq(test.Error(factor.Solve(tiny.AsView(), b)), Error.SmallPivot(1));
+    let rank0 = test.Value(factor.Qr(zero.AsView()));
+    AssertEq(rank0.Rank(), 0);
+    AssertEq(test.Error(rank0.LeastSquares(b)), Error.RankDeficient(0));
+    AssertEq(test.Error(factor.LeastSquares(singular.AsView(), b)), Error.RankDeficient(1));
+    let threshold = math.Bits(epsilon * 2.0);
+    for j in 0..=2 {
+        let delta = math.FromBits(threshold + U64(j) - 1);
+        let diagonal = test.Value(dense.FromRows(2, 2, [1.0, 0.0, 0.0, delta]));
+        let f = test.Value(factor.Qr(diagonal.AsView()));
+        AssertEq(f.Rank(), if j == 2 then 2 else 1);
+        let nearly = test.Value(dense.FromRows(2, 2, [1.0, 1.0, 0.0, delta]));
+        AssertEq(test.Value(factor.Qr(nearly.AsView())).Rank(), f.Rank());
+    }
+    let asymmetric = test.Value(dense.FromRows(2, 2, [4.0, 55.0, 2.0, 3.0]));
+    let indefinite = test.Value(dense.FromRows(2, 2, [1.0, 2.0, 2.0, 1.0]));
+    AssertEq(test.Error(factor.Cholesky(asymmetric.AsView())), Error.NotSymmetric);
+    AssertEq(test.Error(factor.Cholesky(indefinite.AsView())), Error.NotPositiveDefinite(1));
+    AssertEq(test.Error(factor.Cholesky(zero.AsView())), Error.NotPositiveDefinite(0));
+}
+
+fn TestRechazos() {
+    let empty = test.Value(dense.Zeros(0, 0));
+    let av = empty.AsView();
+    AssertEq(test.Error(factor.Lu(av)), Error.Empty);
+    AssertEq(test.Error(factor.Qr(av)), Error.Empty);
+    AssertEq(test.Error(factor.Cholesky(av)), Error.Empty);
+    AssertEq(test.Error(factor.Solve(av, [1.0])), Error.Empty);
+    AssertEq(test.Error(factor.LeastSquares(av, [1.0])), Error.Empty);
+    let wide = test.Value(dense.Zeros(1, 2));
+    let w = wide.AsView();
+    AssertEq(test.Error(factor.Lu(w)), Error.NotSquare);
+    AssertEq(test.Error(factor.Cholesky(w)), Error.NotSquare);
+    AssertEq(test.Error(factor.Qr(w)), Error.ShapeMismatch);
+    AssertEq(test.Error(factor.Solve(w, [1.0])), Error.NotSquare);
+    AssertEq(test.Error(factor.LeastSquares(w, [1.0])), Error.ShapeMismatch);
+    let nan = math.FromBits(9221120237041090560);
+    let invalid = test.Value(dense.FromRows(1, 1, [nan]));
+    let d = invalid.AsView();
+    AssertEq(test.Error(factor.Lu(d)), Error.NonFinite);
+    AssertEq(test.Error(factor.Cholesky(d)), Error.NonFinite);
+    AssertEq(test.Error(factor.Qr(d)), Error.NonFinite);
+    AssertEq(test.Error(factor.Solve(d, [1.0])), Error.NonFinite);
+    AssertEq(test.Error(factor.LeastSquares(d, [1.0])), Error.NonFinite);
+    AssertEq(test.Error(factor.Solve(d, [1.0, 2.0])), Error.LengthMismatch);
+    AssertEq(test.Error(factor.LeastSquares(d, [1.0, 2.0])), Error.LengthMismatch);
+    let m = test.Value(dense.Identity(1));
+    let lu = test.Value(factor.Lu(m.AsView()));
+    AssertEq(test.Error(lu.Solve([1.0, 2.0])), Error.LengthMismatch);
+    AssertEq(test.Error(lu.Solve([nan])), Error.NonFinite);
+}
+
+fn TestDeterminanteEscalado() {
+    let high = math.Pow(2.0, 18.0);
+    var matrix = test.Value(dense.Zeros(128, 128));
+    for i in 0..<128 {
+        test.Value(edit matrix.Set(i, i, if i < 64 then high else 1.0 / high));
+    }
+    let f = test.Value(factor.Lu(matrix.AsView()));
+    AssertEq(test.Value(f.Determinant()), 1.0);
+    for exponent in [600.0, -600.0] {
+        let value = math.Pow(2.0, exponent);
+        let a = test.Value(dense.FromRows(2, 2, [value, 0.0, 0.0, value]));
+        let lu = test.Value(factor.Lu(a.AsView()));
+        AssertEq(test.Error(lu.Determinant()), Error.OutOfRange);
+    }
+    let tiny = math.FromBits(1);
+    let a = test.Value(dense.FromRows(1, 1, [tiny]));
+    let lu = test.Value(factor.Lu(a.AsView()));
+    AssertEq(test.Value(lu.Determinant()), tiny);
+    AssertEq(test.Error(lu.Inverse()), Error.OutOfRange);
+    AssertEq(test.Error(lu.Solve([1.0])), Error.OutOfRange);
+}
+
+fn TestDivisiones() {
+    let big = math.Pow(2.0, 1023.0);
+    let small = math.Pow(2.0, -1000.0);
+    let a = test.Value(dense.FromRows(1, 1, [big]));
+    let av = a.AsView();
+    let f = test.Value(factor.Lu(av));
+    AssertEq(test.Error(f.Solve([small])), Error.OutOfRange);
+    AssertEq(test.Error(factor.Solve(av, [small])), Error.OutOfRange);
+    AssertEq(test.Error(factor.LeastSquares(av, [small])), Error.OutOfRange);
+    AssertEq(test.Error(test.Value(factor.Qr(av)).LeastSquares([small])), Error.OutOfRange);
+    AssertEq(test.Error(test.Value(factor.Cholesky(av)).Solve([small])), Error.OutOfRange);
+    AssertEq(math.Bits(test.Value(f.Solve([1.0]))[0]), U64(2251799813685248));
+    AssertEq(test.Value(f.Solve([0.0]))[0], 0.0);
+    let huge = math.FromBits(9218868437227405311);
+    let bad = test.Value(dense.FromRows(2, 2, [huge, huge, huge, -huge]));
+    AssertEq(test.Error(factor.Lu(bad.AsView())), Error.OutOfRange);
+    AssertEq(test.Error(factor.Qr(bad.AsView())), Error.OutOfRange);
+    let impossible = test.Value(dense.FromRows(2, 2, [1.0, huge, huge, 1.0]));
+    AssertEq(test.Error(factor.Cholesky(impossible.AsView())), Error.OutOfRange);
+}

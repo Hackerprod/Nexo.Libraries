@@ -1,0 +1,470 @@
+// Vectores columna y matrices cuadradas por filas. Los operadores siguen IEEE 754.
+
+use package.{Error, Length, Unit};
+
+// Vector columna de 2 componentes.
+@derive(PartialEq, Format)
+pub struct Vec2 {
+    pub X: F64;
+    pub Y: F64;
+}
+
+impl Add<Vec2> for Vec2 {
+    type Output = Vec2;
+    fn Add(self: view, b: view Vec2) -> Vec2 with no_alloc, no_block, no_suspend, no_io {
+        return Vec2(self.X + b.X, self.Y + b.Y);
+    }
+}
+
+impl Sub<Vec2> for Vec2 {
+    type Output = Vec2;
+    fn Sub(self: view, b: view Vec2) -> Vec2 with no_alloc, no_block, no_suspend, no_io {
+        return Vec2(self.X - b.X, self.Y - b.Y);
+    }
+}
+
+impl Mul<F64> for Vec2 {
+    type Output = Vec2;
+    fn Mul(self: view, b: view F64) -> Vec2 with no_alloc, no_block, no_suspend, no_io {
+        return Vec2(self.X * b, self.Y * b);
+    }
+}
+
+impl Neg for Vec2 {
+    type Output = Vec2;
+    fn Neg(self: view) -> Vec2 with no_alloc, no_block, no_suspend, no_io {
+        return Vec2(-self.X, -self.Y);
+    }
+}
+
+extend Vec2 {
+    // Producto escalar directo, en orden de coordenadas desde +0.
+    pub fn Dot(self: view, b: view Vec2) -> F64 with no_alloc, no_block, no_suspend, no_io {
+        return 0.0 + self.X * b.X + self.Y * b.Y;
+    }
+
+    // Producto componente a componente.
+    pub fn Hadamard(self: view, b: view Vec2) -> Vec2 with no_alloc, no_block, no_suspend, no_io {
+        return Vec2(self.X * b.X, self.Y * b.Y);
+    }
+
+    // Norma euclídea escalada. NaN prevalece sobre infinito.
+    pub fn Norm(self: view) -> F64 with no_alloc, no_block, no_suspend, no_io {
+        let values: Array<F64, length: 2> = [self.X, self.Y];
+        return Length(values);
+    }
+
+    // Devuelve una dirección unitaria, ZeroNorm para cero y NonFinite para NaN o infinito.
+    pub fn Normalize(self: view) -> Result<Vec2, Error> with no_alloc, no_block, no_suspend, no_io {
+        var values: Array<F64, length: 2> = [self.X, self.Y];
+        Unit(edit values)?;
+        return Ok(Vec2(values[0], values[1]));
+    }
+}
+
+// Matriz 2×2 por filas. Actúa sobre vectores columna por la izquierda.
+@derive(PartialEq, Format)
+pub struct Mat2 {
+    values: Array<F64, length: 4>;
+}
+
+// Identidad de orden 2.
+pub fn Identity2() -> Mat2 with no_alloc, no_block, no_suspend, no_io {
+    return Mat2([1.0, 0.0, 0.0, 1.0]);
+}
+
+// Construye una matriz con estas 2 filas.
+pub fn FromRows2(row0: view Vec2, row1: view Vec2) -> Mat2 with no_alloc, no_block, no_suspend, no_io {
+    return Mat2([row0.X, row0.Y, row1.X, row1.Y]);
+}
+
+extend Mat2 {
+    // None si algún índice queda fuera de la matriz.
+    pub fn Get(self: view, i: view I64, j: view I64) -> Option<F64> with no_alloc, no_block, no_suspend, no_io {
+        if i < 0 or j < 0 or i >= 2 or j >= 2 {
+            return None;
+        }
+        return Some(self.values[i * 2 + j]);
+    }
+
+    // Copia fija de los elementos por filas.
+    pub fn ToArray(self: view) -> Array<F64, length: 4> with no_alloc, no_block, no_suspend, no_io {
+        return self.values;
+    }
+
+    // Intercambia filas y columnas.
+    pub fn Transpose(self: view) -> Mat2 with no_alloc, no_block, no_suspend, no_io {
+        return Mat2([self.values[0], self.values[2], self.values[1], self.values[3]]);
+    }
+}
+
+impl Add<Mat2> for Mat2 {
+    type Output = Mat2;
+    fn Add(self: view, b: view Mat2) -> Mat2 with no_alloc, no_block, no_suspend, no_io {
+        var data = self.values;
+        for i in 0..<4 {
+            data[i] = data[i] + b.values[i];
+        }
+        return Mat2(data);
+    }
+}
+
+impl Sub<Mat2> for Mat2 {
+    type Output = Mat2;
+    fn Sub(self: view, b: view Mat2) -> Mat2 with no_alloc, no_block, no_suspend, no_io {
+        var data = self.values;
+        for i in 0..<4 {
+            data[i] = data[i] - b.values[i];
+        }
+        return Mat2(data);
+    }
+}
+
+impl Mul<F64> for Mat2 {
+    type Output = Mat2;
+    fn Mul(self: view, b: view F64) -> Mat2 with no_alloc, no_block, no_suspend, no_io {
+        var data = self.values;
+        for i in 0..<4 {
+            data[i] = data[i] * b;
+        }
+        return Mat2(data);
+    }
+}
+
+impl Mul<Vec2> for Mat2 {
+    type Output = Vec2;
+    fn Mul(self: view, b: view Vec2) -> Vec2 with no_alloc, no_block, no_suspend, no_io {
+        return Vec2(0.0 + self.values[0] * b.X + self.values[1] * b.Y, 0.0 + self.values[2] * b.X + self.values[3] * b.Y);
+    }
+}
+
+impl Mul<Mat2> for Mat2 {
+    type Output = Mat2;
+    fn Mul(self: view, b: view Mat2) -> Mat2 with no_alloc, no_block, no_suspend, no_io {
+        var data: Array<F64, length: 4> = [0.0, 0.0, 0.0, 0.0];
+        for i in 0..<2 {
+            for j in 0..<2 {
+                var total = 0.0;
+                for k in 0..<2 {
+                    total += self.values[i * 2 + k] * b.values[k * 2 + j];
+                }
+                data[i * 2 + j] = total;
+            }
+        }
+        return Mat2(data);
+    }
+}
+
+// Vector columna de 3 componentes.
+@derive(PartialEq, Format)
+pub struct Vec3 {
+    pub X: F64;
+    pub Y: F64;
+    pub Z: F64;
+}
+
+impl Add<Vec3> for Vec3 {
+    type Output = Vec3;
+    fn Add(self: view, b: view Vec3) -> Vec3 with no_alloc, no_block, no_suspend, no_io {
+        return Vec3(self.X + b.X, self.Y + b.Y, self.Z + b.Z);
+    }
+}
+
+impl Sub<Vec3> for Vec3 {
+    type Output = Vec3;
+    fn Sub(self: view, b: view Vec3) -> Vec3 with no_alloc, no_block, no_suspend, no_io {
+        return Vec3(self.X - b.X, self.Y - b.Y, self.Z - b.Z);
+    }
+}
+
+impl Mul<F64> for Vec3 {
+    type Output = Vec3;
+    fn Mul(self: view, b: view F64) -> Vec3 with no_alloc, no_block, no_suspend, no_io {
+        return Vec3(self.X * b, self.Y * b, self.Z * b);
+    }
+}
+
+impl Neg for Vec3 {
+    type Output = Vec3;
+    fn Neg(self: view) -> Vec3 with no_alloc, no_block, no_suspend, no_io {
+        return Vec3(-self.X, -self.Y, -self.Z);
+    }
+}
+
+extend Vec3 {
+    // Producto escalar directo, en orden de coordenadas desde +0.
+    pub fn Dot(self: view, b: view Vec3) -> F64 with no_alloc, no_block, no_suspend, no_io {
+        return 0.0 + self.X * b.X + self.Y * b.Y + self.Z * b.Z;
+    }
+
+    // Producto componente a componente.
+    pub fn Hadamard(self: view, b: view Vec3) -> Vec3 with no_alloc, no_block, no_suspend, no_io {
+        return Vec3(self.X * b.X, self.Y * b.Y, self.Z * b.Z);
+    }
+
+    // Norma euclídea escalada. NaN prevalece sobre infinito.
+    pub fn Norm(self: view) -> F64 with no_alloc, no_block, no_suspend, no_io {
+        let values: Array<F64, length: 3> = [self.X, self.Y, self.Z];
+        return Length(values);
+    }
+
+    // Devuelve una dirección unitaria, ZeroNorm para cero y NonFinite para NaN o infinito.
+    pub fn Normalize(self: view) -> Result<Vec3, Error> with no_alloc, no_block, no_suspend, no_io {
+        var values: Array<F64, length: 3> = [self.X, self.Y, self.Z];
+        Unit(edit values)?;
+        return Ok(Vec3(values[0], values[1], values[2]));
+    }
+
+    // Producto vectorial diestro.
+    pub fn Cross(self: view, b: view Vec3) -> Vec3 with no_alloc, no_block, no_suspend, no_io {
+        return Vec3(self.Y * b.Z - self.Z * b.Y, self.Z * b.X - self.X * b.Z, self.X * b.Y - self.Y * b.X);
+    }
+}
+
+// Matriz 3×3 por filas. Actúa sobre vectores columna por la izquierda.
+@derive(PartialEq, Format)
+pub struct Mat3 {
+    values: Array<F64, length: 9>;
+}
+
+// Identidad de orden 3.
+pub fn Identity3() -> Mat3 with no_alloc, no_block, no_suspend, no_io {
+    return Mat3([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+}
+
+// Construye una matriz con estas 3 filas.
+pub fn FromRows3(row0: view Vec3, row1: view Vec3, row2: view Vec3) -> Mat3 with no_alloc, no_block, no_suspend, no_io {
+    return Mat3([row0.X, row0.Y, row0.Z, row1.X, row1.Y, row1.Z, row2.X, row2.Y, row2.Z]);
+}
+
+extend Mat3 {
+    // None si algún índice queda fuera de la matriz.
+    pub fn Get(self: view, i: view I64, j: view I64) -> Option<F64> with no_alloc, no_block, no_suspend, no_io {
+        if i < 0 or j < 0 or i >= 3 or j >= 3 {
+            return None;
+        }
+        return Some(self.values[i * 3 + j]);
+    }
+
+    // Copia fija de los elementos por filas.
+    pub fn ToArray(self: view) -> Array<F64, length: 9> with no_alloc, no_block, no_suspend, no_io {
+        return self.values;
+    }
+
+    // Intercambia filas y columnas.
+    pub fn Transpose(self: view) -> Mat3 with no_alloc, no_block, no_suspend, no_io {
+        return Mat3([self.values[0], self.values[3], self.values[6], self.values[1], self.values[4], self.values[7], self.values[2], self.values[5], self.values[8]]);
+    }
+}
+
+impl Add<Mat3> for Mat3 {
+    type Output = Mat3;
+    fn Add(self: view, b: view Mat3) -> Mat3 with no_alloc, no_block, no_suspend, no_io {
+        var data = self.values;
+        for i in 0..<9 {
+            data[i] = data[i] + b.values[i];
+        }
+        return Mat3(data);
+    }
+}
+
+impl Sub<Mat3> for Mat3 {
+    type Output = Mat3;
+    fn Sub(self: view, b: view Mat3) -> Mat3 with no_alloc, no_block, no_suspend, no_io {
+        var data = self.values;
+        for i in 0..<9 {
+            data[i] = data[i] - b.values[i];
+        }
+        return Mat3(data);
+    }
+}
+
+impl Mul<F64> for Mat3 {
+    type Output = Mat3;
+    fn Mul(self: view, b: view F64) -> Mat3 with no_alloc, no_block, no_suspend, no_io {
+        var data = self.values;
+        for i in 0..<9 {
+            data[i] = data[i] * b;
+        }
+        return Mat3(data);
+    }
+}
+
+impl Mul<Vec3> for Mat3 {
+    type Output = Vec3;
+    fn Mul(self: view, b: view Vec3) -> Vec3 with no_alloc, no_block, no_suspend, no_io {
+        return Vec3(0.0 + self.values[0] * b.X + self.values[1] * b.Y + self.values[2] * b.Z, 0.0 + self.values[3] * b.X + self.values[4] * b.Y + self.values[5] * b.Z, 0.0 + self.values[6] * b.X + self.values[7] * b.Y + self.values[8] * b.Z);
+    }
+}
+
+impl Mul<Mat3> for Mat3 {
+    type Output = Mat3;
+    fn Mul(self: view, b: view Mat3) -> Mat3 with no_alloc, no_block, no_suspend, no_io {
+        var data: Array<F64, length: 9> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        for i in 0..<3 {
+            for j in 0..<3 {
+                var total = 0.0;
+                for k in 0..<3 {
+                    total += self.values[i * 3 + k] * b.values[k * 3 + j];
+                }
+                data[i * 3 + j] = total;
+            }
+        }
+        return Mat3(data);
+    }
+}
+
+// Vector columna de 4 componentes.
+@derive(PartialEq, Format)
+pub struct Vec4 {
+    pub X: F64;
+    pub Y: F64;
+    pub Z: F64;
+    pub W: F64;
+}
+
+impl Add<Vec4> for Vec4 {
+    type Output = Vec4;
+    fn Add(self: view, b: view Vec4) -> Vec4 with no_alloc, no_block, no_suspend, no_io {
+        return Vec4(self.X + b.X, self.Y + b.Y, self.Z + b.Z, self.W + b.W);
+    }
+}
+
+impl Sub<Vec4> for Vec4 {
+    type Output = Vec4;
+    fn Sub(self: view, b: view Vec4) -> Vec4 with no_alloc, no_block, no_suspend, no_io {
+        return Vec4(self.X - b.X, self.Y - b.Y, self.Z - b.Z, self.W - b.W);
+    }
+}
+
+impl Mul<F64> for Vec4 {
+    type Output = Vec4;
+    fn Mul(self: view, b: view F64) -> Vec4 with no_alloc, no_block, no_suspend, no_io {
+        return Vec4(self.X * b, self.Y * b, self.Z * b, self.W * b);
+    }
+}
+
+impl Neg for Vec4 {
+    type Output = Vec4;
+    fn Neg(self: view) -> Vec4 with no_alloc, no_block, no_suspend, no_io {
+        return Vec4(-self.X, -self.Y, -self.Z, -self.W);
+    }
+}
+
+extend Vec4 {
+    // Producto escalar directo, en orden de coordenadas desde +0.
+    pub fn Dot(self: view, b: view Vec4) -> F64 with no_alloc, no_block, no_suspend, no_io {
+        return 0.0 + self.X * b.X + self.Y * b.Y + self.Z * b.Z + self.W * b.W;
+    }
+
+    // Producto componente a componente.
+    pub fn Hadamard(self: view, b: view Vec4) -> Vec4 with no_alloc, no_block, no_suspend, no_io {
+        return Vec4(self.X * b.X, self.Y * b.Y, self.Z * b.Z, self.W * b.W);
+    }
+
+    // Norma euclídea escalada. NaN prevalece sobre infinito.
+    pub fn Norm(self: view) -> F64 with no_alloc, no_block, no_suspend, no_io {
+        let values: Array<F64, length: 4> = [self.X, self.Y, self.Z, self.W];
+        return Length(values);
+    }
+
+    // Devuelve una dirección unitaria, ZeroNorm para cero y NonFinite para NaN o infinito.
+    pub fn Normalize(self: view) -> Result<Vec4, Error> with no_alloc, no_block, no_suspend, no_io {
+        var values: Array<F64, length: 4> = [self.X, self.Y, self.Z, self.W];
+        Unit(edit values)?;
+        return Ok(Vec4(values[0], values[1], values[2], values[3]));
+    }
+}
+
+// Matriz 4×4 por filas. Actúa sobre vectores columna por la izquierda.
+@derive(PartialEq, Format)
+pub struct Mat4 {
+    values: Array<F64, length: 16>;
+}
+
+// Identidad de orden 4.
+pub fn Identity4() -> Mat4 with no_alloc, no_block, no_suspend, no_io {
+    return Mat4([1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]);
+}
+
+// Construye una matriz con estas 4 filas.
+pub fn FromRows4(row0: view Vec4, row1: view Vec4, row2: view Vec4, row3: view Vec4) -> Mat4 with no_alloc, no_block, no_suspend, no_io {
+    return Mat4([row0.X, row0.Y, row0.Z, row0.W, row1.X, row1.Y, row1.Z, row1.W, row2.X, row2.Y, row2.Z, row2.W, row3.X, row3.Y, row3.Z, row3.W]);
+}
+
+extend Mat4 {
+    // None si algún índice queda fuera de la matriz.
+    pub fn Get(self: view, i: view I64, j: view I64) -> Option<F64> with no_alloc, no_block, no_suspend, no_io {
+        if i < 0 or j < 0 or i >= 4 or j >= 4 {
+            return None;
+        }
+        return Some(self.values[i * 4 + j]);
+    }
+
+    // Copia fija de los elementos por filas.
+    pub fn ToArray(self: view) -> Array<F64, length: 16> with no_alloc, no_block, no_suspend, no_io {
+        return self.values;
+    }
+
+    // Intercambia filas y columnas.
+    pub fn Transpose(self: view) -> Mat4 with no_alloc, no_block, no_suspend, no_io {
+        return Mat4([self.values[0], self.values[4], self.values[8], self.values[12], self.values[1], self.values[5], self.values[9], self.values[13], self.values[2], self.values[6], self.values[10], self.values[14], self.values[3], self.values[7], self.values[11], self.values[15]]);
+    }
+}
+
+impl Add<Mat4> for Mat4 {
+    type Output = Mat4;
+    fn Add(self: view, b: view Mat4) -> Mat4 with no_alloc, no_block, no_suspend, no_io {
+        var data = self.values;
+        for i in 0..<16 {
+            data[i] = data[i] + b.values[i];
+        }
+        return Mat4(data);
+    }
+}
+
+impl Sub<Mat4> for Mat4 {
+    type Output = Mat4;
+    fn Sub(self: view, b: view Mat4) -> Mat4 with no_alloc, no_block, no_suspend, no_io {
+        var data = self.values;
+        for i in 0..<16 {
+            data[i] = data[i] - b.values[i];
+        }
+        return Mat4(data);
+    }
+}
+
+impl Mul<F64> for Mat4 {
+    type Output = Mat4;
+    fn Mul(self: view, b: view F64) -> Mat4 with no_alloc, no_block, no_suspend, no_io {
+        var data = self.values;
+        for i in 0..<16 {
+            data[i] = data[i] * b;
+        }
+        return Mat4(data);
+    }
+}
+
+impl Mul<Vec4> for Mat4 {
+    type Output = Vec4;
+    fn Mul(self: view, b: view Vec4) -> Vec4 with no_alloc, no_block, no_suspend, no_io {
+        return Vec4(0.0 + self.values[0] * b.X + self.values[1] * b.Y + self.values[2] * b.Z + self.values[3] * b.W, 0.0 + self.values[4] * b.X + self.values[5] * b.Y + self.values[6] * b.Z + self.values[7] * b.W, 0.0 + self.values[8] * b.X + self.values[9] * b.Y + self.values[10] * b.Z + self.values[11] * b.W, 0.0 + self.values[12] * b.X + self.values[13] * b.Y + self.values[14] * b.Z + self.values[15] * b.W);
+    }
+}
+
+impl Mul<Mat4> for Mat4 {
+    type Output = Mat4;
+    fn Mul(self: view, b: view Mat4) -> Mat4 with no_alloc, no_block, no_suspend, no_io {
+        var data: Array<F64, length: 16> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        for i in 0..<4 {
+            for j in 0..<4 {
+                var total = 0.0;
+                for k in 0..<4 {
+                    total += self.values[i * 4 + k] * b.values[k * 4 + j];
+                }
+                data[i * 4 + j] = total;
+            }
+        }
+        return Mat4(data);
+    }
+}

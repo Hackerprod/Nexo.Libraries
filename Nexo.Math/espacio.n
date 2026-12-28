@@ -1,0 +1,89 @@
+use std.math;
+use std.test;
+use package.{Error, epsilon, geometry};
+use package.fixed.{Vec3, Vec4, Identity4, FromRows4};
+
+fn TestGiros() {
+    let x = Vec3(1.0, 0.0, 0.0);
+    let y = Vec3(0.0, 1.0, 0.0);
+    let z = Vec3(0.0, 0.0, 1.0);
+    let zero = x - x;
+    let inf = math.FromBits(9218868437227405312);
+    let tiny = math.FromBits(1);
+    let huge = math.FromBits(9218868437227405311);
+    let turn = math.Pi() * 0.5;
+    let a = test.Value(geometry.AxisAngle(z * tiny, turn));
+    let b = test.Value(geometry.AxisAngle(x * huge, turn));
+    let opposite = test.Value(geometry.FromQuaternion(-a.Components()));
+    test.Near((a.Rotate(x) - y).Norm(), 0.0, 64.0 * epsilon);
+    test.Near((a.ToMat3() * x - opposite.Rotate(x)).Norm(), 0.0, 64.0 * epsilon);
+    let ba = test.Value(b.Compose(a));
+    test.Near((ba.Rotate(x) - z).Norm(), 0.0, 64.0 * epsilon);
+    let ab = test.Value(a.Compose(b));
+    test.Near((ab.Rotate(x) - y).Norm(), 0.0, 64.0 * epsilon);
+    test.Near(ab.Components().Norm(), 1.0, 16.0 * epsilon);
+    AssertEq(test.Error(geometry.AxisAngle(zero, turn)), Error.ZeroNorm);
+    AssertEq(test.Error(geometry.AxisAngle(x, inf)), Error.NonFinite);
+    AssertEq(test.Error(geometry.AxisAngle(Vec3(inf, 0.0, 0.0), turn)), Error.NonFinite);
+    AssertEq(test.Error(geometry.FromQuaternion(Vec4(0.0, 0.0, 0.0, 0.0))), Error.ZeroNorm);
+    AssertEq(test.Error(geometry.FromQuaternion(Vec4(inf, 0.0, 0.0, 0.0))), Error.NonFinite);
+}
+
+fn TestTransformaciones() {
+    let point = Vec3(1.0, 2.0, 3.0);
+    let t = geometry.Translation(point);
+    let s = geometry.Scaling(Vec3(3.0, 3.0, 3.0));
+    AssertEq(test.Value(geometry.AffinePoint(t, point)), point * 2.0);
+    AssertEq(test.Value(geometry.AffineDirection(t, point)), point);
+    AssertEq(test.Value(geometry.AffinePoint(t * s, point)), point * 4.0);
+    AssertEq(test.Value(geometry.AffinePoint(s * t, point)), point * 6.0);
+    let huge = math.FromBits(9218868437227405311);
+    let tiny = math.FromBits(1);
+    let inf = math.FromBits(9218868437227405312);
+    let invalid = Vec3(inf, 0.0, 1.0);
+    let wide = Vec3(huge, 0.0, 1.0);
+    AssertEq(test.Error(geometry.AffinePoint(t, invalid)), Error.NonFinite);
+    AssertEq(test.Error(geometry.AffineDirection(geometry.Translation(invalid), point)), Error.NonFinite);
+    AssertEq(test.Error(geometry.Project(t, invalid)), Error.NonFinite);
+    AssertEq(test.Error(geometry.AffinePoint(s, wide)), Error.OutOfRange);
+    AssertEq(test.Error(geometry.AffineDirection(s, wide)), Error.OutOfRange);
+    AssertEq(test.Error(geometry.Project(s, wide)), Error.OutOfRange);
+    let row = Vec4(1.0, 0.0, 0.0, 0.0);
+    let unsafeW = FromRows4(row, row, row, Vec4(0.0, 0.0, 0.0, tiny));
+    AssertEq(test.Error(geometry.Project(unsafeW, point)), Error.OutOfRange);
+    AssertEq(test.Error(geometry.AffinePoint(unsafeW, point)), Error.InvalidParameter);
+    AssertEq(test.Error(geometry.AffineDirection(unsafeW, point)), Error.InvalidParameter);
+}
+
+fn TestCamara() {
+    let eye = Vec3(0.0, 0.0, 0.0);
+    let up = Vec3(0.0, 1.0, 0.0);
+    let front = Vec3(0.0, 0.0, -1.0);
+    let inf = math.FromBits(9218868437227405312);
+    let huge = math.FromBits(9218868437227405311);
+    let tiny = math.FromBits(1);
+    let fov = math.Pi() * 0.5;
+    AssertEq(test.Value(geometry.LookAtRh(eye, front, up)), Identity4());
+    let p = test.Value(geometry.PerspectiveRhZo(fov, 2.0, 1.0, 10.0));
+    test.Near(test.Value(geometry.Project(p, front)).Z, 0.0, 64.0 * epsilon);
+    test.Near(test.Value(geometry.Project(p, front * 10.0)).Z, 1.0, 64.0 * epsilon);
+    let edge = test.Value(geometry.Project(p, Vec3(2.0, 1.0, -1.0)));
+    test.Near(edge.X, 1.0, 64.0 * epsilon);
+    test.Near(edge.Y, 1.0, 64.0 * epsilon);
+    AssertEq(test.Error(geometry.Project(p, eye)), Error.Degenerate);
+    AssertEq(test.Error(geometry.LookAtRh(eye, eye, up)), Error.Degenerate);
+    AssertEq(test.Error(geometry.LookAtRh(eye, front, eye)), Error.Degenerate);
+    AssertEq(test.Error(geometry.LookAtRh(eye, front, front)), Error.Degenerate);
+    AssertEq(test.Error(geometry.LookAtRh(eye, front, front + up * (32.0 * epsilon))), Error.Degenerate);
+    AssertEq(test.Value(geometry.LookAtRh(eye, front, front + up * (33.0 * epsilon))), Identity4());
+    AssertEq(test.Error(geometry.LookAtRh(eye, front, Vec3(inf, 0.0, 1.0))), Error.NonFinite);
+    AssertEq(test.Error(geometry.LookAtRh(Vec3(huge, huge, 0.0), eye, up)), Error.OutOfRange);
+    AssertEq(test.Error(geometry.PerspectiveRhZo(0.0, 1.0, 1.0, 10.0)), Error.InvalidParameter);
+    AssertEq(test.Error(geometry.PerspectiveRhZo(math.Pi(), 1.0, 1.0, 10.0)), Error.InvalidParameter);
+    AssertEq(test.Error(geometry.PerspectiveRhZo(fov, 0.0, 1.0, 10.0)), Error.InvalidParameter);
+    AssertEq(test.Error(geometry.PerspectiveRhZo(fov, 1.0, 0.0, 10.0)), Error.InvalidParameter);
+    AssertEq(test.Error(geometry.PerspectiveRhZo(fov, 1.0, 2.0, 2.0)), Error.InvalidParameter);
+    AssertEq(test.Error(geometry.PerspectiveRhZo(fov, 1.0, 1.0, inf)), Error.NonFinite);
+    AssertEq(test.Error(geometry.PerspectiveRhZo(tiny, 1.0, 1.0, 10.0)), Error.OutOfRange);
+    AssertEq(test.Error(geometry.PerspectiveRhZo(fov, tiny, 1.0, 10.0)), Error.OutOfRange);
+}

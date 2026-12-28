@@ -1,0 +1,201 @@
+use std.math;
+use std.test;
+use package.{Error, epsilon, numeric};
+use package.numeric.{Dot, DotAccurate, Sum, Norm, SoftmaxInto, LogSumExp, Bisect, Simpson};
+
+const tiny: F64 = comptime math.FromBits(1);
+const normal: F64 = comptime math.FromBits(4503599627370496);
+const huge: F64 = comptime math.FromBits(9218868437227405311);
+const inf: F64 = comptime math.FromBits(9218868437227405312);
+const nan: F64 = comptime math.FromBits(9221120237041090560);
+
+fn TestReducciones() {
+    let empty: List<F64> = [];
+    AssertEq(math.Bits(Norm(empty)), U64(0));
+    AssertEq(math.Bits(test.Value(Dot(empty, empty))), U64(0));
+    AssertEq(math.Bits(test.Value(DotAccurate(empty, empty))), U64(0));
+    AssertEq(math.Bits(test.Value(Sum(empty))), U64(0));
+    AssertEq(math.Bits(Norm([-0.0, -0.0])), U64(0));
+    AssertEq(math.Bits(Norm([-0.0, 0.0])), U64(0));
+    AssertEq(Norm([3.0, 4.0]), 5.0);
+    AssertEq(Norm([-inf, 1.0]), inf);
+    let invalid = Norm([inf, nan]);
+    test.Check(invalid != invalid);
+    let x = math.Pow(2.0, 54.0);
+    let v = [x, 1.0, -x];
+    let ones = [1.0, 1.0, 1.0];
+    AssertEq(test.Value(Dot(v, ones)), 0.0);
+    AssertEq(test.Value(DotAccurate(v, ones)), 1.0);
+    AssertEq(test.Value(Sum(v)), 1.0);
+    AssertEq(test.Error(Dot(v, empty)), Error.LengthMismatch);
+    AssertEq(test.Error(DotAccurate(v, empty)), Error.LengthMismatch);
+    AssertEq(test.Error(DotAccurate([1.0], [nan])), Error.NonFinite);
+    AssertEq(test.Error(DotAccurate([huge], [2.0])), Error.OutOfRange);
+    AssertEq(test.Error(DotAccurate([huge, huge], [1.0, 1.0])), Error.OutOfRange);
+    AssertEq(test.Error(Sum([inf, 1.0])), Error.NonFinite);
+    AssertEq(test.Error(Sum([huge, huge, -huge])), Error.OutOfRange);
+    AssertEq(test.Error(Sum([huge, huge, nan])), Error.NonFinite);
+    let a = math.Pow(2.0, -538.0);
+    let b = math.Pow(2.0, -537.0);
+    for k in 1..=2 {
+        AssertEq(math.Bits(test.Value(Dot([F64(k) * a], [b]))), U64(k - 1));
+        AssertEq(math.Bits(test.Value(DotAccurate([F64(k) * a], [b]))), U64(k - 1));
+    }
+}
+
+fn TestProbabilidades() {
+    var out = [42.0, 42.0, 42.0];
+    let input = [1000.0, 1001.0, 999.0];
+    test.Value(SoftmaxInto(input, edit out));
+    for p in out {
+        test.Check(p >= 0.0 and p <= 1.0);
+    }
+    test.Near(test.Value(Sum(out)), 1.0, 64.0 * epsilon);
+    var shifted = [0.0, 0.0, 0.0];
+    test.Value(SoftmaxInto([-1000.0, -999.0, -1001.0], edit shifted));
+    AssertEq(out, shifted);
+    test.Value(SoftmaxInto(input[0..<1], edit out[0..<1]));
+    AssertEq(out[0], 1.0);
+    test.Value(SoftmaxInto([1.0, 1.0, 1.0], edit out));
+    AssertEq(out, [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0]);
+    test.Value(SoftmaxInto([huge, -huge, 0.0], edit out));
+    AssertEq(out, [1.0, 0.0, 0.0]);
+    AssertEq(test.Value(LogSumExp([huge, -huge])), huge);
+    AssertEq(test.Value(LogSumExp([1.0])), 1.0);
+    let tinyLog = test.Value(LogSumExp([0.0, -40.0]));
+    let exact = math.FromBits(4346984719898581540);
+    test.Check(tinyLog > 0.0);
+    test.Near(tinyLog, exact, 16.0 * epsilon * exact);
+    let empty: List<F64> = [];
+    AssertEq(test.Error(SoftmaxInto(empty, edit out[0..<0])), Error.Empty);
+    AssertEq(test.Error(LogSumExp(empty)), Error.Empty);
+    for value in [inf, -inf, nan] {
+        AssertEq(test.Error(LogSumExp([value])), Error.NonFinite);
+        AssertEq(test.Error(SoftmaxInto([1.0, 2.0, value], edit out)), Error.NonFinite);
+    }
+    AssertEq(test.Error(SoftmaxInto([1.0], edit out)), Error.LengthMismatch);
+    AssertEq(out, [1.0, 0.0, 0.0]);
+    AssertEq(input, [1000.0, 1001.0, 999.0]);
+}
+
+fn Square(x: view F64) -> F64 {
+    return x * x - 2.0;
+}
+
+fn Identity(x: view F64) -> F64 {
+    return x;
+}
+
+fn Invalid(x: view F64) -> F64 {
+    return inf;
+}
+
+fn Adjacent(x: view F64) -> F64 {
+    return (x - 1.0) - epsilon / 2.0;
+}
+
+fn Interior(x: view F64) -> F64 {
+    return 1.0 / x;
+}
+
+fn First(x: view F64) -> F64 {
+    return if x == 0.0 then 0.0 else nan;
+}
+
+fn TestBiseccion() {
+    let root = test.Value(Bisect(Square, 0.0, 2.0, epsilon, epsilon, 60));
+    test.Check(root.Low <= math.Sqrt(2.0) and root.High >= math.Sqrt(2.0));
+    test.Near(root.Value, math.Sqrt(2.0), 2.0 * epsilon);
+    AssertEq(test.Value(Bisect(First, 0.0, 1.0, epsilon, 0.0, 1)), numeric.Root(0.0, 0.0, 0.0, 0));
+    AssertEq(test.Value(Bisect(Identity, -1.0, 0.0, epsilon, 0.0, 1)), numeric.Root(0.0, 0.0, 0.0, 0));
+    AssertEq(test.Value(Bisect(Identity, -1.0, 1.0, epsilon, 0.0, 1)), numeric.Root(0.0, 0.0, 0.0, 1));
+    AssertEq(test.Value(Bisect(Square, 0.0, 2.0, 0.5, 0.0, 1)), numeric.Root(1.5, 1.0, 2.0, 1));
+    AssertEq(test.Error(Bisect(fn(x: view F64) -> F64 {
+        return x * x + 1.0;
+    }, -1.0, 1.0, epsilon, 0.0, 2)), Error.NoBracket);
+    AssertEq(test.Error(Bisect(Square, 0.0, 2.0, epsilon, 0.0, 2)), Error.NoConvergence(2));
+    AssertEq(test.Error(Bisect(Adjacent, 1.0, 1.0 + epsilon, epsilon * 0.5, 0.0, 2)), Error.Stagnation);
+    AssertEq(test.Error(Bisect(Invalid, 0.0, 1.0, epsilon, 0.0, 2)), Error.NonFinite);
+    AssertEq(test.Error(Bisect(Interior, -1.0, 1.0, epsilon, 0.0, 2)), Error.NonFinite);
+    AssertEq(test.Error(Bisect(Identity, 0.0, inf, epsilon, 0.0, 1)), Error.NonFinite);
+    AssertEq(test.Error(Bisect(Identity, -1.0, 1.0, nan, 0.0, 1)), Error.NonFinite);
+    AssertEq(test.Error(Bisect(Identity, 1.0, 0.0, 1.0, 0.0, 1)), Error.InvalidParameter);
+    AssertEq(test.Error(Bisect(Identity, 0.0, 1.0, 0.0, 0.0, 1)), Error.InvalidParameter);
+    AssertEq(test.Error(Bisect(Identity, 0.0, 1.0, -1.0, 0.0, 1)), Error.InvalidParameter);
+    AssertEq(test.Error(Bisect(Identity, 0.0, 1.0, 1.0, 1.0, 1)), Error.InvalidParameter);
+    AssertEq(test.Error(Bisect(Identity, 0.0, 1.0, 1.0, 0.0, 0)), Error.InvalidParameter);
+}
+
+fn Interval(root: view numeric.Root, a: view F64, b: view F64, expected: view F64) {
+    AssertEq(root.Iterations, 0);
+    AssertEq(root.Low, a);
+    AssertEq(root.High, b);
+    AssertEq(math.Bits(root.Value), math.Bits(expected));
+}
+
+fn TestSemisumas() {
+    let q = math.Pow(2.0, 971.0);
+    let wide = test.Value(Bisect(fn(x: view F64) -> F64 {
+        return x - 2.0;
+    }, 1.0, 10000000000000000.0, 5000000000000000.0, 0.0, 1));
+    Interval(wide, 1.0, 10000000000000000.0, 5000000000000000.0);
+    let small = test.Value(Bisect(fn(x: view F64) -> F64 {
+        return x - tiny * 2.0;
+    }, tiny, 4.0 * tiny, 2.0 * tiny, 0.0, 1));
+    Interval(small, tiny, 4.0 * tiny, 2.0 * tiny);
+    let negative = test.Value(Bisect(fn(x: view F64) -> F64 {
+        return 2.0 * x + tiny;
+    }, -tiny, 0.0, tiny, 0.0, 1));
+    Interval(negative, -tiny, 0.0, -0.0);
+    let near = test.Value(Bisect(fn(x: view F64) -> F64 {
+        return x - (normal + 2.0 * tiny);
+    }, normal + tiny, normal + 3.0 * tiny, tiny, 0.0, 1));
+    Interval(near, normal + tiny, normal + 3.0 * tiny, normal + 2.0 * tiny);
+    let top = test.Value(Bisect(fn(x: view F64) -> F64 {
+        return x - (huge - q);
+    }, huge - 2.0 * q, huge, q, 0.0, 1));
+    Interval(top, huge - 2.0 * q, huge, huge - q);
+    let tie = test.Value(Bisect(fn(x: view F64) -> F64 {
+        return (x - (huge - q)) - q / 2.0;
+    }, huge - q, huge, q, 0.0, 1));
+    Interval(tie, huge - q, huge, huge - q);
+    Interval(test.Value(Bisect(Identity, -huge, huge, huge, 0.0, 1)), -huge, huge, 0.0);
+    Interval(test.Value(Bisect(Identity, -tiny, huge, huge, 0.0, 1)), -tiny, huge, huge / 2.0);
+    Interval(test.Value(Bisect(Identity, -huge, tiny, huge, 0.0, 1)), -huge, tiny, -huge / 2.0);
+}
+
+fn Cube(x: view F64) -> F64 {
+    return x * x * x;
+}
+
+fn Sine(x: view F64) -> F64 {
+    return math.Sin(x);
+}
+
+fn TestSimpson() {
+    AssertEq(test.Value(Simpson(fn(x: view F64) -> F64 {
+        return 1.0;
+    }, 0.0, 1.0, 8)), 1.0);
+    AssertEq(test.Value(Simpson(Identity, 0.0, 1.0, 8)), 0.5);
+    AssertEq(test.Value(Simpson(fn(x: view F64) -> F64 {
+        return x * x;
+    }, 0.0, 1.0, 8)), 1.0 / 3.0);
+    AssertEq(test.Value(Simpson(Cube, 0.0, 1.0, 8)), 0.25);
+    AssertEq(test.Value(Simpson(Cube, 1.0, 0.0, 8)), -0.25);
+    AssertEq(math.Bits(test.Value(Simpson(Invalid, -0.0, 0.0, 2))), U64(0));
+    for n in [0, 1, 3, 9007199254740994] {
+        AssertEq(test.Error(Simpson(Cube, 0.0, 1.0, n)), Error.InvalidParameter);
+    }
+    AssertEq(test.Error(Simpson(Identity, 1.0, 1.0 + epsilon, 2)), Error.Stagnation);
+    AssertEq(test.Error(Simpson(Identity, 0.0, tiny, 2)), Error.Stagnation);
+    AssertEq(test.Error(Simpson(Identity, -huge, huge, 2)), Error.OutOfRange);
+    AssertEq(test.Error(Simpson(fn(x: view F64) -> F64 {
+        return huge;
+    }, 0.0, 1.0, 2)), Error.OutOfRange);
+    AssertEq(test.Error(Simpson(Identity, 0.0, inf, 2)), Error.NonFinite);
+    AssertEq(test.Error(Simpson(Interior, -1.0, 1.0, 2)), Error.NonFinite);
+    let coarse = test.Value(Simpson(Sine, 0.0, math.Pi(), 16));
+    let fine = test.Value(Simpson(Sine, 0.0, math.Pi(), 32));
+    let ratio = (coarse - 2.0) / (fine - 2.0);
+    test.Check(ratio > 14.0 and ratio < 18.0);
+}

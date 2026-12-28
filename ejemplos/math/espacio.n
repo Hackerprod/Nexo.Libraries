@@ -1,0 +1,55 @@
+// Cámara y paso analítico bajo aceleración uniforme.
+
+use std.math;
+use std.test;
+use nexomath.geometry;
+use nexomath.fixed.Vec3;
+
+fn Proyectar(z: view F64) -> Result<Vec3, nexomath.Error> with no_alloc, no_block, no_suspend, no_io {
+    let eye = Vec3(1.0, 2.0, 3.0);
+    let target = Vec3(1.0, 2.0, 0.0);
+    let up = Vec3(0.0, 1.0, 0.0);
+    let v = geometry.LookAtRh(eye, target, up)?;
+    let p = geometry.PerspectiveRhZo(math.Pi() / 2.0, 16.0 / 9.0, 1.0, 10.0)?;
+    return geometry.Project(p * v, Vec3(1.0, 2.0, z));
+}
+
+pub fn Camara() with unrestricted {
+    let centro = test.Value(Proyectar(0.0));
+    test.Near(centro.X, 0.0);
+    test.Near(centro.Y, 0.0);
+    test.Near(test.Value(Proyectar(2.0)).Z, 0.0);
+    test.Near(test.Value(Proyectar(-7.0)).Z, 1.0);
+}
+
+struct Particula {
+    posicion: Vec3;
+    velocidad: Vec3;
+}
+
+fn Avanzar(p: edit Particula, a: view Vec3, dt: view F64) with no_alloc, no_block, no_suspend, no_io {
+    p.posicion = p.posicion + p.velocidad * dt + a * (0.5 * dt * dt);
+    p.velocidad = p.velocidad + a * dt;
+}
+
+pub fn Particulas() with unrestricted {
+    let a = Vec3(0.0, -10.0, 0.0);
+    let dt = 0.125;
+    for vx in [-1.0, 0.0, 3.0] {
+        var p = Particula(Vec3(0.0, 4.0, 2.0), Vec3(vx, 5.0, -2.0));
+        for i in 1..=16 {
+            Avanzar(edit p, a, dt);
+            let t = F64(i) * dt;
+            AssertEq(p.posicion, Vec3(vx * t, 4.0 + 5.0 * t - 5.0 * t * t, 2.0 - 2.0 * t));
+            AssertEq(p.velocidad, Vec3(vx, 5.0 - 10.0 * t, -2.0));
+        }
+    }
+}
+
+fn TestCamara() {
+    Camara();
+}
+
+fn TestParticulas() {
+    Particulas();
+}
