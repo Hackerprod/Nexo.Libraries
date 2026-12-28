@@ -65,7 +65,8 @@ def validate(source, directory):
     """Compilar las tres variantes y validar 20+14 casos sin activar el cronómetro."""
     external(directory)
     sys.path.insert(0,str(source/"benchmarks"))
-    from auditar import variants, check_inputs, tools
+    from auditar import variants, check_inputs, tools, diagnostic, lu_pivots
+    from confirmar import read_history, verify_history, document, provenance
     from diagnostico import compile_variants
     from informe import layout
     from datos import cases
@@ -106,6 +107,37 @@ def validate(source, directory):
     grouped = read(reference/"diagnóstico/resumen.json")
     checked = variants(directory,directory,grouped,catalog)
     require(checked==contrast["variantes"], "salidas de las variantes")
+    # Los tiempos siguen perteneciendo al paquete y al controlador de 100e811.
+    # Volver a calcular la selección y los controles con las salidas ya cotejadas.
+    plan = read(reference/"continuación.json")
+    drivers = provenance(False)
+    drivers["informe.py"] = proof["informe"][0]
+    require(plan["fuentes"]==drivers and contrast["auditor_sha256"]==drivers["confirmar.py"],
+            "controladores de la campaña principal")
+    for key in ("entorno", "entradas", "validación"):
+        require(digest((reference/(key+".json")).read_bytes())==plan[key], key)
+    stages, selected = read_history(reference,catalog)
+    for name,expected in plan["cortes"].items():
+        partial = {}
+        for phase,cpu,_,data in stages[:int(name[6:-5])]:
+            for case,trials in data.items():
+                partial[case] = dict(campaña=phase,núcleo=cpu,**trials[-1])
+        require(read(reference/name)==partial and digest((reference/name).read_bytes())==expected, name)
+    require(all(s["estado"]=="verificado" for s in selected.values()), "caso sin verificar")
+    needed = {key for key,s in selected.items() if any(s["datos"]["Nexo/"+k]>2 for k in ("Eigen","nalgebra"))}
+    require(set(grouped)==needed, "diagnósticos del banco principal")
+    require(lu_pivots(directory,reference,catalog)==contrast["exponentes_LU"], "diagonales de LU")
+    require(read(reference/"selección.json")==selected, "selección histórica")
+    valid = read(directory/"validación.json")
+    counts, attempts = verify_history(reference,catalog,valid,stages,selected)
+    pairs = diagnostic(reference,valid,checked,grouped)
+    require(counts==contrast["registros"] and pairs==contrast["registros_diagnóstico"], "registros históricos")
+    audit = dict(estado="verificado", registros=sum(counts.values()), casos=len(catalog),
+                 muestras_seleccionadas=45*len(catalog), intentos=attempts)
+    require(audit==read(reference/"auditoría.json"), "auditoría histórica")
+    report = document(recorded,catalog,selected,counts,attempts,grouped)
+    require(report==(reference/"informe.md").read_text(), "informe histórico")
+    print(COMMIT[:7], sum(counts.values()), "registros y", pairs, "controles históricos verificados")
     verified = dict(referencia=COMMIT,paquetes=[recorded["nexomath_lock"],current["nexomath_lock"]],
                     C=[recorded["C_sha256"],current["C_sha256"]],
                     informe=[recorded["fuentes"]["informe.py"],current["fuentes"]["informe.py"]],

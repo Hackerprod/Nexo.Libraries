@@ -206,7 +206,7 @@
     "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 6: `f64_bits`, `f64_of_bits`, `list_append`, `list_room`, `math_sqrt`, `u64_high`"
   },
   "M6": {
-    "estado": "verificación funcional completa, comparación de QR pendiente",
+    "estado": "verificado",
     "pruebas": [
       "valores.TestNormaExtrema",
       "valores.TestManoDerecha",
@@ -289,7 +289,46 @@
     "controles_D5": 2604,
     "casos_qr_por_variante": 18471,
     "bloques_por_variante": 126,
-    "campaña_previa": "100e8116db4e9efee190b48b4a743cc26a5c68f6",
-    "equivalencia_ELF_principal": 6
+    "equivalencia_ELF_principal": 6,
+    "campaña_principal": "100e8116db4e9efee190b48b4a743cc26a5c68f6",
+    "series": 20,
+    "muestras_seleccionadas": 900,
+    "registros": 4460,
+    "diagnósticos": 14,
+    "registros_diagnósticos": 672,
+    "campañas": {
+      "confirmación": 9,
+      "inicial": 5,
+      "confirmación-larga": 3,
+      "ampliación": 3
+    },
+    "qr_suplementario": {
+      "código": "3fa3bebdf42f856a5a6d8458abaae295f22894ea",
+      "árbol_verificado": "bb64f3f0abd821ecaf8f99ac07c275bf4e6db07e",
+      "series": 3,
+      "muestras_seleccionadas": 135,
+      "registros": 180,
+      "diagnósticos": 3,
+      "registros_diagnósticos": 81,
+      "campañas": {
+        "inicial": 3
+      },
+      "C": "9359f6c397ae66e054430789074040b44e1042b31258f293b771973ce823d3e4",
+      "ejecutable": "23f01d98e726ab745e876ce3c285ed69e8f863bd2e0a53ee343e99123ff752ca",
+      "casos_por_variante": 18471,
+      "bloques": 126,
+      "orden": "python -B benchmarks/qr/comparar.py --auditar",
+      "control_aislado": {
+        "estado": "verificado",
+        "registros": 153,
+        "rondas": 15,
+        "orden": "python -B benchmarks/qr/variantes.py --auditar"
+      },
+      "perfil": {
+        "estado": "verificado",
+        "casos": 3,
+        "ejecutable": "e0b8ece95bb98ab562a18591053dbf3e99c6d76d5cff25c70f323403ac837c09"
+      }
+    }
   }
 }

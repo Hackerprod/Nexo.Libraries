@@ -1,10 +1,10 @@
 {
   "cpu": "AMD EPYC 9V74 80-Core Processor",
-  "núcleo": 0,
+  "núcleo": 3,
   "afinidad": [
-    0,
-    3,
-    4
+    1,
+    2,
+    3
   ],
   "sistema": "Debian GNU/Linux 13 (trixie)",
   "kernel": "6.18.64",
@@ -95,32 +95,32 @@
     "cargo": "dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13"
   },
   "C_sha256": {
-    "nexo.c": "971f71c046a5eb4548b47a39e9286c10561624e19b84abd3a912e50acd627d8c",
-    "ampliada.c": "65f5c758530025a95d3d2106a4c5d431f17a6c04669f27b78732d25ef40dd65c",
-    "control.c": "a51a34646915bbff69d19373aca6a656e774f04e2fac9399266fa7855312c0a8"
+    "nexo.c": "9359f6c397ae66e054430789074040b44e1042b31258f293b771973ce823d3e4",
+    "ampliada.c": "b18b5acf50eb9900bfc924b4cebb9a88241a96585ba188b6e4ce7d0007b2f904",
+    "control.c": "5f4862a0b6ebcd0578c7539087e071dd664531b7178ccf54910544ad382a6094"
   },
-  "nexomath_lock": "sha256:0908a8227a37a237b386246a4f8daa3f202974bf3191f580b03c19afc62ef1d8",
-  "ampliada_lock": "sha256:7524ead5f7bad348f9331150b200f64fb1e265973c93a24e8e4894f9441b7e0a",
+  "nexomath_lock": "sha256:51c2a34a14fdf1a2ab7d5ab6f315a06da846a6b5f6cba676580aa810c348666b",
+  "ampliada_lock": "sha256:d21c5b4cb5cc243904a6721d5180f631c6633d37a1f45a277db410c65c2782fe",
   "selector_retirado": "    if Direct(a, head, k, edit y) {\n        return;\n    }\n",
-  "factor_ampliado_sha256": "8b6a381c4254e454226f47c8dad6b2729de705ea4cbd2141485ad8feaff2090a",
+  "factor_ampliado_sha256": "e9cb31234f46f339df2a0d3ff64e64e81c840b91047586d9de9ab55faae5ecbc",
   "eigen": "3.4.0",
   "eigen_headers": "6133288886b27835bccec57dd07361b5c7a66cf0b00a436cfdc925ce4a46cc52",
   "nalgebra": "0.34.1",
   "cargo_lock": "e4ad14ac32bb9746fae469da4fe37aaa510b1f1a958fda2f3a021fbb756bed33",
   "ejecutables": {
-    "Nexo": "0c9d5ea20e4ef7a2c263e847686f2ece55b476635175c6e0cb298991c100db79",
+    "Nexo": "23f01d98e726ab745e876ce3c285ed69e8f863bd2e0a53ee343e99123ff752ca",
     "Eigen": "b26d1f73ccf876943fe6ac2d831917b40ebbd288a44379dee15b79980616da9a",
     "nalgebra": "1b1c04442948285a535a834654343e68fce6feb6c5414952f96502b4c8068062",
-    "Ampliada": "fcbdee6ffbe7bec2b4b65d9b0dbd763464de4f8ba4d5ee4f699d2ff4555efb76",
-    "SinVectorizar": "14403e9687108e873ac57cba9f911ca12d29b5d3a24c982cfc4f5786f201fe2e",
-    "oráculo-Nexo": "59e7076ed3dd46e5a4b7f3e9ddb0a23ea62722a2f1131b23dca5125f143c9f48",
-    "oráculo-Ampliada": "fb457820fbcc868b5c9911307a394bd18c5669ea6d46010d5eb439918eb86a26"
+    "Ampliada": "67a81fe5f8b2b649605c410cf4e57d1f115d1534820880fceb16082eec92bf11",
+    "SinVectorizar": "0b0ee736ccb9279769f4865d942523215a653e30d4a72487599724953ca18aaf",
+    "oráculo-Nexo": "a133693b5caf5dcdcdc7671471dad8ebcd5afe1e975c4472c00a01590bf832f3",
+    "oráculo-Ampliada": "f97afed4c65918a5dc8ae95c1a91c8d7149d5b1e90f451a06789f68ef3f6c604"
   },
   "fuentes": {
     "nexo/qr.n": "4559fd3313d841ca7ea2eea8b8fb5810a36fd1e61652afbac38db6fee6c1f6d0",
     "qr/qr.cpp": "de40eb182f16de3ee53466863ffb65eaf6f351361d0ec62e9766d97590589dc2",
     "qr/qr.rs": "ef231c4479606b54e5c5c0a9c2eafc1a60d944be04cc5b6ad54c80a39863efd9",
-    "qr/comparar.py": "e50851e7371bbd2b537030d234915125ae323d8acbf909175461e600297cedb1",
+    "qr/comparar.py": "4b9968f69e21fb367ddaea44e25198dc10f2969825266d017e5160b8f0571d73",
     "rust/Cargo.toml": "03f31b612b88bcf51bca744d1295ca42111b8927ed07f8b8f3c4ba4194dcc8b2",
     "rss.c": "1604551b8cc25c9626f306ec1fc8999f32cd57c21e65ea6d186da1e12a2e680c",
     "medir.py": "4abd224494d2769fe3d2e14787a563d85dc8065644cb594546cc4755c8dfc0c1",
@@ -129,9 +129,10 @@
     "auditar.py": "d4ed55d0438b9e34fd7da14977b9c6dbf325a9256fc9270903b50f8fae670933",
     "../pruebas/distribucion.py": "4d0a3b56a54fe75f2f374fa0b9cd17e515103f12e30d0540e43f234484a731e4",
     "../pruebas/corpus/main.n": "fc2ee970541d2e3b191c32b01f411ce975a6f9ba48bc0800201422630f38204e",
-    "../pruebas/verificar.py": "3ba54c5bd0a948ffa5f5c067194629dca649861806e3b77007807ebd5c89ed9e",
-    "../pruebas/qr.py": "9d85bdb14c63e660aea938d85322ec24d6b801ff1fba9b83830e9bab123450ba",
-    "../pruebas/fronteras.py": "0209ba174c3eb3ca1cb0bc079b4d0e79bac3d286671cd0cf362300751bc5eb5a"
+    "../pruebas/verificar.py": "d74c234517d83752b1addccf29d149bdbef771e3110d3a77ae5c46ce28a5840d",
+    "../pruebas/qr.py": "ac56e6a8858c3d5e8f916176f269f1ac361b1a5a7bf5f624717d409b66c13234",
+    "../pruebas/fronteras.py": "0eee66c9b81375c45b128941b54d972a928402ff5a85568429f284bc66daefd3",
+    "../pruebas/colas.py": "4044476008caf8419ddb4676bd44c50c2817025d30522c1db3b85dec08b3b3df"
   },
   "herramientas_Rust": {
     "rustc": "b53b780f77f952062f8ca8a3b70aef2390b1e45ad91939be94afdc9543026853",

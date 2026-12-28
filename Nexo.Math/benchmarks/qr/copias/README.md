@@ -1,8 +1,8 @@
 # Inicialización de arreglos en QR
 
-**Referencia de los tiempos.** Las mediciones y los comandos de comparación sobre el QR de la biblioteca corresponden al commit `100e811`, previo a la corrección de D5. El reproductor mínimo de [Nexo#49](https://github.com/Hackerprod/Nexo/issues/49) es independiente de la biblioteca.
+**Referencia de los tiempos.** Las mediciones y los comandos de comparación sobre el QR de la biblioteca corresponden al commit `100e8116db4e9efee190b48b4a743cc26a5c68f6`, previo a la corrección de D5. Las secciones de código de QR cambiaron en la revisión corregida. Las cifras de este estudio solo describen las copias de C indicadas aquí. El reproductor mínimo de [Nexo#49](https://github.com/Hackerprod/Nexo/issues/49) es independiente de la biblioteca.
 
-El [perfil del candidato](../README.md) muestra trabajo en la aritmética de proyección. Esta prueba aísla un componente de ese coste en el C emitido por Nexo 0.9.0 con GCC 14.2.0 para Linux x86-64. Los dos ensayos trabajan en directorios externos. No cambian la biblioteca ni los ejecutables de las mediciones principales.
+En el [perfil de QR](../README.md) se observa el coste de la aritmética de proyección. El estudio previo de `100e811` aisló un componente de ese coste en el C emitido por Nexo 0.9.0 con GCC 14.2.0 para Linux x86-64. Los dos ensayos trabajan en directorios externos. No cambian la biblioteca ni los ejecutables de las mediciones principales.
 
 ## Reproducción mínima
 
@@ -37,7 +37,7 @@ Se cuentan las instrucciones `rep stosq` y `rep movsq` entre las dos lecturas de
 
 ## Coste en QR
 
-El [segundo controlador](coste.py) toma una copia de la emisión usada en el [banco de QR](../README.md) y, por separado, la de su oráculo. Requiere las dependencias y versiones de la [reproducción completa](../../../pruebas/README.md). La primera orden produce también el directorio de referencia de la segunda.
+El [segundo controlador](coste.py) tomó una copia de la emisión de QR de `100e811` y, por separado, la de su oráculo. Para reproducir esta sección hay que ejecutar los comandos desde `Nexo.Math/` de esa revisión, como explica la [guía del banco](../../README.md). El [QR actual](../README.md) se midió por separado. Requiere las dependencias y versiones de la [reproducción completa](../../../pruebas/README.md). La primera orden produce también el directorio de referencia de la segunda.
 
 ```sh
 python -B pruebas/reproducir.py "$OUT/replica" --binarios --qr

@@ -1,6 +1,6 @@
 # Ensayo adicional de QR denso
 
-**Mediciones de `100e811`.** Los tiempos, los controles de coste y las órdenes que contrastan o auditan esos registros corresponden a esa revisión. El QR corregido tras D5 tiene otra [identidad](../../pruebas/resultados/identidad-qr.json) y está pendiente de medición. Para comprobarlo sin cronometrar, usa `python -B benchmarks/qr/comparar.py "$(mktemp -d)" --solo-validar` desde `Nexo.Math/`. La [reproducción completa](../../pruebas/README.md) verifica también las huellas actuales, las [18.471 regresiones por variante](../../pruebas/resultados/regresiones-qr.json) y los 126 bloques adicionales.
+**QR del paquete aprobado en `3fa3beb`.** Se midió la revisión `bb64f3f`, cuyo único cambio respecto del candidato fue actualizar el dictamen de validación. Los tres archivos C, los siete ejecutables, las 16 fuentes y los dos bloqueos del [entorno medido](resultados/entorno.json) coinciden con la [identidad fijada antes de la campaña](../../pruebas/resultados/identidad-qr.json). El ejecutable Nexo tiene SHA-256 `23f01d98e726ab745e876ce3c285ed69e8f863bd2e0a53ee343e99123ff752ca`. Las mediciones previas de QR se conservan en el commit `100e811`.
 
 Se contrasta la optimización de los [reflectores de Householder](../../docs/qr.md) con una copia del mismo código que siempre transforma las columnas con precisión ampliada. La comparación con Eigen y nalgebra mide la llamada pública completa. El [banco de veinte casos](../README.md) se mantiene separado.
 
@@ -15,7 +15,7 @@ python -B benchmarks/qr/comparar.py "$OUT/control" --solo-validar --contrastar
 python -B benchmarks/qr/comparar.py --auditar
 ```
 
-El lanzador usa los tres primeros núcleos disponibles. Se puede especificar el orden con `--cpu 0 4 3` si están disponibles esos tres núcleos. El primer núcleo es el de la campaña inicial. Se reservan los siguientes para los casos que queden inconclusos. Las muestras quedan en `$OUT/qr/resultados`. Para auditar esa ejecución se usa `python -B benchmarks/qr/comparar.py "$OUT/qr/resultados" --auditar`. La comparación de binarios exige herramientas y opciones coincidentes. Omitir `--contrastar` permite generar y validar de nuevo los controles numéricos en otro entorno.
+El lanzador usa los tres primeros núcleos disponibles. Se puede especificar el orden con `--cpu 3 1 2` si están disponibles esos tres núcleos. El primer núcleo es el de la campaña inicial. Se reservan los siguientes para los casos que queden inconclusos. Las muestras quedan en `$OUT/qr/resultados`. Para auditar esa ejecución se usa `python -B benchmarks/qr/comparar.py "$OUT/qr/resultados" --auditar`. La comparación de binarios exige herramientas y opciones coincidentes. Omitir `--contrastar` permite generar y validar de nuevo los controles numéricos en otro entorno.
 
 [comparar.py](comparar.py) compila [el consumidor Nexo](../nexo/qr.n) con el bloqueo de `benchmarks/nexo`. Para [el programa Rust](qr.rs) crea un directorio aislado con el manifiesto y el bloqueo de `benchmarks/rust`. El [programa C++](qr.cpp) comprueba en compilación que Eigen sea 3.4.0. Las opciones de GNU y Cargo se comparten con el banco principal. Se conservan [las órdenes, versiones y huellas](resultados/entorno.json), incluido el C emitido y las bibliotecas usadas.
 
@@ -37,7 +37,7 @@ Se usan los relojes y la [política de medición](../README.md) de las veinte se
 
 ## Controles específicos
 
-La variante `Ampliada` retira exclusivamente el retorno de `Direct` en `Transform` sobre una copia externa de la distribución y regenera sus cuatro bloqueos. Se conserva la misma decisión de pivote y la misma ruta de cálculo de la carga. En `100e811`, los [15.867 casos de QR](resultados/regresiones.json) se comprobaron contra los [oráculos racionales](../../pruebas/qr.py) en ambas variantes antes de cronometrar. El caso ordinario de cada tamaño también se comprueba en cinco programas antes de medirlo.
+La variante `Ampliada` retira exclusivamente el retorno de `Direct` en `Transform` sobre una copia externa de la distribución y regenera sus cuatro bloqueos. Se conserva la misma decisión de pivote y la misma ruta de cálculo de la carga. Los [18.471 casos de QR](resultados/regresiones.json) se comprobaron contra los [oráculos racionales](../../pruebas/qr.py) en ambas variantes antes de cronometrar. El caso ordinario de cada tamaño también se comprueba en cinco programas antes de medirlo.
 
 La [reproducción independiente](../../pruebas/README.md) con `--qr` también verifica [126 casos de 10 a 32 columnas](../../pruebas/resultados/bloques.json) sobre el candidato optimizado, la variante ampliada y el candidato en depuración. El control incluye dependencias y decisiones entre columnas con normas casi iguales después de hasta 30 transformaciones.
 
@@ -50,46 +50,44 @@ Para esos controles se miden tres ejecutables por turno en el núcleo elegido pa
 El [perfilador](perfil.py) recompila el C emitido con la opción adicional `-pg` y verifica por bits las dos soluciones y la suma acumulada en cada orden. Requiere `nm` y `gprof` de GNU Binutils. Se puede ejecutar después de la validación de la primera sección sobre el mismo directorio externo. El subdirectorio `perfil` debe estar libre.
 
 ```sh
-python -B benchmarks/qr/perfil.py "$OUT/control"
+python -B benchmarks/qr/perfil.py "$OUT/control" --cpu 3
 ```
 
-Se muestran porcentajes de tiempo propio estimados por muestreo. `Apply` transforma la carga mediante diferencias de productos y usa la misma aritmética para columnas con cancelación. `Difference` resta los acumuladores de signo y redondea. `Qr` incluye los auxiliares que GCC integró en la factorización. Los [comandos y controles](perfil/control.json) identifican las huellas del C y del ejecutable instrumentado. Este diagnóstico en la CPU 3 se hizo por separado y sus tiempos se excluyen de los cocientes entre bibliotecas.
+Las columnas siguientes indican tiempo propio estimado por muestreo. `Apply` transforma el segundo miembro mediante diferencias de productos y usa la misma aritmética para las columnas con cancelación. `Difference` resta los acumuladores de signo y redondea. `Qr` incluye los auxiliares que GCC integró en la factorización. Los [comandos y controles](perfil/control.json) conservan las huellas del C, de la tabla de símbolos y del ejecutable instrumentado. El perfilador normaliza los nombres de clones locales de GCC mediante `nm` y `gprof -S`, conservando sus direcciones. Este diagnóstico se hizo en la CPU 3, al terminar la campaña, y se excluye de los cocientes entre bibliotecas.
 
 | Orden | Repeticiones | Apply | Difference | Qr |
 |---|---:|---:|---:|---:|
-| [16](perfil/QR-16.txt) | 50.000 | 27,36 % | 37,11 % | 8,18 % |
-| [48](perfil/QR-48.txt) | 5.000 | 28,88 % | 36,06 % | 18,37 % |
-| [96](perfil/QR-96.txt) | 1.000 | 20,56 % | 27,14 % | 38,00 % |
+| [16](perfil/QR-16.txt) | 50.000 | 29,40 % | 35,47 % | 4,47 % |
+| [48](perfil/QR-48.txt) | 5.000 | 27,86 % | 32,88 % | 7,84 % |
+| [96](perfil/QR-96.txt) | 1.000 | 19,00 % | 27,42 % | 15,23 % |
 
-`Apply` y `Difference` suman entre el 47,70 % y el 64,94 %. La instrumentación añade trabajo y el muestreo tiene resolución de 10 ms. Las cifras localizan trabajo en el código ampliado de la biblioteca. No bastan para asignar al compilador una fracción de la diferencia con Eigen o nalgebra.
+`Apply` y `Difference` suman del 46,42 % al 64,87 % del tiempo propio en el perfil instrumentado. La resolución del muestreo es de 10 ms. La propia instrumentación añade trabajo. El perfil señala el coste de las proyecciones y la factorización. Para cuantificar la parte de la diferencia entre bibliotecas atribuible al compilador haría falta un ensayo que aislara ese efecto.
 
-En el sondeo inicial de orden 48, con 200 repeticiones, el proceso imprimió 263.753.649 ns y la suma de control 4642044908859817987. La [tabla directa de gprof](perfil/sondeo-sin-tabla.txt) omitía clones locales con puntos en su nombre y contaba una sola llamada a `Qr`. El perfilador usa `nm -n --defined-only` y sustituye los puntos por guiones bajos al entregar los nombres a `gprof -S`. Las direcciones se conservan. El [mismo sondeo con símbolos completos](perfil/sondeo.txt) ya identifica las 200 llamadas a `Qr` y las 9.600 a `Apply`. Las tres mediciones de perfil de la tabla usan el mapa de símbolos completo.
+El [estudio de las copias](copias/README.md) corresponde al C del commit `100e811`. Incluye el reproductor mínimo de [Nexo#49](https://github.com/Hackerprod/Nexo/issues/49) y la solicitud de operaciones U64 de [Nexo#48](https://github.com/Hackerprod/Nexo/issues/48). Las cifras de ese estudio se refieren exclusivamente al código anterior.
 
-Un [diagnóstico de las copias](copias/README.md) compara la inicialización de los arreglos de las proyecciones sobre copias independientes del C. Incluye el ejemplo mínimo de [Nexo#49](https://github.com/Hackerprod/Nexo/issues/49) y distingue la solicitud de operaciones U64 de [Nexo#48](https://github.com/Hackerprod/Nexo/issues/48).
+## Resultados de la campaña de QR
 
-## Resultados de la distribución
-
-La [auditoría](resultados/auditoría.json) reconstruyó 780 registros de calentamiento, calibración, crecimiento y medida y 81 registros de diagnóstico. La selección de 135 muestras tiene un mínimo de 630.309.079 ns y una MAD relativa máxima de 4,1029 %. Las [condiciones observadas](../condiciones.md) incluyen el reparto de CPU y la carga. La [serie de confirmación](resultados/confirmación/resumen.json) incluye sus [condiciones](resultados/confirmación/condiciones.json) y [muestras](resultados/confirmación/muestras.csv). La [serie de ampliación](resultados/ampliación/resumen.json) incluye sus [condiciones](resultados/ampliación/condiciones.json) y [muestras](resultados/ampliación/muestras.csv).
+La [auditoría](resultados/auditoría.json) reconstruyó 180 registros de calentamiento, calibración, crecimiento y medición, además de 81 observaciones de diagnóstico. La selección de 135 muestras tuvo un mínimo de 179.574.727 ns y una MAD relativa máxima de 3,8663 %. Las [condiciones](../condiciones.md) indican los intervalos, núcleos, intentos y carga del equipo.
 
 ### Factorización y resolución
 
-En las series aceptadas, al duplicar el trabajo, las 9 razones de tiempo por programa y caso quedaron entre 1,850 y 2,070, con mediana 2,003. Cada razón corresponde a la mediana del registro `crecimiento` de ese programa.
+Al duplicar el trabajo se obtuvieron 9 razones de tiempo entre 1,865 y 2,127, con mediana 1,964. Cada razón es la mediana de los controles de crecimiento de un programa y caso en la serie aceptada.
 
-La tabla muestra la mediana de tiempo por llamada completa en ns. Cada cociente divide el tiempo de Nexo por el del comparador. Las garantías de cada llamada se detallan en la sección «Trabajo medido».
+La primera tabla muestra medianas en ns por llamada completa. Cada cociente divide el tiempo de Nexo por el del comparador. Las garantías de cada llamada se detallan en la sección «Trabajo medido».
 
 | Orden | CPU | Repeticiones | Nexo | Eigen | nalgebra | Nexo/Eigen | Nexo/nalgebra |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 16 | 3 | 384.866 | 136.126,71 | 3.855,88 | 3.726,42 | 35,304 | 36,530 |
-| 48 | 4 | 20.570 | 1.296.538,44 | 34.112,06 | 56.715,13 | 38,008 | 22,861 |
-| 96 | 3 | 7.448 | 6.137.429,19 | 187.670,46 | 406.833,02 | 32,703 | 15,086 |
+| 16 | 3 | 54.256 | 138.880,01 | 3.838,56 | 3.682,45 | 36,180 | 37,714 |
+| 48 | 3 | 5.960 | 1.281.280,67 | 33.124,37 | 57.464,76 | 38,681 | 22,297 |
+| 96 | 3 | 1.032 | 6.324.884,09 | 193.900,77 | 420.738,35 | 32,619 | 15,033 |
 
 Cada celda de la tabla siguiente contiene la MAD relativa, el p90 en ns por llamada y el RSS máximo del proceso en KiB.
 
 | Orden | Nexo | Eigen | nalgebra |
 |---:|---:|---:|---:|
-| 16 | 1,757 % · 139.345,67 · 896 | 3,268 % · 4.037,01 · 1.664 | 3,435 % · 3.941,56 · 1.100 |
-| 48 | 2,402 % · 1.339.818,84 · 1.024 | 4,103 % · 35.754,14 · 1.792 | 1,858 % · 60.111,08 · 1.232 |
-| 96 | 1,083 % · 6.276.020,07 · 1.280 | 3,537 % · 198.916,10 · 2.048 | 1,168 % · 416.655,98 · 1.612 |
+| 16 | 1,355 % · 146.389,11 · 904 | 3,047 % · 4.223,62 · 1.664 | 2,868 % · 4.017,17 · 1.100 |
+| 48 | 1,086 % · 1.341.028,10 · 1.040 | 3,866 % · 38.827,56 · 1.792 | 2,781 % · 60.375,55 · 1.232 |
+| 96 | 1,669 % · 6.589.789,41 · 1.296 | 3,384 % · 204.982,19 · 2.048 | 2,531 % · 451.281,07 · 1.616 |
 
 ### Efecto de las variantes de control
 
@@ -97,33 +95,31 @@ Las medianas de los siete turnos auxiliares se expresan en ns por llamada. Los c
 
 | Orden | Nexo | Ampliada | SinVectorizar | Ampliada/Nexo | SinVectorizar/Nexo |
 |---:|---:|---:|---:|---:|---:|
-| 16 | 152.868,12 | 1.331.073,17 | 171.371,54 | 8,707 | 1,121 |
-| 48 | 1.282.440,23 | 30.419.547,00 | 1.370.592,96 | 23,720 | 1,069 |
-| 96 | 5.944.315,50 | 214.951.426,00 | 6.323.388,36 | 36,161 | 1,064 |
+| 16 | 148.161,10 | 1.296.738,00 | 154.725,67 | 8,752 | 1,044 |
+| 48 | 1.326.122,15 | 29.806.199,25 | 1.295.182,24 | 22,476 | 0,977 |
+| 96 | 5.979.951,67 | 237.259.759,00 | 6.145.803,19 | 39,676 | 1,028 |
 
-La ruta que siempre transforma con precisión ampliada tardó entre 8,71 y 36,16 veces el tiempo del candidato. El cociente al retirar la vectorización osciló entre 1,064 y 1,121. La comparación entre bibliotecas incluye las diferencias de validación, algoritmo, almacenamiento y resolución. El [perfil](perfil/control.json) identifica trabajo de aritmética ampliada en el programa de Nexo. La contribución individual de las restantes diferencias sigue sin aislar.
-
-En cinco de los nueve grupos auxiliares de siete tiempos la MAD relativa superó el 5 %. El máximo fue del 7,36 %. Estos diagnósticos cortos son exploratorios. Se hizo un ensayo aislado de 15 rondas para cuantificar la diferencia entre las rutas de cálculo.
+La MAD relativa de los siete tiempos superó el 5 % en 3 de 9 grupos. El máximo fue del 9,18 %. Estos diagnósticos cortos son exploratorios. Para cuantificar la diferencia entre rutas se hizo un ensayo aislado de 15 rondas.
 
 ## Comprobación aislada de las variantes
 
-La [comprobación de mayor duración](variantes.py) usa los mismos ejecutables, entradas y oráculos que la comparación anterior. Se ejecutó sin otras campañas en la CPU 1. Se eligieron de antemano repeticiones pares por programa y tamaño a partir del coste estimado por el primer diagnóstico, para aproximarse a tres segundos por muestra. Cada programa alterna los dos bancos por igual. Los dos calentamientos por programa y las 15 rondas rotan los tres ejecutables. Se conserva este único intento con sus [153 registros](variantes/muestras.csv), las [condiciones](variantes/condiciones.json) y el [resumen](variantes/resumen.json).
+La [comprobación de mayor duración](variantes.py) utiliza los mismos ejecutables, entradas y oráculos que la campaña actual. Se ejecutó sin otros cronometrajes en la CPU 1. Se conservaron las repeticiones pares por programa y tamaño del ensayo anterior, fijadas para aproximarse a tres segundos por muestra. Cada programa alterna los dos bancos por igual. Los dos calentamientos por programa y las 15 rondas rotan los tres ejecutables. Se conservan los [153 registros](variantes/muestras.csv), las [condiciones](variantes/condiciones.json) y el [resumen](variantes/resumen.json).
 
-Después de crear `"$OUT/control"` con `--solo-validar --contrastar`, estas órdenes miden una nueva serie y verifican los controles y los estadísticos de la serie entregada. Sustituye el número de CPU si es necesario.
+Después de crear `"$OUT/control"` con `--solo-validar --contrastar`, estas órdenes miden la serie de control y auditan los resultados distribuidos. Sustituye el número de CPU si es necesario.
 
 ```sh
 python -B benchmarks/qr/variantes.py "$OUT/control" --cpu 1
 python -B benchmarks/qr/variantes.py --auditar
 ```
 
-Cada celda de programa indica repeticiones, mediana en μs por llamada y MAD relativa. Las dos últimas razones usan las medianas por llamada. Exigir al menos 100 ms por muestra y MAD relativa ≤ 5 % en todos los programas determina el estado de cada fila.
+Cada celda de programa indica repeticiones, mediana en μs por llamada y MAD relativa. Los cocientes usan las medianas por llamada. Se exige un mínimo de 100 ms por muestra y MAD relativa ≤ 5 % en todos los programas para aceptar cada fila.
 
 | Orden | Nexo | Ampliada | SinVectorizar | Ampliada/Nexo | SinVectorizar/Nexo | Estado |
 |---:|---:|---:|---:|---:|---:|---|
-| 16 | 24.000 · 141,68 · 2,527 % | 2.400 · 1.220,49 · 2,146 % | 24.000 · 140,96 · 1,309 % | 8,614 | 0,995 | verificado |
-| 48 | 2.400 · 1.331,23 · 3,358 % | 100 · 30.100,88 · 1,540 % | 2.400 · 1.339,15 · 2,823 % | 22,611 | 1,006 | verificado |
-| 96 | 512 · 6.097,80 · 2,418 % | 14 · 226.088,35 · 2,638 % | 512 · 6.223,34 · 1,475 % | 37,077 | 1,021 | verificado |
+| 16 | 24.000 · 142,13 · 3,247 % | 2.400 · 1.227,20 · 2,691 % | 24.000 · 142,60 · 1,643 % | 8,635 | 1,003 | verificado |
+| 48 | 2.400 · 1.286,95 · 2,502 % | 100 · 29.286,90 · 1,726 % | 2.400 · 1.273,56 · 2,867 % | 22,757 | 0,990 | verificado |
+| 96 | 512 · 6.119,65 · 3,128 % | 14 · 229.568,90 · 1,819 % | 512 · 6.162,74 · 1,674 % | 37,513 | 1,007 | verificado |
 
-Se comprobaron todas las sumas por bits. Las 135 observaciones posteriores al calentamiento duraron al menos 2.727.712.867 ns. La MAD relativa máxima fue del 3,3584 %. En el ensayo aislado de 15 rondas, transformar siempre con precisión ampliada costó entre 8,61 y 37,08 veces el tiempo del candidato. Las únicas diferencias de la variante ampliada son la retirada del retorno rápido en `Transform` y las consecuencias de ese cambio en el código generado. El cociente no se puede trasladar a otras dimensiones o familias de matrices sin medirlas.
+En cada programa coincidieron por bits las sumas de control con las previstas. Las 135 observaciones posteriores al calentamiento duraron al menos 2.757.159.334 ns. La MAD relativa máxima fue del 3,2467 %. En el ensayo aislado de 15 rondas, transformar siempre con precisión ampliada costó entre 8,63 y 37,51 veces el tiempo del algoritmo entregado. La variante ampliada omite el retorno rápido en `Transform`. El cociente incluye las consecuencias de ese cambio en el código generado. Para trasladar el cociente a otras dimensiones o familias hacen falta mediciones adicionales.
 
-Al desactivar la vectorización el tiempo quedó entre 0,995 y 1,021 veces el original, una diferencia pequeña en comparación con la dispersión observada. Estas mediciones no establecen una ventaja de la vectorización para QR. La [inicialización en destino](copias/README.md) se estudió por separado sobre copias del C y conservó por bits los resultados de las 15.993 matrices de control.
+Al desactivar la vectorización, la razón de tiempos respecto del programa original quedó entre 0,990 y 1,007. Estos cocientes describen el conjunto de cambios en el ejecutable. La comparación con Eigen y nalgebra incluye además las diferencias de validación, almacenamiento, aritmética y resolución. El perfil y los controles sobre el propio algoritmo permiten identificar el coste de la aritmética ampliada. Sigue sin aislarse la contribución de cada factor al cociente entre bibliotecas.

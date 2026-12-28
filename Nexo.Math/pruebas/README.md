@@ -83,7 +83,7 @@ En los casos 1866 a 1886 hay primeras componentes de orden ordinario con colas i
 | 20680–20784 | 105 matrices con uno a dieciséis pivotes previos de direcciones (3,4) con soportes disjuntos, seguidos de una, dos o cuatro colas. PCG64 con semilla 907579 permuta filas y columnas y genera cargas y signos. |
 | 20785–21360 | 576 matrices con dos a diez columnas, colas densas de signos mixtos, dependencias y escalas iniciales de 2⁻⁸²² a 2¹⁰¹⁹. PCG64 con semilla 1193 genera los múltiplos de s, permutaciones y cargas. |
 
-La ortogonalidad y la reconstrucción se verifican incluso en rango deficiente. En los 1.903 controles con dirección conocida se exige también que la distancia máxima a la dirección normalizada sea a lo sumo t. Se conserva el [detalle de las tres ejecuciones](resultados/revision-d5-d6.json) de las 21 entradas principales y de los seis casos directos de D4. El [informe de QR](resultados/regresiones-qr.json) añade la comparación entre el algoritmo normal y el que fuerza la transformación ampliada.
+La ortogonalidad y la reconstrucción se verifican incluso en rango deficiente. En los 1.903 controles con dirección conocida se exige también que la distancia máxima a la dirección normalizada sea a lo sumo t. Se conserva el [detalle de las tres ejecuciones](resultados/revision-d5-d6.json) de las 21 entradas principales y de los seis casos directos de D4. El [informe de QR](../benchmarks/qr/resultados/regresiones.json) añade la comparación entre el algoritmo normal y el que fuerza la transformación ampliada.
 
 ## Pivotes tardíos con 10 a 32 columnas
 
@@ -109,3 +109,5 @@ Con las dependencias del [banco](../benchmarks/README.md) disponibles, la orden 
 ```sh
 "$OUT/venv/bin/python" -B pruebas/reproducir.py "$OUT/repeticion" --binarios --qr
 ```
+
+Con `--binarios` se reconstruyen además la selección, los controles, los estadísticos y el informe del [banco principal de 100e811](../benchmarks/README.md). Los tiempos permanecen ligados a los seis ejecutables de aquel registro. Con `--binarios --qr` se contrastan también los identificadores con el [entorno de la nueva medición](../benchmarks/qr/resultados/entorno.json), se auditan los datos de QR y de las variantes de 15 rondas y se recompila el ejecutable instrumentado. Este último control necesita `nm` de GNU Binutils y comprueba el mapa de símbolos, los tres perfiles y sus sumas de control sin repetir los cronometrajes.

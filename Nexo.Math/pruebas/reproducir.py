@@ -3,8 +3,11 @@
 import argparse
 import hashlib
 import json
+import os
+import re
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tomllib
@@ -26,13 +29,58 @@ def verify(folder, names):
 
 
 def qr_identity(folder):
-    # La campaña anterior permanece vinculada a sus binarios. Verificar
-    # contra las fuentes y ejecutables de esta revisión funcional.
+    # Mantener las mismas claves que en el control funcional previo a la medición.
     meta = json.loads((folder/"entorno.json").read_text())
     keys = ("C_sha256","ejecutables","fuentes","nexomath_lock","ampliada_lock","factor_ampliado_sha256")
     identity = {key:meta[key] for key in keys}
     external(folder/"identidad-qr.json")
     (folder/"identidad-qr.json").write_text(json.dumps(identity,ensure_ascii=False,indent=2)+"\n")
+
+
+def audit_qr(source, folder):
+    """Recalcular los controles publicados y recompilar el perfil sin medir tiempos."""
+    scripts = source/"benchmarks/qr"
+    for name in ("comparar.py", "variantes.py"):
+        subprocess.run([sys.executable, "-B", scripts/name, "--auditar"], cwd=source, check=True)
+
+    def read(path):
+        return json.loads(path.read_bytes())
+
+    meta = read(folder/"entorno.json")
+    valid = read(folder/"validación.json")
+    profile = read(scripts/"perfil/control.json")
+    if set(profile["casos"]) != set(valid):
+        raise AssertionError("casos distintos en el perfil")
+    verify(folder, {"nexo.c":profile["C"], "rss":read(scripts/"variantes/condiciones.json")["rss"]})
+    verify(scripts, {"perfil.py":profile["fuentes"]})
+    target = folder/"comprobación-perfil"
+    external(target)
+    target.mkdir()
+    command = ["gcc", "-std=gnu11", "-w", "-fno-strict-aliasing", "-ffp-contract=off", "-O3", "-DNDEBUG",
+               "-pg", "../nexo.c", "-pthread", "-lm", "-ldl", "-o", "instrumentado"]
+    if command != profile["compilación"] or profile["C"] != meta["C_sha256"]["nexo.c"]:
+        raise AssertionError("compilación del perfil distinta de la registrada")
+    env = {**os.environ, "LC_ALL":"C"}
+    subprocess.run(command, cwd=target, env=env, check=True)
+    symbols = subprocess.check_output(["nm", "-n", "--defined-only", "instrumentado"], cwd=target, env=env)
+    (target/"símbolos.txt").write_bytes(symbols.replace(b".", b"_"))
+    verify(target, {"instrumentado":profile["ejecutable"], "símbolos.txt":profile["símbolos"]})
+    for name, item in profile["casos"].items():
+        verify(scripts/"perfil", {name+".txt":item["perfil"]})
+        order = int(name.split("-")[1])
+        rows = (scripts/"perfil"/(name+".txt")).read_text().splitlines()
+        for proc, count in (("Qr", 1), ("Apply", order)):
+            matches = [line.split() for line in rows if re.search(r"\bf[0-9]+_"+proc+r"(_|$)", line)]
+            if len(matches) != 1 or int(matches[0][3]) != item["repeticiones"]*count:
+                raise AssertionError("número de llamadas inesperado de "+proc+" en "+name)
+        output = valid[name]["Nexo"]
+        total = 0.
+        for i in range(item["repeticiones"]):
+            total += output["sumas"][i%2]
+        control = struct.unpack("<Q", struct.pack("<d", total))[0]
+        if item["solución"] != output["sha256"] or item["control"] != control:
+            raise AssertionError("control del perfil distinto para "+name)
+    print("Comprobados el ejecutable instrumentado, los símbolos y los tres perfiles")
 
 
 def reproduce(out, binaries, qr):
@@ -74,15 +122,20 @@ def reproduce(out, binaries, qr):
         report["variantes"] = verify(out/"banco", expected["variantes"])
         report["compilación"] = verify(out/"banco", expected["compilaciones_iguales_en_copia_limpia"])
     if qr:
-        command("benchmarks/qr/comparar.py", "qr", "--solo-validar")
+        options = ["--solo-validar"]
+        if binaries:
+            options.append("--contrastar")
+        command("benchmarks/qr/comparar.py", "qr", *options)
         report["qr"] = verify(out/"qr", expected["datos_qr"])
         import bloques
         bloques.run(out/"qr", out/"principal"/"debug")
         report["bloques"] = verify(out/"qr", expected["bloques"])
         if binaries:
+            verify(copy/"pruebas/resultados", expected["identidad_qr"])
             qr_identity(out/"qr")
             report["identidad_qr"] = verify(out/"qr", expected["identidad_qr"])
             report["compilación_qr"] = verify(out/"qr", expected["compilaciones_qr"])
+            audit_qr(copy, out/"qr")
     unchanged(original, copy, complete=True)
     (out/"reproducción.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n")
     total = sum(len(v) for k, v in report.items() if k != "paquete")

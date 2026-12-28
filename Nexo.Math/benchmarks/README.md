@@ -1,8 +1,8 @@
 # Banco de rendimiento de Nexo.Math
 
-**Revisión funcional de D5 y D6.** Los tiempos publicados corresponden al commit `100e8116db4e9efee190b48b4a743cc26a5c68f6`. Se conservan sin modificar. La [prueba de equivalencia](../pruebas/equivalencia.py) verifica los seis ejecutables del banco principal y sus salidas sin cronometrarlos. Se repite con `python -B pruebas/reproducir.py "$OUT/repeticion" --binarios` desde `Nexo.Math/` con `OUT` en un directorio externo. El [registro de diferencias](../pruebas/resultados/equivalencia.json) incluye por archivo las huellas de `.text`, los segmentos de carga y las cifras que cambian en `.strtab`, expresadas como posición desde cero, valor anterior y valor actual. La [campaña adicional de QR](qr/README.md) necesita una nueva medición.
+**Banco principal de veinte casos.** Sus tiempos corresponden al commit `100e8116db4e9efee190b48b4a743cc26a5c68f6`. Se conservan sin modificar. La [prueba de equivalencia](../pruebas/equivalencia.py) verifica los seis ejecutables del banco principal y sus salidas sin cronometrarlos. Se repite con `python -B pruebas/reproducir.py "$OUT/repeticion" --binarios` desde `Nexo.Math/` con `OUT` en un directorio externo. El [registro de diferencias](../pruebas/resultados/equivalencia.json) incluye por archivo las huellas de `.text`, los segmentos de carga y las cifras que cambian en `.strtab`, expresadas como posición desde cero, valor anterior y valor actual. La [campaña adicional de QR](qr/README.md) usa el paquete posterior a D5 y D6, aprobado en `3fa3beb`, con sus propios ejecutables y tiempos.
 
-El [informe de 100e811](resultados/informe.md) presenta tiempos, dispersión y diagnósticos de esa revisión. Las [tres campañas anteriores](historico/README.md) quedan separadas. Los tres programas consumen el mismo banco. Las herramientas de este directorio son externas a la biblioteca. Un [ensayo adicional de QR](qr/README.md) comprueba por separado el coste de la selección de reflectores y su efecto en los casos de D4.
+El [informe de 100e811](resultados/informe.md) presenta tiempos, dispersión y diagnósticos de esa revisión. Las [tres campañas anteriores](historico/README.md) quedan separadas. Los tres programas consumen el mismo banco. Las herramientas de este directorio son externas a la biblioteca. Un [ensayo adicional de QR](qr/README.md) comprueba por separado el coste de la selección de reflectores y su efecto en los casos de D4 y D5.
 
 ## Ejecutar
 
@@ -78,11 +78,20 @@ Una [prueba independiente de selección de ISA](isa/README.md) usa exclusivament
 
 ## Revisar las muestras
 
-Desde `Nexo.Math/` en una copia de `100e811`, la primera orden reproduce la comprobación de las muestras publicadas. En la revisión funcional posterior, la auditoría detecta otro bloqueo y rechaza correctamente el informe de esa campaña. La segunda se usa después de ejecutar una campaña propia, con `OUT` como directorio absoluto externo y `$OUT/banco` como destino empleado en `confirmar.py`.
+Desde `Nexo.Math/`, con las dependencias indicadas y el entorno de compilación registrado, la primera orden verifica la equivalencia del banco de `100e811`, vuelve a calcular las estadísticas históricas y contrasta los ejecutables del QR actual. La segunda comprueba solo la campaña publicada de QR. Ambas dejan los tiempos originales intactos.
 
 ```sh
-python -B benchmarks/confirmar.py --auditar
-python -B benchmarks/confirmar.py --auditar "$OUT/banco"
+OUT=$(mktemp -d)
+python -B pruebas/reproducir.py "$OUT/repeticion" --binarios --qr
+python -B benchmarks/qr/comparar.py --auditar
+```
+
+La orden `python -B benchmarks/confirmar.py --auditar "$OUT/banco"` audita un banco propio que se haya generado en `"$OUT/banco"` con la misma revisión. Sin ruta, el auditor exige que las muestras publicadas correspondan al paquete de trabajo. El bloqueo de la revisión posterior es distinto y se rechaza. Para auditar el banco histórico junto a sus fuentes originales se puede usar una copia de `100e811`. Desde `Nexo.Math/` dentro del repositorio, estas órdenes extraen solo esa carpeta y mantienen intactos el árbol y la rama de trabajo.
+
+```sh
+ANTERIOR=$(mktemp -d)
+git -C .. archive 100e8116db4e9efee190b48b4a743cc26a5c68f6 Nexo.Math | tar -xf - -C "$ANTERIOR"
+(cd "$ANTERIOR/Nexo.Math" && python -B benchmarks/confirmar.py --auditar)
 ```
 
 La auditoría reconstruye los controles por bits, los calentamientos, el orden rotativo, los pares de crecimiento, las medianas, la dispersión y los diagnósticos. Durante la generación del informe con los ejecutables disponibles, vuelve a exportar los dos bancos de cada variante y comprueba las huellas de los seis binarios y del C. La auditoría usa también el consumidor del corpus para recuperar las diagonales de U de los cuatro bancos de LU y calcular su producto racional. Los exponentes de los productos fueron 321 y 320 para orden 64 y 771 en ambas entradas de orden 128. En estos casos se calcula el producto escalado sin activar la ruta de enteros de precisión ampliada.
