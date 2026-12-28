@@ -1,4 +1,4 @@
-"""D4. Pivotes, rango y proyecciones de QR con esperados racionales previos."""
+"""D4 y D5. Pivotes, rango y proyecciones de QR con esperados racionales previos."""
 from collections import Counter
 from fractions import Fraction
 from itertools import permutations
@@ -6,6 +6,8 @@ import math
 import random
 
 import numpy as np
+
+import colas
 
 from fronteras import EPS, LIMIT, M, OUT, S, bits, dot, qr_reference, require, root, rounded, word
 
@@ -40,7 +42,7 @@ def reference(a, b):
             weight = dot(pivot, residuals[col]) / size
             residuals[col] = [x-weight*z for x, z in zip(residuals[col], pivot)]
             norms[col] = dot(residuals[col], residuals[col])
-    expected = dict(qr="Ok", rango=rank, orden=order)
+    expected = dict(qr="Ok", rango=rank, orden=order, primera_norma=str(bits(root(first))))
     if rank < n:
         return dict(**expected, ajuste=f"Error.RankDeficient({rank})")
     # Las proyecciones de la base ortogonal y la sustitución se hacen en Q.
@@ -65,8 +67,7 @@ def record(Case, name, a, b, small, exact=False):
     if a.shape[1] <= 2:
         # Un segundo camino usa solo productos escalares y determinantes.
         require(qr_reference(a, b) == expected, f"referencias distintas en {name}")
-    largest = max(dot(col, col) for col in ([Fraction(float(x)) for x in c] for c in a.T))
-    expected.update(familia=name, primera_norma=str(bits(root(largest))))
+    expected["familia"] = name
     return Case(21, *a.shape, int(exact), (a, b), "extremos", expected, small)
 
 
@@ -112,6 +113,8 @@ def cases(Case):
             a = np.array([[1.], [h], [1.]])[list(row)]
             b = np.array([1., 2., -1.])[list(row)]
             yield record(Case, "cancelación", a, b, True)
+
+    yield from colas.fixed(Case,record)
 
 
 def scales():
@@ -208,6 +211,8 @@ def sample(Case):
     for name, a, b in multiple():
         yield record(Case, name, a, b, counts[name]%47 == 0)
         counts[name] += 1
+
+    yield from colas.sample(Case,record)
 
 
 MULTI_SEED = 511679

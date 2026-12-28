@@ -27,6 +27,7 @@ import scipy.special
 import scipy.integrate
 from scipy.spatial.transform import Rotation
 
+import colas
 import fronteras
 import qr
 from distribucion import external, preflight, unchanged
@@ -230,6 +231,12 @@ NAMES.update({7: "vectores", 8: "productos", 9: "probabilidades", 10: "dimensió
               15: "geometría", 16: "bisección", 17: "IEEE especiales",
               18: "D1 ajuste extremo", 19: "D2 determinante extremo", 20: "D3 norma extrema",
               21: "D4 pivote, rango y proyección"})
+
+
+def family(c):
+    if c.op == 21 and c.expected.get("revisión") == "D5":
+        return "D5 reflectores de colas subnormales"
+    return NAMES[c.op]
 
 
 def corpus():
@@ -586,7 +593,7 @@ def inputs(cases, target, seeds):
     catalog = []
     for i, case in enumerate(cases):
         data = case.pack()
-        catalog.append(dict(id=i, familia=NAMES[case.op], forma=[case.m, case.n, case.k],
+        catalog.append(dict(id=i, familia=family(case), forma=[case.m, case.n, case.k],
                             grupo=case.group, esperado=prior(case), pequeño=case.small,
                             offset=len(blob), sha256=digest(data)))
         blob.extend(data)
@@ -606,7 +613,7 @@ def compare(cases, path):
         try:
             check_case(verdict, case, reader)
         except Exception as exc:
-            raise AssertionError(f"{path.name}, caso {index} {NAMES[case.op]} {case.m}×{case.n}") from exc
+            raise AssertionError(f"{path.name}, caso {index} {family(case)} {case.m}×{case.n}") from exc
     check(reader.position == len(reader.stream), "salida sobrante")
     return verdict
 
@@ -616,7 +623,8 @@ def run(target, extended=False):
     check(np.finfo(LD).nmant >= 63, "se necesita longdouble con al menos 64 bits significativos")
     if extended:
         cases = list(fronteras.sample(Case)) + list(qr.sample(Case))
-        seeds = dict(semilla_fronteras=fronteras.SAMPLE_SEED, semilla_qr=qr.SEED, semilla_columnas=qr.MULTI_SEED)
+        seeds = dict(semilla_fronteras=fronteras.SAMPLE_SEED, semilla_qr=qr.SEED, semilla_columnas=qr.MULTI_SEED,
+                     semilla_colas=colas.SEED, semilla_colas_densas=colas.MIXED_SEED)
     else:
         cases = list(corpus())
         seeds = dict(semilla_sistemas=SEED, semilla_vectores=SEED+1)
@@ -655,7 +663,7 @@ def run(target, extended=False):
     report = dict(estado="verificado", nexomath_lock=lock, numpy=np.__version__, scipy=scipy.__version__,
                   **seeds, sha256=manifest["sha256"], pequeños=manifest["pequeños"],
                   casos=len(cases), casos_pequeños=len(small),
-                  familias=Counter(NAMES[c.op] for c in cases), fronteras=fronteras.summary(cases),
+                  familias=Counter(family(c) for c in cases), fronteras=fronteras.summary(cases),
                   salidas_pequeñas={"intérprete": digest((target / "intérprete.txt").read_bytes()), **hashes},
                   salida=digest((target / "resultados.txt").read_bytes()),
                   peores=result.worst, mal_condicionados=result.extremes, órdenes=actions)
@@ -669,7 +677,7 @@ def run(target, extended=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directorio", type=Path, help="directorio para entradas, ejecutables y resultados")
-    parser.add_argument("--ampliado", action="store_true", help="muestreo adicional de las fronteras D1–D4")
+    parser.add_argument("--ampliado", action="store_true", help="muestreo adicional de las fronteras D1–D5")
     options = parser.parse_args()
     target = options.directorio.resolve()
     external(target)

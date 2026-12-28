@@ -1,14 +1,14 @@
 {
   "estado": "verificado",
-  "nexomath_lock": "sha256:0908a8227a37a237b386246a4f8daa3f202974bf3191f580b03c19afc62ef1d8",
+  "nexomath_lock": "sha256:51c2a34a14fdf1a2ab7d5ab6f315a06da846a6b5f6cba676580aa810c348666b",
   "numpy": "2.3.5",
   "scipy": "1.17.0",
   "semilla_sistemas": 20261228,
   "semilla_vectores": 20261229,
-  "sha256": "a94de265b999efd6de4538e7e15b68356055c1745cf72096732aeb8e40f7f6db",
-  "pequeños": "bdf9709bd282f8934a730bab9e6c17207751065d6b0be9066383caaa5962fd02",
-  "casos": 1866,
-  "casos_pequeños": 753,
+  "sha256": "719c25f44f4fd2f7e94a9583609f568195068e60de0b1ca2e1c4b63bf86efe39",
+  "pequeños": "a7c8a8524feca78a712ecf593ecec2f24ab44ce7ffd90a991d512be804e013ea",
+  "casos": 1887,
+  "casos_pequeños": 774,
   "familias": {
     "LU": 120,
     "Cholesky": 120,
@@ -30,7 +30,8 @@
     "D1 ajuste extremo": 158,
     "D2 determinante extremo": 314,
     "D3 norma extrema": 165,
-    "D4 pivote, rango y proyección": 89
+    "D4 pivote, rango y proyección": 89,
+    "D5 reflectores de colas subnormales": 21
   },
   "fronteras": {
     "D4 familias": {
@@ -51,6 +52,17 @@
       "Error.RankDeficient(1)": 20,
       "Error.RankDeficient(3)": 18
     },
+    "D5 familias": {
+      "cola axial": 7,
+      "cola oblicua": 1,
+      "colas encadenadas": 1,
+      "escalas locales": 12
+    },
+    "D5 ajustes": {
+      "Fit": 1,
+      "Error.RankDeficient(1)": 20
+    },
+    "D5 direcciones": 43,
     "D1 ajustes": {
       "Fit": 136,
       "Error.RankDeficient(1)": 18,
@@ -72,11 +84,11 @@
     }
   },
   "salidas_pequeñas": {
-    "intérprete": "8f364e01828580e42547452c149fdcd5ce8f6a5f946bbbbdd2b2b3f396a8f839",
-    "normal": "8f364e01828580e42547452c149fdcd5ce8f6a5f946bbbbdd2b2b3f396a8f839",
-    "debug": "8f364e01828580e42547452c149fdcd5ce8f6a5f946bbbbdd2b2b3f396a8f839"
+    "intérprete": "319e44caff615f9f7810202a53e06e6b0bf4e5bdc9725af38dd81df5167a3b17",
+    "normal": "319e44caff615f9f7810202a53e06e6b0bf4e5bdc9725af38dd81df5167a3b17",
+    "debug": "319e44caff615f9f7810202a53e06e6b0bf4e5bdc9725af38dd81df5167a3b17"
   },
-  "salida": "e2e00e9ffb84d06585cd0b36ea2ea33d1253472df56a643df564d90a800c9cbd",
+  "salida": "084e47cce845745568352ca3ab41fad461bfa7fbbd27861577105582a76abe6b",
   "peores": {
     "LU condición": {
       "caso": 84,
@@ -323,6 +335,18 @@
       "fracción": 0.0,
       "error": "0.0",
       "límite": "3.552713678800501e-15"
+    },
+    "D5 dirección de Q": {
+      "caso": 1866,
+      "fracción": 0.0013020833333333333,
+      "error": "1.1102230246251565404e-16",
+      "límite": "8.526512829121202e-14"
+    },
+    "D5 diagonal de R": {
+      "caso": 1866,
+      "fracción": 0.0,
+      "error": "0.0",
+      "límite": "8.526512829121202e-14"
     }
   },
   "mal_condicionados": [

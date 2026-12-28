@@ -8,7 +8,7 @@ import math
 import statistics as stat
 import struct
 
-from medir import LIBS, cases, check, digest, invoke, save, serial_sum, stats
+from medir import LIBS, cases, check, digest, external, invoke, save, serial_sum, stats
 from datos import Case, verify
 import numpy as np
 
@@ -20,6 +20,9 @@ def read(path):
 def layout(root, cpu):
     # El producto por I expone en orden lógico cada elemento de dos matrices no simétricas.
     c = Case("disposición", 14, 6, 2, 3, 3)
+    external(root)
+    external(root/c.filename)
+    external(root/"disposición.json")
     banks = [{"A": np.array([[1.,2.,3.],[4.,5.,6.]]) * sign, "B": np.eye(3)} for sign in (1.,-1.)]
     expected = np.array([b["A"] for b in banks])
     blob = b"".join(a.astype("<f8").tobytes() for b in banks for a in b.values())
@@ -33,6 +36,7 @@ def layout(root, cpu):
 
 
 def audit(root, out, selected):
+    external(out/"auditoría.json")
     validation = read(root / "validación.json")
     campaigns = [("inicial",root)]
     for label in ("confirmación", "ampliación"):
@@ -88,21 +92,27 @@ def number(value, digits=2):
 
 
 def report(root, out):
-    out.mkdir(parents=True,exist_ok=True)
-    selected = read(root / "selección.json")
-    environment = read(root / "entorno.json")
-    if not (root / "disposición.json").exists():
-        layout(root,environment["núcleo"])
-    attempts, count = audit(root,out,selected)
+    # El directorio de campaña también recibe la prueba de disposición.
+    # Comprobar los destinos antes de crear directorios o escribir por un enlace.
+    external(root)
+    external(out)
     files = ["entradas.json","entorno.json","controles.txt","costes.txt","validación.json",
              "disposición.json","resumen.json","muestras.csv","selección.json"]
     for label in ("confirmación", "ampliación"):
         if (root / label).exists():
             files += [label+"/"+name for name in ("muestras.csv","resumen.json","condiciones.json")]
-    diagnostic = {}
-    if (root / "diagnóstico").exists():
+    extra = (root / "diagnóstico").exists()
+    if extra:
         files += ["diagnóstico/"+name for name in ("resumen.json","muestras.csv","compilación.json","bucles.txt")]
-        diagnostic = read(root/"diagnóstico/resumen.json")
+    for name in [*files,"auditoría.json","informe.md"]:
+        external(out/name)
+    selected = read(root/"selección.json")
+    environment = read(root/"entorno.json")
+    if not (root/"disposición.json").exists():
+        layout(root,environment["núcleo"])
+    out.mkdir(parents=True,exist_ok=True)
+    attempts, count = audit(root,out,selected)
+    diagnostic = read(root/"diagnóstico/resumen.json") if extra else {}
     needed = {c.name for c in cases() if any(selected[c.name]["datos"]["Nexo/"+lib] > 2 for lib in LIBS[1:])}
     check(needed == set(diagnostic), "cobertura de diagnóstico incompleta")
     for fname in files:

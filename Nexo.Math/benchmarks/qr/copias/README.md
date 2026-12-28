@@ -1,5 +1,7 @@
 # Inicialización de arreglos en QR
 
+**Referencia de los tiempos.** Las mediciones y los comandos de comparación sobre el QR de la biblioteca corresponden al commit `100e811`, previo a la corrección de D5. El reproductor mínimo de [Nexo#49](https://github.com/Hackerprod/Nexo/issues/49) es independiente de la biblioteca.
+
 El [perfil del candidato](../README.md) muestra trabajo en la aritmética de proyección. Esta prueba aísla un componente de ese coste en el C emitido por Nexo 0.9.0 con GCC 14.2.0 para Linux x86-64. Los dos ensayos trabajan en directorios externos. No cambian la biblioteca ni los ejecutables de las mediciones principales.
 
 ## Reproducción mínima
@@ -44,7 +46,7 @@ python -B benchmarks/qr/copias/coste.py "$OUT/copias" --referencia "$OUT/replica
 
 Las variantes `normal`, `fields` y `zero` se aplican a [Zero en limites.n](../../../limites.n). El control `direct` parte de `zero` y reemplaza además la inicialización de un arreglo local de 210 palabras en `Difference` por un único `memset` en destino. Cada cambio se limita a un agregado de enteros que debe comenzar a cero. Para aplicar la idea a otros tipos o expresiones, el compilador tendría que comprobar restricciones de vida, orden de evaluación y observabilidad de las copias.
 
-Se verifica por SHA-256 la sección `.text` de las recompilaciones sin cambios frente a los dos binarios originales. En las cuatro versiones se comparan por bits las salidas completas de las 15.867 regresiones y los 126 bloques con hasta 32 columnas. En cada orden cronometrado se comprueban las dos soluciones y la suma de control de todas las repeticiones. Estos registros auxiliares no intervienen en los cocientes frente a Eigen o nalgebra.
+Se verifica por SHA-256 la sección `.text` de las recompilaciones sin cambios frente a los dos binarios originales. En las cuatro versiones correspondientes a `100e811` se compararon por bits las salidas completas de las 15.867 regresiones y los 126 bloques con hasta 32 columnas. En cada orden cronometrado se comprueban las dos soluciones y la suma de control de todas las repeticiones. Estos registros auxiliares no intervienen en los cocientes frente a Eigen o nalgebra.
 
 ## Operaciones de enteros y mejoras posibles
 

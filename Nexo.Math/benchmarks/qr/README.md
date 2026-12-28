@@ -1,5 +1,7 @@
 # Ensayo adicional de QR denso
 
+**Mediciones de `100e811`.** Los tiempos, los controles de coste y las órdenes que contrastan o auditan esos registros corresponden a esa revisión. El QR corregido tras D5 tiene otra [identidad](../../pruebas/resultados/identidad-qr.json) y está pendiente de medición. Para comprobarlo sin cronometrar, usa `python -B benchmarks/qr/comparar.py "$(mktemp -d)" --solo-validar` desde `Nexo.Math/`. La [reproducción completa](../../pruebas/README.md) verifica también las huellas actuales, las [18.471 regresiones por variante](../../pruebas/resultados/regresiones-qr.json) y los 126 bloques adicionales.
+
 Se contrasta la optimización de los [reflectores de Householder](../../docs/qr.md) con una copia del mismo código que siempre transforma las columnas con precisión ampliada. La comparación con Eigen y nalgebra mide la llamada pública completa. El [banco de veinte casos](../README.md) se mantiene separado.
 
 ## Reproducción
@@ -35,7 +37,7 @@ Se usan los relojes y la [política de medición](../README.md) de las veinte se
 
 ## Controles específicos
 
-La variante `Ampliada` retira exclusivamente el retorno de `Direct` en `Transform` sobre una copia externa de la distribución y regenera sus cuatro bloqueos. Se conserva la misma decisión de pivote y la misma ruta de cálculo de la carga. Los [15.867 casos de QR](resultados/regresiones.json) se comprueban contra los [oráculos racionales](../../pruebas/qr.py) en ambas variantes antes de cronometrar. El caso ordinario de cada tamaño también se comprueba en cinco programas antes de medirlo.
+La variante `Ampliada` retira exclusivamente el retorno de `Direct` en `Transform` sobre una copia externa de la distribución y regenera sus cuatro bloqueos. Se conserva la misma decisión de pivote y la misma ruta de cálculo de la carga. En `100e811`, los [15.867 casos de QR](resultados/regresiones.json) se comprobaron contra los [oráculos racionales](../../pruebas/qr.py) en ambas variantes antes de cronometrar. El caso ordinario de cada tamaño también se comprueba en cinco programas antes de medirlo.
 
 La [reproducción independiente](../../pruebas/README.md) con `--qr` también verifica [126 casos de 10 a 32 columnas](../../pruebas/resultados/bloques.json) sobre el candidato optimizado, la variante ampliada y el candidato en depuración. El control incluye dependencias y decisiones entre columnas con normas casi iguales después de hasta 30 transformaciones.
 

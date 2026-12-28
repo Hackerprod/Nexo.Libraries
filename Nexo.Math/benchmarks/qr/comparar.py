@@ -27,7 +27,8 @@ AUX = ["Nexo", "Ampliada", "SinVectorizar"]
 ALL = LIBS + AUX[1:]
 FILES = ("nexo/qr.n", "qr/qr.cpp", "qr/qr.rs", "qr/comparar.py", "rust/Cargo.toml", "rss.c",
          "medir.py", "datos.py", "ejecutar.py", "auditar.py", "../pruebas/distribucion.py",
-         "../pruebas/corpus/main.n", "../pruebas/verificar.py", "../pruebas/qr.py", "../pruebas/fronteras.py")
+         "../pruebas/corpus/main.n", "../pruebas/verificar.py", "../pruebas/qr.py", "../pruebas/fronteras.py",
+         "../pruebas/colas.py")
 
 
 class Square(Case):

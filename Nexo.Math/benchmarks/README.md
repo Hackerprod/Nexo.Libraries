@@ -1,6 +1,8 @@
 # Banco de rendimiento de Nexo.Math
 
-El [informe actual](resultados/informe.md) presenta tiempos, dispersión y diagnósticos de la distribución completa. Las [tres campañas anteriores](historico/README.md) quedan separadas. Los tres programas consumen el mismo banco. Las herramientas de este directorio son externas a la biblioteca. Un [ensayo adicional de QR](qr/README.md) comprueba por separado el coste de la selección de reflectores y su efecto en los casos de D4.
+**Revisión funcional de D5 y D6.** Los tiempos publicados corresponden al commit `100e8116db4e9efee190b48b4a743cc26a5c68f6`. Se conservan sin modificar. La [prueba de equivalencia](../pruebas/equivalencia.py) verifica los seis ejecutables del banco principal y sus salidas sin cronometrarlos. Se repite con `python -B pruebas/reproducir.py "$OUT/repeticion" --binarios` desde `Nexo.Math/` con `OUT` en un directorio externo. El [registro de diferencias](../pruebas/resultados/equivalencia.json) incluye por archivo las huellas de `.text`, los segmentos de carga y las cifras que cambian en `.strtab`, expresadas como posición desde cero, valor anterior y valor actual. La [campaña adicional de QR](qr/README.md) necesita una nueva medición.
+
+El [informe de 100e811](resultados/informe.md) presenta tiempos, dispersión y diagnósticos de esa revisión. Las [tres campañas anteriores](historico/README.md) quedan separadas. Los tres programas consumen el mismo banco. Las herramientas de este directorio son externas a la biblioteca. Un [ensayo adicional de QR](qr/README.md) comprueba por separado el coste de la selección de reflectores y su efecto en los casos de D4.
 
 ## Ejecutar
 
@@ -51,7 +53,7 @@ El [lanzador](confirmar.py) comienza en la segunda CPU disponible y reserva hast
 
 Si alguna muestra queda por debajo de 100 ms se recalibra la serie completa. Con MAD superior al 5 % se conservan carga, límites y contadores de CPU antes y después del ensayo y se repiten las 15 rondas. Un segundo exceso deja esa serie inconclusa. La confirmación usa los mismos ejecutables e insumos, otra CPU y objetivos 3,5 veces mayores. Si quedan casos inconclusos y hay un tercer núcleo, la ampliación independiente los mide con objetivos siete veces mayores que en la serie inicial. Para el ruido persistente se admiten otras dos condiciones con objetivos 14 y 28 veces mayores, siempre en CPU distintas. Cada cambio de condiciones conserva todos los registros anteriores y se restringe a los casos pendientes. Al agotar esas condiciones, cualquier caso inconcluso hace terminar el programa con error. Los resultados no mezclan muestras de intentos distintos.
 
-La campaña de esta distribución se inició con [ejecutar.py](ejecutar.py), el lanzador original de tres condiciones. Al seguir habiendo dispersión en la última, se guardó la [selección inconclusa](resultados/corte-3.json) y se reanudó exclusivamente para los pendientes. La [continuación](resultados/continuación.json) identifica los lanzadores, el corte y los datos anteriores por huella. El [auditor original](auditar.py) conserva sus funciones de verificación de las series, los controles y los ejecutables. Para las campañas con más condiciones, `confirmar.py` aplica esas funciones a cada una y reconstruye el historial completo. Se comprueba también que cada corte sea la selección que se obtiene de los intentos anteriores.
+La campaña de `100e811` se inició con [ejecutar.py](ejecutar.py), el lanzador original de tres condiciones. Al seguir habiendo dispersión en la última, se guardó la [selección inconclusa](resultados/corte-3.json) y se reanudó exclusivamente para los pendientes. La [continuación](resultados/continuación.json) identifica los lanzadores, el corte y los datos anteriores por huella. El [auditor original](auditar.py) conserva sus funciones de verificación de las series, los controles y los ejecutables. Para las campañas con más condiciones, `confirmar.py` aplica esas funciones a cada una y reconstruye el historial completo. Se comprueba también que cada corte sea la selección que se obtiene de los intentos anteriores.
 
 Si ya se usó `ejecutar.py` y quedaron casos inconclusos, la orden siguiente amplía esa misma campaña en una máquina de cinco CPU. Requiere el directorio externo original con sus binarios y datos intactos. Los tres primeros números deben coincidir con las CPU utilizadas. Con un directorio nuevo basta la orden de la primera sección.
 
@@ -76,7 +78,7 @@ Una [prueba independiente de selección de ISA](isa/README.md) usa exclusivament
 
 ## Revisar las muestras
 
-Desde `Nexo.Math/`, la primera orden reproduce la comprobación de las muestras publicadas. La segunda se usa después de ejecutar una campaña propia, con `OUT` como directorio absoluto externo y `$OUT/banco` como destino empleado en `confirmar.py`.
+Desde `Nexo.Math/` en una copia de `100e811`, la primera orden reproduce la comprobación de las muestras publicadas. En la revisión funcional posterior, la auditoría detecta otro bloqueo y rechaza correctamente el informe de esa campaña. La segunda se usa después de ejecutar una campaña propia, con `OUT` como directorio absoluto externo y `$OUT/banco` como destino empleado en `confirmar.py`.
 
 ```sh
 python -B benchmarks/confirmar.py --auditar

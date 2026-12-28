@@ -413,3 +413,88 @@ fn TestDesempateTrasReflejos() {
         AssertEq(qr.Column(i), Some(order[i]));
     }
 }
+
+fn TestReflectorDeColaSubnormal() {
+    let s = math.FromBits(1);
+    for m in [3, 32] {
+        var a = test.Value(dense.Zeros(m, 2));
+        test.Value(edit a.Set(0, 0, 2.0));
+        test.Value(edit a.Set(0, 1, 1.0));
+        var b: List<F64> = [0.0];
+        for i in 1..<m {
+            test.Value(edit a.Set(i, 1, s));
+            edit b.Push(0.0);
+        }
+        let factorization = test.Value(factor.Qr(a.AsView()));
+        AssertEq(factorization.Rank(), 1);
+        AssertEq(factorization.Column(0), Some(0));
+        AssertEq(test.Error(factorization.LeastSquares(b)), Error.RankDeficient(1));
+        AssertEq(test.Error(factor.LeastSquares(a.AsView(), b)), Error.RankDeficient(1));
+        let q = test.Value(factorization.Orthogonal());
+        let r = factorization.Upper();
+        let gram = test.Value(dense.Multiply(q.AsView().Transpose(), q.AsView()));
+        AssertEq(Value(q.AsView(), 0, 1), 0.0);
+        for i in 1..<m {
+            test.Near(math.Abs(Value(q.AsView(), i, 1)), 1.0 / math.Sqrt(F64(m - 1)), 8.0 * epsilon);
+        }
+        test.Near(Value(gram.AsView(), 1, 1), 1.0, F64(m) * 8.0 * epsilon);
+        AssertEq(Value(r.AsView(), 0, 1), 1.0);
+        AssertEq(math.Abs(Value(r.AsView(), 1, 1)), if m == 3 then s else 6.0 * s);
+    }
+}
+
+fn TestColasTrasVariosPivotes() {
+    let s = math.FromBits(1);
+    let b = [1.0, 2.0, 3.0, 4.0];
+    let oblique = test.Value(dense.FromRows(4, 2, [2.0, 1.0, 2.0, 1.0, 0.0, s, 0.0, s]));
+    let chain = test.Value(dense.FromRows(4, 3, [2.0, 1.0, 1.0, 0.0, s, 0.0, 0.0, s, s, 0.0, 0.0, s]));
+    for a in [oblique.AsView(), chain.AsView()] {
+        let qr = test.Value(factor.Qr(a));
+        AssertEq(qr.Rank(), 1);
+        AssertEq(test.Error(qr.LeastSquares(b)), Error.RankDeficient(1));
+        AssertEq(test.Error(factor.LeastSquares(a, b)), Error.RankDeficient(1));
+        let q = test.Value(qr.Orthogonal());
+        let gram = test.Value(dense.Multiply(q.AsView().Transpose(), q.AsView()));
+        for i in 0..<a.Cols() {
+            AssertEq(qr.Column(i), Some(i));
+            for j in 0..<a.Cols() {
+                test.Near(Value(gram.AsView(), i, j), if i == j then 1.0 else 0.0, 64.0 * epsilon);
+            }
+        }
+    }
+}
+
+fn TestEscalasLocalesDeR() {
+    let s = math.FromBits(1);
+    // La escala de la cola solo corresponde a la diagonal. En la fila
+    // anterior deben sobrevivir simultáneamente 1, 1/2 y 1/4.
+    let a = test.Value(dense.FromRows(6, 4, [2.0, 1.0, 0.5, 0.25, 0.0, 9.0 * s, 0.0, 0.0, 0.0, 12.0 * s, 0.0, 0.0, 0.0, 0.0, 3.0 * s, 0.0, 0.0, 0.0, 4.0 * s, 0.0, 0.0, 0.0, 0.0, s]));
+    let qr = test.Value(factor.Qr(a.AsView()));
+    let q = test.Value(qr.Orthogonal());
+    let r = qr.Upper();
+    let gram = test.Value(dense.Multiply(q.AsView().Transpose(), q.AsView()));
+    let expected = [2.0, 15.0 * s, 5.0 * s, s];
+    for i in 0..<4 {
+        AssertEq(qr.Column(i), Some(i));
+        AssertEq(Value(r.AsView(), 0, i), Value(a.AsView(), 0, i));
+        AssertEq(math.Abs(Value(r.AsView(), i, i)), expected[i]);
+        for j in 0..<4 {
+            test.Near(Value(gram.AsView(), i, j), if i == j then 1.0 else 0.0, 64.0 * epsilon);
+        }
+    }
+    AssertEq(qr.Rank(), 1);
+}
+
+fn TestRedondeoDeDiagonalSubnormal() {
+    // √3·2^50 redondea por encima del punto medio en la rejilla entera.
+    // Redondear antes a 53 bits la confundiría con un empate.
+    let h = math.FromBits(1125899906842624);
+    for sign in [1.0, -1.0] {
+        let a = test.Value(dense.FromRows(4, 2, [2.0, 1.0, 0.0, sign * h, 0.0, h, 0.0, h]));
+        let r = test.Value(factor.Qr(a.AsView())).Upper();
+        AssertEq(Value(r.AsView(), 1, 1), -sign * math.FromBits(1950115842888491));
+        let column = test.Value(dense.FromRows(3, 1, [sign * h, h, h]));
+        let first = test.Value(factor.Qr(column.AsView())).Upper();
+        AssertEq(Value(first.AsView(), 0, 0), -sign * math.FromBits(1950115842888491));
+    }
+}

@@ -1,5 +1,7 @@
 # Condiciones de las mediciones
 
+Estas condiciones pertenecen a las campañas del commit `100e811`. La [revisión funcional de D5 y D6](../docs/verificacion.md) incluye compilación y validación de ambos bancos sin nuevas series de tiempos.
+
 El 2026-12-28 se ejecutaron con intervalos de solapamiento el [banco principal](README.md) y el [ensayo de QR](qr/README.md). La máquina informaba de cinco CPU lógicas en núcleos distintos y una cuota compartida de 400.000 μs por cada período de 100.000 μs. Cada programa usa un solo hilo. Durante las series cronometradas, los dos bancos se fijaron en CPU distintas.
 
 El banco principal comenzó con `python -B benchmarks/ejecutar.py "$OUT/banco"` y continuó para los pendientes con `python -B benchmarks/confirmar.py "$OUT/banco" --reanudar --cpu 1 2 3 0`. La orden de QR fue `taskset -c 0,3,4 python -B benchmarks/qr/comparar.py "$OUT/qr" --cpu 0 4 3`. Las listas de afinidad se refieren a esta máquina. Para reproducir los ensayos en otro equipo se pueden ejecutar uno después del otro con las opciones predeterminadas.

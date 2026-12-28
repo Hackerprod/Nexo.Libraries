@@ -206,7 +206,7 @@
     "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 6: `f64_bits`, `f64_of_bits`, `list_append`, `list_room`, `math_sqrt`, `u64_high`"
   },
   "M6": {
-    "estado": "verificado",
+    "estado": "verificación funcional completa, comparación de QR pendiente",
     "pruebas": [
       "valores.TestNormaExtrema",
       "valores.TestManoDerecha",
@@ -239,6 +239,10 @@
       "sistemas.TestUmbralGirado",
       "sistemas.TestProyeccionPequena",
       "sistemas.TestDesempateTrasReflejos",
+      "sistemas.TestReflectorDeColaSubnormal",
+      "sistemas.TestColasTrasVariosPivotes",
+      "sistemas.TestEscalasLocalesDeR",
+      "sistemas.TestRedondeoDeDiagonalSubnormal",
       "calculo.TestReducciones",
       "calculo.TestProbabilidades",
       "calculo.TestBiseccion",
@@ -272,49 +276,20 @@
     ],
     "salida_aislada": "Nexo.Math 0.1.0",
     "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 6: `f64_bits`, `f64_of_bits`, `list_append`, `list_room`, `math_sqrt`, `u64_high`",
-    "paquete": "sha256:0908a8227a37a237b386246a4f8daa3f202974bf3191f580b03c19afc62ef1d8",
-    "corpus": 1866,
-    "ampliado": 18778,
-    "recursivas": 50,
+    "paquete": "sha256:51c2a34a14fdf1a2ab7d5ab6f315a06da846a6b5f6cba676580aa810c348666b",
+    "corpus": 1887,
+    "ampliado": 21361,
+    "recursivas": 54,
     "documentales_recursivos": 10,
-    "copia_mínima": 44,
-    "no_alloc_verificados": 110,
-    "series": 20,
-    "muestras_seleccionadas": 900,
-    "registros": 4460,
-    "diagnósticos": 14,
-    "campañas": {
-      "confirmación": 9,
-      "inicial": 5,
-      "confirmación-larga": 3,
-      "ampliación": 3
-    },
-    "qr_suplementario": {
-      "series": 3,
-      "muestras_seleccionadas": 135,
-      "registros": 780,
-      "diagnósticos": 3,
-      "campañas": {
-        "ampliación": 2,
-        "confirmación": 1
-      },
-      "casos_por_variante": 15867,
-      "bloques": 126,
-      "registros_diagnósticos": 81,
-      "control_aislado": {
-        "estado": "verificado",
-        "registros": 153,
-        "rondas": 15,
-        "orden": "python -B benchmarks/qr/variantes.py --auditar"
-      },
-      "control_copias": {
-        "registros_programa_mínimo": 204,
-        "registros_QR": 504,
-        "casos_QR_por_variante": 15993
-      }
-    },
+    "copia_mínima": 48,
+    "no_alloc_verificados": 111,
     "orden_aislado": "python -B pruebas/reproducir.py \"$OUT/repeticion\" --binarios --qr",
-    "huellas_iguales": 50,
-    "registros_diagnósticos": 672
+    "huellas_iguales": 60,
+    "destinos": 15,
+    "controles_D5": 2604,
+    "casos_qr_por_variante": 18471,
+    "bloques_por_variante": 126,
+    "campaña_previa": "100e8116db4e9efee190b48b4a743cc26a5c68f6",
+    "equivalencia_ELF_principal": 6
   }
 }

@@ -79,37 +79,37 @@ fn Below(digits: view Slice<U64>, index: view I64) -> Bool {
     return digits[index / 27].BitAnd(U64(1).ShiftLeft(index % 27) - 1) != 0;
 }
 
+fn Square(digits: edit Slice<U64>, value: view F64) {
+    let bits = math.Bits(value).BitAnd(9223372036854775807);
+    let biased = I64(bits.ShiftRight(52));
+    if biased == 0 {
+        if bits != 0 {
+            Product(edit digits, bits, bits, 0);
+        }
+    } else {
+        let mantissa = 4503599627370496 + bits.BitAnd(4503599627370495);
+        Product(edit digits, mantissa, mantissa, 2 * (biased - 1));
+    }
+}
+
 // Suma en unidades s², sin normalizar ni redondear cada componente.
 pub fn Column(values: view Slice<F64>, start: view I64, stride: view I64, count: view I64) -> Squares with no_alloc, no_block, no_suspend, no_io {
     var digits: Array<U64, length: 164> = core.FillArray(U64(0));
     for i in 0..<count {
-        let bits = math.Bits(values[start + i * stride]).BitAnd(9223372036854775807);
-        let biased = I64(bits.ShiftRight(52));
-        if biased == 0 {
-            if bits != 0 {
-                Product(edit digits, bits, bits, 0);
-            }
-        } else {
-            let mantissa = 4503599627370496 + bits.BitAnd(4503599627370495);
-            Product(edit digits, mantissa, mantissa, 2 * (biased - 1));
-        }
+        Square(edit digits, values[start + i * stride]);
     }
     let high = Highest(digits);
     return Squares(digits, high);
 }
 
-// Raíz entera por pares de bits. Tras 54 pasos hay una mantisa y un bit de
-// guarda. El resto y los bits aún no consumidos distinguen el empate exacto.
-pub fn Root(sum: view Squares) -> Binary with no_alloc, no_block, no_suspend, no_io {
-    if sum.highest < 0 {
-        return Binary(0.0, 0);
-    }
-    let top = sum.highest / 2;
+// Raíz entera por pares de bits. Tras count+1 pasos hay una mantisa y
+// un bit de guarda. El resto y los bits sin consumir distinguen el empate.
+fn RoundedRoot(digits: view Slice<U64>, top: view I64, count: view I64) -> U64 {
     var root = U64(0);
     var rem = U64(0);
-    for i in 0..<54 {
+    for i in 0..=count {
         let bit = 2 * (top - i);
-        rem = 4 * rem + Bit(sum.digits, bit + 1) * 2 + Bit(sum.digits, bit);
+        rem = 4 * rem + Bit(digits, bit + 1) * 2 + Bit(digits, bit);
         let trial = 4 * root + 1;
         root *= 2;
         if rem >= trial {
@@ -118,13 +118,40 @@ pub fn Root(sum: view Squares) -> Binary with no_alloc, no_block, no_suspend, no
         }
     }
     var mantissa = root.ShiftRight(1);
-    if root.BitAnd(1) != 0 and (mantissa.BitAnd(1) != 0 or rem != 0 or Below(sum.digits, 2 * (top - 53))) {
+    if root.BitAnd(1) != 0 and (mantissa.BitAnd(1) != 0 or rem != 0 or Below(digits, 2 * (top - count))) {
         mantissa += 1;
     }
+    return mantissa;
+}
+
+pub fn Root(sum: view Squares) -> Binary with no_alloc, no_block, no_suspend, no_io {
+    if sum.highest < 0 {
+        return Binary(0.0, 0);
+    }
+    let top = sum.highest / 2;
+    let mantissa = RoundedRoot(sum.digits, top, 53);
     if mantissa == 9007199254740992 {
         return Binary(1.0, top - 1073);
     }
     return Binary(math.FromBits(4602678819172646912 + mantissa), top - 1074);
+}
+
+// La diagonal exportada cerca de s se redondea directamente en unidades
+// de s. La cabeza del reflector está aparte de la cola empaquetada.
+// Se usa hasta el primer intervalo normal incluido, con un máximo de 53 bits.
+pub fn TinyLength(head: view F64, values: view Slice<F64>, start: view I64, stride: view I64, count: view I64, power: view I64) -> F64 with no_alloc, no_block, no_suspend, no_io {
+    var digits: Array<U64, length: 164> = core.FillArray(U64(0));
+    Square(edit digits, head);
+    for i in 0..<count {
+        Square(edit digits, values[start + i * stride]);
+    }
+    let high = Highest(digits);
+    let top = high / 2;
+    let bits = top + power + 1;
+    if high < 0 or bits < 0 {
+        return 0.0;
+    }
+    return math.FromBits(RoundedRoot(digits, top, bits));
 }
 
 fn Multiply(a: view Squares, m: view I64) -> Squares {

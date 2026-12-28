@@ -1,4 +1,4 @@
-"""D1–D4. Oráculos de fracciones exactas para los extremos de representación."""
+"""D1–D5. Oráculos de fracciones exactas para los extremos de representación."""
 from collections import Counter
 from decimal import Decimal, localcontext
 from fractions import Fraction
@@ -93,7 +93,7 @@ def qr_reference(a, b):
         cross = dot(x[0], x[1])
         determinant = squares[0]*squares[1] - cross**2
         rank += int(determinant > (Fraction(m*EPS)*g)**2)
-    expected = dict(qr="Ok", rango=rank, orden=p)
+    expected = dict(qr="Ok", rango=rank, orden=p, primera_norma=str(bits(root(g))))
     if rank < n:
         return dict(**expected, ajuste=f"Error.RankDeficient({rank})")
     if n == 1:
@@ -230,8 +230,7 @@ def validate(c, reader, verdict):
     require(p == ref["orden"], "pivote por norma original")
     q, r = reader.array(m, n), reader.array(n, n)
     require(np.all(np.tril(r, -1) == 0.), "triangular superior")
-    if c.op == 21 and word(ref["primera_norma"]) >= N:
-        require(bits(abs(r[0,0])) == int(ref["primera_norma"]), "primera norma de R por bits")
+    require(bits(abs(r[0,0])) == int(ref["primera_norma"]), "primera norma de R por bits")
     a, b = a.astype(LD), b.astype(LD)
     tol = 128*m*EPS
 
@@ -242,6 +241,14 @@ def validate(c, reader, verdict):
     # R se exporta en la malla F64, con hasta s/2 por entrada subnormal.
     verdict.bound("QR extremo reconstrucción", infnorm(q @ r - a[:, p]),
                   tol*infnorm(a) + LD(S)*n/2)
+    for column, target in ref.get("direcciones", {}).items():
+        j = int(column)
+        d = LD(word(target["diagonal"]))
+        unit = np.array([word(v) for v in target["unitario"]], dtype=LD)
+        require(r[j,j] != 0., "diagonal de cola perdida")
+        verdict.bound("D5 dirección de Q", np.max(abs(np.sign(r[j,j])*q[:,j]-unit)), tol)
+        require(abs(r[j,j]) == d, "redondeo de diagonal de cola")
+        verdict.bound("D5 diagonal de R", abs(abs(r[j,j])-d)/d, tol)
     first = reader.position
     for _ in range(2):
         require(reader.pop() == ref["ajuste"], "resultado tipado del ajuste")
@@ -264,9 +271,14 @@ def validate(c, reader, verdict):
 
 
 def summary(cases):
+    d4 = [c.expected for c in cases if c.op == 21 and "revisión" not in c.expected]
+    d5 = [c.expected for c in cases if c.op == 21 and c.expected.get("revisión") == "D5"]
     return {
-        "D4 familias": Counter(c.expected["familia"] for c in cases if c.op == 21),
-        "D4 ajustes": Counter(c.expected["ajuste"] for c in cases if c.op == 21),
+        "D4 familias": Counter(e["familia"] for e in d4),
+        "D4 ajustes": Counter(e["ajuste"] for e in d4),
+        "D5 familias": Counter(e["familia"] for e in d5),
+        "D5 ajustes": Counter(e["ajuste"] for e in d5),
+        "D5 direcciones": sum(len(e.get("direcciones",{})) for e in d5),
         "D1 ajustes": Counter(c.expected["ajuste"] for c in cases if c.op == 18),
         "D2 respecto a s/2": Counter(c.expected["respecto_a_s_medios"] for c in cases if c.op == 19),
         "D2 resultados": Counter("OutOfRange" if c.expected["determinante"] == OUT else "bits"

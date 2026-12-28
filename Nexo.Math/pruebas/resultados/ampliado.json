@@ -1,20 +1,23 @@
 {
   "estado": "verificado",
-  "nexomath_lock": "sha256:0908a8227a37a237b386246a4f8daa3f202974bf3191f580b03c19afc62ef1d8",
+  "nexomath_lock": "sha256:51c2a34a14fdf1a2ab7d5ab6f315a06da846a6b5f6cba676580aa810c348666b",
   "numpy": "2.3.5",
   "scipy": "1.17.0",
   "semilla_fronteras": 20261230,
   "semilla_qr": 793789,
   "semilla_columnas": 511679,
-  "sha256": "7e7ee9a44ffb18b09c8ffd7fdcf71fc0b6bbddf90e167a582a4941ab5ab1982d",
-  "pequeños": "03b6c809eec61081c5cc9f63f7dae250e6e2a7363e5a7b2318d999608fa1de31",
-  "casos": 18778,
-  "casos_pequeños": 1857,
+  "semilla_colas": 907579,
+  "semilla_colas_densas": 1193,
+  "sha256": "52d6a31863befcc77cad183b014452db37fc85617987841ce9c2499bd7b3816a",
+  "pequeños": "b52212ffcfb16fe667156223485fe415e7146b939cb94358ddde7ba3b8d21ba4",
+  "casos": 21361,
+  "casos_pequeños": 1942,
   "familias": {
     "D2 determinante extremo": 1000,
     "D3 norma extrema": 1000,
     "D1 ajuste extremo": 1000,
-    "D4 pivote, rango y proyección": 15778
+    "D4 pivote, rango y proyección": 15778,
+    "D5 reflectores de colas subnormales": 2583
   },
   "fronteras": {
     "D4 familias": {
@@ -46,6 +49,23 @@
       "Error.RankDeficient(8)": 20,
       "Error.RankDeficient(7)": 60
     },
+    "D5 familias": {
+      "cola axial": 864,
+      "colas encadenadas": 270,
+      "cola oblicua": 768,
+      "cola tardía": 105,
+      "cola densa": 576
+    },
+    "D5 ajustes": {
+      "Error.RankDeficient(1)": 2493,
+      "Error.RankDeficient(2)": 15,
+      "Error.RankDeficient(3)": 15,
+      "Error.RankDeficient(5)": 15,
+      "Error.RankDeficient(8)": 15,
+      "Error.RankDeficient(12)": 15,
+      "Error.RankDeficient(16)": 15
+    },
+    "D5 direcciones": 1860,
     "D1 ajustes": {
       "Fit": 1000
     },
@@ -63,11 +83,11 @@
     }
   },
   "salidas_pequeñas": {
-    "intérprete": "66cc18022364a54abccb3b26d0c4be3e1f284927f6adbd735c87e568390394a1",
-    "normal": "66cc18022364a54abccb3b26d0c4be3e1f284927f6adbd735c87e568390394a1",
-    "debug": "66cc18022364a54abccb3b26d0c4be3e1f284927f6adbd735c87e568390394a1"
+    "intérprete": "f6b65bbb3af9b89349f166cd8c839c6337a762cb13314f0a15cd3ed7cfec090e",
+    "normal": "f6b65bbb3af9b89349f166cd8c839c6337a762cb13314f0a15cd3ed7cfec090e",
+    "debug": "f6b65bbb3af9b89349f166cd8c839c6337a762cb13314f0a15cd3ed7cfec090e"
   },
-  "salida": "1382c4fc679fd2c783a8b5a8e50f87d52192f6d6639d89ad3f2c81e541d1cb34",
+  "salida": "d7c7fd1131cbb69b13f948c423da706ff3952a6cecdb1774cdad57ce73ad4be5",
   "peores": {
     "D3 norma relativa": {
       "caso": 1000,
@@ -98,6 +118,18 @@
       "fracción": 0.003516888447856486,
       "error": "4.940656458412465442e-324",
       "límite": "1.404837410019005351e-321"
+    },
+    "D5 dirección de Q": {
+      "caso": 18778,
+      "fracción": 0.0013020833333333333,
+      "error": "1.1102230246251565404e-16",
+      "límite": "8.526512829121202e-14"
+    },
+    "D5 diagonal de R": {
+      "caso": 18778,
+      "fracción": 0.0,
+      "error": "0.0",
+      "límite": "8.526512829121202e-14"
     }
   },
   "mal_condicionados": [],

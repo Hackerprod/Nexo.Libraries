@@ -25,6 +25,16 @@ def verify(folder, names):
     return result
 
 
+def qr_identity(folder):
+    # La campaña anterior permanece vinculada a sus binarios. Verificar
+    # contra las fuentes y ejecutables de esta revisión funcional.
+    meta = json.loads((folder/"entorno.json").read_text())
+    keys = ("C_sha256","ejecutables","fuentes","nexomath_lock","ampliada_lock","factor_ampliado_sha256")
+    identity = {key:meta[key] for key in keys}
+    external(folder/"identidad-qr.json")
+    (folder/"identidad-qr.json").write_text(json.dumps(identity,ensure_ascii=False,indent=2)+"\n")
+
+
 def reproduce(out, binaries, qr):
     external(out)
     out.mkdir(exist_ok=True, parents=True)
@@ -43,6 +53,7 @@ def reproduce(out, binaries, qr):
         subprocess.run([sys.executable, "-B", program, out / destination, *options], cwd=copy, check=True)
 
     command("pruebas/comprobar.py", "distribución")
+    command("pruebas/destinos.py", "destinos")
     command("pruebas/verificar.py", "principal")
     command("pruebas/verificar.py", "ampliado", "--ampliado")
     command("benchmarks/medir.py", "banco", "--solo-validar")
@@ -53,19 +64,24 @@ def reproduce(out, binaries, qr):
     report = dict(paquete=expected["paquete"], principal=verify(out/"principal", regular),
                   banco=verify(out/"banco", bank),
                   ampliado=verify(out/"ampliado", expected["ampliado_igual_en_copia_limpia"]))
+    report["distribución"] = verify(out/"distribución", expected["distribución"])
+    report["destinos"] = verify(out/"destinos", expected["destinos"])
+    sys.path.insert(0, str(copy/"pruebas"))
     if binaries:
+        import equivalencia
+        equivalencia.validate(copy,out/"banco")
+        report["evidencia"] = verify(out/"banco", expected["evidencia"])
+        report["variantes"] = verify(out/"banco", expected["variantes"])
         report["compilación"] = verify(out/"banco", expected["compilaciones_iguales_en_copia_limpia"])
     if qr:
-        options = ["--solo-validar"]
-        if binaries:
-            options.append("--contrastar")
-        command("benchmarks/qr/comparar.py", "qr", *options)
+        command("benchmarks/qr/comparar.py", "qr", "--solo-validar")
         report["qr"] = verify(out/"qr", expected["datos_qr"])
-        sys.path.insert(0, str(copy/"pruebas"))
         import bloques
         bloques.run(out/"qr", out/"principal"/"debug")
         report["bloques"] = verify(out/"qr", expected["bloques"])
         if binaries:
+            qr_identity(out/"qr")
+            report["identidad_qr"] = verify(out/"qr", expected["identidad_qr"])
             report["compilación_qr"] = verify(out/"qr", expected["compilaciones_qr"])
     unchanged(original, copy, complete=True)
     (out/"reproducción.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n")
@@ -77,7 +93,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destino", type=Path)
     parser.add_argument("--binarios", action="store_true",
-                        help="comprobar los tres ejecutables y el C emitido de la medición publicada")
+                        help="comprobar binarios, C emitido y equivalencia del banco principal")
     parser.add_argument("--qr", action="store_true", help="incluir el ensayo adicional de QR")
     args = parser.parse_args()
     reproduce(args.destino.resolve(), args.binarios, args.qr)

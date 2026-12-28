@@ -28,8 +28,8 @@ pub struct CholeskyFactor {
 @derive(Format)
 pub struct QrFactor {
     packed: Matrix;
-    heads: List<F64>;
-    rows: List<I64>;
+    // Una fila, una cabeza y un exponente local por paso de QR.
+    reflectors: List<Reflector>;
     order: List<I64>;
     exponents: List<I64>;
     rank: I64;
@@ -355,6 +355,15 @@ extend CholeskyFactor {
     }
 }
 
+// Escala de la parte activa de una sola columna, después de elegir el pivote.
+// El exponente afecta a su diagonal de R, nunca a las entradas anteriores.
+@derive(Format)
+struct Reflector {
+    row: I64;
+    head: F64;
+    exponent: I64;
+}
+
 // Separamos el exponente de cada columna y de cada entrada del segundo
 // miembro. La transformación de un dato enorme no borra los datos diminutos
 // de otras columnas o filas. Los ceros quedan con exponente canónico cero.
@@ -575,8 +584,19 @@ fn Transform(a: view Matrix, head: view F64, k: view I64, y: edit Slice<F64>, wo
     }
 }
 
-fn Reflect(a: edit Matrix, k: view I64, norm: view Binary, values: edit Slice<F64>, work: edit Slice<Binary>) -> F64 {
+fn Reflect(a: edit Matrix, k: view I64, row: view I64, norm: view Binary, values: edit Slice<F64>, work: edit Slice<Binary>) -> Reflector {
     let n = a.cols;
+    // Retirar las direcciones anteriores puede dejar una cola subnormal
+    // incluso si la columna original tenía escala ordinaria. Amplificar
+    // tanto z como su norma conserva el reflector y evita usar RN(s√2)=s
+    // como divisor al transformar el resto de la matriz o materializar Q.
+    let power = if norm.Exponent < -1022 then norm.Exponent else 0;
+    if power != 0 {
+        for i in k..<a.rows {
+            let index = i * n + k;
+            a.data[index] = Restore(Scaled(a.data[index], -power));
+        }
+    }
     let head = a.data[k * n + k];
     var axial = true;
     for i in k + 1..<a.rows {
@@ -585,10 +605,11 @@ fn Reflect(a: edit Matrix, k: view I64, norm: view Binary, values: edit Slice<F6
             break;
         }
     }
+    let reflector = Reflector(row, head, power);
     if axial {
-        return head;
+        return reflector;
     }
-    let length = Bounded(norm);
+    let length = if power == 0 then Bounded(norm) else norm.Value;
     let diagonal = if head < 0.0 then length else -length;
     a.data[k * n + k] = diagonal;
     for j in k + 1..<n {
@@ -600,7 +621,7 @@ fn Reflect(a: edit Matrix, k: view I64, norm: view Binary, values: edit Slice<F6
             a.data[i * n + j] = values[i];
         }
     }
-    return head;
+    return reflector;
 }
 
 // Un intervalo conservador permite resolver un máximo bien separado sin
@@ -656,8 +677,7 @@ pub fn Qr(a: view MatrixView) -> Result<QrFactor, Error> with no_block, no_suspe
     let n = w.cols;
     var order = Permutation(n);
     var exponents = core.FillList(0, n);
-    var heads = core.FillList(0.0, n);
-    var rows = Permutation(n);
+    var reflectors = core.FillList(Reflector(0, 0.0, 0), n);
     var work = core.FillList(Binary(0.0, 0), if n == 1 then 0 else m);
     var values = core.FillList(0.0, if n == 1 then 0 else m);
     // Solo se amplifican las columnas pequeñas. Así se conservan hasta los
@@ -751,16 +771,15 @@ pub fn Qr(a: view MatrixView) -> Result<QrFactor, Error> with no_block, no_suspe
                 row = i;
             }
         }
-        rows[k] = row;
         if row != k {
             for j in k..<n {
                 SwapValues(edit w.data, k * n + j, row * n + j);
             }
         }
-        heads[k] = Reflect(edit w, k, norm, edit values, edit work);
-        rounded = rounded or heads[k] != w.data[k * n + k];
+        reflectors[k] = Reflect(edit w, k, row, norm, edit values, edit work);
+        rounded = rounded or reflectors[k].head != w.data[k * n + k];
     }
-    return Ok(QrFactor(move w, move heads, move rows, move order, move exponents, rank));
+    return Ok(QrFactor(move w, move reflectors, move order, move exponents, rank));
 }
 
 fn Residual(tail: view Slice<Binary>) -> Result<F64, Error> {
@@ -809,7 +828,16 @@ extend QrFactor {
         for i in 0..<out.rows {
             for j in i..<out.cols {
                 let index = i * out.cols + j;
-                let value = Restore(Scaled(out.data[index], self.exponents[j]));
+                let local = if i == j then self.reflectors[i].exponent else 0;
+                let power = self.exponents[j] + local;
+                var value = Restore(Scaled(out.data[index], power));
+                if i == j and out.data[index] != 0.0 and math.Abs(value) <= math.FromBits(4503599627370496) {
+                    // Evitar el doble redondeo de la mantisa al retirar
+                    // las escalas de una diagonal subnormal.
+                    let n = self.packed.cols;
+                    let length = limites.TinyLength(self.reflectors[i].head, self.packed.data, index + n, n, self.packed.rows - i - 1, power);
+                    value = if out.data[index] < 0.0 then -length else length;
+                }
                 // La norma de la columna se comprobó antes de factorizar.
                 // Cada |Rij| está acotado por ella, salvo error de redondeo.
                 if Finite(value) {
@@ -836,8 +864,9 @@ extend QrFactor {
             }
             for step in 0..=col {
                 let k = col - step;
-                Transform(self.packed, self.heads[k], k, edit values, edit work);
-                SwapValues(edit values, k, self.rows[k]);
+                let reflector = self.reflectors[k];
+                Transform(self.packed, reflector.head, k, edit values, edit work);
+                SwapValues(edit values, k, reflector.row);
             }
             for i in 0..<m {
                 out.data[i * n + col] = Checked(values[i])?;
@@ -861,8 +890,9 @@ extend QrFactor {
             edit y.Push(Split(x));
         }
         for k in 0..<n {
-            SwapBinary(edit y, k, self.rows[k]);
-            Apply(self.packed, self.heads[k], k, edit y);
+            let reflector = self.reflectors[k];
+            SwapBinary(edit y, k, reflector.row);
+            Apply(self.packed, reflector.head, k, edit y);
         }
         let residual = Residual(y[n..<m])?;
         var solution = core.FillList(0.0, n);
@@ -872,7 +902,7 @@ extend QrFactor {
             for j in i + 1..<n {
                 value = AddScaled(value, TimesScaled(y[j], -self.packed.data[i * n + j]));
             }
-            let diagonal = Scaled(self.packed.data[i * n + i], self.exponents[i]);
+            let diagonal = Scaled(self.packed.data[i * n + i], self.exponents[i] + self.reflectors[i].exponent);
             let x = DivideScaled(value, diagonal)?;
             solution[self.order[i]] = x;
             y[i] = Scaled(x, self.exponents[i]);
