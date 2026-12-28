@@ -1,8 +1,8 @@
 # Nexo.Math 0.1.0 · validación independiente de la implementación
 
-**Dictamen D · FAIL, 28 de diciembre de 2026.** Quedan tres discrepancias numéricas reproducibles. Impiden cerrar M1, M4, M5 y la validación conjunta de M6. Los datos publicados de rendimiento sí superaron la auditoría.
+**Dictamen D · FAIL en la segunda revisión, 28 de diciembre de 2026.** La revisión de `80ee74f` resuelve los tres ejemplos originales. Queda el fallo D4 de selección de pivote y rango de QR. Los registros de ambas revisiones se conservan en orden cronológico.
 
-## Primera revisión
+## Primera revisión · FAIL en M1, M4, M5 y el cierre conjunto de M6
 
 Revisé los 109 archivos del árbol Git `bbeaaead3982064dc694fc16d175786e43f4315b` contra la [propuesta](propuesta.md) de SHA-256 `6fdc1b86a508e8d83dbae3c7049e4b8c0b4ed2e59f302352aa61e30e5067b3aa` y la [validación del diseño](validacion-propuesta.md). El consumidor fijó la biblioteca con SHA-256 `b48dc1ad1d6b2043ef5dbe1c4257630928972d2009a896dbf3c17f1fea91666e`. Los números de línea siguientes se refieren a ese árbol.
 
@@ -143,3 +143,84 @@ La [tabla original](../benchmarks/historico/primera/informe.md) corresponde a un
 4. Como control independiente de eliminación de trabajo, ejecuté cada programa en la CPU 2 con el archivo, operación, m, k y n de `entradas.json`, y después el número de repeticiones. Con cero se vuelcan las palabras de los dos bancos. Con `r` de `selección.json`, usé `2,2,r/2,r,2r` y orden rotativo, 300 mediciones. Repetí dos veces el par r,2r en cuatro combinaciones con cociente inicial fuera de [1,5, 2,7]. Las 316 sumas de control coincidieron con la acumulación secuencial de las salidas. La mediana de los 60 cocientes de crecimiento finales fue 2,031 y el intervalo 1,464–2,483. Este control complementa la campaña publicada.
 
 **Condición de revalidación.** Corregir D1–D3, fijar los esperados adversos antes de ejecutar Nexo y repetir las comprobaciones sobre el nuevo paquete. Deben actualizarse los bloqueos y los informes vinculados a su huella. Las mediciones conservadas deben identificar con precisión el código que se cronometró.
+
+## Segunda revisión · FAIL en M4 y en el cierre conjunto de M6
+
+El 28 de diciembre de 2026 revisé el commit `80ee74ff2810ff10c6d4a97b6d499611e5681129` con SHA-256 de paquete `e4ec742e8c4fc1cbc798cb0b606b60c5d748cb58d860e9cc8ba46bebbcdfe6bd`. Conservé la referencia de Nexo y la [propuesta](propuesta.md). La [enmienda de distribución](distribucion.md), validada en [el segundo dictamen de diseño](validacion-distribucion.md), tiene SHA-256 `fd3e5840882a9605e26cf30384092634fab779de755237c2996709622dee1fa4`.
+
+| Entrega | Resultado de la segunda revisión |
+|---|---|
+| M1 · paquete y valores | **PASS**. D3 resuelto para las normas fijas. Los costes de la nueva comprobación exacta constan en la guía. |
+| M2 · geometría | **PASS**. Las pruebas originales y los 10.500 giros independientes conservaron sus resultados. |
+| M3 · matrices | **PASS**. Los cuatro préstamos y controles de coste dieron exactamente los diagnósticos previstos. Se reprodujeron los 120 productos IEEE de la primera revisión. |
+| M4 · factorizaciones | **FAIL**. Pasaron D1–D3 originales, las sustituciones y los determinantes. D4 afecta a la permutación y al rango de QR. |
+| M5 · cálculo | **PASS**. La norma dinámica coincide con la fija. Pasaron las 741 semisumas de referencia, los ejemplos y el contraste de integración y probabilidades. |
+| M6 · distribución y comparación | **PASS** en traslado, bloqueos, reproducción, documentación y mediciones. **FAIL** en el cierre de exactitud por D4. |
+
+### D4 · una norma corregida se descarta al decidir el pivote y el rango
+
+En [dense/factor.n](../dense/factor.n), líneas 494–501, `Qr` comprueba la finitud con `UpperLength`. Las líneas 508–529 vuelven a estimar la norma sin conservar el valor corregido. La estimación puede superar M incluso para una norma exacta menor que M. El fallo afecta a la decisión de §3.4, además de a la representación de R.
+
+| Datos | Esperado y observado en los tres modos |
+|---|---|
+| Rango. Tomar x e y de D3, d=3·2⁹⁷², A=[(x,0),(y,0),(0,d)] por filas y b=[x,y,d]. | Columnas ortogonales. La primera norma es menor que M y d/M > 3ε. En el propio R exportado, los bits de `abs(R11)/abs(R00)` son 4379750637617807361 y los de 3ε, 4379750637617807360. Corresponde rango 2 y solución [1,1]. `Rank()` da 1 y las dos llamadas de ajuste dan `RankDeficient(1)`. La decisión de rango se exige también en matrices mal condicionadas. |
+| Pivote 1. A=[(M,x),(0,y)]. | La primera columna es mayor en aritmética exacta. Ambas normas públicas redondean a M y en empate corresponde la primera. Se obtiene la permutación [1,0]. |
+| Pivote 2. Definir u y w con las palabras 9218130564252598584 y 9212498473391867915. A=[(u,M),(w,0)]. | Las normas públicas son M−ulp(M) y M. El cuadrado de la primera también es menor en aritmética racional. Se espera [1,0] y se obtiene [0,1]. |
+
+Los tres casos fallaron en el [oráculo publicado](../pruebas/fronteras.py) al incorporarlos como registros de la operación 18. Para reproducirlos desde `Nexo.Math/`, ejecutar el siguiente programa con `python -B` y las dependencias de [pruebas](../pruebas/README.md). Se añade un cuarto ensayo de sensibilidad explicado más abajo.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import math, subprocess, sys
+sys.path.insert(0, str(Path("pruebas").resolve()))
+import fronteras as f
+import verificar as v
+import numpy as np
+
+x, y = f.word(9216302312224011387), f.word(9216157443250706045)
+u, w = f.word(9218130564252598584), f.word(9212498473391867915)
+M, s, d = sys.float_info.max, math.ulp(0.), 3. * 2.**972
+rows = [
+    ("rango", [[x, 0], [y, 0], [0, d]], [x, y, d]),
+    ("pivote1", [[M, x], [0, y]], [M, 0]),
+    ("pivote2", [[u, M], [w, 0]], [M, 0]),
+    ("proyección", [[s], [s * 2**54]], [s * 2**108, 0]),
+]
+with TemporaryDirectory() as folder:
+    inp, out = Path(folder) / "entrada", Path(folder) / "salida"
+    for name, a, b in rows:
+        a, b = np.array(a, float), np.array(b, float)
+        ref = f.qr_reference(a, b)
+        c = v.Case(18, *a.shape, 0, (a, b), "extremos", ref, True)
+        inp.write_bytes(c.pack())
+        cmd = ["nexo", "run", "--no-hot", ".", inp]
+        out.write_bytes(subprocess.check_output(cmd, cwd="pruebas/corpus"))
+        try:
+            v.compare([c], out)
+            print(name, "PASS")
+        except AssertionError as error:
+            print(name, error.__cause__)
+```
+
+**Limitación observada al proyectar un vector casi ortogonal.** Para A=[s,s·2⁵⁴]ᵀ y b=[s·2¹⁰⁸,0]ᵀ, el ajuste exacto es 1/(1+2⁻¹⁰⁸) y redondea a 1. Ambas interfaces dan 0. Si se intercambian las filas y sus correspondientes datos, ambas dan 1. El oráculo adicional detecta `componente perdida`. En `Reflect`, el coeficiente τ redondea a 1. En `ApplyRight`, el término `1−τ` ya es cero aunque la primera componente normalizada de la columna sea representable. Esta observación requiere atención por su efecto sobre la solución. Se distingue del bloqueo D4 porque §3.4 advierte expresamente de la pérdida de información anterior a la división y las cotas normativas del ajuste no garantizan error relativo por componente para estos datos.
+
+### Verificación de las correcciones y de la distribución
+
+Desde una copia aislada del commit y con `OUT` fuera de su árbol, se ejecutaron las siguientes órdenes. La primera comprueba a su vez bloqueo, confianza, coste, formato, API, consumidores, pruebas y documentación en las copias completa y mínima.
+
+```sh
+cd Nexo.Math
+OUT=$(mktemp -d)
+python -B pruebas/reproducir.py "$OUT/replica" --binarios
+python -B benchmarks/auditar.py
+nexo check --costs --json > "$OUT/costes.json"
+```
+
+- **Regresiones.** En los tres modos coincidieron las 13 líneas con [la salida corregida](../pruebas/resultados/regresiones.txt). En D1, QᵀQ=0,9999999999999998 y la solución 0,9999999999999999 se conservan al pasar de h=1 a h=s. D2 da bits 1. D3 da bits de M en las cuatro normas y acepta la columna en QR. Coincidieron las [29 huellas](../pruebas/resultados/reproducción.json). Se verificaron 1.777 casos principales y 3.000 adicionales. Los subconjuntos de 664 y 1.597 coincidieron entre intérprete y ambos binarios.
+- **Pruebas adicionales.** Con `random.Random(335729)` y el protocolo documentado, contrasté en los binarios optimizado y de depuración 1.152 diagonales permutadas de órdenes 2, 3, 5, 9, 17, 33, 65 y 97, con producto racional alrededor de s/2, otros empates subnormales y ambos límites de redondeo de M. Coincidieron 784 valores por bits y 368 rechazos. De 3.000 vectores de dimensiones 2–4 próximos a esos límites, el contraste de cuadrados racionales dio 1.291 infinitos y 1.709 finitos, incluidos 420 redondeos a M. En 1.050 ajustes de una columna con entre 2 y 21 filas, usando enteros de −50 a 50 por múltiplos de s y una proyección racional no nula, se conservaron las soluciones y la ortogonalidad dentro de los límites de [fronteras](../pruebas/README.md). Las salidas de ambos binarios coincidieron íntegramente.
+- **Traslado.** Contrasté los 154 archivos con los objetos de Git, la correspondencia de los 126 originales de `bb5d2f0` y los 19 y 10 archivos de [historial](../benchmarks/historico/README.md) con sus respectivos commits. Los 110 enlaces locales originales resolvían dentro del paquete. Se comprobó cada bloqueo antes de ejecutar órdenes que pudieran reescribirlo. Los siete lanzadores rechazaron un destino interno y el verificador rechazó un bloqueo obsoleto de ejemplo sin cambiar los archivos de la copia.
+- **Contratos y portabilidad.** Los 87 métodos y funciones públicos coincidieron con el alias de consumo. Los 98 contratos `no_alloc` del código, incluidos los operadores y el auxiliar de límites, dieron `verified` y `never`. Pasaron 45 pruebas recursivas (31 de biblioteca, 8 de ejemplos y 6 de contratos), 10 documentales, la copia mínima con 39 pruebas y 5 documentales y la aplicación hermana en los tres modos. La biblioteca conservó los seis servicios de confianza de `std`.
+- **Mediciones.** Recompilé los tres comparadores y sus variantes. Coincidieron las huellas del C emitido, los seis binarios y el [contraste](../benchmarks/resultados/contraste.json). Reconstruí por separado los controles y estadísticos de 2.284 registros y 624 diagnósticos. Las 900 muestras de 20 casos se componen de 14 series de la primera CPU y 6 de confirmación. El mínimo de muestra fue 127.596.035 ns y la mayor MAD relativa fue 4,8788 %. Los 13 casos con cociente superior a 2 tienen diagnóstico. Repetí la comprobación de crecimiento de los 60 pares programa y caso en la CPU 2, con 300 mediciones y controles correctos. Al duplicar el trabajo, el cociente mediano fue 1,982 y el intervalo 1,582–2,511. No identifiqué otra limitación del compilador en esta revisión.
+
+**Condición de cierre de la segunda revisión.** Verificar la coherencia de las decisiones de QR con la norma de columna y el criterio de rango, conservar los tres casos D4 y repetir las pruebas y la identificación de los binarios sobre el candidato corregido. Las medidas anteriores siguen vinculadas a sus ejecutables respectivos.
