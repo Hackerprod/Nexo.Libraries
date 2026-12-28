@@ -1,6 +1,6 @@
 # Nexo.Math 0.1.0 · validación independiente de la implementación
 
-**Dictamen D · FAIL en la segunda revisión, 28 de diciembre de 2026.** La revisión de `80ee74f` resuelve los tres ejemplos originales. Queda el fallo D4 de selección de pivote y rango de QR. Los registros de ambas revisiones se conservan en orden cronológico.
+**Dictamen D · FAIL en la tercera revisión, 28 de diciembre de 2026.** El candidato `100e811` corrige D1–D4 y la proyección casi ortogonal. Quedan D5, pérdida de ortogonalidad en QR, y D6, escritura dentro del paquete por una entrada auxiliar del banco. Las tres revisiones se conservan en orden cronológico.
 
 ## Primera revisión · FAIL en M1, M4, M5 y el cierre conjunto de M6
 
@@ -224,3 +224,102 @@ nexo check --costs --json > "$OUT/costes.json"
 - **Mediciones.** Recompilé los tres comparadores y sus variantes. Coincidieron las huellas del C emitido, los seis binarios y el [contraste](../benchmarks/resultados/contraste.json). Reconstruí por separado los controles y estadísticos de 2.284 registros y 624 diagnósticos. Las 900 muestras de 20 casos se componen de 14 series de la primera CPU y 6 de confirmación. El mínimo de muestra fue 127.596.035 ns y la mayor MAD relativa fue 4,8788 %. Los 13 casos con cociente superior a 2 tienen diagnóstico. Repetí la comprobación de crecimiento de los 60 pares programa y caso en la CPU 2, con 300 mediciones y controles correctos. Al duplicar el trabajo, el cociente mediano fue 1,982 y el intervalo 1,582–2,511. No identifiqué otra limitación del compilador en esta revisión.
 
 **Condición de cierre de la segunda revisión.** Verificar la coherencia de las decisiones de QR con la norma de columna y el criterio de rango, conservar los tres casos D4 y repetir las pruebas y la identificación de los binarios sobre el candidato corregido. Las medidas anteriores siguen vinculadas a sus ejecutables respectivos.
+
+## Tercera revisión · FAIL en M4 y M6
+
+Revisé el commit `100e8116db4e9efee190b48b4a743cc26a5c68f6` de Nexo.Libraries, paquete `sha256:0908a8227a37a237b386246a4f8daa3f202974bf3191f580b03c19afc62ef1d8`, con Nexo 0.9.0 `b87b8031`. La [propuesta](propuesta.md) y la [enmienda de distribución](distribucion.md) mantienen las huellas de las dos revisiones anteriores. Los resultados se refieren a copias aisladas de ese commit.
+
+| Entrega | Resultado de la tercera revisión |
+|---|---|
+| M1 · paquete y valores | **PASS**. Manifiesto, API, costes y normas fijas verificados. D3 sigue corregido. |
+| M2 · geometría | **PASS**. Pasaron las pruebas y el contraste de 10.500 ángulos. La mayor diferencia absoluta fue 8,89·10⁻¹⁶ redondeada hacia arriba. |
+| M3 · matrices | **PASS**. Los cuatro negativos dieron el diagnóstico previsto y los positivos se ejecutaron. Se comprobaron además 120 productos con extremos IEEE. |
+| M4 · factorizaciones | **FAIL**. Pasan los cuatro hallazgos anteriores y la proyección sensible. D5 invalida la Q delgada que devuelve una factorización aceptada. |
+| M5 · cálculo | **PASS**. Pasan las 741 semisumas racionales, las normas dinámicas, las reducciones, la integración y las probabilidades. |
+| M6 · distribución y comparación | **FAIL** en el cierre numérico por D5 y en la protección de destinos por D6. **PASS** en estructura, bloqueos, API, pruebas publicadas, reproducibilidad y mediciones. |
+
+### D5 · la norma de una cola subnormal se redondea antes de usar el reflector
+
+Sea s = 2⁻¹⁰⁷⁴. Tomar una matriz de dos columnas con primera fila [2,1] y las m−1 filas restantes iguales a [0,h]. El primer pivote es axial en los tres ensayos siguientes. La componente que queda de la segunda columna tiene longitud h√(m−1). Un reflector de Householder conserva la longitud y la extracción de Q debe producir columnas unitarias. Para m=3 y h=s, la segunda columna de Q debe tener primera entrada cero y magnitudes 1/√2 en las otras dos entradas. Esta comprobación no requiere que R sea capaz de representar s√2.
+
+| m | h | Rango y ajuste observados con b=0 | ‖QᵀQ−I‖∞ | Límite del oráculo de extremos |
+|---:|---:|---|---:|---:|
+| 3 | 1 | 2, solución [0,0] | 0 en el producto de matrices del consumidor | 8,53·10⁻¹⁴ |
+| 3 | s | 1, `RankDeficient(1)` | 0,25 | 8,53·10⁻¹⁴ |
+| 32 | s | 1, `RankDeficient(1)` | 1,4767573696145142 | 9,09·10⁻¹³ |
+
+En el caso de tres filas y h=s, `Orthogonal()` devuelve `[0, -1, -0.5]` como segunda columna, con cuadrado de la norma 1,25. La [factorización](../dense/factor.n) elige la escala de cada columna original. El 1 de la segunda impide amplificarla. Tras retirar la primera dirección queda [s,s]ᵀ y `Reflect` guarda −s en la diagonal mediante `Bounded(norm)`. Al materializar Q, `Apply` usa esa diagonal redondeada como divisor. El rango y los errores de las dos interfaces de ajuste son correctos.
+
+La sección 4 restringe las cotas generales del grupo ordinario a matrices bien condicionadas. Aquí se evalúa una propiedad de la factorización admitida por la sección 3.4. La pérdida de rango numérico limita el ajuste y deja disponible la extracción de Q. El [comparador de extremos](../pruebas/fronteras.py) comprueba expresamente la ortogonalidad antes de procesar el resultado del ajuste, también en rango deficiente. Ambos casos subnormales fallan esa comprobación. Se observó el mismo resultado en el intérprete y en las dos compilaciones.
+
+Para repetir el contraste desde `Nexo.Math/`, usar `python -B` con las dependencias de [pruebas](../pruebas/README.md). El esperado de cada entrada se genera antes de ejecutar Nexo.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import math, subprocess, sys
+sys.path.insert(0, str(Path("pruebas").resolve()))
+import qr
+import verificar as v
+
+s = math.ulp(0.)
+with TemporaryDirectory() as d:
+    inp, out = Path(d)/"entrada", Path(d)/"salida"
+    for m, h, r in [(3, 1., 2), (3, s, 1), (32, s, 1)]:
+        a = [[2., 1.]] + [[0., h]]*(m-1)
+        c = qr.record(v.Case, "cola", a, [0.]*m, True)
+        assert c.expected["rango"] == r and c.expected["orden"] == [0, 1]
+        inp.write_bytes(c.pack())
+        cmd = ["nexo", "run", "--no-hot", ".", inp]
+        out.write_bytes(subprocess.check_output(cmd, cwd="pruebas/corpus"))
+        try:
+            v.compare([c], out)
+            print(m, h, "PASS")
+        except AssertionError as error:
+            print(m, h, error.__cause__ or error)
+```
+
+Amplié el estudio a 1.902 casos de colas con escala s·2ᵉ. Antes de ejecutarlos determiné los pivotes y el rango por complementos de Schur racionales sobre la matriz de productos escalares. Las dos compilaciones coincidieron en toda la salida. Rango, permutación, fallo tipado y reconstrucción pasaron en todos. Hubo 1.091 discrepancias de ortogonalidad, desglosadas en 329 con primer pivote axial, 186 con varias columnas y 576 con primer pivote no axial. Las dos últimas familias incluyen, respectivamente, las matrices de filas `[(2,1,1),(0,s,0),(0,s,s),(0,0,s)]` y `[(2,1),(2,1),(0,s),(0,s)]`. En ambas corresponde rango 1 y una Q de columnas ortonormales. Ambas dieron un defecto de 0,25.
+
+### D6 · la entrada independiente de informe admite destinos internos
+
+El punto 2 de las comprobaciones de [distribución](distribucion.md) exige mantener la protección de destinos internos. Doce lanzadores la aplican. En cambio, la entrada `__main__` de [informe.py](../benchmarks/informe.py) pasa el directorio a `report` sin el control `external`. Con una ruta vacía crea `resultados/` antes de fallar al abrir `selección.json`. Con la carpeta histórica de la segunda revisión termina con código 0 y genera otros 18 archivos dentro de la copia del paquete. Las rutas habituales que pasan por los lanzadores protegidos sí rechazan el destino.
+
+Para reproducirlo desde `Nexo.Math/` sin escribir en el árbol original, ejecutar el siguiente ensayo en una copia desechable. Debe rechazarse el destino antes de crear el directorio de salida.
+
+```sh
+OUT=$(mktemp -d)
+cp -R . "$OUT/Nexo.Math"
+(
+  cd "$OUT/Nexo.Math"
+  python -B benchmarks/informe.py benchmarks/historico/traslado
+  find benchmarks/historico/traslado/resultados -type f | wc -l
+)
+```
+
+### Controles de la tercera revisión
+
+```sh
+cd Nexo.Math
+OUT=$(mktemp -d)
+python -B pruebas/reproducir.py "$OUT/repro" --binarios --qr
+python -B benchmarks/confirmar.py --auditar
+python -B benchmarks/qr/comparar.py --auditar
+python -B benchmarks/qr/variantes.py --auditar
+python -B benchmarks/carga.py
+nexo check --costs --json > "$OUT/costes.json"
+```
+
+- **Paquete y distribución.** Verifiqué los 254 archivos del commit frente a sus objetos Git, las 126 rutas originales y los 19, 10 y 20 archivos de las tres campañas [históricas](../benchmarks/historico/README.md). Los 270 enlaces locales de esa copia resolvían dentro de la carpeta. Se comprobaron los bloqueos antes de otras órdenes de proyecto. Un bloqueo de ejemplo alterado se rechazó sin reescribirlo. La API publicada y la del alias coinciden en 87 funciones y métodos. Los 110 contratos explícitos `no_alloc` constan como `verified` y `never`. Se mantienen los seis servicios de confianza de `std`.
+- **Reproducción.** Pasaron 50 pruebas recursivas, 10 documentales, la copia mínima con 44 y 5 respectivamente y el consumidor hermano con los tres modos. Coincidieron [50 huellas](../pruebas/resultados/reproducción.json). En los corpus principal y ampliado pasaron 1.866 y 18.778 casos, con 753 y 1.857 entradas iguales en los tres modos. Se comprobaron por variante de QR 15.867 entradas y 126 bloques adicionales de 10 a 32 columnas. Estas cifras describen los corpus publicados, anteriores a D5.
+- **D1–D4.** Coincidieron las trece líneas del consumidor de D1–D3 con [las salidas actuales](../pruebas/resultados/regresiones.txt). Repetí la muestra independiente de la segunda revisión con 1.152 determinantes, 3.000 normas y 1.050 ajustes de columnas subnormales. El ejemplo de rango de D4 da ahora 2 y ambas soluciones son `[0.9999999999999999, 1]`. Las permutaciones de los otros dos ejemplos son [0,1] y [1,0]. La proyección casi ortogonal da 1 en las dos orientaciones.
+- **Cobertura independiente de QR.** Con semilla 151549 comprobé 1.719 matrices de 2 a 40 columnas, con diagonales próximas a mε, columnas giradas, empates de Hadamard, dependencias, permutaciones y cargas ordinarias. Usé pivotes racionales hasta 16 columnas y SciPy para las densas de 24 y 40. Con semilla 192391, 4.684 proyecciones de una columna cubrieron 1.324 cambios de escala, 2.200 cancelaciones, 900 mezclas de exponentes y 260 cargas perpendiculares. Se contrastaron los productos escalares y el cuadrado del residuo con fracciones. Pasaron esas familias en los dos binarios. El máximo error relativo de componentes normales de una columna fue inferior a 3,34·10⁻¹⁶.
+
+### Mediciones y límites de la evidencia
+
+- **Banco principal.** Recompilé las tres variantes de diagnóstico y comprobé las huellas, la disposición de datos y los controles de cada programa. Recalculé los estadísticos de 4.460 registros y 672 controles. Las 900 muestras aceptadas corresponden a 5, 9, 3 y 3 casos de las cuatro campañas, respectivamente. La mínima fue 182.425.222 ns y la MAD relativa máxima, 4,8854 %. Los 14 casos con cociente superior a 2 tienen diagnóstico. En la CPU 2 repetí 300 ejecuciones de crecimiento, cinco por combinación de caso y programa. Pasaron todas las sumas de control. Las 60 razones de tiempo para el doble de trabajo fueron de 1,631 a 2,470, con mediana 1,932.
+- **QR.** Reconstruí los 780 registros, 81 controles y 153 mediciones de variantes de las [campañas adicionales](../benchmarks/qr/README.md). La selección de 135 muestras tiene mínimo 630.309.079 ns y MAD relativa máxima 4,1029 %. Verifiqué las dos cargas diádicas por tamaño y los resultados de cinco ejecutables. En la CPU 4 repetí tres pares de tamaños de trabajo por programa y orden. Las 90 sumas de control coincidieron. Las 15 medianas de crecimiento se situaron entre 1,796 y 2,225. Las llamadas de Nexo son más caras en las tres dimensiones. La comparación incluye las validaciones y los algoritmos propios de cada biblioteca.
+- **Copias de arreglos.** Contrasté por separado 204 registros del ejemplo mínimo y 504 del [control en QR](../benchmarks/qr/copias/README.md). Repetí `pair4` y `copias1` en la CPU 4. Se reprodujeron las huellas de código y los controles, incluidos los cinco movimientos del bucle original de `pair4` y la suma 80.202.254.080. Los tiempos de estas repeticiones fueron inconclusos por dispersión. El tráfico adicional ya se documenta en [Nexo#49](https://github.com/Hackerprod/Nexo/issues/49). No identifiqué una carencia nueva del compilador.
+- **Coste de los empates, observación sin bloqueo.** Probé el ejecutable de QR con una matriz de orden 48 formada por un bloque B y la diagonal [h,1]. Para construir B usé `random.Random(311531)` y 46×46 enteros sucesivos de `randint(-4,4)` por filas, más 256 en la diagonal. En ambos bancos, cada componente de b es la suma de su fila y la solución es el vector de unos. Tanto h=2 como h=1 dieron κ₂≈279 y soluciones correctas. El empate tardío con h=1 activa el coste de Bareiss descrito en la [guía](qr.md). Las dos comprobaciones de 15 rondas, en CPU 1 y 3, tuvieron MAD relativas máximas del 12,56 % y 5,83 %. El cociente de tiempos queda **inconcluso**. Esta observación se mantiene separada de los casos obligatorios.
+
+**Condición de cierre de la tercera revisión.** Revalidar la ortogonalidad de las colas de D5 tras uno o varios reflectores, conservar las decisiones de rango y pivote, comprobar que la entrada de D6 rechaza destinos internos antes de escribir y repetir la verificación con las huellas del candidato corregido. Las cifras de rendimiento siguen asociadas a los ejecutables y controladores identificados en sus informes.
