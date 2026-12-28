@@ -1,0 +1,87 @@
+main.n
+  20: `Input.Value` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  29: `Input.Values` puede reservar en 2 sitios
+      31:14 llama a `List<F64>.Reserve`, que puede ampliar una lista
+      33:18 llama a `List<F64>.Push`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  38: `Input.Vector3` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  45: `Input.Vector4` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  50: `Input.Matrix4` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  68: `Take` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_block`, `no_suspend`
+  75: `Vector` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_block`, `no_suspend`
+  83: `Matrix` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_block`, `no_suspend`
+  93: `Report` puede reservar en 3 sitios; como mucho 3 reservas por llamada
+      96:15 puede unir textos en uno nuevo
+      96:17 puede pasar un valor a texto
+      96:27 puede pasar un valor a texto
+      cumple `no_block`, `no_suspend`
+  100: `Fixed3` puede reservar en 3 sitios
+      105:18 llama a `List<Vec3>.Push`, que puede ampliar una lista; puede repetirse
+      108:18 llama a `List<Vec3>.Push`, que puede ampliar una lista; puede repetirse
+      128:5 llama a `Report`, que puede pasar un valor a texto, en la línea 96
+      cumple `no_block`, `no_suspend`
+  131: `Fixed4` puede reservar en 4 sitios
+      137:18 llama a `List<Mat4>.Push`, que puede ampliar una lista; puede repetirse
+      141:22 llama a `List<Mat4>.Push`, que puede ampliar una lista; puede repetirse
+      143:22 llama a `List<Vec4>.Push`, que puede ampliar una lista; puede repetirse
+      168:5 llama a `Report`, que puede pasar un valor a texto, en la línea 96
+      cumple `no_block`, `no_suspend`
+  171: `Products` reserva siempre en 11 sitios
+      172:19 llama a `Input.Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      173:19 llama a `Input.Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      174:19 llama a `Input.Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      175:19 llama a `Input.Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      176:54 crea una lista
+      177:54 crea una lista
+      178:49 crea una lista
+      179:13 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      180:24 llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      192:36 llama a `Multiply`, que llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      196:5 llama a `Report`, que puede pasar un valor a texto, en la línea 96
+      cumple `no_block`, `no_suspend`
+  199: `Systems` reserva siempre en 15 sitios
+      202:19 llama a `Input.Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      203:19 llama a `Input.Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      204:19 llama a `Input.Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      205:19 llama a `Input.Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      206:50 crea una lista
+      209:14 llama a `List<Slice<F64>>.Push`, que puede ampliar una lista; puede repetirse
+      212:14 llama a `List<Slice<F64>>.Push`, que puede ampliar una lista; puede repetirse
+      217:18 llama a `List<LuFactor>.Push`, que puede ampliar una lista; puede repetirse
+      217:42 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      225:33 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      226:32 llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      231:36 llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      236:33 llama a `Cholesky`, que llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      237:32 llama a `CholeskyFactor.Solve`, que llama a `Slice<F64>.ToList`, que puede ampliar una lista; puede repetirse
+      241:5 llama a `Report`, que puede pasar un valor a texto, en la línea 96
+      cumple `no_block`, `no_suspend`
+  244: `Probability` puede reservar en 3 sitios
+      245:23 llama a `Input.Values`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      246:15 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      258:5 llama a `Report`, que puede pasar un valor a texto, en la línea 96
+      cumple `no_block`, `no_suspend`
+  261: `Number` puede reservar en 1 sitio
+      262:44 llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      cumple `no_block`, `no_suspend`
+  265: `Main` puede reservar en 12 sitios
+      266:16 llama a `Number`, que llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      267:19 llama a `Number`, que llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      267:30 llama a `Number`, que llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      267:41 llama a `Number`, que llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      267:52 llama a `Number`, que llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      268:28 llama a `ReadBytes`, que llama a `LoadBytes`, que puede crear un texto; puede repetirse
+      268:52 llama a `Require`, que llama a `Get`, que llama a `Args`, que llama a `RawArgs`, que puede crear un texto; puede repetirse
+      271:9 llama a `Fixed3`, que llama a `List<Vec3>.Push`, que puede ampliar una lista; puede repetirse
+      273:9 llama a `Fixed4`, que llama a `List<Mat4>.Push`, que puede ampliar una lista; puede repetirse
+      275:9 llama a `Products`, que crea una lista, en la línea 176; puede repetirse
+      277:9 llama a `Systems`, que crea una lista, en la línea 206; puede repetirse
+      279:9 llama a `Probability`, que llama a `Report`, que puede pasar un valor a texto, en la línea 96; puede repetirse
+      cumple `no_suspend`

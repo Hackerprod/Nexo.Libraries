@@ -1,0 +1,287 @@
+{
+  "M1": {
+    "estado": "verificado",
+    "módulos": [
+      "nexomath",
+      "nexomath.fixed"
+    ],
+    "pruebas": [
+      "valores.TestNormaExtrema",
+      "valores.TestManoDerecha",
+      "valores.TestFijos2",
+      "valores.TestFijos3",
+      "valores.TestFijos4"
+    ],
+    "documentales": [
+      "línea 14"
+    ],
+    "consumidor": [
+      "TestValores"
+    ],
+    "contratos": [],
+    "salida_aislada": "Nexo.Math 0.1.0",
+    "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 3: `f64_bits`, `f64_of_bits`, `math_sqrt`"
+  },
+  "M2": {
+    "estado": "verificado",
+    "módulos": [
+      "nexomath",
+      "nexomath.fixed",
+      "nexomath.geometry"
+    ],
+    "pruebas": [
+      "valores.TestNormaExtrema",
+      "valores.TestManoDerecha",
+      "valores.TestFijos2",
+      "valores.TestFijos3",
+      "valores.TestFijos4",
+      "espacio.TestGiros",
+      "espacio.TestTransformaciones",
+      "espacio.TestCamara"
+    ],
+    "documentales": [
+      "línea 14"
+    ],
+    "consumidor": [
+      "TestValores",
+      "espacio.TestCamara",
+      "espacio.TestParticulas"
+    ],
+    "contratos": [],
+    "salida_aislada": "Nexo.Math 0.1.0",
+    "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 4: `f64_bits`, `f64_of_bits`, `math_sqrt`, `u64_high`"
+  },
+  "M3": {
+    "estado": "verificado",
+    "módulos": [
+      "nexomath",
+      "nexomath.fixed",
+      "nexomath.geometry",
+      "nexomath.dense"
+    ],
+    "pruebas": [
+      "valores.TestNormaExtrema",
+      "valores.TestManoDerecha",
+      "valores.TestFijos2",
+      "valores.TestFijos3",
+      "valores.TestFijos4",
+      "espacio.TestGiros",
+      "espacio.TestTransformaciones",
+      "espacio.TestCamara",
+      "matrices.TestFormas",
+      "matrices.TestVistas",
+      "matrices.TestProductoRectangular",
+      "matrices.TestErroresSinEscritura",
+      "matrices.TestCoeficientes"
+    ],
+    "documentales": [
+      "línea 14"
+    ],
+    "consumidor": [
+      "TestValores",
+      "espacio.TestCamara",
+      "espacio.TestParticulas",
+      "matrices.TestRectangular"
+    ],
+    "contratos": [
+      "compile_fail NX-E1105",
+      "compile_fail NX-E1318",
+      "compile_fail NX-E1308",
+      "compile_fail NX-E0412",
+      "TestCostes"
+    ],
+    "salida_aislada": "Nexo.Math 0.1.0",
+    "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 5: `f64_bits`, `f64_of_bits`, `list_room`, `math_sqrt`, `u64_high`"
+  },
+  "M4": {
+    "estado": "verificado",
+    "módulos": [
+      "nexomath",
+      "nexomath.fixed",
+      "nexomath.geometry",
+      "nexomath.dense",
+      "nexomath.dense.factor"
+    ],
+    "pruebas": [
+      "valores.TestNormaExtrema",
+      "valores.TestManoDerecha",
+      "valores.TestFijos2",
+      "valores.TestFijos3",
+      "valores.TestFijos4",
+      "espacio.TestGiros",
+      "espacio.TestTransformaciones",
+      "espacio.TestCamara",
+      "matrices.TestFormas",
+      "matrices.TestVistas",
+      "matrices.TestProductoRectangular",
+      "matrices.TestErroresSinEscritura",
+      "matrices.TestCoeficientes",
+      "sistemas.TestFactoresLu",
+      "sistemas.TestCholesky",
+      "sistemas.TestAjuste",
+      "sistemas.TestRangoYPivotes",
+      "sistemas.TestRechazos",
+      "sistemas.TestDeterminanteEscalado",
+      "sistemas.TestDivisiones"
+    ],
+    "documentales": [
+      "línea 14"
+    ],
+    "consumidor": [
+      "TestValores",
+      "espacio.TestCamara",
+      "espacio.TestParticulas",
+      "matrices.TestRectangular",
+      "sistemas.TestEquilibrio",
+      "sistemas.TestRecta"
+    ],
+    "contratos": [
+      "compile_fail NX-E1105",
+      "compile_fail NX-E1318",
+      "compile_fail NX-E1308",
+      "compile_fail NX-E0412",
+      "TestCostes"
+    ],
+    "salida_aislada": "Nexo.Math 0.1.0",
+    "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 6: `f64_bits`, `f64_of_bits`, `list_append`, `list_room`, `math_sqrt`, `u64_high`"
+  },
+  "M5": {
+    "estado": "verificado",
+    "módulos": [
+      "nexomath",
+      "nexomath.fixed",
+      "nexomath.geometry",
+      "nexomath.dense",
+      "nexomath.dense.factor",
+      "nexomath.numeric"
+    ],
+    "pruebas": [
+      "valores.TestNormaExtrema",
+      "valores.TestManoDerecha",
+      "valores.TestFijos2",
+      "valores.TestFijos3",
+      "valores.TestFijos4",
+      "espacio.TestGiros",
+      "espacio.TestTransformaciones",
+      "espacio.TestCamara",
+      "matrices.TestFormas",
+      "matrices.TestVistas",
+      "matrices.TestProductoRectangular",
+      "matrices.TestErroresSinEscritura",
+      "matrices.TestCoeficientes",
+      "sistemas.TestFactoresLu",
+      "sistemas.TestCholesky",
+      "sistemas.TestAjuste",
+      "sistemas.TestRangoYPivotes",
+      "sistemas.TestRechazos",
+      "sistemas.TestDeterminanteEscalado",
+      "sistemas.TestDivisiones",
+      "calculo.TestReducciones",
+      "calculo.TestProbabilidades",
+      "calculo.TestBiseccion",
+      "calculo.TestSemisumas",
+      "calculo.TestSimpson"
+    ],
+    "documentales": [
+      "línea 14"
+    ],
+    "consumidor": [
+      "TestValores",
+      "espacio.TestCamara",
+      "espacio.TestParticulas",
+      "matrices.TestRectangular",
+      "sistemas.TestEquilibrio",
+      "sistemas.TestRecta",
+      "calculo.TestCalculo",
+      "calculo.TestClasificar"
+    ],
+    "contratos": [
+      "compile_fail NX-E1105",
+      "compile_fail NX-E1318",
+      "compile_fail NX-E1308",
+      "compile_fail NX-E0412",
+      "TestCostes"
+    ],
+    "salida_aislada": "Nexo.Math 0.1.0",
+    "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 6: `f64_bits`, `f64_of_bits`, `list_append`, `list_room`, `math_sqrt`, `u64_high`"
+  },
+  "M6": {
+    "estado": "verificado",
+    "pruebas": [
+      "valores.TestNormaExtrema",
+      "valores.TestManoDerecha",
+      "valores.TestFijos2",
+      "valores.TestFijos3",
+      "valores.TestFijos4",
+      "valores.TestFronteraDeNorma",
+      "espacio.TestGiros",
+      "espacio.TestTransformaciones",
+      "espacio.TestCamara",
+      "matrices.TestFormas",
+      "matrices.TestVistas",
+      "matrices.TestProductoRectangular",
+      "matrices.TestErroresSinEscritura",
+      "matrices.TestCoeficientes",
+      "matrices.TestGemvConResto",
+      "sistemas.TestFactoresLu",
+      "sistemas.TestCholesky",
+      "sistemas.TestAjuste",
+      "sistemas.TestRangoYPivotes",
+      "sistemas.TestRechazos",
+      "sistemas.TestDeterminanteEscalado",
+      "sistemas.TestDivisiones",
+      "sistemas.TestAjusteEscalado",
+      "sistemas.TestEscalasIndependientes",
+      "sistemas.TestColumnaMaxima",
+      "sistemas.TestEmpateDelDeterminante",
+      "calculo.TestReducciones",
+      "calculo.TestProbabilidades",
+      "calculo.TestBiseccion",
+      "calculo.TestSemisumas",
+      "calculo.TestSimpson"
+    ],
+    "documentales": [
+      "línea 14",
+      "línea 44",
+      "línea 74",
+      "línea 112",
+      "línea 146"
+    ],
+    "consumidor": [
+      "TestValores",
+      "espacio.TestCamara",
+      "espacio.TestParticulas",
+      "matrices.TestRectangular",
+      "sistemas.TestEquilibrio",
+      "sistemas.TestRecta",
+      "calculo.TestCalculo",
+      "calculo.TestClasificar"
+    ],
+    "contratos": [
+      "compile_fail NX-E1105",
+      "compile_fail NX-E1318",
+      "compile_fail NX-E1308",
+      "compile_fail NX-E0412",
+      "TestCostes",
+      "TestOtrosContratos"
+    ],
+    "salida_aislada": "Nexo.Math 0.1.0",
+    "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 6: `f64_bits`, `f64_of_bits`, `list_append`, `list_room`, `math_sqrt`, `u64_high`",
+    "corpus": 1777,
+    "series": 20,
+    "paquete": "sha256:e4ec742e8c4fc1cbc798cb0b606b60c5d748cb58d860e9cc8ba46bebbcdfe6bd",
+    "ampliado": 3000,
+    "recursivas": 45,
+    "documentales_recursivos": 10,
+    "copia_mínima": 39,
+    "muestras_seleccionadas": 900,
+    "registros": 2284,
+    "diagnósticos": 13,
+    "campañas": {
+      "confirmación": 6,
+      "inicial": 14
+    },
+    "orden_aislado": "python -B pruebas/reproducir.py \"$OUT/repeticion\" --binarios",
+    "huellas_iguales": 29
+  }
+}

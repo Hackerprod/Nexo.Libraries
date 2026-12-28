@@ -193,4 +193,25 @@ Se usa IEEE 754 binary64 con ε = 2⁻⁵² y redondeo al más próximo con empa
 
 ## Comprobar la distribución
 
-En esta carpeta ejecuta `nexo check`, `nexo check --costs`, `nexo check --trust`, `nexo test`, `nexo test --doc`, `nexo fmt . --check` y `nexo doc --json`. La distribución solo necesita Nexo y su biblioteca estándar. El consumidor de ejemplo se encuentra en `ejemplos/math` del repositorio. Allí, `nexo run --no-hot` comprueba también la cámara, el paso de partículas, las cargas de equilibrio, la recta ajustada y la clase máxima de cada fila.
+La carpeta `Nexo.Math/` contiene el paquete, los [ejemplos](ejemplos/main.n), las [pruebas](pruebas/README.md), el [banco de rendimiento](benchmarks/README.md) y la [verificación](docs/verificacion.md). El paquete solo necesita Nexo y su biblioteca estándar. Para instalar una copia mínima conserva `nexo.toml`, los archivos `.n` de esta carpeta, `dense/` y este manual. Puedes incluir `ejemplos/` sin cambiar su bloqueo.
+
+En la distribución completa, desde `Nexo.Math/`, comprueba los bloqueos antes de ejecutar las demás órdenes.
+
+```sh
+set -eu
+for p in ejemplos pruebas/contratos pruebas/corpus benchmarks/nexo
+do
+    nexo lock "$p" --check
+done
+nexo lock --check
+nexo check
+nexo check --costs
+nexo check --trust
+nexo fmt . --check
+nexo test
+nexo test --doc
+nexo doc --json
+(cd ejemplos && nexo run --no-hot)
+```
+
+La suite recursiva incluye proyectos anidados. Para probar solo la biblioteca usa `nexo test nexomath.n` y `nexo test --doc README.md`. El consumidor comprueba la cámara, el paso de partículas, las cargas de equilibrio, la recta ajustada y la clase máxima de cada fila.
