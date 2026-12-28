@@ -190,7 +190,7 @@ fn AttributeValue(s: view String, at: edit I64, limit: view I64) -> String {
     if quoted and at < limit {
         at += 1;
     }
-    return entities.Read(s, start, end, true);
+    return entities.Read(s, start, end, true, false);
 }
 
 struct Attributes {
@@ -275,7 +275,7 @@ fn Void(name: view String) -> Bool with no_alloc, no_io {
 
 fn SpecialText(d: edit dom.Document, element: view dom.Node, name: view String, s: view String, at: edit I64, limit: view I64, rcdata: view Bool) {
     let end = tokens.SpecialEnd(s, at, limit, name);
-    Text(edit d, element, entities.Read(s, at, end, rcdata), name == "textarea");
+    Text(edit d, element, entities.Read(s, at, end, rcdata, false), name == "textarea");
     at = end;
     // Solo RCDATA consume aquí el cierre. En style y script lo procesa
     // el despacho ordinario para retirar el elemento de la pila.
@@ -321,7 +321,7 @@ fn StartTag(d: edit dom.Document, stack: edit Open, s: view String, at: edit I64
     return special and (key.name == "pre" or key.name == "listing");
 }
 
-fn Parse(d: edit dom.Document, s: view String, limit: view I64) {
+fn Parse(d: edit dom.Document, s: view String, limit: view I64, normalized: view Bool) {
     var stack = Open(dom.Root(d), [], [], []);
     var at = 0;
     var skipLf = false;
@@ -331,7 +331,7 @@ fn Parse(d: edit dom.Document, s: view String, limit: view I64) {
             while at < limit and s.ByteAt(at) != 60 {
                 at += 1;
             }
-            Text(edit d, Current(stack), entities.Read(s, start, at, true), skipLf);
+            Text(edit d, Current(stack), entities.Read(s, start, at, true, normalized), skipLf);
             skipLf = false;
             continue;
         }
@@ -344,7 +344,7 @@ fn Parse(d: edit dom.Document, s: view String, limit: view I64) {
             at += 4;
             let start = at;
             let end = tokens.CommentEnd(s, edit at, limit);
-            Leaf(edit d, Current(stack), dom.Kind.Comment, entities.Read(s, start, end, false));
+            Leaf(edit d, Current(stack), dom.Kind.Comment, entities.Read(s, start, end, false, false));
         } else if tokens.Starts(s, at, limit, "<!") {
             at += 2;
             tokens.SkipTag(s, edit at, limit);
@@ -386,12 +386,12 @@ pub fn Fill(d: edit dom.Document, source: view String) with no_io {
         }
     }
     if start == 0 {
-        Parse(edit d, source, at);
+        Parse(edit d, source, at, false);
     } else {
         if at > start {
             edit normalized.Append(source.SliceBytes(start, at).Or(""));
         }
-        Parse(edit d, normalized, normalized.ByteLen());
+        Parse(edit d, normalized, normalized.ByteLen(), true);
     }
     d.version += 1;
 }

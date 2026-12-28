@@ -37,6 +37,9 @@ for mode in run build; do
 done
 grep -Fqx "PASS 12 orígenes liberados y 36 resultados compactos" "$build/memory-build"
 
+# No se necesita el historial ni otra revisión para este control.
+python3 scripts/text_memory.py "$build/text-memory"
+
 cxx=("${CXX:-g++}" -std=c++20 -I"$native/include" -I"$native/src" -I"$native/src/style_runtime"
      -pthread -ffunction-sections -fdata-sections)
 "${cxx[@]}" -c "$native/src/css/css_length.cpp" -o "$build/css_length.o"
@@ -282,10 +285,23 @@ run_series() {
     if [[ $name == ampliada ]]; then
         python3 scripts/variable_measure.py "$dir" "$build/compiled" "$build/measure"
     fi
-    local digest
+    # Conservar los ocho flujos completos de la etapa 10.
+    local digest wanted
     for part in input expected run build; do
         digest=$(sha256sum "$dir/$part")
         echo "SHA-256 $name $part ${digest%% *}"
+        case "$name/$part" in
+            habitual/input) wanted=618e503d7e4a3cf6f430f4a3def3e809b4a00cb56db67c089d318977a8466d16 ;;
+            habitual/expected) wanted=9ac8f5d04987f126dfd93c7406c83351084df923c6bf23814f75a0215f92ef51 ;;
+            habitual/run|habitual/build) wanted=4a80c2e940e901dbde86f6376882645630d926c2b1df2592572311ddccf897a6 ;;
+            ampliada/input) wanted=4c0c74235b6eda306b7934b804d25948dd5c4192ec3ea375320d73e502df59e6 ;;
+            ampliada/expected) wanted=f4e821b03a81fd9951ac8a7b3404917f13237efe1ce51453d03fc33bb90c19eb ;;
+            ampliada/run|ampliada/build) wanted=9cb245d8be2fa624e38ec3a2d73e5af446207d01caaed8dd4d4e247d84f70a04 ;;
+        esac
+        if [[ ${digest%% *} != "$wanted" ]]; then
+            echo "Ha cambiado el flujo $name/$part de la etapa 10" >&2
+            exit 1
+        fi
     done
 }
 

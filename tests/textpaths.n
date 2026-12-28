@@ -1,0 +1,161 @@
+// Cada operación se ejecuta sola. El catálogo externo entrega los bytes
+// esperados en archivos independientes, incluso cuando hay NUL o saltos.
+use ui.dom;
+use ui.declaration;
+use std.cli;
+use std.fs;
+use std.parse;
+use std.time;
+
+struct Case {
+    id: String;
+    op: String;
+    file: String;
+    at: I64;
+}
+
+struct Times {
+    read: I64;
+    extract: I64;
+}
+
+fn TextMark(phase: view I64, trace: view Bool) {
+    if trace {
+        Print("{phase}");
+    }
+}
+
+fn TextObserve(tag: view I64, value: view String) {
+    if tag < -1 {
+        Print("{value}");
+    }
+}
+
+fn Publish(start: view I64, times: edit Times) -> I64 {
+    times.read = time.Ticks() - start;
+    TextMark(2, false);
+    return time.Ticks();
+}
+
+fn Fields(c: view Case, b: view declaration.Block, out: edit List<String>) {
+    Print("B {c.id} {b.ByteCount} {b.SegmentCount} {b.MalformedCount} {b.EmptyCount} {b.LexicalError} {b.Items.Len()}");
+    for i in 0..<b.Items.Len() {
+        let row = b.Items[i];
+        Print("D {c.id} {row.Segment} {row.Begin} {row.Colon} {row.End} {row.Custom} {row.Important} {row.HasVariable} {row.ValidPending}");
+        edit out.Push(row.Name);
+        edit out.Push(row.Value);
+        match row.OriginalValue {
+            Some(value) => {
+                edit out.Push(value);
+            },
+            None => {}
+        }
+    }
+}
+
+fn Read(c: view Case, s: view String, times: edit Times) -> Result<List<String>, I64> {
+    var out: List<String> = [];
+    let op = c.op;
+    var after = 0;
+    let delimiter = if op.EndsWith("slash") then declaration.Delimiter.Slash else declaration.Delimiter.Comma;
+    if op == "inline" {
+        var d = dom.NewDocument();
+        let n = dom.CreateElement(edit d, "i");
+        dom.SetAttribute(edit d, n, "style", s).OrErr(1)?;
+        TextMark(1, false);
+        let start = time.Ticks();
+        let b = declaration.Inline(d, n).OrErr(1)?.OrErr(1)?;
+        after = Publish(start, edit times);
+        Fields(c, b, edit out);
+    } else {
+        TextMark(1, false);
+        if op == "token" {
+            let start = time.Ticks();
+            let t = declaration.TokenAt(s, c.at).OrErr(1)?;
+            after = Publish(start, edit times);
+            Print("T {c.id} {t.Kind} {t.Begin} {t.End} {t.Serialization} {t.EscapeTail}");
+        } else if op == "single" or op == "decode" {
+            let start = time.Ticks();
+            let result = if op == "single" then declaration.SingleIdentifier(s) else declaration.DecodeIdentifier(s);
+            after = Publish(start, edit times);
+            match result {
+                Some(name) => {
+                    edit out.Push(name);
+                },
+                None => {}
+            }
+        } else if op == "parse" {
+            let start = time.Ticks();
+            let b = declaration.Parse(s).OrErr(1)?;
+            after = Publish(start, edit times);
+            Fields(c, b, edit out);
+        } else if op == "strip" {
+            let start = time.Ticks();
+            let priority = declaration.StripImportant(s);
+            after = Publish(start, edit times);
+            AssertEq(priority.Important, false);
+            edit out.Push(priority.Value);
+        } else if op.StartsWith("first") {
+            let start = time.Ticks();
+            let first = declaration.FirstDelimiter(s, delimiter);
+            after = Publish(start, edit times);
+            AssertEq(first.Or(-1), c.at);
+        } else if op.StartsWith("split") {
+            let start = time.Ticks();
+            let parts = declaration.Split(s, delimiter);
+            after = Publish(start, edit times);
+            AssertEq(parts.IsNone(), c.at < 0);
+            out = (move parts).Or([]);
+        } else {
+            let start = time.Ticks();
+            let d = dom.ParseHtml(s);
+            after = Publish(start, edit times);
+            AssertEq(dom.ChildCount(d, dom.Root(d)), 1);
+            let root = dom.DocumentElement(d).OrErr(1)?;
+            if op == "attribute" {
+                edit out.Push(dom.Attribute(d, root, "a").OrErr(1)?.Value);
+            } else {
+                let node = if op == "nested" then dom.Child(d, root, 0).OrErr(1)? else root;
+                let kind = if op == "comment" then dom.Kind.Comment else dom.Kind.Text;
+                AssertEq(dom.NodeKind(d, node) == Some(kind), true);
+                edit out.Push(dom.TextContent(d, node).OrErr(1)?.Value);
+            }
+        }
+    }
+    times.extract = time.Ticks() - after;
+    TextMark(3, false);
+    return Ok(move out);
+}
+
+fn Sample(c: view Case, expected: view List<String>) -> Result<(), I64> {
+    var times = Times(0, 0);
+    TextMark(0, false);
+    let s = fs.ReadText("../inputs/{c.file}")?;
+    TextObserve(-1, s);
+    let result = Read(c, s, edit times)?;
+    for i in 0..<result.Len() {
+        TextObserve(i, result[i]);
+    }
+    Drop(s);
+    TextMark(4, false);
+    AssertEq(result, expected);
+    let count = result.Len();
+    Drop(result);
+    TextMark(5, false);
+    Print("R {c.id} {count} {times.read} {times.extract}");
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    for line in fs.ReadText("../cases.txt")?.Lines() {
+        if not line.IsEmpty() {
+            let f = line.Split(" ");
+            var expected: List<String> = [];
+            for i in 4..<f.Len() {
+                edit expected.Push(fs.ReadText("../inputs/{f[i]}")?);
+            }
+            Sample(Case(f[0], f[1], f[2], parse.I64(f[3])?), expected)?;
+        }
+    }
+    return Ok(());
+}

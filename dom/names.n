@@ -1,3 +1,8 @@
+use package.compact;
+use std.text;
+
+const nul: String = comptime text.FromBytes([0]).Or("");
+
 // La API de AetherUI recibe cadenas terminadas en NUL. Calcular su límite
 // en bytes permite comparar directamente sobre la entrada de Nexo.
 pub fn Length(source: view String) -> I64 with no_alloc, no_io {
@@ -10,8 +15,16 @@ pub fn Length(source: view String) -> I64 with no_alloc, no_io {
 }
 
 pub fn Literal(source: view String) -> String with no_io {
-    let end = Length(source);
-    return if end == source.ByteLen() then source else source.SliceBytes(0, end).Or("");
+    // Un mismo valor íntegro puede usarse en muchos registros sin copiar
+    // sus bytes en cada alta. Solo el prefijo truncado se desvincula.
+    match source.IndexOf(nul) {
+        None => {
+            return source;
+        },
+        Some(end) => {
+            return compact.Prefix(source, end);
+        }
+    }
 }
 
 pub fn Lower(b: view U8) -> U8 with no_alloc, no_io {

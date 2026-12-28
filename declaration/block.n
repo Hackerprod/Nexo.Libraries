@@ -2,6 +2,7 @@ use std.math;
 use std.text;
 use super.{Block, Declaration, Error, Kind, Serialization, components, pending};
 use package.textual;
+use package.compact;
 use package.lexer.Next;
 
 const maxBytes: I64 = comptime 16777216;
@@ -44,15 +45,7 @@ fn Effective(s: view String) -> Result<String, Error> {
     if count == s.ByteLen() {
         return Ok(s);
     }
-    let prefix = s.SliceBytes(0, count).Or("");
-    // En build una porción puede conservar toda su fuente. Desvincularla
-    // si la cola descartada es más larga que el texto efectivo.
-    if s.ByteLen() - count > count {
-        var detached = "";
-        edit detached.Append(prefix);
-        return Ok(detached);
-    }
-    return Ok(prefix);
+    return Ok(s.SliceBytes(0, count).Or(""));
 }
 
 fn Mask(s: view String, error: edit Bool) -> String {
@@ -107,7 +100,8 @@ fn Publish(clean: view String, original: view String, span: view Span, result: e
         result.MalformedCount += 1;
         return Ok(());
     }
-    let decoded = components.Single(clean.SliceBytes(span.begin, span.colon).Or("")).Or("");
+    var detached = false;
+    let decoded = components.Single(clean.SliceBytes(span.begin, span.colon).Or(""), edit detached).Or("");
     if decoded.IsEmpty() {
         result.MalformedCount += 1;
         return Ok(());
@@ -119,7 +113,7 @@ fn Publish(clean: view String, original: view String, span: view Span, result: e
         result.EmptyCount += 1;
         return Ok(());
     }
-    let name = if custom then decoded else textual.Fold(decoded);
+    let name = if custom then decoded else textual.Fold(decoded, edit detached);
     var source = priority.Value;
     var alternative: Option<String> = None;
     if custom or name == "backdrop-filter" or name == "-webkit-backdrop-filter" {
@@ -127,10 +121,13 @@ fn Publish(clean: view String, original: view String, span: view Span, result: e
         if not custom {
             source = raw.Value;
         } else if raw.Value != source {
-            alternative = Some(raw.Value);
+            alternative = Some(compact.Part(raw.Value));
         }
     }
-    edit result.Items.Push(Declaration(name, source, alternative, priority.Important, custom, pending.Has(source), pending.Valid(source), segment, span.begin, span.colon, span.end));
+    // El separador garantiza cortes estrictos en ambos lados, tanto en
+    // la máscara como en el original. Conservar solo los textos elegidos.
+    let key = if detached then name else compact.Part(name);
+    edit result.Items.Push(Declaration(key, compact.Part(source), alternative, priority.Important, custom, pending.Has(source), pending.Valid(source), segment, span.begin, span.colon, span.end));
     return Ok(());
 }
 

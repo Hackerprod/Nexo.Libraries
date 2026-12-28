@@ -1,5 +1,363 @@
 # Validación de Nexo.UI
 
+## Ajuste de la memoria retenida por los lectores de texto
+
+### Ejecución de C
+
+La base presentó vínculos con la entrada o capacidad sobrante en 485 de 1 527 casos. La candidata corrigió los 485 y mantuvo las altas manuales que comparten un valor íntegro. Las dos series de comparación con AetherUI conservaron todos los bytes. Las ocho confirmaciones de tiempo descartaron un exceso uniforme a la resolución de cada carga. Se detallan más abajo la dispersión, los costes de las copias y los límites de esa conclusión.
+
+[Plan aprobado por B](docs/etapas/10-retencion-texto-plan.md), SHA-256 `7917e31dca4a6f3a6534122e33eeaaef08e6f4bb97614752c31162ad67093c5f`. La base publicada de la etapa 10 fue `9f4922c6aee82333dde27c1e95512641d2f77a2a`. En [el bloqueo](tests/nexo.lock) solo cambió el SHA-256 de `ui`, de `23f692d4cbfc8612532ed0727667b2c1736c3af2ff5d33117c7775616be13555` a `8b888fc1622bd97fa9a4e12977bb0f1b3ac19c325aa7d2031b610e9a48f28f09`.
+
+La primera candidata, paquete `7d2b934e4725c2ea92910bd075c66b9f21878e116495a4d542d28ef7d468650a`, siguió el plan `bf09254c799a9a094337a9b7746fc4bad3cc39c6ab44a1222763e79272fc9515`. En la repetición compilada, `Compile` sobre 256 KiB tardó 1,103 veces el tiempo de materialización y `StripImportant`, 1,030. Las medianas de ambos órdenes superaron uno en las dos series. En directo ocurrió lo mismo con HTML con entidades, con cociente 1,019 en la repetición. Se volvió a A y B con las muestras. La segunda candidata localizó el primer NUL con `IndexOf` en [el selector](selector/parser.n), tras rechazar el exceso de longitud del perfil estricto y antes de construir el índice.
+
+El segundo paquete `dadac9ca9af3926b51a0c38f71fcf2f1c384f567dd43cb59e074d4038fb333e9` siguió el plan `94e598472f8a621fd2d10d6b7b50b091c5b0c2823e7ae25cf19b073a031c1579`. Tras las dos series y el desempate hubo 38 comparaciones sin señal sostenida y cinco pendientes. En `build` quedaron pendientes las tres divisiones válidas y en `run`, los bloques de nombres plegados y de campos de 23 bytes. En `run entities-256k` se midió deterioro con tres de cuatro pérdidas simultáneas por orden. El [plan ratificado](docs/etapas/10-retencion-texto-plan.md#segundo-diagnóstico-y-corrección-acotada) conserva las razones por cada orden y las decisiones de las dos primeras candidatas. Se volvió a A y B antes de modificar la biblioteca y se conservaron las muestras de cada paquete por separado.
+
+La tercera candidata mantiene la búsqueda de NUL y ajusta la búsqueda inicial de entidades HTML, la publicación de `Split` y la lectura de nombres de declaraciones ya validados. Su `tests/nexo.lock` tiene SHA-256 `717a2d51ad9cb8c96f61fb5079d948cdc71966f9968480efd027782b8bb25dc3`.
+
+Nexo 0.9.0 `b87b8031c08f1e1afec119aa438cf64d5ae7d989`, igual a `nexo.rev` y a `origin/main` del seguimiento independiente actualizado por coordinación. Ejecutable SHA-256 `bb3e94db8b8981eeef0fff01ae9955a7809aa6b7c4833d7ef89063f0e392a0fd`. AetherUI `8e40bce9006dee8a6cf98426c47b456ecbc02c25`. Originales limpios. Linux 6.18.64 x86-64, AMD EPYC 9V74, glibc 2.41, GCC y G++ 14.2.0, CMake 3.31.6 y Python 3.12.14, cuota de cuatro CPU y 16 GiB.
+
+```bash
+export PATH=/workspace/scratch/target/release:$PATH
+export NEXO_REPO=/workspace/Nexo-seguimiento AETHER=/workspace/AetherUI CXX=g++
+export TMPDIR="$(mktemp -d /workspace/scratch/texto.XXXXXXXX)"
+bash scripts/upstream.sh
+git -C "$NEXO_REPO" rev-parse origin/main
+nexo version
+sha256sum "$(command -v nexo)" docs/etapas/10-retencion-texto-plan.md
+(cd tests && nexo lock --check && nexo check && nexo doc ui --json)
+git diff -- tests/nexo.lock
+nexo fmt . --check
+nexo check
+nexo test --timeout 240 --json
+nexo check --costs --json
+nexo check --trust --json
+bash scripts/check.sh --both
+CMAKE_BUILD_PARALLEL_LEVEL=1 bash scripts/check-variable-runtime.sh
+git diff --check
+git -C ../Nexo status --porcelain
+git -C "$AETHER" status --porcelain
+```
+
+Coordinación actualizó el clon de seguimiento. Se generó el bloqueo de cada candidata con `(cd tests && nexo lock)` después de comprobar el cambio pendiente. El bloqueo pasó la comprobación en la base y la candidata. El formato final abarcó 61 archivos. Las 30 pruebas internas conservaron sus nombres y pasaron sin errores. El JSON de `nexo doc ui` obtenido en ambos consumidores coincidió al excluir el número de línea. Contiene ocho módulos públicos, 115 funciones, 34 estructuras, 23 constantes y 22 enumeraciones. Se conservaron contratos, firmas, miembros, visibilidad y documentación. La huella SHA-256 del JSON de API normalizado fue `943b0e21d2115169e8807cad8de5740523cbfbc4dd8782b47217130c9b993e6b`.
+
+En [el control de costes](scripts/internal.py), las 95 funciones de DOM y selectores que prometían `no_alloc`, junto con `TokenAt`, `HasVariable`, `Defaults` y `LocalCount`, conservaron `allocates=never`, `certainty=verified`, cero sitios, máximo cero y promesas `no_alloc` y `no_io`. La confianza mantuvo los 17 símbolos de `std.prelude` y `std.arena`, sin enlaces nuevos. Los sitios estáticos de `block.Effective` pasaron de tres a dos y los de `selector.parser.Parse` de cinco a cuatro. En `entities.Read` se pasó de siete a ocho, en `block.Publish` de nueve a doce, en `components.Single` de dos a tres y en `components.Split` de cinco a nueve. En la división, la construcción de una lista de una sola pieza y el crecimiento de la lista de varias piezas son caminos mutuamente excluyentes. Los sitios estáticos cuentan ambas posibilidades. `StripImportant`, `DecodeIdentifier` y `SingleIdentifier` añadieron un sitio cada una. Las rutas sin publicación de texto conservaron sus cuentas.
+
+### Comparación con AetherUI
+
+Se verificaron las ocho huellas completas de `input`, `expected`, `run` y `build` de las dos series de la [etapa 10](#etapa-10--propiedades-personalizadas-y-sustitución-de-var-por-ámbito). [El verificador](scripts/check.sh) exige ahora los valores exactos. Hubo cero discrepancias por modo. El tiempo del consumidor completo incluye arranque y E/S. Se ejecutaban otras comprobaciones en el equipo. Se excluyen sus máximos de `RUSAGE_CHILDREN` para las conclusiones de memoria, por el efecto del lanzador Python explicado más abajo.
+
+| Serie | Filas por modo | `run`, s | `build`, s |
+| --- | ---: | ---: | ---: |
+| Habitual | 289 133 | 58,407 | 0,652 |
+| Ampliada | 1 521 186 | 420,853 | 4,004 |
+
+Por serie se rechazaron 80 alteraciones de filas y las 40, 80 y 171 copias inválidas de las etapas 8, 9 y 10. Los tres lectores rechazaron 19 presupuestos y 13 recetas inválidas cada uno. Pasaron los diez ejemplos del README en ambos modos y los seis rechazos de propiedad y privacidad. La prueba anterior de variables confirmó 12 orígenes liberados y 36 resultados compactos. El [control independiente del motor](scripts/check-variable-runtime.sh) superó los mismos ocho objetivos nativos de la etapa 10. Se enlazaron los 109 objetos de `aether_core` y la auditoría confirmó 14 casos, 28 ámbitos, 21 valores y cinco resultados de backdrop, cuatro distintos.
+
+### Qué sobrevive al propietario
+
+[El consumidor](tests/textmemory.n) genera valores de 0, 1, 22, 23, 24, 25 y 4 096 bytes, incluidos escalares de dos a cuatro bytes. Distingue origen compacto, `Replace`, prefijo, corte interior, sufijo, intervalo completo de `Replace` y cola tras NUL. El relleno mide al menos 1 MiB. Comprueba por separado el argumento, el contenedor tras soltar la entrada, el campo aislado y la liberación final. Incluye altas manuales, sustituciones, nodos rechazados, HTML en sus dos entradas, selectores únicos y listas, bloques directos e inline, máscaras y originales grandes, prioridades, escapes, valores sin cambios y las dos divisiones. [El catálogo independiente](scripts/text_memory.py) exige presencia y unicidad de los casos, sucesión de accesos, longitudes, identidad, capacidad y liberaciones.
+
+Fuera de las huellas diferenciales se comprobaron además 14 entradas de selectores en los cuatro modos. Se compararon los tres que truncan con el prefijo solo, incluidos los descartes. Se probaron el vacío, NUL inicial, final, repetido y tras un escalar de dos bytes, una cola inválida, un NUL fuera del intervalo visible de un corte y las longitudes 65 535, 65 536 y 65 537 con y sin NUL. Se conservaron los niveles 31, 32 y 33.
+
+Se ejecutaron `nexo run --no-hot`, `nexo build --no-hot` y una copia de `nexo build --no-hot --emit-c` con [la sonda](scripts/text_probe.py). La copia se compiló mediante `gcc -std=gnu11 -O2 -fno-strict-aliasing -ffp-contract=off -pthread` y `-lm -ldl`. Cada sustitución de código exigió una única coincidencia. En ambas revisiones las seis salidas completas coincidieron, SHA-256 `58b8444ee0ef97581a29ae7499abf279079856b43a16ff6c950651361c659702`. El intérprete confirmó los mismos bytes y vidas observables. Las capacidades y el límite de 23 bytes corresponden exclusivamente al ejecutable.
+
+| Revisión | Rutas | Casos | Accesos | Liberaciones observadas | Casos con vínculo o exceso de capacidad |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Base | 118 | 1 527 | 6 527 | 2 397 | 485 |
+| Candidata | 118 | 1 527 | 6 527 | 2 879 | 0 |
+
+La base presentó los 485 defectos previstos. En 419 se observó vínculo y capacidad sobrante, en 48 un vínculo con capacidad ajustada y en 18 exceso de capacidad sin vínculo con la entrada observada, por ejemplo al retener la máscara. Los 1 042 controles restantes pasaron. La sonda identifica los respaldos vivos mediante generaciones. Registra longitud y presencia de búfer, y cuando existe también `used`, `cap` y desplazamiento. La última liberación se observa antes de liberar la memoria. Se cuenta una vez cada respaldo, aunque se consulte por dos vías como ID y anclaje. Un corte estricto breve exige ausencia de búfer, una copia dinámica exige desplazamiento cero e igualdad de longitud, uso y capacidad. Los acumuladores propios de HTML admiten `2 × (n + 1)` bytes por crecimiento y posible supresión del primer LF.
+
+[Los negativos](scripts/text_negative.py) detectaron 13 cambios aislados en copias de la biblioteca. Mantener la fuente de HTML se detectó en 94 casos, usar `Append` para el selector en 25, compartir el prefijo manual truncado en 24, copiar cada alta íntegra en 221, retener un valor de bloque en 143, conservar el nombre de la máscara en 73, mantener una parte intermedia de división en cuatro, la única en 98 y la última en dos. La devolución de texto sin separar en `StripImportant`, `SingleIdentifier` y `DecodeIdentifier` falló en 54, 47 y 46 casos, respectivamente. La pérdida de `OriginalValue` falló al comprobar su presencia y sus bytes. Se rechazaron también la omisión de un caso de 23 bytes, un duplicado, una salida parcial, una liberación desconocida, una entrada sin la reserva grande, un error adicional de la sonda y una fase ausente.
+
+### Reproducir la comparación extensa
+
+La revisión extensa necesita la base de Git y `patch` para reconstruir en copias los paquetes que se devolvieron a A y B. El verificador habitual incluye la comprobación de capacidad de la candidata sin depender del historial. En Linux se usó la CPU lógica 4 para los tiempos. En las pausas de memoria se distribuyeron tres rondas entre las CPU 2, 3 y 4. Cada pareja mantiene la misma CPU y archivos de trabajo separados. En otro equipo se deben elegir CPU permitidas. Se puede omitir `--memory-cpus 2 3 4` para usar una sola.
+
+```bash
+export LC_ALL=C
+mkdir "$TMPDIR/base"
+git archive 9f4922c6aee82333dde27c1e95512641d2f77a2a | tar xf - -C "$TMPDIR/base"
+python3 -B scripts/text_memory.py "$TMPDIR/actual"
+python3 -B scripts/text_memory.py "$TMPDIR/anterior" --base "$TMPDIR/base"
+cmp "$TMPDIR/actual/run.out" "$TMPDIR/anterior/run.out"
+python3 -B scripts/text_negative.py "$TMPDIR/actual" "$TMPDIR/negativos"
+for phase in prepare counts matrix memory; do
+    python3 -B scripts/text_measure.py "$phase" "$TMPDIR/costes" --cpu 4 --memory-cpus 2 3 4 || exit 1
+done
+python3 -B scripts/text_focus.py prepare "$TMPDIR/costes" "$TMPDIR/diagnostico" --cpu 4
+python3 -B scripts/text_paths.py "$TMPDIR/costes" "$TMPDIR/diagnostico" "$TMPDIR/rutas" --cpu 2
+python3 -B scripts/text_publication.py "$TMPDIR/costes" "$TMPDIR/diagnostico" "$TMPDIR/publicacion" --cpu 2
+python3 -B scripts/test_text_inference.py
+# Detener antes las cargas concurrentes y conservar la misma CPU hasta terminar.
+python3 -B scripts/text_focus.py timing "$TMPDIR/costes" "$TMPDIR/diagnostico" --cpu 4
+for phase in timing repeat; do
+    python3 -B scripts/text_measure.py "$phase" "$TMPDIR/costes" --cpu 4 || exit 1
+done
+python3 -B scripts/text_tiebreak.py "$TMPDIR/costes" --cpu 4
+python3 -B scripts/text_confirm.py plan "$TMPDIR/costes" "$TMPDIR/publicacion" "$TMPDIR/confirmacion" --cpu 4
+python3 -B scripts/text_confirm.py run "$TMPDIR/costes" "$TMPDIR/publicacion" "$TMPDIR/confirmacion" --cpu 4
+python3 -B scripts/text_measure.py summary "$TMPDIR/costes" --cpu 4
+```
+
+En la revisión independiente se añade `--also /ruta/a/third/confirm/plan.json` **solo** a la orden `text_confirm.py plan`. Así se incluyen todas las comparaciones que C debía confirmar y las que exijan las nuevas ternas. Se sortean nuevas secuencias en un directorio vacío. Para volver a leer los registros ya tomados, `text_confirm.py summary` usa los mismos directorios sin volver a medir.
+
+[El controlador](tests/textmeasure.n), con SHA-256 `9851c2423c34377246b0feef19f1d7c4f4f5a178f91ad7635274385fc8b8dcb1`, usa [188 cargas](scripts/text_loads.py) y 116 ficheros generados una vez. El SHA-256 del manifiesto `inputs.sha256` es `9e52cfc82488521e91b22220fee551cce6e2e77f2a42487b594594c090cf969a` y el de `jobs.json` es `29372e6bc6f89e2435c5bd1e2665b66db40e925ad7fcce1e9e7f979b909b3b19`. [El lanzador](scripts/text_measure.py) extrae la base y copia la biblioteca candidata en directorios separados. Verifica los bloqueos y las huellas de los ficheros entre fases. Usa un binario normal y otro instrumentado por revisión. El control de materialización toma la base y añade copias de los campos finales susceptibles de compartir en el ejecutable. Los nombres ya decodificados o plegados conservan su escritura original. En directo se elige la referencia según las copias que ya hacía la base. Si la base ya desprendía el texto mediante `Append` de un corte estricto, se conserva ese camino. En el bloque con NUL la base copiaba además los 26 bytes del prefijo temporal.
+
+Los registros `*.jsonl` conservan todas las muestras, incluidas las de calentamiento. [Las tablas derivadas](scripts/text_summary.py) separan los datos por proceso, carga, byte de entrada y campo. Se valida la cantidad de campos y se compara el total de bytes y la huella ordenada de los valores con la base. Cada repetición dentro de una tanda compara además su lista íntegra con la primera, fuera del intervalo de análisis.
+
+### Reservas y capacidad útil
+
+[Los contadores](scripts/text_counts.py) miden altas, bajas, capacidad solicitada, bytes escritos, capacidad viva y máximo simultáneo de `nx_strbuf` en preparación, lectura, descarte de entradas y descarte de resultados. No incluyen cabeceras. Los valores cortos se contabilizan aparte. Un cambio de capacidad por `realloc` se registra como baja y alta sin atribuir movimiento físico de bytes. No se añadieron listas ni índices de producción. En `Split` se visita la lista desde la primera pieza larga si la hay. Esta pasada ocurre solo tras validar el último componente. La última pieza se separa al añadirla. En las 188 cargas se verificó el balance al finalizar y la correspondencia de la escritura dinámica con las copias del control, descontando los 26 bytes temporales del caso de NUL.
+
+| Carga compilada | Bytes retenidos por la base | Bytes retenidos por la candidata |
+| --- | ---: | ---: |
+| Cuatro valores de 24 bytes con `Replace` y cola de 4 MiB, conservados por HTML, selector o identificador | 16 777 312 | 96 |
+| Cuatro valores de 24 bytes de un corte sobre la misma forma de entrada, conservados por `DecodeIdentifier` | 33 554 624 | 96 |
+| Cuatro bloques de nombre y valor de 24 bytes, `Replace` y cola de 4 MiB | 16 777 412 | 192 |
+| Cuatro bloques iguales por corte, incluido `Inline` manual | 33 554 824 | 192 |
+| Solo el valor de 24 bytes vecino de otro de 1 MiB | 1 048 605 | 24 |
+| Solo el valor de 1 MiB del mismo bloque | 1 048 605 | 1 048 576 |
+| 32 altas del mismo valor manual compacto de 1 MiB | 1 048 576 | 1 048 576 |
+| 32 lecturas HTML independientes de ese mismo texto | 1 048 576 | 33 554 432 |
+
+Al pasar de 1 a 2 y 4 MiB de cola se mantuvo la misma capacidad final para resultados iguales de los lectores. Conservar la entrada o darla íntegra al mutador manual mantuvo su respaldo. La copia exacta conservó 96 bytes en los dos orígenes de cuatro valores y `Append` solo se desprendió del corte estricto. En 4 096 declaraciones de nombres y valores de 24 bytes se escribieron 196 608 bytes de resultado. Con comentarios se añadieron los 221 184 de la máscara una vez. La división de 4 096 piezas de 24 bytes escribió 98 304 bytes. A 23 bytes no hubo almacenamiento dinámico de los campos. En la división inválida al final tampoco se copiaron piezas largas. El texto HTML normalizado de 1 048 575 bytes retuvo 2 097 150 y el texto decodificado de 1 048 572 bytes retuvo 2 097 142, iguales a la base.
+
+En bloques y divisiones los intervalos de cada campo son disjuntos. Una alternativa original se conserva solo si es necesaria. La copia adicional cuesta `O(K + Z)` para K resultados con Z bytes. La lectura de bloques mantiene trabajo amortizado `O(N + K + Z)`, espacio total `O(N + D + K + Z)` y retención `O(K + Z)`, con N bytes efectivos y profundidad D. En directo una porción larga puede copiarse al cortarla y otra vez al publicarla. Se evita cortar el intervalo íntegro antes de copiar. En HTML se conserva el crecimiento geométrico de las transformaciones y en el selector único se copia la fuente efectiva una sola vez tras tener éxito. Conservar una referencia a un paso conserva toda la compilación. Conservar solo uno de sus textos mantiene el almacenamiento del propio texto.
+
+Al duplicar dos veces las cargas se observó este crecimiento en el ejecutable. El pico incluye entrada, resultados y temporales de texto simultáneos dentro de la lectura. La columna final corresponde al momento en que ya se soltaron la entrada y los contenedores. Todas las cantidades son bytes de capacidad útil de texto dinámico, excepto la escritura, que cuenta los bytes depositados incluso al crecer un acumulador.
+
+| Carga y tamaños | Escritura | Pico de capacidad | Capacidad final |
+| --- | ---: | ---: | ---: |
+| Bloques con 1 024, 2 048 y 4 096 declaraciones de campos de 24 bytes y comentario | 104 448 / 208 896 / 417 792 | 159 744 / 319 488 / 638 976 | 49 152 / 98 304 / 196 608 |
+| División de 1 024, 2 048 y 4 096 partes de 24 bytes | 24 576 / 49 152 / 98 304 | 50 175 / 100 351 / 200 703 | 24 576 / 49 152 / 98 304 |
+| Misma división con error al final | 0 / 0 / 0 | 25 602 / 51 202 / 102 402 | 0 / 0 / 0 |
+| Texto HTML literal o selector único de 256, 512 y 1 024 KiB | 262 144 / 524 288 / 1 048 576 | 524 288 / 1 048 576 / 2 097 152 | 262 144 / 524 288 / 1 048 576 |
+| Lista con la misma entrada que el selector | 0 / 0 / 0 | 262 144 / 524 288 / 1 048 576 | 0 / 0 / 0 |
+| 8, 16 y 32 lecturas del mismo HTML de 1 MiB | 8 388 608 / 16 777 216 / 33 554 432 | 9 437 184 / 17 825 792 / 34 603 008 | 8 388 608 / 16 777 216 / 33 554 432 |
+
+### Memoria del proceso
+
+Se fijaron `MALLOC_MMAP_THRESHOLD_=4096`, `MALLOC_TRIM_THRESHOLD_=8192` y `MALLOC_ARENA_MAX=1`. Por modo se ejecutaron tres parejas de procesos nuevos para cada una de 98 cargas. Se observó `/proc/PID/status` en cinco pausas por proceso, 5 880 instantáneas en total. Estas corresponden al estado inicial, la preparación de la entrada, la convivencia de entrada y resultados, solo los resultados y la liberación final. Las tablas de memoria incluyen el control de solo preparación. Las cifras de los procesos dependen del asignador, las páginas tocadas y las reservas que el proceso mantiene para reutilizarlas. Para probar la liberación de cada respaldo se usa el seguimiento de generaciones en una copia del C emitido. [#44](https://github.com/Hackerprod/Nexo/issues/44) solicita poder consultar de forma opcional la capacidad, la identidad del almacenamiento compartido y la última liberación desde las herramientas de Nexo. Estas medidas permiten distinguir los textos vivos de las páginas del asignador.
+
+Los picos del proceso de la primera candidata y sus controles están contaminados por la memoria que heredó el hijo de Python antes de `exec`. Se conservan los registros antiguos por separado. Los tiempos, las pausas y las capacidades no dependen de ese pico. En la nueva comparación, [el lanzador mínimo](tests/textmeasure.cpp) crea al consumidor después de su propio `exec`. Envía el PID por un descriptor separado de la entrada y las salidas de prueba. Espera a ese mismo hijo con `wait4` y registra su estado, tiempo de pared monótono, CPU y máximo residente en KiB. [El controlador](scripts/text_process.py) verifica ambos estados y usa ese PID para las dos lecturas de `/proc`.
+
+Al ejecutar `/bin/true` sin y con 64 MiB adicionales en el controlador, tocando cada página, el máximo directo desde Python pasó de 18 048 a 83 292 KiB. El salto fue de 65 244 KiB. Desde el lanzador fue de 384 KiB en ambos casos. No se resta ese suelo de las muestras. La huella de las herramientas se calcula por tramos para evitar que el propio controlador retenga otra copia completa de Nexo.
+
+En los 588 procesos compilados el tramo de `NX_SLAB_SPAN` de 64 GiB ya era visible en la primera pausa como reserva sin acceso en `/proc/PID/maps`. No apareció durante la medición ni se detectó en los 588 procesos directos. No se carga a los textos. La reserva virtual de la pila compilada es de 256 MiB. Se conservan los valores iniciales y las cinco pausas de cada proceso. Las matrices de una lectura por caso y los ensayos con pausas compartieron cuota de CPU con otras comprobaciones. Se registraron períodos limitados en ellos. Solo se usan las series aisladas para tomar decisiones de tiempo.
+
+La tabla muestra medianas de diferencias en KiB respecto al inicio de cada proceso. Cada celda da `VmData / VmSize / VmRSS`. En las reducciones y cortes, la cola mide 4 MiB por origen. El momento de observación principal conserva solo las salidas. La última columna corresponde a la candidata tras liberarlas.
+
+| Modo y salidas | Base | Candidata | Tras liberar |
+| --- | ---: | ---: | ---: |
+| `build`, solo preparar cuatro reducciones | 132 / 132 / 88 | 0 / 0 / 84 | 0 / 0 / 84 |
+| `build`, guardar las cuatro reducciones | 16 400 / 16 400 / 100 | 16 400 / 16 400 / 104 | 0 / 0 / 88 |
+| `build`, cuatro reducciones de 24 bytes en html | 16 400 / 16 400 / 176 | 0 / 0 / 100 | 0 / 0 / 100 |
+| `build`, cuatro identificadores de 24 bytes por corte | 32 784 / 32 784 / 16 484 | 0 / 0 / 84 | 0 / 0 / 84 |
+| `build`, cuatro bloques inline por corte | 32 784 / 32 784 / 16 520 | 0 / 0 / 120 | 0 / 0 / 120 |
+| `build`, valor de 24 bytes vecino de 1 mib | 1 028 / 1 028 / 1 120 | 0 / 0 / 92 | 0 / 0 / 92 |
+| `build`, 4 096 declaraciones de 24 bytes por campo y comentario | 416 / 416 / 576 | 1 220 / 196 / 744 | 1 024 / 0 / 548 |
+| `build`, 32 altas manuales de 1 mib | 1 028 / 1 028 / 1 136 | 1 028 / 1 028 / 1 136 | 0 / 0 / 108 |
+| `build`, 32 lecturas html de 1 mib | 1 028 / 1 028 / 1 132 | 32 896 / 32 896 / 33 068 | 0 / 0 / 172 |
+| `run`, solo preparar cuatro reducciones | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `run`, guardar las cuatro reducciones | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `run`, cuatro reducciones de 24 bytes en html | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `run`, cuatro identificadores de 24 bytes por corte | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `run`, cuatro bloques inline por corte | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `run`, valor de 24 bytes vecino de 1 mib | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `run`, 4 096 declaraciones de 24 bytes por campo y comentario | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `run`, 32 altas manuales de 1 mib | 1 028 / 1 028 / 1 028 | 1 028 / 1 028 / 1 028 | 0 / 0 / 0 |
+| `run`, 32 lecturas html de 1 mib | 32 896 / 32 896 / 32 896 | 32 896 / 32 896 / 32 896 | 0 / 0 / 0 |
+
+El coste depende de qué valores se guardan. Con 32 altas manuales de la misma cadena de 1 MiB se mantuvo un solo respaldo. El pico mediano de la candidata fue de 2 084 KiB en compilado y 32 824 KiB en directo. Al conservar 32 lecturas HTML independientes subió a 35 016 y 64 184 KiB. El ejecutable de la base compartía en esas lecturas y el intérprete ya copiaba. Una reducción grande por `Replace` puede dejar muchas páginas sin tocar. Tras un corte de una fuente escrita antes de recortarla, el ahorro se aprecia también en `VmRSS`. En directo, ni siquiera el control de conservar cuatro entradas reducidas mostró un cambio apreciable en la pausa de preparación.
+
+Hay un coste de asignación adicional al conservar campos separados. En `build block-4096-24-comment`, la base mantuvo una máscara de 221 184 bytes y la candidata 8 192 respaldos de 24 bytes, 196 608 bytes útiles. El pico mediano del proceso pasó de 2 128 a 2 384 KiB. El límite inferior de la zona sin acceso de `/proc/PID/maps` avanzó 1 024 KiB durante la lectura en los tres procesos de la candidata y mantuvo esa posición al liberar los textos. En la base siguió en su posición inicial. En `rt/nx_core.h:450–467,528–535`, `nx_slab_take` habilita al menos 1 MiB cuando se agota la porción disponible. Esto explica el MiB adicional de `VmData` tras la liberación sin crecimiento virtual neto de `VmSize`. La traza de los respaldos confirmó las 8 192 liberaciones y cero bytes de texto vivos al terminar.
+
+### Dónde cambia el trabajo
+
+[El diagnóstico de lectura](scripts/text_focus.py) reconstruye en copias la segunda candidata con [un parche de pruebas](scripts/text_second.patch) y después la primera deshaciendo solo la búsqueda de NUL. Exige las cuatro huellas de paquete. [El mismo programa](tests/textfocus.n) ejecuta 18 cargas en la base y las tres candidatas. Cronometra el análisis y consulta el resultado después. Se obtienen trazas del C emitido por separado del ejecutable que se cronometra.
+
+En el selector se llama a `IndexOf` una vez después del control estricto de 65 536 bytes. En `Compile` y `CompileList` el índice recibe 262 144 bytes con el comentario grande y un byte con `p`, tanto sin cola como con NUL y colas de 1, 2 y 4 MiB. La lista omite la publicación de fuente. En el diagnóstico, las cuatro versiones hicieron dos calentamientos y se midieron 12 rondas en compilado y cuatro en directo. En cada ronda se hicieron 32 768 análisis compilados o 256 directos para el selector corto y las colas, y 32 o uno, respectivamente, para el comentario grande. Esta tabla compara la tercera candidata con la primera mediante la mediana de cocientes emparejados.
+
+| Selector | `Compile` en `build` | Lista en `build` | `Compile` en `run` | Lista en `run` |
+| --- | ---: | ---: | ---: | ---: |
+| Comentario de 256 KiB | 0,801 | 0,808 | 0,693 | 0,750 |
+| Un tipo de un byte | 0,988 | 0,958 | 1,065 | 0,946 |
+| Un tipo, NUL y cola de 1 MiB | 1,024 | 0,950 | 0,906 | 0,949 |
+| Un tipo, NUL y cola de 2 MiB | 1,005 | 1,011 | 1,063 | 1,049 |
+| Un tipo, NUL y cola de 4 MiB | 0,976 | 1,037 | 1,352 | 0,850 |
+
+En `run source-nul-4`, la primera ronda dio 48,245 ms en la tercera candidata y 7,365 ms en la base. Las demás rondas de la candidata dieron 5,291, 8,311 y 4,831 ms. Se conservaron todas. Frente a la base las medianas por orden fueron 0,864 y 4,105, con solo dos cocientes por orden. Para determinar qué parte de la entrada llega al índice se usan las trazas del argumento, que coinciden en las cuatro versiones.
+
+Con el identificador de 256 KiB se contaron tres entradas a `ReadName_Free`, una por `TokenAt`, `StripImportant` y `Split` sin delimitador. La primera consulta solo devuelve metadatos. En la base compilada, cada operación textual comparte la entrada. La candidata y el control que materializa escriben 262 144 bytes en una reserva por operación. En la repetición completa, el cociente de `StripImportant` fue 1,079 frente a la base y 0,989 frente al control. En `Split` fue 1,136 y 0,961, respectivamente. En las 18 cargas de diagnóstico, la base cortó cuatro veces un intervalo completo de 256 KiB. Corresponden al selector único, la prioridad, la división sin delimitador y el HTML literal. Las tres candidatas sustituyeron esos cortes por concatenaciones con literal izquierdo vacío. Se mantuvieron los cortes parciales del texto normalizado y del texto con entidad.
+
+Tras la segunda candidata se preparó otra sonda con 23 entradas. Se compararon los bytes, la cantidad de campos y la huella de la base, la base con materialización y la segunda candidata en los dos modos y en C instrumentado. Se verificaron los saldos de referencias de las 69 trazas y de las 564 del consumidor original. El [diagnóstico de la publicación](docs/etapas/10-retencion-texto-plan.md#diagnóstico-de-la-publicación) recoge las tres huellas y los recuentos originales. La corrección se probó de forma progresiva con esas 23 entradas en copias independientes. Se aisló primero la búsqueda de ampersand, después la pieza única, después el índice de la primera larga y por último la lectura del nombre ya validado. Guardar el token en otra variable local añadía 1 024 adquisiciones y bajas en la carga con escapes. Al pasarlo como `view` al auxiliar privado se evitó ese trabajo.
+
+[El contraste por ruta](scripts/text_paths.py) contiene 250 casos. Se ejecutó en la base, la segunda candidata y la tercera, en directo, compilado y C instrumentado. Se usaron [el mismo consumidor](tests/textpaths.n) y los mismos ficheros con los bytes esperados. El SHA-256 de `cases.txt` es `65ba06acedf66cd16a4d1de94a9df2121f64cbe37989edce3af7c1f3ae586f92`. Se conservaron bytes, orden, presencia, metadatos y límites de los tokens. La tercera candidata mantuvo las escrituras de texto dinámico de la segunda en los 250 casos. [Otra comparación](scripts/text_publication.py) examinó las seis cargas heredadas y el error tardío, también con el control de materialización. Se validaron los 84 resultados. La comprobación inicial esperaba por error una sustitución en la lista de una pieza de la segunda candidata. Esa versión añadía directamente la cadena preparada. Se corrigió el recuento del control antes del cronometraje y se conservó la salida inicial.
+
+- En HTML, `entities-256k` produjo 262 140 bytes. Pasó de 786 458 a 524 320 llamadas a `ByteAt`. Una búsqueda de `&` reemplazó el recorrido inicial de 262 138 bytes. Se mantuvieron los cortes de 262 138 y un byte y las escrituras de 524 278 bytes en los acumuladores. En el diagnóstico de lectura el cociente frente a la segunda candidata fue 0,670 en compilado y 0,700 en directo. Se contrastaron también texto literal, normalización, referencias densas o dañadas y texto crudo. Solo se busca al principio del texto íntegro con decodificación. Con NUL tras 24 bytes y una cola de hasta 4 MiB no se buscó en el intervalo parcial. Con CRLF antes del NUL se buscó solo en los 25 bytes de texto ya normalizado.
+- En los nombres, `Single` exige primero un identificador y el fin significativo. El lector léxico ya ha ejecutado `HasIdent` y consumido el nombre con `NextCode`. Se busca una barra inversa en el intervalo exacto validado. Si la hay se conserva la decodificación, también cuando `EscapeTail` falta. La ruta de `DecodeIdentifier` libre sigue haciendo todas las comprobaciones. En `folded` y `block-1024-23` se sustituyeron 1 024 relecturas por 1 024 búsquedas. Se evitaron 25 600 y 24 576 llamadas a `ByteAt`, respectivamente. El bloque plegado escribió 24 576 bytes en texto dinámico y el de campos breves, cero. Se verificaron también mayúsculas finales, nombres personalizados, escapes y sus terminadores, comentarios y NUL, con lecturas de tokens, identificadores, bloques e inline.
+- En `Split` de una pieza, la tercera candidata construye una lista literal y el control sustituye la entrada de su lista. El control conserva un corte completo, una adquisición y una baja al sustituir el campo. Se declara esta diferencia al interpretar el coste. En 1 024 piezas de 23 bytes se añadió una comprobación de la anchura al encontrar el delimitador mientras no se haya visto una pieza larga. Se suprimió la segunda pasada sobre la lista. Las llamadas a `Long` bajaron de 1 024 a una para la última pieza. En 1 024 piezas de 24 bytes la candidata y el control escribieron 24 576 bytes en 1 024 reservas. La candidata sustituyó 1 023 piezas y añadió la última ya separada. En el error tardío no se hicieron concatenaciones de salida. Las listas de 1 024 piezas crecieron nueve veces. [La sonda](scripts/text_work.py) incluye los sitios de crecimiento que se integran en los bucles. No hubo duplicación de la lista al consumir la opción por movimiento.
+
+### Tiempos de lectura y contraste por orden
+
+Se fijaron 22 cargas en los dos modos. El tiempo de lectura suma intervalos de `std.time.Ticks`. Se midió aparte la preparación, incluida la construcción de las colas. Incluye el análisis, la extracción de resultados y el descarte de los contenedores locales. Las comprobaciones de igualdad y el descarte explícito de las listas devueltas quedan fuera. La pared y la CPU del proceso incluyen arranque, preparación, comprobaciones, liberación y E/S. Cada variante recibió dos calentamientos. Se alternaron los órdenes base, materialización, candidata y candidata, materialización, base. Se midieron primero 12 parejas en compilado y cuatro en directo y después 24 y ocho, duplicando las lecturas por tanda. Durante la repetición compilada, una consulta de los registros de memoria con `grep` en la CPU 2 duró 9,3 s. Se mantuvieron todas las muestras de la CPU 4. Las dos CPU corresponden a núcleos distintos. Los ensayos de memoria y otras compilaciones estaban detenidos.
+
+En compilado se compara con la base salvo en las filas con †, donde el control de materialización es la referencia R. En directo la referencia es la base salvo en `split-1024-24`, que añade una copia por cada parte larga. En los demás casos en directo se retiraron cortes completos que ya copiaban o se conservaron las escrituras anteriores. Las tablas en `timing-*.summary.json` y `repeat-*.summary.json` mantienen los cocientes frente a ambas variantes en las dos series.
+
+[El desempate](scripts/text_tiebreak.py) se fijó para las 22 cargas en ambos modos antes de lanzarlo. Cada carga se ejecutó aislada una sola vez con las tandas de la repetición, dos calentamientos y 24 u ocho ternas de procesos nuevos. Se alternaron R′, R, C y C, R, R′, con dos ejecuciones idénticas de la referencia y una de la candidata. Se compararon los tiempos enteros sin redondear. En los dos modos el control de referencias cruzadas del plan quedó pendiente como exigía la prueba, con tres pérdidas frente a cada referencia y solo dos simultáneas por cada cuatro ternas del mismo orden.
+
+La tabla da las medianas de los cocientes por pareja. C/B compara la candidata con la base en la segunda serie. C/R da la serie inicial y la repetición. Las dos columnas finales cuentan las ternas en que C tardó más que ambas referencias, con C primero y con C último. Hay 12 observaciones por orden en compilado y cuatro en directo. Las tablas `tiebreak-*.csv` conservan por carga y orden los cuartiles y los recuentos por encima, por debajo e iguales a uno para C/R, C/R′, R′/R y C/máx(R, R′).
+
+| Receta | C/B `build` | C/R `build` | C/B `run` | C/R `run` | Pérdidas `build` | Pérdidas `run` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `documents` | 0,997 | 0,972 / 0,997 | 0,977 | 1,136 / 0,977 | 4 / 4 | 1 / 3 |
+| `registration` | 0,952 | 0,970 / 0,952 | 1,095 | 1,131 / 1,095 | 5 / 4 | 1 / 1 |
+| `inline` | 1,012 | 0,976 / 1,012 | 0,969 | 1,052 / 0,969 | 3 / 3 | 0 / 0 |
+| `markup` | 1,057 | 0,983 / 1,057 | 1,018 | 1,052 / 1,018 | 3 / 5 | 3 / 2 |
+| `edit` | 1,015 | 0,962 / 1,015 | 0,586 | 0,651 / 0,586 | 2 / 0 | 0 / 0 |
+| `queries` | 1,045 | 1,011 / 1,045 | 1,101 | 0,944 / 1,101 | 5 / 4 | 1 / 2 |
+| `folded` | 0,845 | 0,875 / 0,845 | 0,853 | 0,967 / 0,853 | 4 / 0 | 1 / 1 |
+| `escaped` | 0,970 | 0,969 / 0,970 | 1,086 | 1,031 / 1,086 | 1 / 3 | 1 / 0 |
+| `block-1024-23` | 1,006 | 0,952 / 1,006 | 0,964 | 0,924 / 0,964 | 2 / 3 | 1 / 1 |
+| `split-1024-23` | 1,007 | 1,099 / 1,007 | 0,989 | 1,100 / 0,989 | 3 / 4 | 2 / 0 |
+| `block-1024-24` † | 0,940 | 0,898 / 0,906 | 0,900 | 1,116 / 0,900 | 3 / 2 | 2 / 0 |
+| `split-1024-24` † | 1,164 | 1,071 / 1,025 | 1,024 | 1,067 / 1,052 | 11 / 9 | 1 / 2 |
+| `late-1024-24` | 0,945 | 0,955 / 0,945 | 0,953 | 1,043 / 0,953 | 3 / 5 | 1 / 1 |
+| `html-256k` † | 0,842 | 0,644 / 0,711 | 0,732 | 0,892 / 0,732 | 0 / 0 | 0 / 0 |
+| `normalized-256k` | 0,765 | 0,648 / 0,765 | 0,705 | 0,738 / 0,705 | 0 / 1 | 0 / 0 |
+| `entities-256k` | 0,780 | 0,717 / 0,780 | 0,730 | 0,912 / 0,730 | 0 / 0 | 0 / 1 |
+| `strip-256k` † | 1,079 | 0,979 / 0,989 | 0,981 | 1,170 / 0,981 | 4 / 3 | 0 / 0 |
+| `split-256k` † | 1,136 | 0,999 / 0,961 | 0,987 | 1,114 / 0,987 | 3 / 4 | 2 / 0 |
+| `source-256k` † | 0,887 | 0,830 / 0,836 | 0,710 | 0,920 / 0,710 | 1 / 0 | 0 / 0 |
+| `list-256k` | 0,786 | 0,777 / 0,786 | 0,740 | 0,781 / 0,740 | 0 / 1 | 0 / 0 |
+| `value-256k` † | 1,085 | 1,020 / 1,001 | 1,012 | 1,047 / 1,012 | 3 / 4 | 1 / 1 |
+| `name-256k` † | 0,871 | 0,880 / 0,815 | 0,787 | 0,880 / 0,787 | 1 / 0 | 0 / 0 |
+
+Medianas de proceso en la repetición completa, excluidos los calentamientos. La pared y la CPU de la tanda abarcan las 22 cargas. La decisión se toma por carga.
+
+| Modo | Variante | Procesos | Pared, s | CPU, s | Pico, KiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `build` | Base | 24 | 1,717 | 1,700 | 3 720 |
+| `build` | Materialización | 24 | 1,865 | 1,837 | 4 072 |
+| `build` | Candidata | 24 | 1,680 | 1,667 | 4 332 |
+| `run` | Base | 8 | 10,250 | 10,217 | 36 162 |
+| `run` | Materialización | 8 | 10,064 | 10,005 | 36 164 |
+| `run` | Candidata | 8 | 9,424 | 9,338 | 36 362 |
+
+Solo `split-1024-24` superó la unidad en ambos órdenes de las dos series respecto a la referencia elegida. Ocurrió tanto en `build` como en `run`. En el ejecutable, el control copia cada pieza directamente desde la primera lista a la segunda. La candidata separa antes las piezas para que el lector entregue una lista propia y al extraerlas adquiere 1 024 referencias más. En ambos casos se escriben 24 576 bytes en texto dinámico. El consumidor que mide la publicación permite comparar el resultado del lector sin atribuirle el traslado de todos esos valores a otra lista.
+
+En directo, `strip-256k` pasó de 1,170 a 0,981 y `split-256k` de 1,114 a 0,987. Según qué versión comenzara, las medianas en la repetición fueron 1,033 y 0,971 para la primera carga y 0,932 y 1,041 para la segunda. En `value-256k` se pasó de 1,047 a 1,012, con 0,962 y 1,025 por orden. En las ternas de estas tres cargas se observaron cero, dos y dos pérdidas simultáneas, respectivamente, de ocho posibles en cada una.
+
+Se verificaron los 2 376 procesos de las ternas, incluidos los calentamientos. Las 528 filas del resumen dieron 41 comparaciones sin señal sostenida, dos pendientes y una con deterioro en este paso. La tabla conserva las tres alertas y las medianas de C/R y C/R′ en cada orden.
+
+| Modo y carga | C primero | C último | Pérdidas simultáneas | Decisión de las ternas |
+| --- | ---: | ---: | ---: | --- |
+| `build split-1024-24` | 1,146 / 1,102 | 1,049 / 1,079 | 11 + 9 = 20/24 | deterioro |
+| `build late-1024-24` | 1,003 / 1,004 | 1,024 / 1,010 | 3 + 5 = 8/24 | pendiente |
+| `run markup` | 1,216 / 1,253 | 1,044 / 0,983 | 3 + 2 = 5/8 | pendiente |
+
+### Confirmación de ocho comparaciones
+
+Antes de confirmar se congeló `third/confirm/plan.json` con SHA-256 `20d86b029a50ebf902bc5d1f5e4041e0bf313fa98c476dbe37f2e88caed60cf9`. La familia reunió las seis comparaciones heredadas, incluida `build split-1024-24`, y dos nuevas. Se añadió en compilado el error al final de la lista de 1 024 piezas de 24 bytes y en directo la lectura de estilos desde HTML.
+
+[El consumidor de publicación](tests/textpublication.n) mide desde la llamada a `Split` hasta tener la lista definitiva. Consume la opción con `(move result).Or([])`. En `build` la pieza única se separa en la misma lista de la base, aun si es corta o vacía. En `run` el corte completo ya la copia. Con varias piezas el control separa únicamente los cortes estrictos mayores de 23 bytes. Se verificaron las dos marcas de tiempo en el C emitido y la ausencia de clonación de la lista. En `run folded`, `run block-1024-23` y `run entities-256k` se mide hasta disponer del bloque o del documento. Se conserva la primera publicación durante las repeticiones. Preparación, extracción, validación y liberación se registran aparte. Antes del cronometraje se verifica cada opción, además del número de campos, los bytes y los metadatos. En las demás cargas se conserva la operación completa con la referencia ya fijada.
+
+El [control del contraste](scripts/test_text_inference.py) verificó el ejemplo cruzado de las ternas, las calibraciones, los empates, la inversión de los puestos, las familias de 6 y 44 comparaciones, 930 distribuciones y 168 comprobaciones por escala. Rechazó 13 registros alterados y dejó pendiente el control con cuota limitada.
+
+En [la confirmación](scripts/text_confirm.py), por comparación se hicieron dos verificaciones aisladas antes de medir. Se usaron después 164 procesos nuevos en una sola CPU, con dos calentamientos de la referencia, 16 parejas de referencia contra sí misma, dos calentamientos de la candidata y 32 bloques de cuatro procesos. La mediana de los 16 cocientes entre el mayor y el menor tiempo de la misma referencia fijó `h` antes de calentar C. El sorteo guardó 16 órdenes con dos C en los extremos y 16 con dos C en el interior. Las dos ejecuciones restantes de cada bloque usan la referencia. El cociente C/R mostrado es la raíz del cociente `q` entre los productos de tiempos de ambas variantes. Los cocientes se presentan redondeados. Las medianas de `q` y ambas colas inclusivas se compararon como fracciones exactas.
+
+Los numeradores de las dos colas tienen denominador común 601 080 390. [El cálculo](scripts/text_inference.py) agrupa los órdenes por el número de signos de cada tipo. Se contrastó por separado acumulando frecuencias de puntuación al asignar cada posición a los extremos o al interior. En `result.json` se conservan los cuartiles por orden, los signos, los empates y las dos colas de las dos escalas. En los archivos `*-aa.json` se guardan la calibración y su dispersión antes de medir la candidata.
+
+| Modo y carga | h de A/A | Mediana C/R | Extremos / interior | p₊(1), numerador | p₋(h), numerador | Estado |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `build late-1024-24` | 1,1365 | 1,0192 | 1,0348 / 1,0043 | 300 540 195 | 2 057 | sin exceso |
+| `build split-1024-23` | 1,0766 | 1,0066 | 1,0169 / 1,0066 | 217 721 745 | 22 720 081 | sin exceso |
+| `build split-1024-24` | 1,1449 | 1,0307 | 1,0307 / 1,0188 | 142 019 547 | 51 357 | sin exceso |
+| `build split-256k` | 1,1022 | 1,0134 | 0,9927 / 1,0134 | 217 108 275 | 73 457 | sin exceso |
+| `run block-1024-23` | 1,0795 | 0,9469 | 0,9528 / 0,9389 | 600 122 049 | 1 | sin exceso |
+| `run entities-256k` | 1,0412 | 0,7171 | 0,7056 / 0,7307 | 601 080 390 | 1 | sin exceso |
+| `run folded` | 1,1376 | 0,9038 | 0,8924 / 0,9395 | 601 080 237 | 1 | sin exceso |
+| `run markup` | 1,0842 | 0,9710 | 0,9710 / 0,9697 | 578 360 309 | 257 | sin exceso |
+
+La tabla siguiente resume las 16 parejas A/A sin invertirlas, las 32 razones de tiempos por bloque y la variación entre las dos referencias de cada bloque. La última columna da las medianas del cociente entre la segunda y la primera referencia en los bloques 1–16 y 17–32. Los signos corresponden a la comparación con uno.
+
+| Modo y carga | A/A, Q1–Q3 de b/a | Razón por bloque, Q1–Q3 | Por encima / igual / por debajo de 1 | R₂/R₁, primera / segunda mitad |
+| --- | ---: | ---: | ---: | ---: |
+| `build late-1024-24` | 0,945–1,179 | 0,958–1,084 | 17 / 0 / 15 | 1,035 / 1,004 |
+| `build split-1024-23` | 0,929–1,074 | 0,940–1,088 | 18 / 0 / 14 | 0,975 / 1,011 |
+| `build split-1024-24` | 0,969–1,171 | 0,934–1,081 | 19 / 0 / 13 | 1,020 / 1,038 |
+| `build split-256k` | 0,871–1,060 | 0,950–1,065 | 18 / 0 / 14 | 0,969 / 0,983 |
+| `run block-1024-23` | 0,951–1,106 | 0,908–1,023 | 9 / 0 / 23 | 1,024 / 0,993 |
+| `run entities-256k` | 0,952–1,024 | 0,689–0,754 | 0 / 0 / 32 | 1,027 / 0,987 |
+| `run folded` | 0,896–1,142 | 0,858–0,980 | 4 / 0 / 28 | 1,018 / 0,998 |
+| `run markup` | 0,928–1,091 | 0,909–1,022 | 12 / 0 / 20 | 0,978 / 1,064 |
+
+Para investigar las tres alertas se hizo un desglose separado de las 22 cargas. Se marcó el comienzo del lector, la entrega del resultado y el final de la extracción en una copia de `textmeasure.n`. Se ejecutó una sola lectura por carga en la base, el control, la segunda candidata y la tercera, en directo, compilado y C instrumentado. El descarte de los contenedores locales queda fuera de esos dos intervalos. El desglose conserva el trabajo de preparación de DOM dentro del lector en `markup`. Estas mediciones auxiliares compartieron CPU con otras comprobaciones. Solo se emplean para separar el trabajo de cada fase.
+
+- En `split-1024-24` el ejecutable instrumentado del control histórico escribió los 24 576 bytes al extraer. La candidata los escribió dentro del lector y realizó 1 024 adquisiciones al extraer. Cuando se usa la misma lista para materializar en el control de la confirmación, la extracción de los 1 024 campos vuelve a tener el mismo trabajo en las dos variantes. La mediana de esa extracción, fuera del tiempo de publicación, fue de 0,415 ms por tanda en R y 0,416 ms en C.
+- En `late-1024-24` la base y la candidata hicieron 35 848 llamadas a `ByteAt`, 1 024 cortes largos, 1 024 bajas y nueve crecimientos de lista. Ninguna publicó piezas, escribió texto dinámico durante el análisis ni hizo adquisiciones al extraer. La candidata comprueba si ya se vio una pieza larga en cada delimitador, pero el error termina antes de recorrer la lista para desvincular las piezas.
+- En `markup` se sigue llamando a `ReplaceHtml` y a `Inline`. Se escribió un único texto dinámico de 44 bytes. La candidata hizo cuatro búsquedas de barra inversa sobre 20 bytes y pasó un nombre con escape al decodificador. Se evitó releer los otros tres nombres. Las llamadas a `ByteAt` bajaron de 786 a 766. La extracción hizo ocho inserciones, dos crecimientos y ninguna reserva de texto en todas las variantes. La confirmación en directo mantuvo el intervalo completo.
+
+El archivo de muestras de C incluye el desglose en `third/breakdown` y la reproducción de las 23 entradas y los cinco pasos de la corrección. Con `datos` apuntando a ese archivo ya descomprimido, tras finalizar los tiempos se pueden repetir los dos diagnósticos con estas órdenes. Para el segundo se usan las CPU 3 y 4.
+
+```bash
+PYTHONPATH="$PWD/scripts" python3 -B "$datos/third/breakdown.py" "$TMPDIR/costes" "$TMPDIR/diagnostico" "$TMPDIR/desglose" --cpu 3
+python3 -B "$datos/replay.py" "$TMPDIR/costes" "$TMPDIR/diagnostico" "$TMPDIR/auxiliar"
+```
+
+### Interpretación de C
+
+Las dos series completas, el diagnóstico de lectura, las ternas y las 1 328 ejecuciones de la confirmación transcurrieron sin períodos limitados. El contador del grupo permaneció en 41 351. Las referencias variaron entre bloques y según su posición. En `run markup` las medianas de R₂/R₁ pasaron de 0,978 a 1,064 entre mitades. Por orden de los bloques fueron 0,980 y 1,030. Las medianas C/R por orden se mantuvieron en 0,971 y 0,970. La diferencia entre referencias es compatible con la dispersión observada en A/A. Se conservan los tiempos de las cuatro posiciones y de cada ejecución. No se identificó un cambio de entorno o de control que invalidase el contraste.
+
+En las ocho comparaciones `p₊(1)` superó 0,05, por encima también del umbral conjunto de 0,00625. El mayor `p₋(h)` fue 22 720 081 / 601 080 390, aproximadamente 0,0378. Ambas medianas de `q` por orden quedaron por debajo de `h²` en cada carga. Con la regla fijada se descarta un exceso uniforme del tamaño de la calibración en las ocho comparaciones. La variación fue apreciable, con `h` entre 1,0412 y 1,1449. Las cuatro medianas compiladas C/R fueron superiores a uno. Los datos dejan margen para efectos menores o concentrados en otros casos. No se deduce igualdad de tiempos ni se extrapolan las capacidades del ejecutable al intérprete.
+
+### Límites y seguimiento de Nexo
+
+El contraste se refiere a Nexo `b87b8031c08f1e1afec119aa438cf64d5ae7d989`. Las pruebas de capacidad dependen de su representación de cadenas. Si cambia `origin/main`, revisar la guía y el runtime y repetirlas en una compilación aislada.
+
+- [#3](https://github.com/Hackerprod/Nexo/issues/3) afecta al tamaño virtual de la pila de entrada del ejecutable. Para interpretar las medidas se observa el proceso desde antes de preparar los datos.
+- [#13](https://github.com/Hackerprod/Nexo/issues/13) explica la diferencia entre cortes de `run` y `build`. Un intervalo íntegro puede seguir compartiendo un búfer aun si tiene cero bytes. Se aprovecha el límite de 23 bytes únicamente en cortes estrictos.
+- [#16](https://github.com/Hackerprod/Nexo/issues/16) afecta a la búsqueda acotada. En bloques se conservan tramos de hasta 64 KiB para no recorrer una cola arbitraria tras el máximo permitido.
+- [#29](https://github.com/Hackerprod/Nexo/issues/29) afecta a la capacidad sobrante de `Replace`. [#30](https://github.com/Hackerprod/Nexo/issues/30) sigue dejando al consumidor sin una operación que comparta solo si la capacidad ya es proporcional. Para separar el almacenamiento se usa `"".Concat(s)` en ese orden. En las altas manuales se mantiene la posibilidad de compartir el argumento íntegro. El llamador puede copiarlo una vez si su respaldo es demasiado grande.
+- [#31](https://github.com/Hackerprod/Nexo/issues/31) afecta a las garantías descritas para `text_append`. En la construcción de ejemplos se observó que una extensión del texto podía aumentar `used` del respaldo compartido sin alterar los bytes visibles del dueño anterior. Se parte de una copia independiente antes de añadir el relleno cuando se necesitan respaldos distintos.
+- [#32](https://github.com/Hackerprod/Nexo/issues/32) afecta al diagnóstico de `nexo run --no-hot -- hola` en un paquete con raíz declarada. Se interpretó `--` como nombre del programa y se obtuvo el código 2. Se usó `nexo run --no-hot main.n -- …`. También funciona el punto explícito `nexo run --no-hot . -- …`, de acuerdo con la guía, líneas 2428–2429.
+- [#41](https://github.com/Hackerprod/Nexo/issues/41) documenta una comprobación redundante de límites en código compilado de lectura por bytes. En el consumidor de la segunda candidata, el bucle de `Fold` vuelve a comparar el mismo índice y la misma longitud antes de leer un byte. En un programa separado con 16 llamadas a cada variante del plegado, GCC conservó esa doble comparación tanto con el indicador de procedencia como sin él. Con una sola llamada por variante integró los bucles y eliminó la comparación duplicada. Los resultados coincidieron en directo y compilado. No se atribuye la diferencia entre los tiempos al indicador por sí solo.
+
+### Validación independiente de D
+
+**PASS** de D el 28 de diciembre de 2026. El manifiesto de los 142 archivos antes de este dictamen fue `dc9c9a3e11fadd1ea653abe3364c9af04b8e35748eebf85bf4c68c1846987d7a`. D comprobó la base `9f4922c6aee82333dde27c1e95512641d2f77a2a`, el [plan aprobado](docs/etapas/10-retencion-texto-plan.md) de huella `7917e31dca4a6f3a6534122e33eeaaef08e6f4bb97614752c31162ad67093c5f`, el paquete `8b888fc1622bd97fa9a4e12977bb0f1b3ac19c325aa7d2031b610e9a48f28f09` y el bloqueo `717a2d51ad9cb8c96f61fb5079d948cdc71966f9968480efd027782b8bb25dc3`. Se usaron Nexo `b87b8031` y AetherUI `8e40bce9` en copias separadas.
+
+En una copia limpia D repitió `bash scripts/check.sh --both`, `bash scripts/check-variable-runtime.sh` y los controles de la biblioteca y sus consumidores. Verificó las ocho huellas de los flujos, con 289 133 y 1 521 186 filas por modo, los diez ejemplos, los rechazos de privacidad y propiedad y las pruebas del motor. No hubo diferencias frente a la referencia. La sonda de vida reprodujo los 485 casos defectuosos de la base y ninguno en la candidata. En ambas se verificaron 6 527 accesos en 1 527 casos. D contó 2 879 liberaciones en la candidata. Sus negativos detectaron trece cambios aislados y siete registros inválidos. Doce de esos cambios en los lectores conservaban íntegramente la salida.
+
+D volvió a preparar las 188 cargas, las rutas, los controles de publicación, las 5 880 capturas de memoria de 1 176 procesos y las dos series temporales. En el desempate de 2 376 procesos, 43 de las 44 combinaciones quedaron sin señal sostenida. En `build value-256k` la candidata superó ambos tiempos de referencia en 13 de las 24 ternas, nueve al principio y cuatro al final. Se conservó la alerta y se agregó a las ocho de C. Tanto el control con copia como la candidata escriben una sola vez 262 144 bytes, al extraer el campo en el control y al publicarlo en la candidata.
+
+El plan de D quedó fijado antes de la confirmación con SHA-256 `539955ce343f7f2ce7f5c92aa8c46f09a665c486fa870ec4ae33be9ac1d6869f`. Se verificaron 18 salidas y se ejecutaron 1 476 procesos adicionales, con otras semillas. Las columnas de orden corresponden a la candidata en las posiciones exteriores e interiores de cada bloque. Se muestra la mediana de la raíz cuadrada de `q`, definida para cada bloque en la [sección de confirmación](#confirmación-de-ocho-comparaciones).
+
+| Comparación | Mediana | Exterior | Interior | Resolución h |
+| --- | ---: | ---: | ---: | ---: |
+| `build-late-1024-24` | 1,019176 | 1,028075 | 1,018614 | 1,106199 |
+| `build-split-1024-23` | 0,970988 | 0,983736 | 0,970444 | 1,048658 |
+| `build-split-1024-24` | 1,003606 | 1,009689 | 0,981473 | 1,044329 |
+| `build-split-256k` | 1,004440 | 1,018677 | 0,987554 | 1,091762 |
+| `build-value-256k` | 1,005239 | 1,042674 | 0,992547 | 1,066328 |
+| `run-block-1024-23` | 0,938543 | 0,930640 | 0,942611 | 1,054388 |
+| `run-entities-256k` | 0,698218 | 0,671168 | 0,708781 | 1,026358 |
+| `run-folded` | 0,897971 | 0,903767 | 0,897183 | 1,035305 |
+| `run-markup` | 0,988202 | 0,977885 | 1,001049 | 1,057778 |
+
+D y coordinación recalcularon las decisiones por separado. Entre las 601 080 390 asignaciones posibles, el menor numerador de `p₊(1)` fue 86 848 145 y el mayor de `p₋(h)` fue 21 991 353. Las 18 medianas de `q` por orden quedaron por debajo de `h²`. Se observaron 4 118 identificadores distintos en las fases temporales, sin períodos de cuota limitada. Se conservaron incluso los dos tiempos de referencia de `build split-1024-23` con razones de tiempo real sobre CPU de 1,648 y 1,550. Los controles detectaron 24 adulteraciones. La limitación simulada dejó pendiente la decisión. Las nueve comparaciones se resolvieron sin exceso a la resolución indicada. Pueden quedar diferencias menores o efectos dependientes del orden.\n\nEl desglose de lector y extracción cubrió 22 cargas, cuatro variantes y tres modos. Al repetir los contadores sobre el paquete definitivo, D obtuvo 564 trazas con saldo final nulo y comprobó los doce contadores originales en 2 256 fases. En las copias históricas volvió a comprobar las 23 rutas en nueve combinaciones y las cinco variantes de publicación. Estos diagnósticos explican el trabajo de los lectores sin sustituir las series cronometradas. La matriz y las pausas de memoria se ejecutaron con recursos compartidos y sus duraciones quedaron excluidas de la decisión. D verificó además 3 158 entradas propias en ambos modos y revisiones, 30 pruebas internas y 99 funciones sin reservas.
+
+En otro ensayo de coordinación, 858 de 2 808 resultados mantenían vivos 642 búferes de al menos 128 KiB en la base. Esos búferes sumaban 119 638 341 bytes de capacidad. Ninguno de ese tamaño quedó en la candidata. Sus 1 944 búferes distintos sumaron 151 632 bytes, con un máximo de 256, tanto con contadores ordinarios como con `NX_ATOMIC`. Son medidas de los resultados vivos de esta muestra. Las altas manuales que reciben un valor íntegro aún pueden compartir el almacenamiento elegido por la aplicación. Los ensayos adicionales de lectores, declaraciones, variables y su interacción dieron 5 035 016 filas coincidentes por modalidad en ejecución directa, en el binario habitual y en el binario con ASan y UBSan.
+
+Las huellas SHA-256 de los archivos de evidencia entregados por separado permiten identificar cada ejecución.
+
+| Archivo | SHA-256 |
+| --- | --- |
+| `resultados-C.zip` | `91523bc9a148c75a6e4eff75ac94871a019840cf2e9d5a577fe207097522a41c` |
+| `resultados-D.zip` | `e2af2ae345e0b5aa4044d5cc8f68367ea1452b886cc249f8914918e4d11520a0` |
+| `flujos-D.zip` | `3774ec7fa1629a0bccf71806e972e9cec1ebb252f6f084979c97cfc0cbd9a82c` |
+
 ## Etapa 10 · Propiedades personalizadas y sustitución de `var()` por ámbito
 
 ### Ejecución de C

@@ -13,10 +13,11 @@ pub fn Lower(c: view I64) -> I64 with no_alloc, no_io {
     return if c >= 65 and c <= 90 then c + 32 else c;
 }
 
-pub fn Fold(s: view String) -> String with no_io {
+pub fn Fold(s: view String, detached: edit Bool) -> String with no_io {
     for i in 0..<s.ByteLen() {
         let c = s.ByteAt(i);
         if c >= 65 and c <= 90 {
+            detached = true;
             var bytes = s.ToBytes();
             for j in i..<bytes.Len() {
                 bytes[j] = U8(Lower(I64(bytes[j])));
@@ -284,7 +285,9 @@ pub fn Emit(out: edit Bytes, c: view I64) with no_io {
     edit out.Push(U8(128 + c % 64));
 }
 
-pub fn Identifier(s: view String) -> Option<String> with no_io {
+// Registrar cuándo ToText ya ha separado el nombre de la fuente. El
+// plegado posterior puede hacer lo mismo, sin copiar de nuevo al publicar.
+pub fn Identifier(s: view String, detached: edit Bool) -> Option<String> with no_io {
     if not IdentAt(s, 0) {
         return None;
     }
@@ -311,7 +314,8 @@ pub fn Identifier(s: view String) -> Option<String> with no_io {
             return None;
         }
     }
-    return Some(if out.IsEmpty() then s else out.ToText().Or(""));
+    detached = not out.IsEmpty();
+    return Some(if detached then out.ToText().Or("") else s);
 }
 
 pub fn Quote(b: view U8) -> Bool with no_alloc, no_io {
@@ -407,9 +411,10 @@ pub fn Url(s: view String) -> Option<String> with no_io {
 }
 
 fn TestUnicodeEscapes() {
-    AssertEq(Identifier("a\\é\\1f642\\00006a\r\nZ"), Some("aé🙂jZ"));
-    AssertEq(Identifier("\\0\\d800\\110000\\"), Some("����"));
-    AssertEq(Identifier("\\61  x"), None);
+    var detached = false;
+    AssertEq(Identifier("a\\é\\1f642\\00006a\r\nZ", edit detached), Some("aé🙂jZ"));
+    AssertEq(Identifier("\\0\\d800\\110000\\", edit detached), Some("����"));
+    AssertEq(Identifier("\\61  x", edit detached), None);
     AssertEq(Quoted("'a\\\r\nb\\5c 41'"), Some("ab\\41"));
     AssertEq(Quoted("'a'junk"), None);
     AssertEq(Url(" URL( 'x\\20 y' ) "), Some("x y"));

@@ -1,0 +1,24 @@
+// Solo para un corte estricto. En la revisión de nexo.rev, hasta NX_SHORT
+// bytes quedan dentro del valor. El intervalo completo puede conservar el
+// búfer incluso si está vacío. Concat debe llevar el literal a la izquierda.
+pub const ShortBytes: I64 = comptime 23;
+
+pub fn Long(s: view String) -> Bool with no_alloc, no_io {
+    return s.ByteLen() > ShortBytes;
+}
+
+pub fn Part(s: view String) -> String with no_io {
+    return if Long(s) then "".Concat(s) else s;
+}
+
+// Una porción sin transformar puede ser la entrada completa.
+pub fn Portion(s: view String, origin: view String) -> String with no_io {
+    return if s.ByteLen() == origin.ByteLen() then "".Concat(s) else Part(s);
+}
+
+pub fn Prefix(s: view String, end: view I64) -> String with no_io {
+    if end == s.ByteLen() {
+        return "".Concat(s);
+    }
+    return Part(s.SliceBytes(0, end).Or(""));
+}

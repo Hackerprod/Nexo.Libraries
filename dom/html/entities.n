@@ -112,11 +112,13 @@ fn Reference(s: view String, at: edit I64, limit: view I64) -> Option<I64> with 
 
 // Append copia los tramos parciales sin retener el resto de la fuente.
 // Nunca se corta dentro de un carácter ni se reinterpreta lo ya emitido.
-pub fn Read(s: view String, start: view I64, end: view I64, decode: view Bool) -> String with no_io {
+pub fn Read(s: view String, start: view I64, end: view I64, decode: view Bool, normalized: view Bool) -> String with no_io {
     var out = "";
     var literal = start;
     if decode {
-        var i = start;
+        // Solo la entrada completa admite una búsqueda sin cota derecha.
+        // En particular no recorrer la cola ignorada tras el primer NUL.
+        var i = if start == 0 and end == s.ByteLen() then s.IndexOf("&").Or(end) else start;
         while i < end {
             if s.ByteAt(i) == 38 {
                 let amp = i;
@@ -136,17 +138,22 @@ pub fn Read(s: view String, start: view I64, end: view I64, decode: view Bool) -
         }
     }
     if end > literal {
+        // Solo el texto ordinario sin sustituciones puede abarcar toda
+        // la entrada. Fill ya copió los tramos al normalizar los CR.
+        if literal == 0 and end == s.ByteLen() {
+            return if normalized then s else "".Concat(s);
+        }
         edit out.Append(s.SliceBytes(literal, end).Or(""));
     }
     return move out;
 }
 
 fn TestReferenceBounds() {
-    AssertEq(Read("&#65;&#x41B;", 0, 3, true), text.FromScalars([6]).Or(""));
-    AssertEq(Read("&amp;tail", 0, 4, true), "&amp");
-    AssertEq(Read("&amp;#65;", 0, 9, true), "&#65;");
-    AssertEq(Read("&#xD800;", 0, 8, true), "�");
-    AssertEq(Read("&#x41B;", 0, 7, true), "Л");
+    AssertEq(Read("&#65;&#x41B;", 0, 3, true, false), text.FromScalars([6]).Or(""));
+    AssertEq(Read("&amp;tail", 0, 4, true, false), "&amp");
+    AssertEq(Read("&amp;#65;", 0, 9, true, false), "&#65;");
+    AssertEq(Read("&#xD800;", 0, 8, true, false), "�");
+    AssertEq(Read("&#x41B;", 0, 7, true, false), "Л");
     AssertEq(entities.Len(), 251);
     for i in 1..<entities.Len() {
         AssertEq(entities[i - 1] < entities[i], true);

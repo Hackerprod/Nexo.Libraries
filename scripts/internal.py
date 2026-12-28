@@ -65,12 +65,18 @@ if tests["passed"] != len(NAMES) or tests["failed"] != 0:
 print(f"{len(NAMES)} pruebas internas correctas")
 
 costs = load("costs")
-for name in ("declaration.TokenAt", "declaration.HasVariable", "variable.Defaults", "variable.LocalCount"):
+queries = [f["name"] for f in costs["functions"]
+           if f["name"].startswith(("dom.", "selector.")) and "no_alloc" in f["promises"]]
+if len(queries) != 95 or len(set(queries)) != 95:
+    raise SystemExit("Revisar las 95 promesas no_alloc de DOM y selectores")
+for name in queries + ["declaration.TokenAt", "declaration.HasVariable", "variable.Defaults", "variable.LocalCount"]:
     fn, = [f for f in costs["functions"] if f["name"] == name]
     if (fn["allocates"] != "never" or fn["certainty"] != "verified" or fn["max_allocations"] != 0
             or fn["allocations"] != [] or not {"no_alloc", "no_io"}.issubset(fn["promises"])):
         raise SystemExit(f"Revisar las reservas o promesas de {fn}")
-    print(f"{name}, no_alloc y no_io verificados, cero sitios")
+    if name not in queries:
+        print(f"{name}, no_alloc y no_io verificados, cero sitios")
+print("DOM y selectores, 95 funciones no_alloc y no_io verificadas, cero sitios")
 
 trust = load("trust")
 if (Counter(m["name"] for m in trust["modules"]) != Counter(["std.prelude", "std.arena"])

@@ -1,0 +1,294 @@
+// Controlador de revisión. Mismo consumidor para la base, la base que copia
+// los campos finales y la candidata. La instrumentación solo usa TextMark.
+use ui.dom;
+use ui.selector;
+use ui.declaration;
+use std.cli;
+use std.console;
+use std.fs;
+use std.parse;
+use std.time;
+
+struct Job {
+    id: String;
+    operation: String;
+    file: String;
+    count: I64;
+    shape: String;
+    repeats: I64;
+    copyOut: Bool;
+    pause: Bool;
+}
+
+fn TextMark(step: view I64, pause: view Bool) -> Result<(), I64> {
+    if pause {
+        console.Println("P {step}")?;
+        AssertEq(console.ReadLine()?, Some("ok"));
+    }
+    return Ok(());
+}
+
+fn Inputs(j: view Job) -> Result<List<String>, I64> {
+    var data: List<String> = [];
+    if j.operation == "docs" or j.operation == "registration" {
+        let last = if j.operation == "docs" then 4 else 22;
+        for i in 0..<last {
+            edit data.Push(fs.ReadText("../inputs/{j.file}{i}")?);
+        }
+    } else {
+        let source = fs.ReadText("../inputs/{j.file}")?;
+        if j.shape == "reduced" or j.shape == "cut" {
+            let p = "a".Repeat(24);
+            let visible = if j.operation == "block" or j.operation == "inline" then "{p}:{p}" else p;
+            // Cuatro reservas distintas. La cola común termina aquí.
+            for i in 0..<4 {
+                let raw = "{visible}{source}";
+                let s = if j.shape == "reduced" then raw.Replace(source, "") else raw.SliceBytes(0, visible.ByteLen())?;
+                AssertEq(s, visible);
+                edit data.Push(s);
+            }
+        } else {
+            edit data.Push(source);
+        }
+    }
+    return Ok(move data);
+}
+
+fn Save(out: edit List<String>, s: view String, copyOut: view Bool) {
+    if copyOut {
+        edit out.Push("".Concat(s));
+    } else {
+        edit out.Push(s);
+    }
+}
+
+fn Block(out: edit List<String>, b: view declaration.Block, j: view Job) {
+    for i in 0..<b.Items.Len() {
+        let row = b.Items[i];
+        Save(edit out, row.Name, j.copyOut and j.operation != "folded" and j.operation != "escaped" and row.Name.ByteLen() > 23);
+        Save(edit out, row.Value, j.copyOut and row.Value.ByteLen() > 23);
+        match row.OriginalValue {
+            Some(value) => {
+                Save(edit out, value, j.copyOut and value.ByteLen() > 23);
+            },
+            None => {}
+        }
+    }
+}
+
+fn Walk(out: edit List<String>, d: view dom.Document) -> Result<(), I64> {
+    var stack = [dom.Root(d)];
+    while not stack.IsEmpty() {
+        let n = (edit stack.Pop()).OrErr(1)?;
+        if dom.NodeKind(d, n) == Some(dom.Kind.Element) {
+            edit out.Push(dom.TagName(d, n).OrErr(1)?.Value);
+            for i in 0..<dom.AttributeCount(d, n) {
+                edit out.Push(dom.AttributeName(d, n, i).OrErr(1)?.Value);
+                edit out.Push(dom.AttributeValue(d, n, i).OrErr(1)?.Value);
+            }
+        } else {
+            edit out.Push(dom.TextContent(d, n).OrErr(1)?.Value);
+        }
+        let count = dom.ChildCount(d, n);
+        for i in 0..<count {
+            edit stack.Push(dom.Child(d, n, count - 1 - i).OrErr(1)?);
+        }
+    }
+    return Ok(());
+}
+
+fn Mutate(out: edit List<String>, data: view List<String>, j: view Job) -> Result<(), I64> {
+    var d = dom.NewDocument();
+    for i in 0..<j.count {
+        let s = data[i % data.Len()];
+        let n = dom.CreateText(edit d, s);
+        edit out.Push(dom.TextContent(d, n).OrErr(1)?.Value);
+        if j.operation == "edit" {
+            let comment = dom.CreateComment(edit d, s);
+            let element = dom.CreateElement(edit d, "x");
+            dom.SetAttribute(edit d, element, "a", s).OrErr(1)?;
+            edit out.Push(dom.TextContent(d, comment).OrErr(1)?.Value);
+            edit out.Push(dom.Attribute(d, element, "a").OrErr(1)?.Value);
+        }
+    }
+    return Ok(());
+}
+
+fn Read(out: edit List<String>, s: view String, j: view Job) -> Result<(), I64> {
+    let op = j.operation;
+    if op == "hold" {
+        edit out.Push(s);
+    } else if op == "copy" {
+        edit out.Push("".Concat(s));
+    } else if op == "append" {
+        var result = "";
+        edit result.Append(s);
+        edit out.Push(move result);
+    } else if op == "docs" {
+        Walk(edit out, dom.ParseHtml(s))?;
+    } else if op == "html" or op == "normalized" or op == "entities" or op == "repeat" {
+        let doc = dom.ParseHtml(s);
+        let n = dom.DocumentElement(doc).OrErr(1)?;
+        let field = dom.TextContent(doc, n).OrErr(1)?;
+        Save(edit out, field.Value, j.copyOut and (op == "html" or op == "repeat"));
+    } else if op == "source" {
+        let one = selector.Compile(s).OrErr(1)?;
+        Save(edit out, selector.Info(one).Source.OrErr(1)?.Value, j.copyOut);
+    } else if op == "list" {
+        let list = selector.CompileList(s).Selectors.OrErr(1)?;
+        let one = selector.At(list, 0).OrErr(1)?;
+        AssertEq(selector.Info(one).Source.IsNone(), true);
+        edit out.Push(selector.Info(one).Anchor.TypeName.OrErr(1)?.Value);
+    } else if op == "decode" {
+        Save(edit out, declaration.DecodeIdentifier(s).OrErr(1)?, j.copyOut);
+    } else if op == "single" {
+        Save(edit out, declaration.SingleIdentifier(s).OrErr(1)?, j.copyOut);
+    } else if op == "strip" {
+        Save(edit out, declaration.StripImportant(s).Value, j.copyOut);
+    } else if op == "split" or op == "late" {
+        if op == "late" {
+            AssertEq(declaration.Split(s, declaration.Delimiter.Comma).IsNone(), true);
+        } else {
+            let items = declaration.Split(s, declaration.Delimiter.Comma).OrErr(1)?;
+            for i in 0..<items.Len() {
+                Save(edit out, items[i], j.copyOut and (items.Len() == 1 or items[i].ByteLen() > 23));
+            }
+        }
+    } else if op == "inline" or op == "markup" {
+        var d = dom.NewDocument();
+        var n = dom.CreateElement(edit d, "a");
+        if op == "inline" {
+            dom.SetAttribute(edit d, n, "style", s).OrErr(1)?;
+        } else {
+            dom.ReplaceHtml(edit d, s);
+            n = dom.DocumentElement(d).OrErr(1)?;
+        }
+        let b = declaration.Inline(d, n).OrErr(1)?.OrErr(1)?;
+        Block(edit out, b, j);
+    } else if op == "small" or op == "large" {
+        let b = declaration.Parse(s).OrErr(1)?;
+        let selected = if op == "small" then 0 else 1;
+        Save(edit out, b.Items[selected].Value, j.copyOut);
+        if j.copyOut {
+            // El lector construye las dos salidas antes de seleccionar una.
+            let other = "".Concat(b.Items[1 - selected].Value);
+            AssertEq(other.ByteLen(), b.Items[1 - selected].Value.ByteLen());
+        }
+    } else {
+        let b = declaration.Parse(s).OrErr(1)?;
+        Block(edit out, b, j);
+    }
+    return Ok(());
+}
+
+fn Analyse(j: view Job, data: view List<String>) -> Result<List<String>, I64> {
+    var out: List<String> = [];
+    if j.operation == "prepare" {
+        return Ok(move out);
+    }
+    if j.operation == "registration" {
+        var count = 0;
+        for i in 0..<11 {
+            let report = selector.CompilePrelude(data[i * 2]);
+            let roots = report.Selectors.OrErr(1)?;
+            let first = selector.At(roots, 0).OrErr(1)?;
+            AssertEq(selector.Info(first).Source.IsNone(), true);
+            let anchor = selector.Info(first).Anchor;
+            match anchor.TypeName {
+                Some(name) => {
+                    edit out.Push(name.Value);
+                },
+                None => {
+                    edit out.Push(anchor.ClassName.OrErr(1)?.Value);
+                }
+            }
+            let b = declaration.Parse(data[i * 2 + 1]).OrErr(1)?;
+            count += b.Items.Len();
+            Block(edit out, b, j);
+        }
+        AssertEq(count, 45);
+    } else if j.operation == "manual" or j.operation == "edit" {
+        Mutate(edit out, data, j)?;
+    } else if j.operation == "queries" {
+        var d = dom.NewDocument();
+        let n = dom.CreateElement(edit d, "i");
+        dom.SetAttribute(edit d, n, "class", data[0]).OrErr(1)?;
+        let sel = selector.Compile("i.card").OrErr(1)?;
+        let step = selector.StepAt(sel, 0).OrErr(1)?;
+        for i in 0..<j.count {
+            edit out.Push(dom.Attribute(d, n, "class").OrErr(1)?.Value);
+            edit out.Push(selector.ClassAt(step, 0).OrErr(1)?.Value);
+        }
+    } else if j.operation == "repeat" {
+        for i in 0..<j.count {
+            Read(edit out, data[0], j)?;
+        }
+    } else {
+        for s in data {
+            Read(edit out, s, j)?;
+        }
+    }
+    return Ok(move out);
+}
+
+struct Totals {
+    prep: I64;
+    read: I64;
+    release: I64;
+    count: I64;
+    size: I64;
+    fingerprint: U64;
+}
+
+fn One(j: view Job, sums: edit Totals) -> Result<List<String>, I64> {
+    let fromTick = time.Ticks();
+    let data = Inputs(j)?;
+    sums.prep = time.Ticks() - fromTick;
+    TextMark(1, j.pause)?;
+    let start = time.Ticks();
+    let first = Analyse(j, data)?;
+    sums.read = time.Ticks() - start;
+    TextMark(2, j.pause)?;
+    for i in 1..<j.repeats {
+        let before = time.Ticks();
+        let values = Analyse(j, data)?;
+        sums.read += time.Ticks() - before;
+        AssertEq(values, first);
+        let last = time.Ticks();
+        Drop(values);
+        sums.release += time.Ticks() - last;
+    }
+    return Ok(move first);
+}
+
+fn Sample(j: view Job) -> Result<(), I64> {
+    var sums = Totals(0, 0, 0, 0, 0, 0);
+    TextMark(0, j.pause)?;
+    let values = One(j, edit sums)?;
+    TextMark(3, j.pause)?;
+    sums.count = values.Len();
+    for s in values {
+        sums.size += s.ByteLen();
+        sums.fingerprint = sums.fingerprint.WrappingMul(131).WrappingAdd(HashOf(s));
+    }
+    let last = time.Ticks();
+    Drop(values);
+    sums.release += time.Ticks() - last;
+    TextMark(4, j.pause)?;
+    Print("R {j.id} {j.repeats} {sums.count} {sums.size} {sums.fingerprint} {sums.prep} {sums.read} {sums.release}");
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    let args = cli.Args();
+    let cases = fs.ReadText(args[0])?.Lines();
+    for line in cases {
+        if not line.IsEmpty() {
+            let fields = line.Split(" ");
+            AssertEq(fields.Len(), 7);
+            let j = Job(fields[0], fields[1], fields[2], parse.I64(fields[3])?, fields[4], parse.I64(fields[5])?, args[1] == "material" and fields[6] == "1", args[2] == "pause");
+            Sample(j)?;
+        }
+    }
+    return Ok(());
+}

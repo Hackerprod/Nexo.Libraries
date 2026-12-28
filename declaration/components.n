@@ -1,5 +1,6 @@
 use super.{Token, Kind, Component, Priority, Delimiter};
 use package.textual;
+use package.compact;
 use package.lexer.Next;
 
 pub fn Close(c: view U8) -> U8 with no_alloc, no_io {
@@ -30,14 +31,27 @@ fn Significant(s: view String, at: edit I64, component: view Bool, space: edit B
     return t;
 }
 
-pub fn Single(s: view String) -> Option<String> with no_io {
+// El lector ya comprobó el identificador. Solo los escapes requieren
+// decodificación y EscapeTail solo describe el final del token.
+fn DecodeToken(token: view String, detached: edit Bool) -> Option<String> with no_io {
+    if token.IndexOf("\\").IsSome() {
+        return textual.Identifier(token, edit detached);
+    }
+    detached = false;
+    return Some(token);
+}
+
+pub fn Single(s: view String, detached: edit Bool) -> Option<String> with no_io {
     var at = 0;
     var space = false;
     let name = Significant(s, edit at, true, edit space);
     if name.Kind != Kind.Ident or Significant(s, edit at, true, edit space).Kind != Kind.End {
         return None;
     }
-    return textual.Identifier(s.SliceBytes(name.Begin, name.End).Or(""));
+    if name.Begin == 0 and name.End == s.ByteLen() {
+        return DecodeToken(s, edit detached);
+    }
+    return DecodeToken(s.SliceBytes(name.Begin, name.End).Or(""), edit detached);
 }
 
 // None indica error. Un token End distingue el fin normal del cursor.
@@ -80,16 +94,32 @@ fn IsDelimiter(item: view Component, delimiter: view Delimiter) -> Bool {
 pub fn Split(s: view String, delimiter: view Delimiter) -> Option<List<String>> with no_io {
     var at = 0;
     var start = 0;
+    var firstLong = -1;
     var stack: Bytes = [];
     var result: List<String> = [];
     while at < s.ByteLen() {
         let item = Advance(s, edit at, false, edit stack)?;
         if IsDelimiter(item, delimiter) {
+            if firstLong < 0 and item.Token.Begin - start > compact.ShortBytes {
+                firstLong = result.Len();
+            }
             edit result.Push(s.SliceBytes(start, item.Token.Begin).Or(""));
             start = at;
         }
     }
-    edit result.Push(s.SliceBytes(start, s.ByteLen()).Or(""));
+    if start == 0 {
+        return Some(["".Concat(s)]);
+    }
+    // Todos son cortes estrictos. Separar los largos tras validar el
+    // último componente. El campo final se prepara antes de insertarlo.
+    if firstLong >= 0 {
+        for i in firstLong..<result.Len() {
+            if compact.Long(result[i]) {
+                result[i] = "".Concat(result[i]);
+            }
+        }
+    }
+    edit result.Push(compact.Part(s.SliceBytes(start, s.ByteLen()).Or("")));
     return Some(move result);
 }
 
@@ -111,8 +141,9 @@ fn Important(s: view String, t: view Token) -> Bool {
     if t.Kind != Kind.Ident or t.End - t.Begin > 81 {
         return false;
     }
-    let name = textual.Identifier(s.SliceBytes(t.Begin, t.End).Or("")).Or("");
-    return textual.Fold(name) == "important";
+    var detached = false;
+    let name = textual.Identifier(s.SliceBytes(t.Begin, t.End).Or(""), edit detached).Or("");
+    return textual.Fold(name, edit detached) == "important";
 }
 
 pub fn Strip(s: view String) -> Priority with no_io {
@@ -147,6 +178,9 @@ pub fn Strip(s: view String) -> Priority with no_io {
     let end = if important then beforeBang else last.End;
     if first < 0 or end <= first {
         return Priority("", important);
+    }
+    if first == 0 and end == s.ByteLen() {
+        return Priority(s, important);
     }
     return Priority(s.SliceBytes(first, end).Or(""), important);
 }
