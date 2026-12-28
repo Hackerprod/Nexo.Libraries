@@ -1,0 +1,96 @@
+// Contratos desde fuera del paquete, sin acceso a la representación.
+use ui.media;
+use ui.media.{Condition, Environment, Truth};
+
+fn Borrowed(condition: view Condition, env: view Environment) -> Bool with no_alloc, no_io {
+    let a = media.Evaluate(condition, env);
+    let b = media.Evaluate(condition, media.DefaultEnvironment());
+    let identity = media.Or(media.And(a, Truth.True), media.And(b, Truth.False));
+    return media.Not(media.Not(identity)) == a and media.Matches(condition, env) == (a == Truth.True);
+}
+
+fn Defaults() {
+    let e = media.DefaultEnvironment();
+    AssertEq(e.ViewportWidth, F32(1280));
+    AssertEq(e.ViewportHeight, F32(720));
+    AssertEq(e.DpiScale, F32(1));
+    AssertEq(e.RootFontSize, F32(16));
+    AssertEq(e.ColorScheme, I32(0));
+    AssertEq(e.PointerAccuracy, I32(0));
+    AssertEq(e.MotionPreference, I32(0));
+    AssertEq(media.Light, I32(0));
+    AssertEq(media.Dark, I32(1));
+    AssertEq(media.NoPointer, I32(0));
+    AssertEq(media.Coarse, I32(1));
+    AssertEq(media.Fine, I32(2));
+    AssertEq(media.NoPreference, I32(0));
+    AssertEq(media.Reduce, I32(1));
+}
+
+fn Matrix() {
+    let f = Truth.False;
+    let t = Truth.True;
+    let u = Truth.Unknown;
+    let values = [f, t, u];
+    let inverse = [t, f, u];
+    let conjunction = [f, f, f, f, t, u, f, u, u];
+    let disjunction = [f, t, u, t, t, t, u, t, u];
+    for i in 0..<3 {
+        AssertEq(media.Not(values[i]), inverse[i]);
+        for j in 0..<3 {
+            AssertEq(media.And(values[i], values[j]), conjunction[i * 3 + j]);
+            AssertEq(media.Or(values[i], values[j]), disjunction[i * 3 + j]);
+        }
+    }
+}
+
+fn Saved() -> Condition {
+    var source = "(width:800px),(WiDtH:X/*ñ*/Y)";
+    var report = media.Compile(source);
+    let saved = report.Condition;
+    let diag = report.Diagnostics[0];
+    let clone = report;
+    report.Diagnostics[0].Value = "otra";
+    source = "all";
+    report.Condition = media.Compile(source).Condition;
+    AssertEq(diag.Code, "AUIMED003");
+    AssertEq(diag.Property, "width");
+    AssertEq(diag.Value, "X      Y");
+    AssertEq(diag.Message, "Invalid media length 'X      Y'.");
+    AssertEq(clone.Diagnostics[0].Value, diag.Value);
+    AssertEq(media.Matches(report.Condition, media.DefaultEnvironment()), true);
+    AssertEq(media.Matches(clone.Condition, media.DefaultEnvironment()), false);
+    return saved;
+}
+
+fn Groups() {
+    let start = "(width:calc({"(".Repeat(20000)}1280px";
+    let end = ")".Repeat(20002);
+    for suffix in [end, "", "]{end}"] {
+        let r = media.Compile("{start}{suffix}");
+        AssertEq(r.Evidence.FullConsumption, not suffix.IsEmpty());
+        if suffix.StartsWith("]") {
+            AssertEq(r.Diagnostics.Len(), 1);
+            AssertEq(r.Diagnostics[0].Code, "AUIMED006");
+            AssertEq(media.Evaluate(r.Condition, media.DefaultEnvironment()), Truth.False);
+        } else {
+            AssertEq(r.Diagnostics.Len(), 0);
+            AssertEq(media.Evaluate(r.Condition, media.DefaultEnvironment()), Truth.True);
+        }
+    }
+}
+
+pub fn Run(stress: view Bool) with unrestricted {
+    Defaults();
+    Matrix();
+    let saved = Saved();
+    var env = media.DefaultEnvironment();
+    AssertEq(Borrowed(saved, env), true);
+    AssertEq(media.Evaluate(saved, env), Truth.Unknown);
+    env.ViewportWidth = F32(800);
+    AssertEq(Borrowed(saved, env), true);
+    AssertEq(media.Matches(saved, env), true);
+    if stress {
+        Groups();
+    }
+}

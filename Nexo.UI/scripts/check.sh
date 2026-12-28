@@ -11,7 +11,9 @@ rev=$(python3 -B "$scripts/ui_paths.py" verify "$ref") || exit "$?"
 CDPATH= cd -- "$scripts/.."
 echo "AetherUI $rev"
 native="$ref/native"
-build=$(mktemp -d "${TMPDIR:-$PWD}/.parity.XXXXXX")
+export TMPDIR=${TMPDIR:-/tmp}
+[[ $TMPDIR == /* ]] || { echo 'TMPDIR debe ser absoluto' >&2; exit 2; }
+build=$(mktemp -d "$TMPDIR/.parity.XXXXXX")
 trap 'rm -rf "$build"' EXIT
 nexo version
 nexo check
@@ -41,9 +43,10 @@ grep -Fqx "PASS 12 orígenes liberados y 36 resultados compactos" "$build/memory
 
 # No se necesita el historial ni otra revisión para este control.
 python3 scripts/text_memory.py "$build/text-memory"
+python3 -B scripts/media_memory.py "$build/media-memory"
 
 cxx=("${CXX:-g++}" -std=c++20 -I"$native/include" -I"$native/src" -I"$native/src/style_runtime"
-     -pthread -ffunction-sections -fdata-sections)
+     -pthread -ffunction-sections -fdata-sections -UNDEBUG -ffp-contract=off)
 "${cxx[@]}" -c "$native/src/css/css_length.cpp" -o "$build/css_length.o"
 "${cxx[@]}" -Wl,--gc-sections tests/reference.cpp \
     "$native/src"/{layout/box_model,primitives/geometry}.cpp "$build/css_length.o" -o "$build/geometry"
@@ -109,7 +112,7 @@ check_selector_original() {
     "${cxx[@]}" -Wl,--gc-sections "$source" "$parser" "$@" -o "$build/$test"
     "$build/$test" | tee "$build/$test.log"
     if [[ $test == h5_core_tests ]]; then
-        grep -Eq "^H5 core checks=$checks " "$build/$test.log"
+        grep -Eq "^H5 core checks=$checks selector OOM=[1-9][0-9]* media OOM=[1-9][0-9]*$" "$build/$test.log"
     else
         grep -Eq "(CHECKS=$checks FAILURES=0| $checks checks, 0 failures)([ ;]|$)" "$build/$test.log"
     fi
@@ -168,6 +171,10 @@ test_declaration() {
 }
 resolver=("$build"/{css_variable_tokens,variable_resolver,custom_property_scope,frozen_runtime_metadata,frozen_c_string}.o)
 compiler=("$build"/{style_source_compiler,selector_parser,rule_index,media_condition,css_variable_tokens,css_length,linear_gradient,color_rgba,aether_abi}.o)
+test_declaration media_condition_parser "$native/tests/test_media_condition_parser.cpp" \
+    "MEDIA V3 AST observations=10580 failures=0" "${shared[@]}"
+test_declaration media_condition_iterative "$native/tests/test_media_condition_iterative.cpp" \
+    "MEDIA iterative checks=44 failures=0" "${shared[@]}"
 test_declaration important_tokens "$native/tests/test_important_tokens.cpp" \
     "CSS important tokens: 456 checks passed" "$build/css_variable_tokens.o"
 test_declaration pending_declaration_syntax "$native/tests/test_pending_declaration_syntax.cpp" \
@@ -188,6 +195,9 @@ link_declaration declarations tests/declaration_reference.cpp \
     "$build"/{style_source_compiler,css_variable_tokens,selector_parser,selector_matcher}.o "${dom_objects[@]}"
 link_declaration variables tests/variable_reference.cpp "${compiler[@]}" \
     "$build"/{variable_resolver,custom_property_scope,frozen_runtime_metadata,frozen_c_string}.o
+link_declaration media tests/media_reference.cpp "${compiler[@]}" "$matcher" \
+    "${dom_objects[@]:1}" "${resolver[@]:1}"
+"${cxx[@]}" -O2 tests/textmeasure.cpp -o "$build/launch"
 "${cxx[@]}" -O2 tests/variable_measure.cpp -o "$build/measure"
 python3 scripts/examples.py
 python3 scripts/variable_negative.py --readers "$build/variables" "$build/compiled" | tee "$build/readers"
@@ -195,17 +205,28 @@ for mode in original run build; do
     grep -Fqx "Etapa 10, lector $mode, 19 presupuestos y 13 recetas inválidas rechazadas" "$build/readers"
 done
 
-# Tiempo de pared y pico residente de cada consumidor completo, incluida
-# su E/S pero fuera de la generación, la compilación y la comparación.
+python3 -B scripts/media_negative.py --readers "$build/media" "$build/compiled" | tee "$build/media-readers"
+for mode in original run build; do
+    grep -Fqx "Etapa 11, lector $mode, 62 catálogos inválidos rechazados" "$build/media-readers"
+done
+for mode in run build; do
+    grep -Fqx "Etapa 11, lector $mode, 2 empalmes correctos y 12 inválidos rechazados" "$build/media-readers"
+done
+
+# Incluir el arranque y la E/S del consumidor. Tras el exec del lanzador,
+# wait4 ya no hereda el pico residente del controlador ni del generador.
 measure_consumer() {
-    python3 -c '
-import resource, subprocess, sys, time
-start = time.monotonic()
-subprocess.run(sys.argv[2:], check=True)
-elapsed = time.monotonic() - start
-peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-print(f"Consumidor {sys.argv[1]} {elapsed:.3f} s, {peak} KiB", file=sys.stderr)
-' "$@"
+    local label=$1
+    shift
+    "$build/launch" 3 "$@" 3>"$build/consumer.stats"
+    awk -v label="$label" '
+        NR == 1 && NF == 1 && $1 > 0 { pid = $1 }
+        NR == 2 && NF == 5 && $1 == pid && $2 == 0 && $3 > 0 && $4 >= 0 && $5 >= 0 {
+            printf "Consumidor %s %.6f s de pared, %.6f s de CPU, %d KiB\n", label, $3/1e9, $4/1e9, $5
+            ok = 1
+        }
+        END { if (!ok || NR != 2) exit 1 }
+    ' "$build/consumer.stats" >&2
 }
 
 run_series() {
@@ -222,9 +243,10 @@ run_series() {
     python3 scripts/match_cases.py --aether "$ref" "$@" > "$dir/matches-input"
     python3 scripts/declaration_cases.py --aether "$ref" "$@" > "$dir/declarations-input"
     python3 scripts/variable_cases.py --aether "$ref" "$@" > "$dir/variables-input"
+    python3 -B scripts/media_cases.py --aether "$ref" "$@" > "$dir/media-input"
     {
         cat "$dir/flex-input"
-        for part in lengths colors dom html selectors matches declarations variables; do
+        for part in lengths colors dom html selectors matches declarations variables media; do
             echo "@$part"
             cat "$dir/$part-input"
         done
@@ -232,7 +254,7 @@ run_series() {
     {
         echo "@geometry"
         "$build/geometry"
-        for part in flex lengths colors dom html selectors matches declarations variables; do
+        for part in flex lengths colors dom html selectors matches declarations variables media; do
             echo "@$part"
             "$build/$part" < "$dir/$part-input"
         done
@@ -243,7 +265,7 @@ run_series() {
         measure_consumer "$name build" "$build/compiled" "$@" < "$dir/input" > "$dir/build"
     )
     python3 scripts/compare.py "$dir" --controls | tee "$dir/comparison"
-    test "$(grep -c '^Control negativo correcto ' "$dir/comparison")" -eq 80
+    test "$(grep -c '^Control negativo correcto ' "$dir/comparison")" -eq 104
     python3 -B scripts/match_negative.py "$dir" | tee "$dir/match-negative"
     grep -Fqx "Etapa 8, 40 copias inválidas rechazadas" "$dir/match-negative"
     python3 -B scripts/declaration_negative.py "$dir" | tee "$dir/declaration-negative"
@@ -252,22 +274,26 @@ run_series() {
     python3 scripts/variable_negative.py "$dir" | tee "$dir/variable-negative"
     grep -Fqx "Etapa 10, 171 copias inválidas rechazadas" "$dir/variable-negative"
 
+    python3 -B scripts/media_negative.py "$dir" | tee "$dir/media-negative"
+    grep -Fqx "Etapa 11, 190 copias inválidas rechazadas" "$dir/media-negative"
+
     # El comparador ya ha leído cada fila. Exigir sus recuentos por modo.
-    local rows=(0 8390 4369 3415 7360 4585 13092 88784 10368 32142 116628)
-    local variable_cases=2003 operations=13212 versions=2141
+    local rows=(0 8390 4369 3415 7360 4585 13092 88784 10368 32142 116628 45672)
+    local media_cases=508 variable_cases=2003 operations=13212 versions=2141
     local html_cases=2522 selector_cases=7047 queries=2248 declaration_cases=3942
     if [[ $name == ampliada ]]; then
-        rows=(0 8390 89795 21415 34351 13674 42468 264430 30068 265742 750853)
+        rows=(0 8390 89795 21415 34351 13674 42468 264430 30068 265742 750853 138943)
         html_cases=5532
         selector_cases=10253
         queries=5448
         declaration_cases=8972
+        media_cases=1869
         variable_cases=6019
         operations=65585
         versions=14264
     fi
     for mode in run build; do
-        for stage in {1..10}; do
+        for stage in {1..11}; do
             grep -Eq "^etapa $stage, $mode, ([0-9]+ (casos|consultas), )?${rows[stage]} filas idénticas$" "$dir/comparison"
         done
         grep -Fqx "etapa 6, $mode, $html_cases casos, ${rows[6]} filas idénticas" "$dir/comparison"
@@ -278,7 +304,9 @@ run_series() {
         grep -Fqx "etapa 10, $mode, $variable_cases casos, ${rows[10]} filas idénticas" "$dir/comparison"
         grep -Fqx "etapa 10, $mode, 6724 consultas de matriz, 21 pares explícitos, 25 particiones" "$dir/comparison"
         grep -Fqx "etapa 10, $mode, $operations operaciones, $versions versiones, 76 barridos, 42533 intentos adicionales" "$dir/comparison"
+        grep -Fqx "etapa 11, $mode, $media_cases casos, ${rows[11]} filas idénticas" "$dir/comparison"
         if [[ $name == ampliada ]]; then
+            grep -Fq "etapa 11, $mode, 6000 mezclas, 4000 secuencias, 1024 umbrales," "$dir/comparison"
             grep -Fq "etapa 10, $mode, 4000 escenarios aleatorios, 28000 consultas," "$dir/comparison"
             grep -Fq "etapa 9, $mode, 5000 fuentes aleatorias," "$dir/comparison"
             grep -Fq "etapa 8, $mode, 3200 consultas aleatorias," "$dir/comparison"
@@ -287,24 +315,8 @@ run_series() {
     if [[ $name == ampliada ]]; then
         python3 scripts/variable_measure.py "$dir" "$build/compiled" "$build/measure"
     fi
-    # Conservar los ocho flujos completos de la etapa 10.
-    local digest wanted
-    for part in input expected run build; do
-        digest=$(sha256sum "$dir/$part")
-        echo "SHA-256 $name $part ${digest%% *}"
-        case "$name/$part" in
-            habitual/input) wanted=618e503d7e4a3cf6f430f4a3def3e809b4a00cb56db67c089d318977a8466d16 ;;
-            habitual/expected) wanted=9ac8f5d04987f126dfd93c7406c83351084df923c6bf23814f75a0215f92ef51 ;;
-            habitual/run|habitual/build) wanted=4a80c2e940e901dbde86f6376882645630d926c2b1df2592572311ddccf897a6 ;;
-            ampliada/input) wanted=4c0c74235b6eda306b7934b804d25948dd5c4192ec3ea375320d73e502df59e6 ;;
-            ampliada/expected) wanted=f4e821b03a81fd9951ac8a7b3404917f13237efe1ce51453d03fc33bb90c19eb ;;
-            ampliada/run|ampliada/build) wanted=9cb245d8be2fa624e38ec3a2d73e5af446207d01caaed8dd4d4e247d84f70a04 ;;
-        esac
-        if [[ ${digest%% *} != "$wanted" ]]; then
-            echo "Ha cambiado el flujo $name/$part de la etapa 10" >&2
-            exit 1
-        fi
-    done
+    # Las huellas anteriores cubren el prefijo exacto hasta la línea @media.
+    python3 -B scripts/media_hashes.py "$dir"
 }
 
 case ${1:-} in

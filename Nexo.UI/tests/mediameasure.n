@@ -1,0 +1,95 @@
+// Intervalos aislados. Se prepara la entrada y se comprueba la salida
+// fuera del reloj. El consumidor distingue las dos anchuras por la última
+// alternativa de la disyunción.
+use ui.media;
+use std.cli;
+use std.text;
+use std.time;
+
+const nul: String = comptime text.FromBytes([0]).Or("");
+
+fn Terms(kind: view String, n: view I64) -> String {
+    if kind == "and" {
+        return "{"(min-width:640px) and ".Repeat(n - 1)}(min-width:640px)";
+    }
+    return "{"(max-width:320px),".Repeat(n - 1)}(width:800px)";
+}
+
+fn Sample(kind: view String, n: view I64, loop: view I64, pass: view I64) {
+    let s = Terms(kind, n);
+    var env = media.DefaultEnvironment();
+    let begin = time.Ticks();
+    let report = media.Compile(s);
+    let parse = time.Ticks() - begin;
+    AssertEq(report.ByteCount, s.ByteLen());
+    AssertEq(report.Diagnostics.Len(), 0);
+    var total = 0;
+    let start = time.Ticks();
+    for i in 0..<loop {
+        env.ViewportWidth = if i % 2 == 0 then F32(800) else F32(960);
+        if media.Matches(report.Condition, env) {
+            total += i + 1;
+        }
+    }
+    let evaluate = time.Ticks() - start;
+    let expected = if kind == "and" then loop * (loop + 1) / 2 else loop * loop / 4;
+    AssertEq(total, expected);
+    Print("terms {kind} {pass} {n} {s.ByteLen()} {loop} {parse} {evaluate} {total}");
+}
+
+fn Profile(n: view I64, loop: view I64, pass: view I64) {
+    let s = if n == 0 then "" else "screen{" ".Repeat(n - 6)}";
+    var total = 0;
+    let start = time.Ticks();
+    for i in 0..<loop {
+        let evidence = media.Profile(s);
+        total += evidence.ConsumedBytes;
+        if evidence.ProfileSupported {
+            total += 1;
+        }
+    }
+    let elapsed = time.Ticks() - start;
+    AssertEq(s.ByteLen(), n);
+    AssertEq(total, if n == 65536 then 65537 * loop else 0);
+    Print("profile {pass} {n} {loop} {elapsed} {total}");
+}
+
+fn Prefix(n: view I64, loop: view I64, pass: view I64) {
+    let s = "(width:abcdefghijklmnopqrstuvwxyz){nul}{"z".Repeat(n)}";
+    var total = 0;
+    let start = time.Ticks();
+    for i in 0..<loop {
+        let report = media.Compile(s);
+        total += report.ByteCount + report.Diagnostics.Len() + report.Diagnostics[0].Value.ByteLen();
+    }
+    let elapsed = time.Ticks() - start;
+    AssertEq(s.ByteLen(), 35 + n);
+    AssertEq(total, 61 * loop);
+    Print("prefix {pass} {n} {loop} {elapsed} {total}");
+}
+
+fn Main() {
+    // Con build se amortiza el reloj ejecutando más operaciones por lote.
+    let binary = cli.Get(0) == Some("build");
+    for kind in ["and", "or"] {
+        for pass in 0..<5 {
+            for side in 0..<2 {
+                let small = pass == 0 or pass % 2 == 1;
+                let n = if small == (side == 0) then 10000 else 20000;
+                Sample(kind, n, if binary then 128 else 4, pass);
+            }
+        }
+    }
+    for pass in 0..<5 {
+        for side in 0..<2 {
+            let first = (pass == 0 or pass % 2 == 1) == (side == 0);
+            let limit = if first then 0 else 65536;
+            let outside = if first then 65537 else 16777217;
+            let short = if binary then 4000000 else 50000;
+            let full = if binary then 256 else 2;
+            Profile(limit, if limit == 0 then short else full, pass);
+            Profile(outside, short, pass);
+            Prefix(if first then 0 else 4194304, if binary then 8192 else 500, pass);
+        }
+    }
+}

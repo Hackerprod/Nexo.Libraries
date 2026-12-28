@@ -353,14 +353,17 @@ fn ValidId(id: view String) -> Bool {
     return true;
 }
 
-pub fn Run() -> Result<(), I64> with unrestricted {
+pub fn Run(combined: view Bool) -> Result<(), I64> with unrestricted {
     var seen = map.New<String, Bool>();
     while true {
         match console.ReadLine()? {
             None => {
-                return if seen.IsEmpty() then Err(1) else Ok(());
+                return if seen.IsEmpty() or combined then Err(1) else Ok(());
             },
             Some(header) => {
+                if combined and header == "@media" {
+                    return if seen.IsEmpty() then Err(1) else Ok(());
+                }
                 let h = Fields(header)?;
                 if h.Len() != 4 or not ValidId(h[0]) or seen.Has(h[0]) or h[1] != "0" or h[2] != "B" {
                     return Err(1);

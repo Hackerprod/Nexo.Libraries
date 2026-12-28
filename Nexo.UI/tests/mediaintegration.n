@@ -1,0 +1,114 @@
+use ui.media;
+use ui.media.{Condition, Truth};
+use ui.dom;
+use ui.selector;
+use ui.declaration;
+use ui.variable;
+use ui.variable.{Scope, Channel, Resolution, Status};
+use super.mediacatalog.Catalog;
+use super.codec.Encode;
+
+pub fn Fixture(c: view Catalog, values: view List<List<Truth>>) -> Result<(), I64> with unrestricted {
+    let d = dom.ParseHtml(c.Html);
+    for i in 0..<c.Rules.Len() {
+        let rule = c.Rules[i];
+        let prelude = selector.CompilePrelude(rule.Selector);
+        AssertEq(prelude.Discarded, false);
+        let selectors = prelude.Selectors.OrErr(1)?;
+        let hosts = selector.FindAllAny(d, dom.Root(d), selectors);
+        var found = "{hosts.Len()}";
+        for node in hosts {
+            AssertEq(selector.MatchesAny(d, node, selectors), true);
+            edit found.Append(" {dom.StyleNodeId(d, node).OrErr(1)?}");
+        }
+        let block = declaration.Parse(rule.Body).OrErr(1)?;
+        Print("{c.Id} R {i} {rule.Root} {block.Items.Len()} {found}");
+        for j in 0..<block.Items.Len() {
+            let item = block.Items[j];
+            Print("{c.Id} B {i} {j} {Encode(item.Name)} {Encode(item.Value)}");
+        }
+        for e in 0..<c.Windows.Len() {
+            let active = values[rule.Root][e] == Truth.True;
+            let observed = if active then "1 {found}" else "0 0";
+            Print("{c.Id} A {i} {e} {observed}");
+        }
+    }
+    return Ok(());
+}
+
+fn Sources(body: view String) -> Result<variable.Sources, I64> {
+    let block = declaration.Parse(body).OrErr(1)?;
+    return variable.Collect(block.Items).OrErr(1);
+}
+
+pub fn NoSubstitution(c: view Catalog, values: view List<List<Truth>>) -> Result<(), I64> with unrestricted {
+    let scope = variable.Compute(variable.Empty(), Sources("--p:800px")?, variable.Defaults());
+    AssertEq(variable.Lookup(scope, "--p", Channel.Normal).OrErr(1)?.Value, "800px");
+    for i in 0..<2 {
+        AssertEq(values[i][0], Truth.Unknown);
+        Print("{c.Id} A {i} 0 0 0");
+    }
+    return Ok(());
+}
+
+fn Emit(tag: view String, result: view Option<Resolution>) {
+    match result {
+        None => {
+            Print("{tag} 0 - _ -");
+        },
+        Some(entry) => {
+            let code = if entry.Status == Status.Valid then "V" else if entry.Status == Status.Invalid then "I" else "W";
+            Print("{tag} 1 {code} {Encode(entry.Value)} {entry.Remaining}");
+        }
+    }
+}
+
+pub fn Inherit(c: view Catalog, condition: view Condition) -> Result<(), I64> with unrestricted {
+    let d = dom.ParseHtml("<div id='parent'><span id='child'></span></div>");
+    let sel = selector.Compile("#parent").OrErr(1)?;
+    AssertEq(selector.Matches(d, dom.ElementById(d, "parent").OrErr(1)?, sel), true);
+    AssertEq(selector.Matches(d, dom.ElementById(d, "child").OrErr(1)?, sel), false);
+    let body = if c.Mode == "P2" then "--p:" else if c.Mode == "P3" then "--p:initial" else "--p:A/**/B";
+    let on = Sources(body)?;
+    let off = variable.Collect([]).OrErr(1)?;
+    let child = Sources("--p:inherit;--alias:var(--p,7px)")?;
+    let limits = variable.Defaults();
+    var budget = limits;
+    if c.Mode == "P4" {
+        budget.Work = 0;
+    }
+    let empty = variable.Empty();
+    var parents: List<Scope> = [];
+    var children: List<Scope> = [];
+    for step in 0..<4 {
+        let v = if step == 3 then 1 else step;
+        let active = media.Matches(condition, c.Windows[v]);
+        let source = if active then on else off;
+        if step < 3 {
+            let p = variable.Compute(empty, source, budget);
+            edit parents.Push(p);
+            edit children.Push(variable.Compute(p, child, limits));
+        }
+        let p = parents[v];
+        let level = children[v];
+        let flag = if active then 1 else 0;
+        for channel in [Channel.Normal, Channel.Backdrop] {
+            let name = if channel == Channel.Normal then "N" else "B";
+            let tag = "{step} {v} {name}";
+            Print("{c.Id} V {tag} {flag} {variable.LocalCount(p)} {variable.LocalCount(level)}");
+            let key = "{c.Id} I {tag}";
+            Emit("{key} pr", variable.Root(empty, source, "--p", channel, budget));
+            Emit("{key} pl", variable.Local(p, "--p", channel));
+            Emit("{key} pv", variable.Lookup(p, "--p", channel));
+            Emit("{key} cr", variable.Root(p, child, "--p", channel, limits));
+            Emit("{key} cl", variable.Local(level, "--p", channel));
+            Emit("{key} cv", variable.Lookup(level, "--p", channel));
+            Emit("{key} ar", variable.Root(p, child, "--alias", channel, limits));
+            Emit("{key} al", variable.Local(level, "--alias", channel));
+            Emit("{key} av", variable.Lookup(level, "--alias", channel));
+            Emit("{key} rp", Some(variable.Resolve(level, "var(--p,7px)", channel, limits)));
+            Emit("{key} ra", Some(variable.Resolve(level, "var(--alias,3px)", channel, limits)));
+        }
+    }
+    return Ok(());
+}

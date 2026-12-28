@@ -16,11 +16,22 @@ mod declarationchecks;
 mod variablerecipes;
 mod variablecases;
 mod variablechecks;
+mod mediacatalog;
+mod mediaintegration;
+mod mediacases;
+mod mediachecks;
 use std.cli;
 
 fn Main() -> Result<(), I64> {
     if cli.Get(0) == Some("--variables") {
-        return variablecases.Run();
+        return variablecases.Run(false);
+    }
+    if cli.Get(0) == Some("--media") {
+        return mediacases.Run();
+    }
+    if cli.Get(0) == Some("--variables-media") {
+        variablecases.Run(true)?;
+        return mediacases.Run();
     }
     Print("@geometry");
     geometry.Run();
@@ -47,5 +58,8 @@ fn Main() -> Result<(), I64> {
     declarationcases.Run()?;
     Print("@variables");
     variablechecks.Run()?;
-    return variablecases.Run();
+    variablecases.Run(true)?;
+    Print("@media");
+    mediachecks.Run(cli.Get(0) == Some("--stress"));
+    return mediacases.Run();
 }

@@ -86,17 +86,37 @@ def catalog(path):
         raise SystemExit(f"Catálogo de variables incorrecto en {label}") from None
 
 
-def check_section(root):
+def check_section(root, combined=False):
     # Exigir también el delimitador y el final real en el flujo combinado.
     with (root / "input").open("rb") as full, (root / "variables-input").open("rb") as alone:
         for line in full:
+            if combined and line == b"@media\n":
+                raise SystemExit("@media antes de @variables")
             if line == b"@variables\n":
                 break
         else:
             raise SystemExit("Falta @variables en el catálogo combinado")
-        for left, right in zip_longest(full, alone):
-            if left != right:
+        found = False
+        for line in alone:
+            if not line.endswith(b"\n") or line.startswith(b"@") or next(full, None) != line:
                 raise SystemExit("La sección @variables no coincide con su catálogo")
+            found = True
+        if not found:
+            raise SystemExit("Sección @variables vacía")
+        if not combined:
+            if next(full, None) is not None:
+                raise SystemExit("Datos tras @variables")
+            return
+        if next(full, None) != b"@media\n":
+            raise SystemExit("Falta @media tras @variables")
+        found = False
+        with (root / "media-input").open("rb") as media:
+            for left, right in zip_longest(full, media):
+                if left != right or not right.endswith(b"\n") or right.startswith(b"@"):
+                    raise SystemExit("La sección @media no coincide con su catálogo")
+                found = True
+        if not found:
+            raise SystemExit("Sección @media vacía")
 
 
 def name(text):

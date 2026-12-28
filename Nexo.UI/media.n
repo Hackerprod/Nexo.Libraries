@@ -1,0 +1,352 @@
+// Preámbulos de @media sin la regla exterior. El informe conserva mensajes
+// y evidencia de admisión incluso para ramas descartadas por el plegado.
+mod scan;
+mod feature;
+use feature.{Feature, Comparison};
+use package.css;
+use package.maxF32;
+use std.shared.Shared;
+use std.text;
+
+pub const Light: I32 = comptime 0;
+pub const Dark: I32 = comptime 1;
+pub const NoPointer: I32 = comptime 0;
+pub const Coarse: I32 = comptime 1;
+pub const Fine: I32 = comptime 2;
+pub const NoPreference: I32 = comptime 0;
+pub const Reduce: I32 = comptime 1;
+
+pub struct Environment {
+    pub ViewportWidth: F32;
+    pub ViewportHeight: F32;
+    pub DpiScale: F32;
+    pub RootFontSize: F32;
+    pub ColorScheme: I32;
+    pub PointerAccuracy: I32;
+    pub MotionPreference: I32;
+}
+
+@derive(PartialEq, Format)
+pub enum Truth {
+    False,
+    True,
+    Unknown
+}
+
+pub struct Diagnostic {
+    pub Code: String;
+    pub Property: String;
+    pub Value: String;
+    pub Message: String;
+}
+
+pub struct Evidence {
+    pub FullConsumption: Bool;
+    pub ProfileSupported: Bool;
+    pub SawUnknownOrDiscarded: Bool;
+    pub ConsumedBytes: I64;
+}
+
+struct Branch {
+    begin: I64;
+    end: I64;
+    initial: Truth;
+    negate: Bool;
+}
+
+struct Program {
+    initial: Truth;
+    branches: List<Branch>;
+    features: List<Feature>;
+}
+
+pub struct Condition {
+    program: Shared<Program>;
+}
+
+pub struct Report {
+    pub Condition: Condition;
+    pub Diagnostics: List<Diagnostic>;
+    pub Evidence: Evidence;
+    pub ByteCount: I64;
+}
+
+pub fn DefaultEnvironment() -> Environment with no_alloc, no_io {
+    return Environment(F32(1280), F32(720), F32(1), F32(16), Light, NoPointer, NoPreference);
+}
+
+pub fn And(left: view Truth, right: view Truth) -> Truth with no_alloc, no_io {
+    if left == Truth.False or right == Truth.False {
+        return Truth.False;
+    }
+    return if left == Truth.Unknown then left else right;
+}
+
+pub fn Or(left: view Truth, right: view Truth) -> Truth with no_alloc, no_io {
+    if left == Truth.True or right == Truth.True {
+        return Truth.True;
+    }
+    return if left == Truth.Unknown then left else right;
+}
+
+pub fn Not(value: view Truth) -> Truth with no_alloc, no_io {
+    if value == Truth.Unknown {
+        return value;
+    }
+    return if value == Truth.True then Truth.False else Truth.True;
+}
+
+const nul: String = comptime text.FromBytes([0]).Or("");
+const maxProfile: I64 = comptime 65536;
+
+fn Excluded() -> Evidence {
+    return Evidence(false, false, false, 0);
+}
+
+// Las únicas ramas que pueden aportar un falso constante antes de
+// aplicar not son las de tipo desactivado. No almacenar sus rasgos.
+fn Add(input: view scan.Input, query: view scan.Query, program: edit Program, diagnostics: edit List<Diagnostic>) -> Bool {
+    let keep = query.Enabled and program.initial != Truth.True;
+    let begin = program.features.Len();
+    var initial = if query.Enabled then Truth.True else Truth.False;
+    var supported = query.Supported;
+    var i = query.First;
+    while i < query.End {
+        let body = scan.Body(input.Source, input.Terms[i]);
+        var pixel = false;
+        match feature.Read(body, edit pixel, edit diagnostics) {
+            Some(item) => {
+                if keep {
+                    edit program.features.Push(item);
+                }
+            },
+            None => {
+                initial = And(initial, Truth.Unknown);
+            }
+        }
+        supported = supported and pixel;
+        i += 2;
+    }
+    if program.features.Len() != begin {
+        let branch = Branch(begin, program.features.Len(), initial, query.Negated);
+        edit program.branches.Push(branch);
+    } else {
+        let result = if query.Negated then Not(initial) else initial;
+        if result == Truth.True {
+            // Soltar también las capacidades acumuladas por las ramas previas.
+            program = Program(Truth.True, [], []);
+        } else {
+            program.initial = Or(program.initial, result);
+        }
+    }
+    return supported;
+}
+
+fn Build(input: view scan.Input, count: view I64, admitted: view Bool) -> Report {
+    var program = Program(Truth.False, [], []);
+    var diagnostics: List<Diagnostic> = [];
+    var supported = not input.Recovered and input.Alternatives.Len() == 1;
+    for alt in input.Alternatives {
+        match scan.Validate(input, alt) {
+            Some(query) => {
+                let candidate = Add(input, query, edit program, edit diagnostics);
+                supported = supported and candidate;
+            },
+            None => {
+                supported = false;
+                edit diagnostics.Push(Diagnostic("AUIMED006", "", "", "Invalid media query syntax."));
+            }
+        }
+    }
+    let evidence = if admitted then Evidence(not input.Recovered, supported, not supported, count) else Excluded();
+    return Report(Condition(Shared(move program)), move diagnostics, evidence, count);
+}
+
+pub fn Compile(source: view String) -> Report with no_io {
+    let n = source.IndexOf(nul).Or(source.ByteLen());
+    if n < source.ByteLen() {
+        return Build(scan.Read(source.SliceBytes(0, n).Or("")), n, false);
+    }
+    return Build(scan.Read(source), n, n > 0 and n <= maxProfile);
+}
+
+fn Admitted(input: view scan.Input) -> Bool {
+    if input.Recovered or input.Alternatives.Len() != 1 {
+        return false;
+    }
+    match scan.Validate(input, input.Alternatives[0]) {
+        None => {
+            return false;
+        },
+        Some(query) => {
+            return query.Supported and (query.First >= query.End or feature.Supported(scan.Body(input.Source, input.Terms[query.First])));
+        }
+    }
+}
+
+pub fn Profile(source: view String) -> Evidence with no_io {
+    let n = source.ByteLen();
+    if n == 0 or n > maxProfile or source.IndexOf(nul).IsSome() {
+        return Excluded();
+    }
+    let input = scan.Read(source);
+    let supported = Admitted(input);
+    return Evidence(not input.Recovered, supported, not supported, n);
+}
+
+fn Check(item: view Feature, env: view Environment, scale: view F32, width: view F32, height: view F32, font: view F32) -> Bool with no_alloc, no_io {
+    match item {
+        Feature.Size(horizontal, comparison, length) => {
+            let actual = if horizontal then width else height;
+            let context = css.Context(actual, font, font, width, height, U32(4));
+            match css.Resolve(length, context) {
+                None => {
+                    return false;
+                },
+                Some(expected) => {
+                    if comparison == Comparison.Minimum {
+                        return actual >= expected;
+                    }
+                    if comparison == Comparison.Maximum {
+                        return actual <= expected;
+                    }
+                    let delta = actual - expected;
+                    return delta > F32(-0.01) and delta < F32(0.01);
+                }
+            }
+        },
+        Feature.Resolution(comparison, threshold) => {
+            let actual = F64(scale);
+            if comparison == Comparison.Minimum {
+                return actual >= threshold - 0.000001;
+            }
+            if comparison == Comparison.Maximum {
+                return actual <= threshold + 0.000001;
+            }
+            let delta = actual - threshold;
+            return delta > -0.0001 and delta < 0.0001;
+        },
+        Feature.Scheme(code) => {
+            return env.ColorScheme == code;
+        },
+        Feature.Pointer(code) => {
+            return env.PointerAccuracy == code;
+        },
+        Feature.Motion(code) => {
+            return env.MotionPreference == code;
+        }
+    }
+}
+
+fn Run(program: view Program, env: view Environment) -> Truth with no_alloc, no_io {
+    var result = program.initial;
+    if program.branches.IsEmpty() {
+        return result;
+    }
+    let scale = if env.DpiScale > F32(0) and F64(env.DpiScale) <= maxF32 then env.DpiScale else F32(1);
+    let width = env.ViewportWidth / scale;
+    let height = env.ViewportHeight / scale;
+    let font = env.RootFontSize / scale;
+    for branch in program.branches {
+        var term = branch.initial;
+        for i in branch.begin..<branch.end {
+            if not Check(program.features[i], env, scale, width, height, font) {
+                term = Truth.False;
+                break;
+            }
+        }
+        result = Or(result, if branch.negate then Not(term) else term);
+        if result == Truth.True {
+            break;
+        }
+    }
+    return result;
+}
+
+pub fn Evaluate(condition: view Condition, environment: view Environment) -> Truth with no_alloc, no_io {
+    return Run(condition.program.Value, environment);
+}
+
+pub fn Matches(condition: view Condition, environment: view Environment) -> Bool with no_alloc, no_io {
+    return Evaluate(condition, environment) == Truth.True;
+}
+
+fn TestMediaDiagnostics() {
+    let report = Compile("all,(x),(width:2%),(unsupported:0),(pointer:bad),not,(x)");
+    AssertEq(report.Diagnostics.Len(), 6);
+    let codes = ["002", "003", "004", "005", "006", "002"];
+    for i in 0..<codes.Len() {
+        AssertEq(report.Diagnostics[i].Code, "AUIMED{codes[i]}");
+    }
+    AssertEq(report.Diagnostics[2].Property, "unsupported");
+    AssertEq(report.Diagnostics[2].Value, "");
+    AssertEq(report.Diagnostics[3].Message, "Invalid value 'bad' for media feature 'pointer'.");
+    AssertEq(Evaluate(report.Condition, DefaultEnvironment()), Truth.True);
+    let invalid = Compile("not print and (width:banana) and");
+    AssertEq(invalid.Diagnostics.Len(), 1);
+    AssertEq(invalid.Diagnostics[0].Code, "AUIMED006");
+    AssertEq(Evaluate(invalid.Condition, DefaultEnvironment()), Truth.False);
+}
+
+fn TestMediaProfile() {
+    for s in ["print", "screen", "(width:-0px)", "print and (height:1px)", "(width:1e-46px)"] {
+        let e = Profile(s);
+        AssertEq(e.FullConsumption, true);
+        AssertEq(e.ProfileSupported, true);
+        AssertEq(e.SawUnknownOrDiscarded, false);
+        AssertEq(e.ConsumedBytes, s.ByteLen());
+        AssertEq(Compile(s).Evidence.ProfileSupported, true);
+    }
+    for s in ["only screen", "speech", "not print", "(width:0)", "(width:-1e-46px)", "(width:calc(1px))", "all,all", "print and (x)"] {
+        AssertEq(Compile(s).Evidence.ProfileSupported, false);
+        AssertEq(Profile(s).SawUnknownOrDiscarded, true);
+    }
+    AssertEq(Profile("screen/*").FullConsumption, false);
+    AssertEq(Profile("screen)").FullConsumption, true);
+    let s = "screen{nul}xyz";
+    AssertEq(Profile(s).ConsumedBytes, 0);
+    AssertEq(Compile(s).ByteCount, 6);
+}
+
+fn TestMediaLogic() {
+    let env = DefaultEnvironment();
+    for s in ["print and (x)", "not (x) and (width:1280px),print and (x)", "(x),all"] {
+        let result = Evaluate(Compile(s).Condition, env);
+        AssertEq(And(result, Truth.False), Truth.False);
+        AssertEq(Or(result, Truth.True), Truth.True);
+        AssertEq(Not(Not(result)), result);
+    }
+    AssertEq(Not(Truth.Unknown), Truth.Unknown);
+    AssertEq(And(Truth.True, Truth.Unknown), Truth.Unknown);
+    AssertEq(Or(Truth.False, Truth.Unknown), Truth.Unknown);
+    AssertEq(Evaluate(Compile("not (x) and (width:0px)").Condition, env), Truth.True);
+}
+
+fn TestMediaEnvironment() {
+    var source = "(min-width:700px) and (pointer:fine), (width:50%)";
+    let condition = Compile(source).Condition;
+    let saved = condition;
+    source = "print";
+    var env = Environment(F32(939), F32(900), F32(1.5), F32(24), Light, Fine, NoPreference);
+    AssertEq(Evaluate(condition, env), Truth.Unknown);
+    env.ViewportWidth = F32(1200);
+    AssertEq(Matches(saved, env), true);
+    env.PointerAccuracy = 3;
+    AssertEq(Matches(saved, env), false);
+    env.PointerAccuracy = Fine;
+    env.ViewportWidth = F32(939);
+    AssertEq(Evaluate(condition, env), Truth.Unknown);
+    AssertEq(Matches(Compile(source).Condition, env), false);
+}
+
+fn TestMediaFolding() {
+    let constant = Compile("(min-height:20px),(width:2px),all,(height:bad)");
+    AssertEq(constant.Condition.program.Value.branches.Len(), 0);
+    AssertEq(constant.Condition.program.Value.features.Len(), 0);
+    AssertEq(constant.Diagnostics.Len(), 1);
+    let residual = Compile("print and (width:5px) and (height:bad),(pointer:none)");
+    AssertEq(residual.Condition.program.Value.branches.Len(), 1);
+    AssertEq(residual.Condition.program.Value.features.Len(), 1);
+    AssertEq(residual.Diagnostics.Len(), 1);
+    AssertEq(Matches(residual.Condition, DefaultEnvironment()), true);
+}

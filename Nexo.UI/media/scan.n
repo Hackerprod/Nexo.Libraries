@@ -1,0 +1,220 @@
+// Componentes exteriores. El lexer siempre ve el original, aunque un
+// comentario o un cierre implícito haga necesaria una máscara de trabajo.
+use package.declaration.{Kind, Serialization};
+use package.lexer.Next;
+use package.textual.{White, Quote, Lower};
+
+pub struct Term {
+    kind: Kind;
+    delimiter: U8;
+    begin: I64;
+    end: I64;
+}
+
+pub struct Alternative {
+    begin: I64;
+    end: I64;
+    valid: Bool;
+}
+
+pub struct Input {
+    pub Source: String;
+    pub Terms: List<Term>;
+    pub Alternatives: List<Alternative>;
+    pub Recovered: Bool;
+}
+
+fn Closer(c: view U8) -> U8 {
+    return if c == 40 then 41 else if c == 91 then 93 else 125;
+}
+
+fn Extend(s: view String, mask: edit Bytes, close: view U8) {
+    if mask.IsEmpty() {
+        mask = s.ToBytes();
+    }
+    edit mask.Push(close);
+}
+
+pub fn Read(s: view String) -> Input with no_io {
+    var at = 0;
+    var mask: Bytes = [];
+    var stack: Bytes = [];
+    var terms: List<Term> = [];
+    var alternatives: List<Alternative> = [];
+    var start = 0;
+    var valid = true;
+    var recovered = false;
+    while at < s.ByteLen() {
+        let t = Next(s, at, false);
+        at = t.End;
+        if t.Serialization == Serialization.Comment {
+            recovered = recovered or t.Kind == Kind.Error;
+            if mask.IsEmpty() {
+                mask = s.ToBytes();
+            }
+            for i in t.Begin..<at {
+                mask[i] = 32;
+            }
+            continue;
+        }
+        if t.Kind == Kind.Whitespace {
+            continue;
+        }
+        if t.Kind == Kind.Error {
+            let first = s.ByteAt(t.Begin);
+            // Sin presupuesto solo quedan la cadena y la URL sin cerrar.
+            // Una URL mala también se cierra. Un salto literal en una
+            // cadena es error incluso si es su último byte.
+            if not t.EofRecoverable {
+                valid = false;
+            }
+            if t.EofRecoverable or not Quote(first) {
+                recovered = true;
+                Extend(s, edit mask, if Quote(first) then first else 41);
+            }
+        } else if t.Serialization == Serialization.BadUrl {
+            valid = false;
+        }
+        if t.Kind == Kind.Close {
+            if stack.IsEmpty() or stack[stack.Len() - 1] != t.Delimiter {
+                valid = false;
+            } else {
+                edit stack.Pop();
+                if stack.IsEmpty() {
+                    terms[terms.Len() - 1].end = at;
+                }
+            }
+            continue;
+        }
+        if stack.IsEmpty() {
+            if t.Kind == Kind.Comma {
+                edit alternatives.Push(Alternative(start, terms.Len(), valid));
+                start = terms.Len();
+                valid = true;
+                continue;
+            }
+            edit terms.Push(Term(t.Kind, t.Delimiter, t.Begin, at));
+        }
+        if t.Kind == Kind.Open or t.Kind == Kind.Function {
+            edit stack.Push(Closer(t.Delimiter));
+        }
+    }
+    while not stack.IsEmpty() {
+        recovered = true;
+        Extend(s, edit mask, (edit stack.Pop()).Or(0));
+    }
+    let source = if mask.IsEmpty() then s else mask.ToText().Or("");
+    if terms.Len() > start {
+        terms[terms.Len() - 1].end = source.ByteLen();
+    }
+    edit alternatives.Push(Alternative(start, terms.Len(), valid));
+    return Input(source, move terms, move alternatives, recovered);
+}
+
+pub fn Trim(s: view String, begin: view I64, end: view I64) -> String with no_io {
+    var lo = begin;
+    var hi = end;
+    while lo < hi and White(s.ByteAt(lo)) {
+        lo += 1;
+    }
+    while hi > lo and White(s.ByteAt(hi - 1)) {
+        hi -= 1;
+    }
+    return s.SliceBytes(lo, hi).Or("");
+}
+
+pub fn Body(s: view String, term: view Term) -> String with no_io {
+    // El último término puede incluir los blancos de la cola.
+    var end = term.end;
+    while White(s.ByteAt(end - 1)) {
+        end -= 1;
+    }
+    return Trim(s, term.begin + 1, end - 1);
+}
+
+fn Keyword(s: view String, term: view Term, word: view String) -> Bool {
+    if term.kind != Kind.Ident {
+        return false;
+    }
+    var end = term.end;
+    while end > term.begin and White(s.ByteAt(end - 1)) {
+        end -= 1;
+    }
+    if end - term.begin != word.ByteLen() {
+        return false;
+    }
+    for i in 0..<word.ByteLen() {
+        if Lower(I64(s.ByteAt(term.begin + i))) != I64(word.ByteAt(i)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+fn Enclosed(term: view Term) -> Bool {
+    return term.kind == Kind.Open and term.delimiter == 40;
+}
+
+// Desde First, las características ocupan una de cada dos posiciones.
+// Nunca entregar una conjunción a medias al lector semántico.
+pub struct Query {
+    pub First: I64;
+    pub End: I64;
+    pub Enabled: Bool;
+    pub Negated: Bool;
+    pub Supported: Bool;
+}
+
+pub fn Validate(input: view Input, alt: view Alternative) -> Option<Query> with no_alloc, no_io {
+    if not alt.valid or alt.begin == alt.end {
+        return None;
+    }
+    var first = alt.begin;
+    let negate = Keyword(input.Source, input.Terms[first], "not");
+    let only = Keyword(input.Source, input.Terms[first], "only");
+    if negate or only {
+        first += 1;
+    }
+    if first == alt.end {
+        return None;
+    }
+    let head = input.Terms[first];
+    let typed = head.kind == Kind.Ident;
+    var enabled = true;
+    var supported = not negate and not only;
+    if typed {
+        if Keyword(input.Source, head, "and") or Keyword(input.Source, head, "or") or Keyword(input.Source, head, "not") or Keyword(input.Source, head, "only") {
+            return None;
+        }
+        enabled = Keyword(input.Source, head, "all") or Keyword(input.Source, head, "screen");
+        supported = supported and alt.end - first <= 3 and (enabled or Keyword(input.Source, head, "print"));
+    } else {
+        if only or not Enclosed(head) {
+            return None;
+        }
+        supported = supported and alt.end == first + 1;
+    }
+    var i = first + 1;
+    while i < alt.end {
+        if not Keyword(input.Source, input.Terms[i], "and") or i + 1 == alt.end or not Enclosed(input.Terms[i + 1]) {
+            return None;
+        }
+        i += 2;
+    }
+    return Some(Query(if typed then first + 2 else first, alt.end, enabled, negate, supported));
+}
+
+fn TestMediaRecovery() {
+    let bad = Read("(width:url(b a");
+    AssertEq(bad.Recovered, true);
+    AssertEq(bad.Source, "(width:url(b a))");
+    AssertEq(Validate(bad, bad.Alternatives[0]).IsNone(), true);
+    let close = Read("(x:'a\\31\r\n");
+    AssertEq(close.Source, "(x:'a\\31\r\n')");
+    AssertEq(Validate(close, close.Alternatives[0]).IsSome(), true);
+    AssertEq(Read("'bad\n").Recovered, false);
+    let mixed = Read("([),all]),(x:/*ñ*/b)");
+    AssertEq(mixed.Alternatives.Len(), 2);
+    AssertEq(Validate(mixed, mixed.Alternatives[0]).IsNone(), true);
+    AssertEq(mixed.Source, "([),all]),(x:      b)");
+}

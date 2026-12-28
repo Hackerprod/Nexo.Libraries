@@ -1,0 +1,334 @@
+// Cada caso devuelve al llamador solo el objeto que debe sobrevivir.
+// La copia instrumentada del C añade generaciones y capacidades.
+use ui.media;
+use ui.media.{Condition, Diagnostic, Report, Truth};
+use std.text;
+use std.cli;
+use std.console;
+use std.parse;
+
+const mib: I64 = comptime 1048576;
+const nul: String = comptime text.FromBytes([0]).Or("");
+const alphabet: String = comptime "abcdefghijklmnopqrstuvwxyz";
+
+struct Case {
+    path: String;
+    size: I64;
+    wide: Bool;
+    shape: I64;
+    keep: I64;
+}
+
+struct Expected {
+    source: String;
+    truth: Truth;
+    messages: List<Diagnostic>;
+}
+
+enum Kept {
+    Whole(Report),
+    Query(Condition),
+    Message(Diagnostic),
+    Field(String)
+}
+
+fn TextPhase(step: view I64) {
+    Print("P {step}");
+}
+
+fn TextObserve(tag: view I64, s: view String) {
+    Print("S {tag} {s.ByteLen()}");
+}
+
+fn Storage(c: view Condition, expected: view Truth) {
+    AssertEq(media.Evaluate(c, media.DefaultEnvironment()), expected);
+    Print("C {expected}");
+}
+
+fn Visible(n: view I64, wide: view Bool) -> String {
+    if not wide {
+        return "a".Repeat(n);
+    }
+    let scalar = if n == 22 then "é" else if n == 23 then "雪" else "🙂";
+    return "{"a".Repeat(n - scalar.ByteLen())}{scalar}";
+}
+
+fn Example(c: view Case) -> Expected {
+    let path = c.path;
+    let x = Visible(c.size, c.wide);
+    if path == "empty" or path == "syntax" {
+        let s = if path == "syntax" then "not screen and" else "";
+        return Expected(s, Truth.False, [Diagnostic("AUIMED006", "", "", "Invalid media query syntax.")]);
+    }
+    if path == "screen" or path == "valid" {
+        return Expected(if path == "screen" then "screen" else "(min-width:640px)", Truth.True, []);
+    }
+    if path == "fold" or path == "tiny" {
+        let folded = "{"(min-width:640px),".Repeat(10000)}all";
+        let tiny = "print and {"(min-width:640px) and ".Repeat(10000)}(min-width:640px),(min-width:640px)";
+        return Expected(if path == "fold" then folded else tiny, Truth.True, []);
+    }
+    if path == "missing" {
+        return Expected("({x})", Truth.Unknown, [Diagnostic("AUIMED002", x, "", "Media feature '{x}' requires a value.")]);
+    }
+    if path == "name" or path == "upper" {
+        let raw = if path == "upper" then x.Replace("a", "A") else x;
+        return Expected("({raw}:1)", Truth.Unknown, [Diagnostic("AUIMED004", x, "", "Unsupported media feature '{x}'.")]);
+    }
+    if path == "enum" {
+        return Expected("(PoInTeR:{x})", Truth.Unknown, [Diagnostic("AUIMED005", "pointer", x, "Invalid value '{x}' for media feature 'pointer'.")]);
+    }
+    let value = if path == "implicit" then "url({x})" else if path == "mask" then "A      {x}" else x;
+    let diagnostic = Diagnostic("AUIMED003", "width", value, "Invalid media length '{value}'.");
+    if path == "double" {
+        return Expected("(width:{x}),(width:{x})", Truth.Unknown, [diagnostic, diagnostic]);
+    }
+    var source = "(WiDtH:{x})";
+    if path == "implicit" {
+        source = "(width:url({x}";
+    } else if path == "mask" {
+        source = "(width:A/*ñ*/{x})";
+    } else if path == "padding" or path == "padded-mask" {
+        let comment = if path == "padding" then "" else "/*ñ*/";
+        source = "{comment}{" ".Repeat(mib)}(width:{x})";
+    }
+    return Expected(source, Truth.Unknown, [diagnostic]);
+}
+
+// 0 dinámica compacta. 1 Replace. 2–4 cortes estrictos de un origen
+// grande. 5 corte completo de Replace. 6–8 cortes estrictos de Replace.
+fn Made(s: view String, shape: view I64) -> Result<String, I64> {
+    if shape == 0 {
+        return Ok("".Concat(s));
+    }
+    let tail = "~".Repeat(mib);
+    if shape >= 6 {
+        let before = if shape == 6 then "" else "0";
+        let after = if shape == 8 then "" else "0";
+        let raw = "{before}{s}{after}{tail}";
+        TextObserve(0, raw);
+        let reduced = raw.Replace(tail, "");
+        TextObserve(1, reduced);
+        return reduced.SliceBytes(before.ByteLen(), before.ByteLen() + s.ByteLen());
+    }
+    let raw = if shape == 4 then "{tail}{s}" else if shape == 3 then "0{s}{tail}" else "".Concat(s).Concat(tail);
+    TextObserve(0, raw);
+    if shape == 1 or shape == 5 {
+        let small = raw.Replace(tail, "");
+        return Ok(if shape == 5 then small.SliceBytes(0, s.ByteLen())? else small);
+    }
+    let start = if shape == 4 then mib else if shape == 3 then 1 else 0;
+    return raw.SliceBytes(start, start + s.ByteLen());
+}
+
+fn Read(c: view Case, s: view String) -> Result<Report, I64> {
+    let arg = Made(s, c.shape)?;
+    AssertEq(arg, s);
+    TextObserve(2, arg);
+    TextPhase(1);
+    return Ok(media.Compile(arg));
+}
+
+fn Field(d: view Diagnostic, i: view I64) -> String {
+    if i == 0 {
+        return d.Code;
+    }
+    if i == 1 {
+        return d.Property;
+    }
+    return if i == 2 then d.Value else d.Message;
+}
+
+fn VerifyField(d: view Diagnostic, actual: view String, i: view I64, tag: view I64) {
+    AssertEq(actual, Field(d, i));
+    let literal = d.Code == "AUIMED006" and i == 3;
+    TextObserve(if literal then tag + 100 else tag, actual);
+}
+
+fn Verify(d: view Diagnostic, expected: view Diagnostic, base: view I64) {
+    for i in 0..<4 {
+        VerifyField(expected, Field(d, i), i, base + i);
+    }
+}
+
+fn Inspect(r: view Report, wanted: view Expected, start: view I64) {
+    AssertEq(r.ByteCount, wanted.source.ByteLen());
+    AssertEq(r.Diagnostics.Len(), wanted.messages.Len());
+    Storage(r.Condition, wanted.truth);
+    for i in 0..<r.Diagnostics.Len() {
+        Verify(r.Diagnostics[i], wanted.messages[i], start + 4 * i);
+    }
+}
+
+fn Select(c: view Case, wanted: view Expected) -> Result<Kept, I64> {
+    let r = Read(c, wanted.source)?;
+    TextPhase(2);
+    Inspect(r, wanted, 10);
+    if c.keep == 0 {
+        return Ok(Kept.Whole(move r));
+    }
+    if c.keep == 1 {
+        return Ok(Kept.Query(r.Condition));
+    }
+    if c.keep == 2 {
+        return Ok(Kept.Message(r.Diagnostics[0]));
+    }
+    return Ok(Kept.Field(Field(r.Diagnostics[0], c.keep - 3)));
+}
+
+fn Check(c: view Case) -> Result<(), I64> {
+    Print("T {c.path} {c.size} {c.wide} {c.shape} {c.keep}");
+    let wanted = Example(c);
+    let saved = Select(c, wanted)?;
+    TextPhase(3);
+    match saved {
+        Kept.Whole(report) => {
+            Inspect(report, wanted, 20);
+        },
+        Kept.Query(condition) => {
+            Storage(condition, wanted.truth);
+        },
+        Kept.Message(d) => {
+            Verify(d, wanted.messages[0], 20);
+        },
+        Kept.Field(value) => {
+            VerifyField(wanted.messages[0], value, c.keep - 3, 20);
+        }
+    }
+    Drop(saved);
+    TextPhase(4);
+    return Ok(());
+}
+
+fn Pause(phase: view I64, observe: view Bool) -> Result<(), I64> {
+    if observe {
+        console.Println("P {phase}")?;
+        AssertEq(console.ReadLine()?, Some("ok"));
+    }
+    return Ok(());
+}
+
+fn Tail(i: view I64, bytes: view I64, sources: edit List<String>, keep: view Bool, trace: view Bool) -> Report {
+    let source = "(width:{alphabet}){nul}{i}{"z".Repeat(bytes)}";
+    AssertEq(source.ByteLen(), bytes + 36);
+    if trace {
+        TextObserve(2, source);
+        TextPhase(1);
+    }
+    if keep {
+        edit sources.Push(source);
+    }
+    return media.Compile(source);
+}
+
+fn TailReport(r: view Report) {
+    AssertEq(r.ByteCount, 34);
+    AssertEq(r.Evidence.FullConsumption, false);
+    AssertEq(r.Evidence.ProfileSupported, false);
+    AssertEq(r.Evidence.SawUnknownOrDiscarded, false);
+    AssertEq(r.Evidence.ConsumedBytes, 0);
+    AssertEq(r.Diagnostics.Len(), 1);
+    AssertEq(media.Evaluate(r.Condition, media.DefaultEnvironment()), Truth.Unknown);
+}
+
+fn Tails(mode: view String, count: view I64, bytes: view I64, pause: view Bool) -> Result<(), I64> {
+    var sources: List<String> = [];
+    var reports: List<Report> = [];
+    var diags: List<Diagnostic> = [];
+    let expected = Diagnostic("AUIMED003", "width", alphabet, "Invalid media length '{alphabet}'.");
+    let trace = not pause;
+    for i in 0..<count {
+        let r = Tail(i, bytes, edit sources, mode == "sources", trace);
+        if trace {
+            TextPhase(2);
+        }
+        TailReport(r);
+        if trace {
+            Verify(r.Diagnostics[0], expected, 10);
+        }
+        if mode == "reports" {
+            edit reports.Push(move r);
+        } else {
+            edit diags.Push(r.Diagnostics[0]);
+        }
+    }
+    if trace {
+        TextPhase(3);
+    }
+    Pause(1, pause)?;
+    for i in 0..<count {
+        if mode == "reports" {
+            TailReport(reports[i]);
+        } else if mode == "sources" {
+            AssertEq(sources[i].ByteLen(), bytes + 36);
+            AssertEq(sources[i].ByteAt(35), U8(48 + i));
+        }
+        let d = if mode == "reports" then reports[i].Diagnostics[0] else diags[i];
+        if trace {
+            Verify(d, expected, 20);
+        } else {
+            for j in 0..<4 {
+                AssertEq(Field(d, j), Field(expected, j));
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn Resident() -> Result<(), I64> {
+    let mode = cli.Get(1).OrErr(1)?;
+    let count = parse.I64(cli.Get(2).OrErr(1)?)?;
+    let bytes = parse.I64(cli.Get(3).OrErr(1)?)?;
+    if (mode != "reports" and mode != "diagnostics" and mode != "sources") or (count != 1 and count != 10) or (bytes != 0 and bytes != 4 * mib) {
+        return Err(1);
+    }
+    Pause(0, true)?;
+    Tails(mode, count, bytes, true)?;
+    Pause(2, true)?;
+    Print("OK {mode} {count} {bytes}");
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    if cli.Get(0) == Some("--resident") {
+        return Resident();
+    }
+    for shape in 0..<9 {
+        for path in ["empty", "screen", "valid", "syntax"] {
+            let count = if path == "empty" or path == "syntax" then 7 else 2;
+            for keep in 0..<count {
+                Check(Case(path, 0, false, shape, keep))?;
+            }
+        }
+    }
+    for wide in [false, true] {
+        for n in [0, 1, 22, 23, 24, 25, 4096] {
+            if wide and n < 22 {
+                continue;
+            }
+            for path in ["missing", "value", "name", "upper", "enum"] {
+                for keep in 0..<7 {
+                    Check(Case(path, n, wide, (n + keep) % 9, keep))?;
+                }
+            }
+        }
+    }
+    for path in ["mask", "implicit", "double"] {
+        for keep in 0..<7 {
+            Check(Case(path, 24, true, 5, keep))?;
+        }
+    }
+    for path in ["padding", "padded-mask"] {
+        Check(Case(path, 24, true, 0, 5))?;
+    }
+    for path in ["fold", "tiny"] {
+        Check(Case(path, 0, false, 0, 1))?;
+    }
+    for mode in ["reports", "diagnostics"] {
+        Print("T {mode} 10 false 9 0");
+        Tails(mode, 10, 4 * mib, false)?;
+        TextPhase(4);
+    }
+    Print("FIN");
+    return Ok(());
+}

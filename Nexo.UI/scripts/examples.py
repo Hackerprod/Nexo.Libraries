@@ -1,43 +1,118 @@
 """Ejecuta los ejemplos publicados con una copia aislada del paquete Nexo."""
+from hashlib import sha256
+import os
 import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 examples = re.findall(r"^```nexo\n(.*?)^```$", (root / "README.md").read_text(), re.M | re.S)
 expected = ["20.0 8.0 160.0 64.0", "0..<2 110.0 80.0", "192.0", "1.0 0.25 1.0 0.0", "Guardar true false",
             "Café & té 2 false", "true 1 save 1 1 2", "true 2 true", "2 color var(--Ink) true true true",
-            "20px 90px 7px"]
+            "20px 90px 7px", "true false true 1 false"]
 if len(examples) != len(expected):
     raise SystemExit("Revisar el número de ejemplos Nexo del README")
 
-with tempfile.TemporaryDirectory() as tmp:
-    package = Path(tmp) / "Nexo.UI"
-    consumer = Path(tmp) / "demo"
-    package.mkdir()
-    consumer.mkdir()
-    shutil.copy(root / "nexo.toml", package)
-    for module in root.glob("*.n"):
-        shutil.copy(module, package)
-        for source in module.with_suffix("").rglob("*.n"):
-            destination = package / source.relative_to(root)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(source, destination)
-    (consumer / "nexo.toml").write_text('''[package]
-name = "demo"
-version = "0.1.0"
-root = "main.n"
 
-[dependencies]
-ui = { path = "../Nexo.UI" }
-''')
+def files():
+    """Solo el manifiesto y los módulos alcanzables desde la raíz de ui."""
+    yield Path("nexo.toml")
+    todo = [(Path("ui.n"), Path("."))]
+    while todo:
+        path, folder = todo.pop()
+        yield path
+        for module in re.findall(r"^(?:pub )?mod (\w+);", (root / path).read_text(encoding="utf-8-sig"), re.M):
+            todo.append((folder / (module + ".n"), folder / module))
+
+
+def fingerprint(paths):
+    digest = sha256()
+    for path in sorted(paths, key=lambda p: p.as_posix()):
+        body = (root / path).read_bytes().removeprefix(b"\xef\xbb\xbf").replace(b"\r\n", b"\n")
+        for part in (path.as_posix().encode(), body):
+            digest.update(len(part).to_bytes(8, "little"))
+            digest.update(part)
+    return "sha256:" + digest.hexdigest()
+
+
+def lock(path):
+    return dict(format=1, package=[dict(name="ui", version="0.1.0", path=path, checksum=checksum)])
+
+
+def command(app, args, state, text):
+    proc = subprocess.run(["nexo", "lock", *args], cwd=app, capture_output=True)
+    if (proc.returncode, proc.stdout, proc.stderr) != (state, (text + "\n").encode(), b""):
+        raise SystemExit(f"Bloqueo inesperado de {app}, {proc}")
+
+
+def unchanged(app, status=0, text="todo está como en nexo.lock"):
+    file = app / "nexo.lock"
+    before = file.read_bytes()
+    command(app, ["--check"], status, text)
+    if file.read_bytes() != before:
+        raise SystemExit(f"Se modificó {file} con --check")
+
+
+def setup(base, relative):
+    package = base / relative
+    for module in paths:
+        destination = package / module
+        destination.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copy(root / module, destination)
+    app = base / "demo"
+    app.mkdir()
+    path = "../" + relative
+    manifest = app / "nexo.toml"
+    manifest.write_text('[package]\nname = "demo"\nversion = "0.1.0"\nroot = "main.n"\n\n'
+                        f'[dependencies]\nui = {{ path = "{path}" }}\n')
+    dependency = tomllib.loads(manifest.read_text())["dependencies"]
+    if dependency != dict(ui=dict(path=path)) or not (app / path).samefile(package):
+        raise SystemExit(f"Dependencia inesperada {dependency}")
+    (app / "main.n").write_text(examples[-1])
+    file = app / "nexo.lock"
+    command(app, ["--check"], 1, "falta nexo.lock")
+    if file.exists():
+        raise SystemExit(f"--check generó {file}")
+    command(app, [], 0, "ui 0.1.0: fijado")
+    if tomllib.loads(file.read_text()) != lock(path):
+        raise SystemExit(f"Revisar {file}")
+    unchanged(app)
+    subprocess.run(["nexo", "check"], cwd=app, check=True)
+    direct = subprocess.check_output(["nexo", "run", "--no-hot"], cwd=app)
+    subprocess.run(["nexo", "build", "--no-hot", "-o", "media"], cwd=app, check=True)
+    binary = subprocess.check_output(["./media"], cwd=app)
+    if not direct == binary == (expected[-1] + "\n").encode():
+        raise SystemExit(f"Ejemplo de medios {path}, {direct!r}, {binary!r}")
+    unchanged(app)
+    print(f"README 11, {path}, {checksum}, run y build")
+    return app
+
+
+paths = list(files())
+checksum = fingerprint(paths)
+if len(paths) != 40 or len(set(paths)) != len(paths) or tomllib.loads((root / "tests/nexo.lock").read_text()) != lock(".."):
+    raise SystemExit("Revisar módulos y bloqueo de tests")
+if re.findall(r"sha256:[0-9a-f]{64}", (root / "README.md").read_text()) != [checksum]:
+    raise SystemExit("Revisar huella publicada")
+for variable in ("AETHER", "NEXO_REPO"):
+    os.environ.pop(variable, None)
+
+with tempfile.TemporaryDirectory() as tmp:
+    sibling = setup(Path(tmp) / "libraries", "Nexo.Libraries/Nexo.UI")
+    bad = sibling / "nexo.lock"
+    changed = checksum[:-1] + ("0" if checksum[-1] != "0" else "1")
+    bad.write_text(bad.read_text().replace(checksum, changed))
+    unchanged(sibling, 1, "ui 0.1.0: su código ha cambiado")
+    print("Rechazo esperado del bloqueo con una cifra alterada")
+    consumer = setup(Path(tmp) / "standalone", "Nexo.UI")
     modules = []
     calls = []
     for index, code in enumerate(examples, 1):
         # Comprobar cada consumidor exactamente como se publica. Construir
-        # los módulos solo después de las diez comprobaciones individuales.
+        # los módulos solo después de las once comprobaciones individuales.
         (consumer / "main.n").write_text(code)
         subprocess.run(["nexo", "check"], cwd=consumer, check=True)
         name = f"example{index}"
@@ -105,6 +180,12 @@ fn Main() {
     Print(variable.LocalCount(fake));
 }
 '''),
+        ("NX-E1308", '''use ui.media;
+fn Main() {
+    let fake = media.Condition(0);
+    Print(media.Matches(fake, media.DefaultEnvironment()));
+}
+'''),
     ]
     for code, source in invalid:
         (consumer / "main.n").write_text(source)
@@ -112,3 +193,4 @@ fn Main() {
         if check.returncode == 0 or code not in check.stdout + check.stderr:
             raise SystemExit(f"Falta rechazo {code}: {check.stdout}{check.stderr}")
         print(f"Rechazo esperado del consumidor aislado, {code}")
+    unchanged(consumer)

@@ -1,0 +1,302 @@
+// Analizar el contenido de un solo paréntesis, una vez validada su rama.
+use package.css;
+use package.css.{Numeric, Length};
+use package.compact;
+use package.textual.{Fold, Quote, Digit, Peek};
+use std.math;
+use std.parse;
+use super.{Diagnostic, Light, Dark, Fine, Coarse, NoPointer, NoPreference, Reduce};
+use super.scan.Trim;
+
+@derive(PartialEq)
+pub enum Comparison {
+    Equal,
+    Minimum,
+    Maximum
+}
+
+pub enum Feature {
+    Size(width: Bool, comparison: Comparison, length: Length),
+    Resolution(comparison: Comparison, threshold: F64),
+    Scheme(I32),
+    Pointer(I32),
+    Motion(I32)
+}
+
+// find_top_level vuelve a leer bytes. Fuera de una cadena la barra
+// inversa no protege ni el separador ni un delimitador de bloque.
+fn Colon(body: view String) -> Option<I64> {
+    let limit = I64(body.ByteLen().WrappingI32());
+    var depth = 0;
+    var quote: U8 = 0;
+    var i = 0;
+    while i < limit {
+        let c = body.ByteAt(i);
+        if quote != 0 {
+            if c == 92 and i + 1 < limit {
+                i += 1;
+            } else if c == quote {
+                quote = 0;
+            }
+        } else if Quote(c) {
+            quote = c;
+        } else if c == 40 or c == 91 or c == 123 {
+            depth += 1;
+        } else if c == 41 or c == 93 or c == 125 {
+            if depth > 0 {
+                depth -= 1;
+            }
+        } else if c == 58 and depth == 0 {
+            return Some(i);
+        }
+        i += 1;
+    }
+    return None;
+}
+
+fn Finite(n: view F64) -> Bool {
+    return math.Bits(n).ShiftRight(52).BitAnd(2047) != 2047;
+}
+
+fn Dimension(n: view Numeric) -> Option<Length> {
+    match n {
+        Numeric.Dimension(length) => {
+            return Some(length);
+        },
+        Numeric.Number(value) => {
+            if value == 0.0 {
+                return Some(Length.Px(F32(0)));
+            }
+            return None;
+        }
+    }
+}
+
+fn Size(s: view String, pixel: edit Bool) -> Option<Length> {
+    if s.IndexOf("%").IsSome() {
+        return None;
+    }
+    match css.ParseCalc(s, false) {
+        Some(n) => {
+            return Dimension(n);
+        },
+        None => {}
+    }
+    let literal = css.ParseNumericLiteral(s)?;
+    match literal.Value {
+        Numeric.Dimension(Length.Px(_)) => {
+            pixel = Finite(literal.Original) and literal.Original >= 0.0;
+        },
+        _ => {}
+    }
+    return Dimension(literal.Value);
+}
+
+fn Digits(s: view String, at: edit I64) -> Bool {
+    let begin = at;
+    while at < s.ByteLen() and Digit(s.ByteAt(at)) {
+        at += 1;
+    }
+    return at > begin;
+}
+
+fn Sign(c: view U8) -> Bool {
+    return c == 43 or c == 45;
+}
+
+// Aquí strtod admite +.5, 1. y 1.e2 e ignora ERANGE. Validar antes de
+// adaptar la grafía a parse.F64. No estrechar a F32 ni perder el signo de -0.
+fn Density(s: view String, plain: view Bool) -> Option<F64> {
+    let sign = Peek(s, 0);
+    let start = if Sign(sign) then 1 else 0;
+    var at = start;
+    let integer = Digits(s, edit at);
+    var pad = false;
+    if Peek(s, at) == 46 {
+        at += 1;
+        pad = not Digits(s, edit at);
+        if not integer and pad {
+            return None;
+        }
+    } else if not integer {
+        return None;
+    }
+    let mantissa = at;
+    if Peek(s, at) == 101 or Peek(s, at) == 69 {
+        at += 1;
+        if Sign(Peek(s, at)) {
+            at += 1;
+        }
+        if not Digits(s, edit at) {
+            return None;
+        }
+    }
+    var detached = false;
+    let unit = Fold(s.SliceBytes(at, s.ByteLen()).Or(""), edit detached);
+    if (plain and not unit.IsEmpty()) or (not plain and unit != "x" and unit != "dppx" and unit != "dpi" and unit != "dpcm") {
+        return None;
+    }
+    let begin = if sign == 43 then 1 else 0;
+    var number = "";
+    if not integer {
+        let minus = if sign == 45 then "-" else "";
+        let fraction = s.SliceBytes(start, at).Or("");
+        number = "{minus}0{fraction}";
+    } else if pad {
+        let head = s.SliceBytes(begin, mantissa).Or("");
+        let tail = s.SliceBytes(mantissa, at).Or("");
+        number = "{head}0{tail}";
+    } else {
+        number = s.SliceBytes(begin, at).Or("");
+    }
+    let v = parse.F64(number).Or(-1.0);
+    if not Finite(v) or v < 0.0 {
+        return None;
+    }
+    if unit == "dpi" {
+        return Some(v / 96.0);
+    }
+    if unit == "dpcm" {
+        return Some(v * 2.54 / 96.0);
+    }
+    return Some(v);
+}
+
+fn Width(name: view String) -> Bool {
+    return name == "width" or name == "min-width" or name == "max-width";
+}
+
+fn Height(name: view String) -> Bool {
+    return name == "height" or name == "min-height" or name == "max-height";
+}
+
+fn Mode(name: view String) -> Comparison {
+    if name.StartsWith("min-") or name.StartsWith("-webkit-min-") {
+        return Comparison.Minimum;
+    }
+    if name.StartsWith("max-") or name.StartsWith("-webkit-max-") {
+        return Comparison.Maximum;
+    }
+    return Comparison.Equal;
+}
+
+fn Preference(name: view String, s: view String) -> Option<Feature> {
+    var discarded = false;
+    let word = Fold(s, edit discarded);
+    if name == "pointer" {
+        if word == "none" {
+            return Some(Feature.Pointer(NoPointer));
+        }
+        if word == "coarse" {
+            return Some(Feature.Pointer(Coarse));
+        }
+        if word == "fine" {
+            return Some(Feature.Pointer(Fine));
+        }
+    } else if name == "prefers-color-scheme" {
+        if word == "light" {
+            return Some(Feature.Scheme(Light));
+        }
+        if word == "dark" {
+            return Some(Feature.Scheme(Dark));
+        }
+    } else {
+        if word == "reduce" {
+            return Some(Feature.Motion(Reduce));
+        }
+        if word == "no-preference" {
+            return Some(Feature.Motion(NoPreference));
+        }
+    }
+    return None;
+}
+
+// Los intervalos son cortes estrictos de la entrada o la máscara, pues
+// dejan fuera como mínimo ambos paréntesis. Fold puede haber hecho ya
+// la única copia necesaria para publicar el nombre.
+fn Property(name: view String, detached: view Bool) -> String {
+    return if detached then name else compact.Part(name);
+}
+
+pub fn Read(body: view String, pixel: edit Bool, diagnostics: edit List<Diagnostic>) -> Option<Feature> with no_io {
+    let colon = Colon(body).Or(-1);
+    if colon < 0 {
+        let property = compact.Part(body);
+        edit diagnostics.Push(Diagnostic("AUIMED002", property, "", "Media feature '{property}' requires a value."));
+        return None;
+    }
+    var detached = false;
+    let name = Fold(Trim(body, 0, colon), edit detached);
+    let s = Trim(body, colon + 1, body.ByteLen());
+    let width = Width(name);
+    if width or Height(name) {
+        match Size(s, edit pixel) {
+            Some(length) => {
+                return Some(Feature.Size(width, Mode(name), length));
+            },
+            None => {
+                let value = compact.Part(s);
+                edit diagnostics.Push(Diagnostic("AUIMED003", Property(name, detached), value, "Invalid media length '{value}'."));
+                return None;
+            }
+        }
+    }
+    let webkit = name == "-webkit-device-pixel-ratio" or name == "-webkit-min-device-pixel-ratio" or name == "-webkit-max-device-pixel-ratio";
+    if webkit or name == "resolution" or name == "min-resolution" or name == "max-resolution" {
+        match Density(s, webkit) {
+            Some(threshold) => {
+                return Some(Feature.Resolution(Mode(name), threshold));
+            },
+            None => {}
+        }
+    } else if name == "pointer" or name == "prefers-color-scheme" or name == "prefers-reduced-motion" {
+        match Preference(name, s) {
+            Some(feature) => {
+                return Some(feature);
+            },
+            None => {}
+        }
+    } else {
+        let property = Property(name, detached);
+        edit diagnostics.Push(Diagnostic("AUIMED004", property, "", "Unsupported media feature '{property}'."));
+        return None;
+    }
+    let value = compact.Part(s);
+    edit diagnostics.Push(Diagnostic("AUIMED005", Property(name, detached), value, "Invalid value '{value}' for media feature '{name}'."));
+    return None;
+}
+
+// Perfil aislado. No construir el informe ni sus mensajes. El único
+// término admisible es un literal dimensional en píxeles.
+pub fn Supported(body: view String) -> Bool with no_io {
+    let colon = Colon(body).Or(-1);
+    if colon < 0 {
+        return false;
+    }
+    var detached = false;
+    let name = Fold(Trim(body, 0, colon), edit detached);
+    if not Width(name) and not Height(name) {
+        return false;
+    }
+    var pixel = false;
+    Size(Trim(body, colon + 1, body.ByteLen()), edit pixel);
+    return pixel;
+}
+
+fn TestMediaThresholds() {
+    for zero in ["0e-999x", "1e-999x"] {
+        AssertEq(math.Bits(Density(zero, false).Or(-1.0)), U64(0));
+    }
+    for tiny in ["-1e-999x", "-1e-324x"] {
+        AssertEq(math.Bits(Density(tiny, false).Or(-1.0)), U64(1).ShiftLeft(63));
+    }
+    for normal in ["2.2250738585072012e-308x", "2.2250738585072013e-308x"] {
+        AssertEq(math.Bits(Density(normal, false).Or(-1.0)), U64(4503599627370496));
+    }
+    // El segundo operando es la grafía exacta 5^1074 × 10^−1074.
+    for subnormal in ["5e-324x", "4940656458412465441765687928682213723650598026143247644255856825006755072702087518652998363616359923797965646954457177309266567103559397963987747960107818781263007131903114045278458171678489821036887186360569987307230500063874091535649843873124733972731696151400317153853980741262385655911710266585566867681870395603106249319452715914924553293054565444011274801297099995419319894090804165633245247571478690147267801593552386115501348035264934720193790268107107491703332226844753335720832431936092382893458368060106011506169809753078342277318329247904982524730776375927247874656084778203734469699533647017972677717585125660551199131504891101451037862738167250955837389733598993664809941164205702637090279242767544565229087538682506419718265533447265625e-1074x"] {
+        AssertEq(math.Bits(Density(subnormal, false).Or(-1.0)), U64(1));
+    }
+    AssertEq(math.Bits(Density("1e-320x", false).Or(-1.0)), U64(2024));
+    AssertEq(math.Bits(Density("1.7976931348623157e308dpcm", false).Or(-1.0)), U64(9218868437227405312));
+}

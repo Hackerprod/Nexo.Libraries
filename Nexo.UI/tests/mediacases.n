@@ -1,0 +1,119 @@
+// S abre el escenario. Tras las ventanas E, Q describe condiciones y L
+// opera solo con raíces anteriores. M registra la verdad y ambos predicados.
+use std.console;
+use std.map;
+use ui.media;
+use ui.media.{Truth, Condition, Environment};
+use super.mediacatalog;
+use super.mediacatalog.{Catalog, Link};
+use super.mediaintegration;
+use super.codec.Encode;
+
+fn Bit(x: view Bool) -> I64 {
+    return if x then 1 else 0;
+}
+
+fn ResultOf(id: view String, i: view I64, e: view I64, value: view Truth, hit: view Bool) {
+    let code = if value == Truth.True then "T" else if value == Truth.False then "F" else "U";
+    Print("{id} M {i} {e} {code} {Bit(hit)} {Bit(media.Not(value) == Truth.True)}");
+}
+
+fn Compile(id: view String, i: view I64, source: view String) -> Condition {
+    let report = media.Compile(source);
+    let a = report.Evidence;
+    let b = media.Profile(source);
+    AssertEq(a.FullConsumption, b.FullConsumption);
+    AssertEq(a.ProfileSupported, b.ProfileSupported);
+    AssertEq(a.SawUnknownOrDiscarded, b.SawUnknownOrDiscarded);
+    AssertEq(a.ConsumedBytes, b.ConsumedBytes);
+    Print("{id} Q {i} {report.ByteCount} {Bit(a.FullConsumption)} {Bit(a.ProfileSupported)} {Bit(a.SawUnknownOrDiscarded)} {a.ConsumedBytes} {report.Diagnostics.Len()}");
+    for j in 0..<report.Diagnostics.Len() {
+        let d = report.Diagnostics[j];
+        Print("{id} D {i} {j} {d.Code} {Encode(d.Property)} {Encode(d.Value)} {Encode(d.Message)}");
+    }
+    return report.Condition;
+}
+
+fn Apply(op: view Link, values: view List<List<Truth>>, e: view I64) -> Truth {
+    if op.Op == "root" {
+        return Truth.True;
+    }
+    var current = values[op.Left][e];
+    for i in 0..<op.Count {
+        if op.Op == "and" {
+            current = media.And(current, values[op.Right][e]);
+        } else if op.Op == "or" {
+            current = media.Or(current, values[op.Right][e]);
+        } else if op.Op == "not" {
+            current = media.Not(current);
+        } else {
+            current = media.Or(current, current);
+        }
+    }
+    return current;
+}
+
+fn RunCase(c: view Catalog) -> Result<(), I64> {
+    Print("{c.Id} S {c.Windows.Len()} {c.Queries.Len()} {c.Links.Len()} {c.Mode}");
+    var bases: List<Condition> = [];
+    var values: List<List<Truth>> = [];
+    for i in 0..<c.Queries.Len() {
+        let condition = Compile(c.Id, i, mediacatalog.Expand(c.Queries[i]));
+        edit bases.Push(condition);
+        var row: List<Truth> = [];
+        for e in 0..<c.Windows.Len() {
+            let value = media.Evaluate(condition, c.Windows[e]);
+            ResultOf(c.Id, i, e, value, media.Matches(condition, c.Windows[e]));
+            edit row.Push(value);
+        }
+        edit values.Push(move row);
+    }
+    for op in c.Links {
+        let i = values.Len();
+        let left = if op.Left < 0 then "-" else "{op.Left}";
+        let right = if op.Right < 0 then "-" else "{op.Right}";
+        Print("{c.Id} L {i} {op.Op} {left} {right} {op.Count}");
+        var row: List<Truth> = [];
+        for e in 0..<c.Windows.Len() {
+            let value = Apply(op, values, e);
+            ResultOf(c.Id, i, e, value, value == Truth.True);
+            edit row.Push(value);
+        }
+        edit values.Push(move row);
+    }
+    if c.Mode == "F" {
+        return mediaintegration.Fixture(c, values);
+    }
+    if c.Mode == "V" {
+        return mediaintegration.NoSubstitution(c, values);
+    }
+    if c.Mode.StartsWith("P") {
+        return mediaintegration.Inherit(c, bases[0]);
+    }
+    return Ok(());
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    var seen = map.New<String, Bool>();
+    while true {
+        match console.ReadLine()? {
+            None => {
+                return if seen.IsEmpty() then Err(11) else Ok(());
+            },
+            Some(header) => {
+                match mediacatalog.Read(header) {
+                    Err(_) => {
+                        return Err(11);
+                    },
+                    Ok(c) => {
+                        if seen.Has(c.Id) {
+                            return Err(11);
+                        }
+                        edit seen.Set(c.Id, true);
+                        RunCase(c)?;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1508,3 +1508,364 @@ C usó Nexo 0.9.0 de la [revisión fijada](https://github.com/Hackerprod/Nexo/bl
 - El [primer ejemplo](README.md#uso-local) se ejecutó desde una aplicación hermana. `nexo lock --check` devolvió 1 primero por falta de archivo y luego por cambio de ruta, sin escribir. Tras apartar la copia temporal de `U`, la dependencia pasó de `../Nexo.UI` a `../Nexo.Libraries/Nexo.UI`. Después de cada `nexo lock` sin avisos, la relectura confirmó formato 1, un solo paquete `ui` 0.1.0, la ruta esperada y `checksum = "sha256:8b888fc1622bd97fa9a4e12977bb0f1b3ac19c325aa7d2031b610e9a48f28f09"`. Solo cambió la línea de ruta y `nexo lock --check` devolvió 0. Así se controlan los límites de [#45](https://github.com/Hackerprod/Nexo/issues/45) y [#46](https://github.com/Hackerprod/Nexo/issues/46). Tras `nexo check` y `nexo doc ui.declaration.Inline`, `nexo run --no-hot` y el ejecutable de `nexo build --no-hot -o demo` imprimieron `20.0 8.0 160.0 64.0` más LF. Una huella alterada en otra copia provocó el rechazo por cambio de código sin escritura.
 
 La validación de la punta exacta comprende también `bash Nexo.UI/scripts/check.sh` desde Libraries para la serie habitual y `bash scripts/check-variable-runtime.sh` desde UI para las ocho pruebas nativas y los 14 escenarios del motor. El registro externo vincula la revisión final, su árbol, los resultados de integración y el dictamen independiente. El traslado excluye la serie ampliada y las campañas de rendimiento. Las cifras y los dictámenes anteriores conservan su alcance original.
+
+## Etapa 11 · Consultas de medios
+
+### Alcance y procedencia de las pruebas de C
+
+C completó las dos series sin discrepancias frente a AetherUI. En directo y en el ejecutable se cotejaron 334 805 filas por modo en la habitual y 1 660 129 en la ampliada. Los controles detectaron todos los cambios deliberados. El [ejemplo de medios](README.md#etapa-11--consultas-de-medios) pasó en las dos disposiciones de carpetas.
+
+[`ui.media`](media.n) permite guardar una condición y consultarla de nuevo con otras medidas y preferencias. La lectura ordinaria consume hasta el primer NUL. El perfil H5 considera la entrada entera. Las pruebas con selectores, declaraciones y variables usan reglas ya delimitadas. El compilador de hojas, la cascada y el dibujo siguen fuera del paquete.
+
+| Elemento | Revisión de C |
+|---|---|
+| Base de Libraries | [`92718d549d08c536cc7a5b4a12422a1f677af414`](https://github.com/Hackerprod/Nexo.Libraries/commit/92718d549d08c536cc7a5b4a12422a1f677af414), árbol `339fddcec85f9c70797bdde4c6eaec018af286d0`, subárbol `2842b1cf8fea9f2f7575aa33c8483d6092b99666` |
+| [Plan aprobado](docs/etapas/11-medios-plan.md) | SHA-256 `446d4ac345aa7ab305a6e8ab765328a9745d950b6892d83bdd5dd956bff3771f`, idéntico al texto con dictamen favorable de B |
+| [Retención de texto](docs/etapas/10-retencion-texto-plan.md) | SHA-256 `7917e31dca4a6f3a6534122e33eeaaef08e6f4bb97614752c31162ad67093c5f` |
+| AetherUI | `8e40bce9006dee8a6cf98426c47b456ecbc02c25` |
+| [Nexo 0.9.0](https://github.com/Hackerprod/Nexo/blob/b87b8031c08f1e1afec119aa438cf64d5ae7d989/compilador/GUIA.md) | `b87b8031c08f1e1afec119aa438cf64d5ae7d989` en el original, `nexo.rev` y `origin/main` del clon de seguimiento independiente tras `bash scripts/upstream.sh` |
+| `nexo` de `PATH` | SHA-256 `bb3e94db8b8981eeef0fff01ae9955a7809aa6b7c4833d7ef89063f0e392a0fd` |
+| Entorno | Linux 6.18.64 x86-64, AMD EPYC 9V74, glibc 2.41, Git 2.56.1, Python 3.12.14, GCC y g++ 14.2.0, CMake 3.31.6, `LC_ALL=C` |
+
+C realizó el [cierre del plan](docs/etapas/11-medios-plan.md#órdenes-de-c-y-d) desde `Nexo.Libraries/Nexo.UI/` en una copia Git completa y limpia, sin remotos ni objetos prestados. La copia de prueba `ccb01e775a9e2ab53e7d634cead5efdf1354bf4d` contiene las fuentes, bloqueo, README, plan y arneses previos a añadir este registro. La identificación de la punta entregada y el dictamen independiente corresponden al registro externo. Se usaron temporales absolutos y cachés exteriores, con `GIT_OPTIONAL_LOCKS=0` y `PYTHONDONTWRITEBYTECODE=1`. Las comprobaciones de limpieza incluyeron archivos sin seguimiento y estado de salida de Git, al entrar y al salir.
+
+- Las siete pruebas de `python3 -B scripts/test_ui_paths.py` incluyeron los controles locales del [traslado](#traslado-a-nexolibraries). Se verificó el arnés de medios desde Libraries, desde el paquete y desde una carpeta externa con espacios, con una referencia relativa que contenía espacios. La interceptación de CMake confirmó la fuente absoluta y el directorio de partida. El generador reprodujo los dos catálogos en los tres puntos de entrada con `--aether` y un `AETHER` incorrecto. Se rechazaron la ruta vacía, la inexistente, la copia con un archivo sin seguimiento y la revisión equivocada. Un `git status` simulado sin salida y con código 128 en otra copia propagó 128 antes de CMake. La ejecución real con Core se detalla más abajo.
+- `nexo fmt . --check` verificó 70 archivos. `nexo check` pasó en el paquete y en `tests/`. `nexo test --timeout 240 --json` y [`internal.py`](scripts/internal.py) comprobaron por nombre las 30 pruebas previas y las siete nuevas de recuperación, diagnósticos, perfil, representación numérica, lógica, entorno y plegado. `nexo check --trust --json` mantuvo los 17 símbolos de `std.prelude` y `std.arena` y cero enlaces externos.
+- Desde `tests/`, `nexo doc ui --json` pasó de 8 módulos y 194 entradas a 9 y 215. Los SHA-256 fueron `9c8343a11eaefe8ae4383f91186bacd64dbb7fbcaba0b5858da3831926e861b3` y `30b90561d604b567e0b8ecfa2c70fe0b48976d3493bdb5e2e11837ea51f64145`. Al comparar por ruta y omitir solo fichero y línea, las 194 entradas previas coincidieron. Los seis tipos, ocho funciones y siete constantes nuevos pertenecen a `ui.media`. Se cotejaron las firmas, los contratos, el orden y los tipos de los campos, las variantes y derivaciones de `Truth` y la representación privada de `Condition`.
+
+### Consumo y bloqueo
+
+C comprobó `nexo lock --check` en la base, tanto en el paquete como en el consumidor. Tras incorporar los tres módulos, el consumidor devolvió 1 por cambio de código sin escribir. `nexo lock` en `tests/` actualizó únicamente `checksum` sin avisos. Se volvió a leer el TOML y se repitió la comprobación sin cambios antes y después de las pruebas. El [manifiesto del consumidor](tests/nexo.toml) sigue apuntando a `..`. El [bloqueo](tests/nexo.lock) tiene formato 1 y una sola entrada `ui` 0.1.0.
+
+| SHA-256 | Base | Etapa 11 |
+|---|---|---|
+| Paquete, tras `sha256:` | `8b888fc1622bd97fa9a4e12977bb0f1b3ac19c325aa7d2031b610e9a48f28f09` | `03b33eacd83ee2194814a04e881f59c564047c1f8a587f0541f1dda881aea11b` |
+| Archivo `tests/nexo.lock` | `717a2d51ad9cb8c96f61fb5079d948cdc71966f9968480efd027782b8bb25dc3` | `55ae07eed01bf0ad9ba896dcadd53a10d2d9a3969e27c16baee5ba81716540a7` |
+
+[`examples.py`](scripts/examples.py) recalcula la huella de `nexo.toml` y los 39 módulos alcanzables desde `ui.n`, sin `tests/`. Ordena rutas relativas con `/`, retira el BOM UTF-8 inicial y cambia CRLF por LF, conservando CR sueltos. Incorpora por cada archivo la ruta y después el contenido. Antes de cada tramo incorpora su número de bytes como entero sin signo de ocho bytes en orden de menor a mayor peso.
+
+El mismo valor se comprobó en el [README](README.md#uso-local), en `tests/` y en las aplicaciones desechables con `../Nexo.Libraries/Nexo.UI` y `../Nexo.UI`. Sin `AETHER` ni `NEXO_REPO`, y sin Git en las copias aisladas del paquete, se comprobó por aplicación la ausencia inicial de bloqueo, salida 1 sin escribir, escritura sin avisos, lectura de TOML, ruta efectiva y comprobación final con estado 0. Un dígito alterado provocó estado 1 sin reparación. Además del ensayo sobre las copias aisladas se ejecutó el ejemplo de medios en una aplicación hermana del clon completo. Tanto `nexo run --no-hot` como el binario de `nexo build --no-hot` imprimieron `true false true 1 false` y LF. Los once ejemplos pasaron la comprobación individual y la ejecución conjunta en ambos modos. Las pruebas de privacidad y propiedad registraron un `NX-E0201` y seis `NX-E1308`, incluida la construcción externa de `media.Condition`.
+
+### Costes estáticos y representación
+
+`nexo check --costs --json` verificó `no_alloc`, `no_io`, `allocates=never`, `certainty=verified`, máximo cero y sitios vacíos en 105 funciones. Son las 95 consultas de DOM y selectores, `declaration.TokenAt`, `declaration.HasVariable`, `variable.Defaults`, `variable.LocalCount` y las seis operaciones de medios `DefaultEnvironment`, `Evaluate`, `Matches`, `And`, `Or` y `Not`. El [consumidor](tests/mediachecks.n) las invoca bajo las dos promesas con condición y entorno por `view`. En `tests/`, el informe de costes de `mediachecks.Borrowed` confirmó máximo verificado cero y sitios vacíos. En el C emitido, `Evaluate` pasa a `Run` la dirección del valor de `Shared` y el entorno prestado mediante `f495_Run(&(*l0).f0->v,&(*l1))` en el consumidor final. Ni esa lectura ni el recorrido copian las listas. `Run`, `Check` y `css.Resolve` presentan también cero sitios y máximo verificado cero.
+
+| Función | Sitios | Marcados repetibles | Lectura de la evidencia |
+|---|---:|---:|---|
+| `Compile` | 5 | 4 | Dos rutas excluyentes hacia `Build` y `scan.Read` y un `SliceBytes` solo ante NUL. `always`, verificado, `no_io`. |
+| `Build` | 3 | 2 | La creación de `Shared` se ejecuta una sola vez. Los demás sitios se atribuyen a `Add` y al crecimiento de diagnósticos. |
+| `Add` | 4 | 3 | Cuerpo recortado, lectura del rasgo y crecimiento de las listas de rasgos y ramas. |
+| `Profile` | 2 | 2 | `scan.Read` y `Admitted → Supported → Fold`. `maybe`, estimado, `no_io`. |
+| `scan.Read` | 8 | 6 | Componentes, pila, alternativas, máscara y reparación al final. |
+| `feature.Read` | 20 | 4 | Lectura y publicación de textos. `Size` alcanza `css.ParseCalc` y `css.ParseNumericLiteral`. |
+
+Los sitios estáticos resumen llamadas transitivas. Dos sitios asociados a `Shared` en `Compile` no implican dos reservas por informe. La condición conserva vectores planos bajo un único dueño compartido. No se modificaron los lectores anteriores de texto, de números ni de componentes. Por ello se mantuvo su regresión de memoria y el estudio histórico anterior conserva el alcance documentado.
+
+### Referencias y comparación diferencial
+
+[`bash scripts/check.sh --both`](scripts/check.sh) construye los objetos C++20 con `-UNDEBUG -ffp-contract=off` y sin `AETHER_CSS_NUMERIC_ONLY`. Las dos pruebas directas de medios y el adaptador comparten `media_condition.o`, `css_variable_tokens.o` y `css_length.o`. El grupo de H5 añade el analizador de selectores. El adaptador reúne el compilador de reglas, DOM, coincidencias y resolutores de variables sin duplicar objetos. Un ámbito de asignación por escenario conserva las raíces. La consulta original y su negación distinguen verdadero, falso y desconocido. El adaptador recoge los cuatro campos de cada diagnóstico y evalúa el perfil nativo sobre la vista completa, aun con NUL.
+
+| Original | Observaciones |
+|---|---|
+| `test_media_condition_parser.cpp` | 10 580, cero fallos. El catálogo conserva 5 279 casos de la matriz y las 11 extensiones por ancho, a 320 y 800. |
+| `test_media_condition_iterative.cpp` | 44 comprobaciones, cero fallos. |
+| `h5_core_tests.cpp` | 48 comprobaciones, 28 de medios. Fallos de reserva ejercitados en 29 puntos de selectores y 12 de medios. |
+| `test_media_percentage_lengths.cpp` con Core | 12 de B y 4 de C, cero fallos. |
+| `test_media_typed_values.cpp` con Core | 10 583 observaciones de ABI, cero fallos. |
+| `test_media_dpi.cpp` con Core | `fails=0`, incluidas las 40 llamadas de medios. |
+
+Las observaciones nativas son controles separados. La comprobación de sintaxis con g++ y `-Wall -Wextra -Wpedantic` de `media_reference.cpp` y `media_v3.cpp`, con las cabeceras externas como sistema, terminó sin avisos. [`check-media-runtime.sh`](scripts/check-media-runtime.sh) construyó los tres últimos objetivos mediante CMake fuera de AetherUI, `BUILD_TESTING=ON`, `AETHERUI_BUILD_TESTS=ON`, configuración vacía y `-UNDEBUG -ffp-contract=off`. Comprobó `flags.make`, aserciones y ejecutables. Para los tres, `ldd` identificó `libaether_core.so.0` de esa misma construcción, cotejada por identidad de archivo con `libaether_core.so`. También se cargaron `libstdc++.so.6`, `libgcc_s.so.1`, `libc.so.6` y `libm.so.6`. La construcción conservó los 79 avisos de los originales, incluidos seis por conversión de `round` a `float` en DPI. Los dos arneses nativos usaron `CMAKE_BUILD_PARALLEL_LEVEL=1` y directorios independientes. [`check-variable-runtime.sh`](scripts/check-variable-runtime.sh) siguió siendo independiente, con sus ocho objetivos de ámbito, límites, cadenas, caja, herencia, abreviaturas, cadenas de Tailwind y fondo. La auditoría enlazó los 109 objetos de Core y ejercitó 14 casos, 28 ámbitos, 21 valores y cinco eventos de fondo, cuatro distintos.
+
+Los seis documentos de P0-12, VIS-01 y DPI-01 aportaron 22 preámbulos y 21 reglas. Hubo 62 evaluaciones aisladas, 58 activaciones por regla, 26 declaraciones y 32 vistas. Se comprobaron los bits de la tabla del plan, la proyección de anfitriones en preorden y las declaraciones, incluida la regla sin anfitrión `#m9`. La referencia de hojas confirmó 32 bloques y rechazó el 33 con `AETHER_ERROR_INVALID_STATE` y `AETHER-CSS-LIMIT`, sin cambiar las reglas previas ni el identificador siguiente. Este límite pertenece a las hojas. El filtro de medios se ejercitó con el padre y el hijo a 320, 800, 320 y una relectura del hijo de 800, en ambas vistas y con ausencia, texto, vacío válido, inválido y trabajo agotado. Las consultas de dimensión con `var()` siguieron siendo desconocidas también bajo `not`.
+
+| Filas por modo, sin cabeceras de sección | Habitual | Ampliada | Semillas adicionales |
+|---|---:|---:|---|
+| Geometría | 8 390 | 8 390 | |
+| Flexbox | 4 369 | 89 795 | 72134 |
+| Longitudes | 3 415 | 21 415 | 39173 |
+| Color | 7 360 | 34 351 | 48197 |
+| DOM | 4 585 | 13 674 | 5052026 |
+| HTML | 13 092 | 42 468 | 6062026 |
+| Selectores | 88 784 | 264 430 | `0x5E1EC707` |
+| Coincidencias | 10 368 | 30 068 | 827031 |
+| Declaraciones | 32 142 | 265 742 | 927031 |
+| Variables | 116 628 | 750 853 | 1027031 |
+| Etapas 1 a 10 | 289 133 | 1 521 186 | |
+| Medios | 45 672 | 138 943 | 110019, 110023, 110027 |
+| Total | 334 805 | 1 660 129 | |
+
+Variables conservó 2 003 y 6 019 escenarios, 13 212 y 65 585 operaciones, 2 141 y 14 264 versiones, 6 724 consultas de matriz, 21 pares, 25 particiones y 76 barridos con 42 533 intentos adicionales. La selección de las cargas de variables continúa restringida a `scope-load` y `repeat-8192`.
+
+| Medios | Habitual | Ampliada |
+|---|---:|---:|
+| Escenarios | 508 | 1 869 |
+| Consultas base | 13 636 | 24 693 |
+| Entornos del catálogo, distintos | 716, 86 | 3 127, 1 112 |
+| Evaluaciones de consultas base | 18 918 | 62 041 |
+| Operaciones de composición, raíces publicadas | 31, 31 | 80 031, 39 |
+| Resultados T, F, U con raíces | 5 158, 4 554, 9 296 | 15 211, 24 412, 22 532 |
+| Admitidas por H5 | 209 | 1 136 |
+| Diagnósticos | 11 998 | 49 696 |
+| Por código de `AUIMED002` a `AUIMED006` | 63, 10 329, 249, 827, 530 | 768, 32 254, 1 544, 984, 14 146 |
+
+La serie ampliada añadió 6 000 mezclas con cuatro entornos y vuelta al primero, 4 000 secuencias de tokens y 1 024 parejas cerca de umbrales. Solo las mezclas dieron 6 776 T, 13 047 F y 10 177 U, con 770 admisiones H5 y los cinco códigos alcanzables. Se compararon cadenas lógicas de 10 000 pasos, nodos con ambos hijos compartidos, conjunciones y listas de hasta 20 000 repeticiones, 10 001 errores con 10 000 comas, bloques profundos y fuentes de más de 16 MiB. Los 20 000 grupos de `calc` se comprobaron en Nexo en ambos modos, con cierres explícitos, implícitos e incompatibles. La comparación recursiva de `calc` con AetherUI quedó limitada a 64 grupos.
+
+### Controles y huellas de los flujos
+
+Cada serie exigió 104 controles de fila, 80 previos y 24 de medios. Además se rechazaron 40, 80, 171 y 190 copias inválidas en las etapas 8 a 11 respectivamente. Los tres lectores rechazaron individualmente 19 presupuestos y 13 recetas de variables y 62 catálogos de medios. En directo y en el ejecutable hubo dos empalmes correctos y doce rechazos por modo, con terminación distinta en `--variables` y en el flujo conjunto. Se comprobaron los terminadores en los bytes originales del catálogo y de cada salida, corrupciones individuales de `run` y `build`, y daños idénticos en las tres salidas. Se exigió el rechazo previsto.
+
+[`media_hashes.py`](scripts/media_hashes.py) comprueba en binario una única línea `@media`. El prefijo conserva el LF anterior y la sección comienza después del LF de la cabecera. Los SHA-256 de las diez etapas anteriores permanecieron intactos. La sección nueva coincidió byte por byte entre referencia, directo y ejecutable. En el flujo completo, las primeras etapas admiten normalización numérica. Los dos modos se comprueban por separado aun cuando comparten huella.
+
+| Serie y flujo | SHA-256 del prefijo | SHA-256 completo |
+|---|---|---|
+| Habitual, entrada | `618e503d7e4a3cf6f430f4a3def3e809b4a00cb56db67c089d318977a8466d16` | `f690a29b5ebc7d94a709b3942f1ad0d403b0e7c90710d71304d2249a2ed1db75` |
+| Habitual, referencia | `9ac8f5d04987f126dfd93c7406c83351084df923c6bf23814f75a0215f92ef51` | `703c72ba6274b8dc3cd9badf6dbb7c73f028549025142dfcbc2988977e7b83da` |
+| Habitual, run y build | `4a80c2e940e901dbde86f6376882645630d926c2b1df2592572311ddccf897a6` | `a8c86c5d3bd8ca0f8dcdc0b02d9c9b8bc8d2cb7dfeffad8ea20295d0951c05db` |
+| Ampliada, entrada | `4c0c74235b6eda306b7934b804d25948dd5c4192ec3ea375320d73e502df59e6` | `32f393a91f5c7a01d6bdac019f25506068c81d264518441187363d33ba87e591` |
+| Ampliada, referencia | `f4e821b03a81fd9951ac8a7b3404917f13237efe1ce51453d03fc33bb90c19eb` | `c5cc0f9c1c9a88c525122bea3e08f42fd6583e998a4364d87030e842d9be88ea` |
+| Ampliada, run y build | `9cb245d8be2fa624e38ec3a2d73e5af446207d01caaed8dd4d4e247d84f70a04` | `5b95b3e4e860d5f3bd60d8dbf47e7de3ae389b6b9e3b48c223f98ccbff0c3dbc` |
+
+| Sección de medios | SHA-256 del catálogo | SHA-256 de cada salida |
+|---|---|---|
+| Habitual | `1ba90fd682a86e06e08bf605eb483d08520657a9d97613cdc83d5c0df596b7f1` | `7848a9f809798583cbc3ec07320fba44d77664246500b271123d649a4136130d` |
+| Ampliada | `24de10fb382d66210e11ba86e41358d4ae6dea189e11dc9d03feb9641e0b7ef1` | `8a1a1a6ea8c13eea517b2d0836d59072d0bf091516adff1a5b1996d6dd3022b0` |
+
+### Consumidores completos y comprobaciones aisladas de variables
+
+El [lanzador](tests/textmeasure.cpp) midió el proceso de cada consumidor desde el arranque hasta su salida. Quedaron fuera la generación del catálogo, la compilación y la comparación. La orden directa fue `nexo run --no-hot main.n --` en `tests/`, con `--stress` en la ampliada. El ejecutable de `nexo build --no-hot` recibió los mismos argumentos. Los valores incluyen arranque y E/S en la CPU 3. Son observaciones del proceso completo mientras corrían otros arneses en núcleos separados. Durante el cierre concurrente, dos lecturas en la ampliada registraron un aumento de `nr_throttled` de 47 904 a 48 523 y de `throttled_usec` de 3 588 118 719 a 3 591 195 190 para todo el grupo. Estas cifras no permiten atribuir una pausa a un proceso concreto. La comparación por tamaños se hizo en la franja aislada indicada más abajo.
+
+| Serie | Modo | Pared en s | CPU en s | Pico en KiB |
+|---|---|---:|---:|---:|
+| Habitual | `run` | 63,924647 | 62,320803 | 48944 |
+| Habitual | `build` | 0,510869 | 0,510540 | 5572 |
+| Ampliada | `run` | 455,022550 | 448,525360 | 153976 |
+| Ampliada | `build` | 4,455216 | 4,391766 | 54552 |
+
+En `tests/` se ejecutó cada sección de variables por separado mediante `nexo run --no-hot main.n -- --variables` y el binario con `--variables`. Las salidas coincidieron con los bytes de las secciones nativas correspondientes, desde la primera fila tras `@variables` hasta el LF anterior a `@media`.
+
+- Serie habitual, `f9d14eb312cd8a4ba295b0e865b695416b0607d73758002bee9049eb74ea9132`.
+- Serie ampliada, `812c7ad5fcc4bd37f5882ff9fabd92f1fd8e2cb2211578d0da669c8c696103d6`.
+
+[`variable_measure.py`](scripts/variable_measure.py) usó los dos subconjuntos habituales de la sección ampliada, con un calentamiento y diez muestras alternadas con arranque y E/S. Los cuartiles y la mediana se calcularon por carga en el ejecutable.
+
+| Carga | Q1 en ms | Mediana en ms | Q3 en ms | Q1 en KiB | Mediana en KiB | Q3 en KiB |
+|---|---:|---:|---:|---:|---:|---:|
+| `scope-load` | 5,909 | 5,965 | 6,117 | 1916,000 | 2016,000 | 2016,000 |
+| `repeat-8192` | 10,898 | 12,270 | 12,906 | 4398,000 | 4482,000 | 4493,000 |
+
+### Memoria y liberaciones
+
+El verificador común ejecutó [`mediamemory.n`](tests/mediamemory.n) mediante [`media_memory.py`](scripts/media_memory.py). Las ejecuciones `run`, `build` y el binario instrumentado de `nexo build --no-hot --emit-c` produjeron los mismos bytes, SHA-256 `c153021563d9306da52fe7c457f0c4739f700dc458ed66b5c2da684d6ccfc242`. Puede repetirse con `python3 -B scripts/media_memory.py "$TMPDIR/medios"`. Solo la última variante observa la representación interna. Las otras dos releen el contenido y verifican qué resultado sigue disponible al soltar el contenedor.
+
+| Ruta, cifras por cada nombre | Casos | Textos | Condiciones | Fases 1 y 2, cada una | Fases 3 y 4, cada una | Liberaciones |
+|---|---:|---:|---:|---:|---:|---:|
+| `empty`, `syntax` | 63 | 563 | 81 | 63 | 63 | 91 |
+| `screen`, `valid` | 18 | 58 | 36 | 18 | 18 | 26 |
+| `missing`, `value`, `name`, `upper`, `enum` | 84 | 752 | 108 | 84 | 84 | 258 |
+| `mask`, `implicit` | 7 | 61 | 9 | 7 | 7 | 35 |
+| `double` | 7 | 93 | 9 | 7 | 7 | 42 |
+| `padding` | 1 | 7 | 1 | 1 | 1 | 3 |
+| `padded-mask` | 1 | 7 | 1 | 1 | 1 | 4 |
+| `fold`, `tiny` | 1 | 2 | 2 | 1 | 1 | 1 |
+| `reports`, `diagnostics` | 1 | 100 | 0 | 10 | 1 | 30 |
+| Total | 609 | 5 435 | 807 | 627 | 609 | 1 705 |
+
+Se observaron hasta 20 generaciones vivas a la vez, con límite de 128. Las fases son argumento preparado, informe sin origen ni máscara, resultado seleccionado y descarte final. En el control de colas hay diez entradas independientes antes de la tercera fase. El seguimiento registra la última liberación de cada búfer observado y cuenta cada generación una sola vez.
+
+- Las fuentes cubrieron las nueve formas de preparación, incluidas reducciones de 1 MiB mediante `Replace` seguidas de cortes estrictos. Se detectó la capacidad sobrante de los nueve cortes completos de control, siete vacíos y dos de 24 bytes. Los campos publicados hasta 23 bytes y los literales carecían de búfer dinámico. El mensaje de `AUIMED006`, 27 bytes, mantuvo la identidad del literal estático. Las propiedades y valores largos tuvieron capacidad y uso exactamente iguales a su longitud, con desplazamiento cero. Los mensajes interpolados respetaron el límite de 64 bytes o el doble de su tamaño, el mayor de ambos.
+- Tras 10 000 alternativas y un `all` final, ramas y rasgos tuvieron longitud y capacidad cero. En la consulta residual tras un `print` largo ambas listas tenían longitud 1 y capacidad 4, igual que con la dimensión aislada.
+- En copias alteradas, conservar la propiedad o el valor largo impidió liberar el origen en la segunda fase. Conservar la reserva de `Replace` en el campo de 24 bytes falló por capacidad. Las tres salidas visibles seguían intactas. Se rechazaron además la generación cambiada de una liberación y la longitud alterada de una observación.
+- El lector previo de texto conservó 1 527 casos, 6 527 accesos, 2 879 liberaciones y cero defectos. El control independiente de `text_negative.py` rechazó sus 13 cambios de código y siete trazas inválidas. La prueba de variables confirmó 12 orígenes liberados y 36 resultados compactos.
+
+Cada proceso recibe `--resident` con el objeto, la cantidad y los bytes de relleno por fuente. En directo se usa `nexo run --no-hot mediamemory.n -- --resident reports 10 4194304`, por ejemplo. El binario recibe los mismos argumentos desde `--resident`. Tras el prefijo de 34 bytes se añaden NUL, un dígito y el relleno. En `sources` se conservan deliberadamente las diez fuentes junto a sus diagnósticos. Se lee `/proc/PID/status` en reposo. Las ternas son `VmData / VmSize / VmRSS` en KiB. El pico de `wait4` incluye arranque y preparación de una fuente a la vez. El control del lanzador con `/bin/true` dio 384 KiB con y sin la reserva de 64 MiB del controlador.
+
+| Modo | Conservado | Cantidad | Cola en MiB | Pico en KiB | Antes | Vivos | Tras soltar |
+|---|---|---:|---:|---:|---|---|---|
+| run | reports | 1 | 0 | 32936 | 1074500/1125384/32812 | 1074500/1125384/32812 | 1074500/1125384/32812 |
+| run | reports | 10 | 0 | 32936 | 1074540/1125384/32840 | 1074540/1125384/32840 | 1074540/1125384/32840 |
+| run | reports | 1 | 4 | 40764 | 1074516/1125384/32668 | 1074516/1125384/32668 | 1074516/1125384/32668 |
+| run | reports | 10 | 4 | 40952 | 1074512/1125384/32788 | 1082176/1125384/40468 | 1082176/1125384/40468 |
+| run | diagnostics | 1 | 0 | 32824 | 1074528/1125384/32744 | 1074528/1125384/32744 | 1074528/1125384/32744 |
+| run | diagnostics | 10 | 0 | 32700 | 1074524/1125384/32680 | 1074524/1125384/32680 | 1074524/1125384/32680 |
+| run | diagnostics | 1 | 4 | 40904 | 1074520/1125384/32756 | 1074520/1125384/32756 | 1074520/1125384/32756 |
+| run | diagnostics | 10 | 4 | 40904 | 1074528/1125384/32740 | 1082192/1125384/40420 | 1082192/1125384/40420 |
+| run | sources | 10 | 4 | 77344 | 1074524/1125384/32860 | 1119188/1195020/77412 | 1110860/1125384/32476 |
+| build | reports | 1 | 0 | 920 | 263720/67439548/936 | 263720/67439548/976 | 263720/67439548/976 |
+| build | reports | 10 | 0 | 912 | 263720/67439548/936 | 263720/67439548/988 | 263720/67439548/988 |
+| build | reports | 1 | 4 | 9100 | 263720/67439548/932 | 263720/67439548/988 | 263720/67439548/988 |
+| build | reports | 10 | 4 | 9164 | 263720/67439548/932 | 275884/67439548/9188 | 275884/67439548/9188 |
+| build | diagnostics | 1 | 0 | 920 | 263720/67439548/904 | 263720/67439548/968 | 263720/67439548/968 |
+| build | diagnostics | 10 | 0 | 920 | 263720/67439548/936 | 263720/67439548/976 | 263720/67439548/976 |
+| build | diagnostics | 1 | 4 | 8976 | 263720/67439548/932 | 263720/67439548/976 | 263720/67439548/976 |
+| build | diagnostics | 10 | 4 | 9176 | 263720/67439548/932 | 275888/67439548/9180 | 275888/67439548/9180 |
+| build | sources | 10 | 4 | 45896 | 263720/67439548/932 | 349660/67521508/46088 | 267700/67439548/5088 |
+
+Con diez colas de 4 MiB, retener los informes o los diagnósticos produjo picos próximos a los de una única entrada con relleno. El control con diez fuentes aumentó el pico a 77 344 KiB en directo y a 45 896 KiB en el binario. Las cifras residentes pueden permanecer elevadas después de la última liberación. Los contadores del núcleo para el pico y para `VmRSS` tienen distinta precisión. `VmSize` incluye reservas virtuales. Por estas razones la comprobación de capacidad y liberación se basa en las generaciones observadas, sin atribuir al intérprete la representación de las cadenas compiladas.
+
+### Mediciones por tamaños
+
+En el clon de pruebas se ejecutó `taskset -c 2 python3 -B scripts/media_measure.py "$TMPDIR/costes"` con un temporal nuevo en Linux. La CPU 2 se reservó para el ensayo, con el otro verificador en la 3 y límite de grupo 400 000 µs por 100 000 µs. El reloj `std.time.Ticks` entrega nanosegundos. Se generó la entrada antes de cada intervalo y se imprimió el resultado después.
+
+- Para 10 000 y 20 000 términos las conjunciones midieron 219 995 y 439 995 bytes. Todas las condiciones de ancho mínimo se cumplen. Las listas de 179 995 y 359 995 bytes descartan todas las alternativas de ancho máximo y deciden el resultado con la igualdad final. Se compiló una vez por tamaño y pareja. La misma condición se evaluó con `Matches` alternando 800 y 960 píxeles 4 veces en directo y 128 en el binario. Las sumas ponderadas de los aciertos fueron 10 y 8 256 para la conjunción, 4 y 4 096 para la disyunción.
+- Para `Profile` se usaron 50 000 llamadas en directo y 4 000 000 compiladas en vacío, 65 537 y 16 777 217 bytes. Con 65 536 bytes se usaron 2 y 256 llamadas. Solo este último tamaño del ensayo admite el texto `screen` con espacios y da 65 536 bytes consumidos. Para `Compile` con el mismo prefijo de 34 bytes, NUL y cola de 0 o 4 194 304 bytes hubo 500 y 8 192 llamadas. Se comprobó la suma de los bytes efectivos, el número de diagnósticos y la longitud del valor en cada lote.
+- Cada intento contiene un calentamiento por tamaño y cuatro parejas AB, BA, AB, BA. Las tablas dan nanosegundos por llamada, incluidos el bucle y la acumulación correspondiente. Los cuartiles son inclusivos. Los cambios de signo entre las diferencias medianas de ambos órdenes motivan repetir la medición en aislamiento. Se conservan todos los intentos.
+
+#### `run`, intento 1
+
+El signo cambió según el orden en el perfil fuera de tamaño y la compilación del prefijo.
+
+| Consulta | Términos o bytes | Calentamiento | Cuatro muestras | Q1 | Mediana | Q3 |
+|---|---:|---:|---|---:|---:|---:|
+| Compilar conjunción | 10000 | 1129184246 | 1320555799 · 1142632736 · 1343825931 · 1303337490 | 1263161301,5 | 1311946644,5 | 1326373332 |
+| Compilar conjunción | 20000 | 2364038334 | 2575957099 · 2728280519 · 2647201291 · 2727989715 | 2629390243 | 2687595503 | 2728062416 |
+| Evaluar conjunción | 10000 | 12413966,5 | 17554376 · 11952327,25 · 18465447,75 · 16614446,25 | 15448916,5 | 17084411,125 | 17782143,938 |
+| Evaluar conjunción | 20000 | 37705472 | 31799651,25 · 32398503,5 · 33125752 · 35553637,25 | 32248790,438 | 32762127,75 | 33732723,312 |
+| Compilar lista | 10000 | 1256845931 | 1427221240 · 1195619562 · 1345873050 · 1437530585 | 1308309678 | 1386547145 | 1429798576,25 |
+| Compilar lista | 20000 | 2657074152 | 2354841242 · 2556894671 · 2356273040 · 2543204738 | 2355915090,5 | 2449738889 | 2546627221,25 |
+| Evaluar lista | 10000 | 27220840,25 | 32596273,75 · 28820553 · 28549236,25 · 27399901,25 | 28261902,5 | 28684894,625 | 29764483,188 |
+| Evaluar lista | 20000 | 54183668,5 | 53293985,25 · 57891824 · 54618738,5 · 53382075,5 | 53360052,938 | 54000407 | 55437009,875 |
+| Perfil | 0 | 537,322 | 488,453 · 513,369 · 501,551 · 534,528 | 498,277 | 507,460 | 518,659 |
+| Perfil | 65536 | 187024359,5 | 190643306,5 · 186831265,5 · 189537524 · 203067734,5 | 188860959,375 | 190090415,25 | 193749413,5 |
+| Perfil fuera de tamaño | 65537 | 552,946 | 540,966 · 530,604 · 532,740 · 615,379 | 532,206 | 536,853 | 559,569 |
+| Perfil fuera de tamaño | 16777217 | 575,215 | 597,501 · 541,534 · 493,605 · 568,042 | 529,551 | 554,788 | 575,407 |
+| Compilar prefijo | 0 | 119949,198 | 117749,76 · 111013,286 · 189381,898 · 122217,482 | 116065,641 | 119983,621 | 139008,586 |
+| Compilar prefijo | 4194304 | 119227,056 | 114689,258 · 113763,434 · 112778,242 · 122889,268 | 113517,136 | 114226,346 | 116739,26 |
+
+#### `run`, intento 2
+
+El signo cambió según el orden en el perfil fuera de tamaño.
+
+| Consulta | Términos o bytes | Calentamiento | Cuatro muestras | Q1 | Mediana | Q3 |
+|---|---:|---:|---|---:|---:|---:|
+| Compilar conjunción | 10000 | 1361026802 | 1322148894 · 1343352702 · 1239025096 · 1222049705 | 1234781248,25 | 1280586995 | 1327449846 |
+| Compilar conjunción | 20000 | 2575183319 | 2519507827 · 2560647286 · 2539179438 · 2319305723 | 2469457301 | 2529343632,5 | 2544546400 |
+| Evaluar conjunción | 10000 | 16425163,25 | 16588714 · 16608865,5 · 17057388,25 · 15792193,75 | 16389583,938 | 16598789,75 | 16720996,188 |
+| Evaluar conjunción | 20000 | 33449809 | 34475885 · 34165981,25 · 32623231,5 · 34180786,75 | 33780293,812 | 34173384 | 34254561,312 |
+| Compilar lista | 10000 | 1141404549 | 1157900153 · 1169324718 · 1203023270 · 1220992402 | 1166468576,75 | 1186173994 | 1207515553 |
+| Compilar lista | 20000 | 2430299386 | 2375933829 · 2339858713 · 2300416782 · 2346055321 | 2329998230,25 | 2342957017 | 2353524948 |
+| Evaluar lista | 10000 | 26980550,25 | 27545249,75 · 27804133,25 · 27423042,75 · 27543162,25 | 27513132,375 | 27544206 | 27609970,625 |
+| Evaluar lista | 20000 | 68797943,5 | 54248519,75 · 76108028,25 · 56946052,5 · 53924347,75 | 54167476,75 | 55597286,125 | 61736546,438 |
+| Perfil | 0 | 520,913 | 780,494 · 476,919 · 583,411 · 567,568 | 544,905 | 575,489 | 632,682 |
+| Perfil | 65536 | 187479220 | 197335895 · 190862002 · 185300142 · 190638454,5 | 189303876,375 | 190750228,25 | 192480475,25 |
+| Perfil fuera de tamaño | 65537 | 545,982 | 563,202 · 613,143 · 532,596 · 579,970 | 555,550 | 571,586 | 588,263 |
+| Perfil fuera de tamaño | 16777217 | 552,282 | 564,021 · 536,193 · 548,918 · 578,982 | 545,737 | 556,470 | 567,762 |
+| Compilar prefijo | 0 | 121130,39 | 152237,854 · 123097,928 · 118654,884 · 125599,374 | 121987,167 | 124348,651 | 132258,994 |
+| Compilar prefijo | 4194304 | 131467,47 | 127162,218 · 119776,696 · 121251,85 · 123845,892 | 120883,062 | 122548,871 | 124674,974 |
+
+#### `build`, intento 1
+
+El signo cambió según el orden en el perfil fuera de tamaño y la compilación del prefijo.
+
+| Consulta | Términos o bytes | Calentamiento | Cuatro muestras | Q1 | Mediana | Q3 |
+|---|---:|---:|---|---:|---:|---:|
+| Compilar conjunción | 10000 | 6182089 | 6030906 · 5691265 · 5744834 · 5787227 | 5731441,75 | 5766030,5 | 5848146,75 |
+| Compilar conjunción | 20000 | 11954113 | 11366548 · 11855427 · 12129942 · 11858182 | 11733207,25 | 11856804,5 | 11926122 |
+| Evaluar conjunción | 10000 | 34918,867 | 35095,070 · 36221,023 · 35565,766 · 36964,391 | 35448,092 | 35893,395 | 36406,865 |
+| Evaluar conjunción | 20000 | 66902,164 | 70724,438 · 72325,781 · 71188,164 · 73642,016 | 71072,232 | 71756,973 | 72654,840 |
+| Compilar lista | 10000 | 5749000 | 5918821 · 5621893 · 5306840 · 5863019 | 5543129,75 | 5742456 | 5876969,5 |
+| Compilar lista | 20000 | 11874655 | 11992148 · 12063734 · 11590938 · 11757714 | 11716020 | 11874931 | 12010044,5 |
+| Evaluar lista | 10000 | 89411,039 | 89623,531 · 98790,633 · 89314,398 · 91192,641 | 89546,248 | 90408,086 | 93092,139 |
+| Evaluar lista | 20000 | 183305,156 | 180157,625 · 178173,141 · 177490,344 · 179345,414 | 178002,441 | 178759,277 | 179548,467 |
+| Perfil | 0 | 2,360 | 2,325 · 2,242 · 2,263 · 2,343 | 2,258 | 2,294 | 2,330 |
+| Perfil | 65536 | 978593,555 | 994422,777 · 941191,73 · 878592,398 · 964045,957 | 925541,897 | 952618,844 | 971640,162 |
+| Perfil fuera de tamaño | 65537 | 2,353 | 2,320 · 2,331 · 2,241 · 2,411 | 2,300 | 2,325 | 2,351 |
+| Perfil fuera de tamaño | 16777217 | 2,373 | 2,293 · 2,162 · 2,299 · 2,338 | 2,260 | 2,296 | 2,308 |
+| Compilar prefijo | 0 | 654,157 | 657,781 · 649,083 · 621,670 · 666,065 | 642,230 | 653,432 | 659,852 |
+| Compilar prefijo | 4194304 | 625,075 | 663,409 · 613,562 · 622,492 · 640,307 | 620,260 | 631,400 | 646,082 |
+
+#### `build`, intento 2
+
+El signo cambió según el orden en la compilación de la conjunción.
+
+| Consulta | Términos o bytes | Calentamiento | Cuatro muestras | Q1 | Mediana | Q3 |
+|---|---:|---:|---|---:|---:|---:|
+| Compilar conjunción | 10000 | 6211234 | 5992803 · 27181488 · 4237398 · 4873615 | 4714560,75 | 5433209 | 11289974,25 |
+| Compilar conjunción | 20000 | 12451341 | 11887261 · 12438813 · 13261595 · 8102750 | 10941133,25 | 12163037 | 12644508,5 |
+| Evaluar conjunción | 10000 | 36964,812 | 36022,336 · 20106,953 · 19796,336 · 21441,336 | 20029,299 | 20774,145 | 25086,586 |
+| Evaluar conjunción | 20000 | 74385,375 | 80198,930 · 174237,148 · 38832,562 · 45908,523 | 44139,533 | 63053,727 | 103708,484 |
+| Compilar lista | 10000 | 4812575 | 3360147 · 3593801 · 4186433 · 5456964 | 3535387,5 | 3890117 | 4504065,75 |
+| Compilar lista | 20000 | 12318776 | 8218039 · 7749118 · 9818726 · 12487655 | 8100808,75 | 9018382,5 | 10485958,25 |
+| Evaluar lista | 10000 | 48325,055 | 46154,906 · 51004,156 · 48865,383 · 83565,375 | 48187,764 | 49934,770 | 59144,461 |
+| Evaluar lista | 20000 | 91522,477 | 93122,883 · 100384,203 · 159872,32 · 166845,633 | 98568,873 | 130128,262 | 161615,648 |
+| Perfil | 0 | 2,226 | 1,211 · 2,212 · 2,221 · 1,270 | 1,255 | 1,741 | 2,214 |
+| Perfil | 65536 | 738578,934 | 583959,734 · 694222,617 · 974719,289 · 932461,562 | 666656,896 | 813342,09 | 943025,994 |
+| Perfil fuera de tamaño | 65537 | 2,227 | 1,241 · 2,208 · 2,310 · 1,312 | 1,294 | 1,760 | 2,233 |
+| Perfil fuera de tamaño | 16777217 | 1,312 | 1,336 · 2,220 · 3,394 · 1,763 | 1,656 | 1,991 | 2,513 |
+| Compilar prefijo | 0 | 590,984 | 354,493 · 623,214 · 651,385 · 382,025 | 375,142 | 502,619 | 630,257 |
+| Compilar prefijo | 4194304 | 339,324 | 393,953 · 614,424 · 380,016 · 332,878 | 368,232 | 386,985 | 449,071 |
+
+#### `build`, intento 3
+
+El signo cambió según el orden en el perfil fuera de tamaño y la compilación del prefijo.
+
+| Consulta | Términos o bytes | Calentamiento | Cuatro muestras | Q1 | Mediana | Q3 |
+|---|---:|---:|---|---:|---:|---:|
+| Compilar conjunción | 10000 | 11055076 | 5685425 · 5669762 · 5455958 · 6025635 | 5616311 | 5677593,5 | 5770477,5 |
+| Compilar conjunción | 20000 | 11760143 | 11303232 · 12270244 · 11911896 · 12688979 | 11759730 | 12091070 | 12374927,75 |
+| Evaluar conjunción | 10000 | 34889,148 | 33031,172 · 35395,508 · 36022,688 · 36826,531 | 34804,424 | 35709,098 | 36223,648 |
+| Evaluar conjunción | 20000 | 67005,773 | 68928,055 · 73857,336 · 72587,508 · 74796,930 | 71672,645 | 73222,422 | 74092,234 |
+| Compilar lista | 10000 | 5866531 | 5231657 · 5490048 · 5194423 · 8220725 | 5222348,5 | 5360852,5 | 6172717,25 |
+| Compilar lista | 20000 | 27075868 | 17625864 · 13276013 · 31103334 · 15486216 | 14933665,25 | 16556040 | 20995231,5 |
+| Evaluar lista | 10000 | 165501,32 | 141683,383 · 82909,406 · 80995,031 · 108914,227 | 82430,812 | 95911,816 | 117106,516 |
+| Evaluar lista | 20000 | 194519,641 | 206994,172 · 178621,875 · 282969,852 · 521973,234 | 199901,098 | 244982,012 | 342720,697 |
+| Perfil | 0 | 2,340 | 2,263 · 2,329 · 2,490 · 2,348 | 2,313 | 2,339 | 2,384 |
+| Perfil | 65536 | 1123684,801 | 1001501,996 · 1054373,438 · 987595,938 · 974096,574 | 984221,097 | 994548,967 | 1014719,856 |
+| Perfil fuera de tamaño | 65537 | 4,430 | 2,236 · 4,148 · 2,362 · 2,389 | 2,331 | 2,375 | 2,829 |
+| Perfil fuera de tamaño | 16777217 | 2,216 | 2,296 · 2,228 · 3,539 · 3,949 | 2,279 | 2,917 | 3,642 |
+| Compilar prefijo | 0 | 899,503 | 614,084 · 691,687 · 697,511 · 639,373 | 633,050 | 665,530 | 693,143 |
+| Compilar prefijo | 4194304 | 607,198 | 587,370 · 605,770 · 652,662 · 897,088 | 601,170 | 629,216 | 713,769 |
+
+#### `build`, intento 4
+
+El signo cambió según el orden en la compilación de la conjunción, el perfil fuera de tamaño y la compilación del prefijo.
+
+| Consulta | Términos o bytes | Calentamiento | Cuatro muestras | Q1 | Mediana | Q3 |
+|---|---:|---:|---|---:|---:|---:|
+| Compilar conjunción | 10000 | 6711710 | 5855269 · 5329554 · 5428621 · 20147607 | 5403854,25 | 5641945 | 9428353,5 |
+| Compilar conjunción | 20000 | 12526208 | 11317910 · 11669898 · 12054454 · 12449746 | 11581901 | 11862176 | 12153277 |
+| Evaluar conjunción | 10000 | 40476,453 | 35240,000 · 34086,898 · 38374,617 · 39926,273 | 34951,725 | 36807,309 | 38762,531 |
+| Evaluar conjunción | 20000 | 75621,234 | 75366,414 · 68899,625 · 74553,891 · 77889,344 | 73140,324 | 74960,152 | 75997,146 |
+| Compilar lista | 10000 | 6327344 | 5194085 · 5644339 · 5254986 · 5651880 | 5239760,75 | 5449662,5 | 5646224,25 |
+| Compilar lista | 20000 | 11644060 | 12021566 · 11889441 · 12082075 · 11102192 | 11692628,75 | 11955503,5 | 12036693,25 |
+| Evaluar lista | 10000 | 87758,875 | 87647,383 · 86531,594 · 84733,555 · 89040,680 | 86082,084 | 87089,488 | 87995,707 |
+| Evaluar lista | 20000 | 169489,719 | 182282,617 · 178749,375 · 179740,984 · 172367 | 177153,781 | 179245,18 | 180376,393 |
+| Perfil | 0 | 2,294 | 2,206 · 3,043 · 2,653 · 2,463 | 2,399 | 2,558 | 2,750 |
+| Perfil | 65536 | 925967,328 | 949946,613 · 948610,898 · 850288,742 · 966047,266 | 924030,359 | 949278,756 | 953971,776 |
+| Perfil fuera de tamaño | 65537 | 2,250 | 2,179 · 4,185 · 2,063 · 2,351 | 2,150 | 2,265 | 2,810 |
+| Perfil fuera de tamaño | 16777217 | 2,495 | 2,248 · 2,220 · 2,266 · 2,714 | 2,241 | 2,257 | 2,378 |
+| Compilar prefijo | 0 | 582,404 | 560,925 · 739,969 · 575,239 · 644,322 | 571,660 | 609,781 | 668,234 |
+| Compilar prefijo | 4194304 | 768,158 | 609,644 · 637,381 · 613,235 · 669,499 | 612,338 | 625,308 | 645,411 |
+
+#### Lectura conjunta
+
+El arnés ejecutó dos intentos por modo. Ante una muestra de 27,18 ms al compilar 10 000 términos de conjunción en el segundo intento del binario, se repitió dos veces más el mismo ejecutable con el argumento `build` bajo la misma afinidad desde `tests/`. El cuarto intento contiene otra muestra de 20,15 ms. Se registraron las 300 filas de los seis intentos. Los calentamientos aparecen solo en su columna y quedan fuera de los cuartiles. Los contadores de grupo permanecieron en `nr_throttled=47720` y `throttled_usec=3587552943` antes y después de cada proceso.
+
+Las columnas muestran la mediana de todas las muestras posteriores al calentamiento por tamaño y el cociente de las medianas de B y A. Cada fila de directo combina ocho muestras por tamaño y cada fila del binario combina dieciséis. En `Perfil fuera de tamaño` se comparan 65 537 y 16 777 217 bytes, en `Compilar prefijo` se comparan 0 y 4 MiB de cola.
+
+| Modo | Consulta | Mediana A en ns | Mediana B en ns | B / A |
+|---|---|---:|---:|---:|
+| `run` | Compilar conjunción | 1311946644,5 | 2568302192,5 | 1,958 |
+| `run` | Evaluar conjunción | 16611655,875 | 33645866,625 | 2,025 |
+| `run` | Compilar lista | 1212007836 | 2355557141 | 1,944 |
+| `run` | Evaluar lista | 27674691,5 | 54433629,125 | 1,967 |
+| `run` | Perfil fuera de tamaño | 552,084 | 556,470 | 1,008 |
+| `run` | Compilar prefijo | 122657,705 | 120514,273 | 0,983 |
+| `build` | Compilar conjunción | 5718049,5 | 11899578,5 | 2,081 |
+| `build` | Evaluar conjunción | 35480,637 | 73114,762 | 2,061 |
+| `build` | Compilar lista | 5381902 | 12006857 | 2,231 |
+| `build` | Evaluar lista | 87089,488 | 178685,625 | 2,052 |
+| `build` | Perfil fuera de tamaño | 2,315 | 2,280 | 0,985 |
+| `build` | Compilar prefijo | 641,847 | 613,993 | 0,957 |
+
+Al duplicar los términos se duplican las visitas, porque la conjunción se cumple por entero y ninguna alternativa de la lista decide antes de la última. En esas ocho comparaciones las diferencias medianas agrupadas por orden fueron positivas, pero el tiempo por visita varió. En particular, en el segundo intento del binario los cocientes de las medianas de evaluación de conjunción y lista fueron 3,035 y 2,606. El coste observado incluye tanto el recorrido de las listas como el efecto del sistema y del acceso a los datos. No se infiere una ley exacta de tiempo a partir de esos cocientes.
+
+En las entradas descartadas por tamaño, `Profile` consulta primero la longitud. Las pequeñas diferencias observadas cambian de signo con el orden. En el prefijo con NUL no se apreció un coste proporcional a la cola. También aquí hay diferencias pequeñas en relación con la dispersión. El código detiene la búsqueda en el primer cero y el corte visible y los textos publicados se verificaron por separado. Los resultados no establecen un umbral absoluto de rendimiento.
+
+### Límites y herramientas
+
+El [plan de medios](docs/etapas/11-medios-plan.md#carencias-documentadas-de-nexo) reúne las reproducciones y los enlaces de Nexo para esta revisión. Las alternativas usadas en el cierre mantienen sus límites.
+
+- Se adapta la grafía decimal de [#14](https://github.com/Hackerprod/Nexo/issues/14) después de validarla. Se separa finitud de magnitud y signo [#15](https://github.com/Hackerprod/Nexo/issues/15), con tolerancias desarrolladas en el código Nexo [#18](https://github.com/Hackerprod/Nexo/issues/18). Las longitudes conservan la política de rango de [#25](https://github.com/Hackerprod/Nexo/issues/25) y [#43](https://github.com/Hackerprod/Nexo/issues/43). La resolución admite un subnormal o cero con signo según el resultado en `F64`. Se comprobaron los patrones del [plan](docs/etapas/11-medios-plan.md#fronteras-de-rango-comprobadas-con-el-original), incluidos `1e-320x`, `-1e-324x` y el desbordamiento tras el producto de `dpcm`. El entorno se transporta ampliado exactamente a `F64`, con NaN canónico [#6](https://github.com/Hackerprod/Nexo/issues/6), [#39](https://github.com/Hackerprod/Nexo/issues/39) y [#40](https://github.com/Hackerprod/Nexo/issues/40). Los vecinos se generan por precisión y se conservan redondeos separados [#35](https://github.com/Hackerprod/Nexo/issues/35) y [#36](https://github.com/Hackerprod/Nexo/issues/36). Las igualdades usan dos comparaciones del delta [#38](https://github.com/Hackerprod/Nexo/issues/38).
+- La búsqueda de NUL de `Compile` usa la entrada completa [#16](https://github.com/Hackerprod/Nexo/issues/16). La sonda del C identifica la capacidad y la última liberación [#29](https://github.com/Hackerprod/Nexo/issues/29), [#30](https://github.com/Hackerprod/Nexo/issues/30), [#31](https://github.com/Hackerprod/Nexo/issues/31) y [#44, comparación de literales y respaldos dinámicos](https://github.com/Hackerprod/Nexo/issues/44#issuecomment-8140872341). Las comprobaciones de profundidad ejercitan pilas explícitas sin deducir la pila efectiva de `ulimit` [#3](https://github.com/Hackerprod/Nexo/issues/3). Se mantuvieron los índices comprobados [#41](https://github.com/Hackerprod/Nexo/issues/41) y los `match` de opciones [#47](https://github.com/Hackerprod/Nexo/issues/47).
+- Para pasar argumentos se indica la raíz antes de `--`, por ejemplo `nexo run --no-hot main.n -- --stress`. En la preparación de la medición se reprodujo el error 2 al omitir la raíz ante `--` [#32](https://github.com/Hackerprod/Nexo/issues/32) y se verificaron las alternativas con el archivo explícito y con `.`. Al comprobar la ayuda, `nexo build --help` y `nexo check --help`, también con `-h`, devolvieron 2. `nexo help build` y `nexo help check` dieron la misma ayuda global que `nexo --help`, alternativa usada para consultar las opciones [#51](https://github.com/Hackerprod/Nexo/issues/51). Se comprobaron salida estándar, avisos y bytes del bloqueo por separado [#45](https://github.com/Hackerprod/Nexo/issues/45) y [#46](https://github.com/Hackerprod/Nexo/issues/46).
+- La preparación combinada conservó sus archivos para verificar primero los recuentos y fijar las huellas. La ejecución de cierre añadió los rechazos, las pruebas de memoria y las comprobaciones de cada huella. Los tiempos del consumidor completo se recogieron con el lanzador aislado, pues en la preparación `getrusage` tras el arranque desde Python podía incorporar memoria del controlador. Los datos de capacidad pertenecen al binario de esta revisión en Linux. Las comprobaciones no establecen recuperación ante agotamiento de memoria ni materializan preámbulos de varios GiB.

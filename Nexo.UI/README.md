@@ -1,6 +1,6 @@
 # Nexo.UI
 
-Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md), [analizar HTML](docs/etapas/06-html-plan.md), [compilar selectores CSS](docs/etapas/07-selectores-plan.md), [evaluarlos sobre el DOM](docs/etapas/08-coincidencias-plan.md), [leer declaraciones CSS y estilos en línea](docs/etapas/09-declaraciones-plan.md) y [resolver propiedades personalizadas por ámbito](docs/etapas/10-variables-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas diez etapas.
+Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md), [analizar HTML](docs/etapas/06-html-plan.md), [compilar selectores CSS](docs/etapas/07-selectores-plan.md), [evaluarlos sobre el DOM](docs/etapas/08-coincidencias-plan.md), [leer declaraciones CSS y estilos en línea](docs/etapas/09-declaraciones-plan.md), [resolver propiedades personalizadas por ámbito](docs/etapas/10-variables-plan.md) y [evaluar consultas de medios](docs/etapas/11-medios-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas once etapas.
 
 ## Uso local
 
@@ -28,7 +28,7 @@ ui = { path = "../Nexo.UI" }
 Guarda el primer ejemplo en `demo/main.n`. Antes de compilar o ejecutar la aplicación, revisa su `nexo.lock`.
 
 1. Ejecuta `nexo lock --check` desde `demo/`. La orden deja el archivo intacto. En una aplicación nueva devuelve 1 por falta de bloqueo. Si trasladas la dependencia, conserva una copia del bloqueo anterior, cambia solo `path` en el manifiesto y comprueba que el código 1 corresponde al cambio de ruta.
-2. Tras revisar el cambio, ejecuta `nexo lock` y comprueba que terminó sin avisos. Vuelve a abrir `demo/nexo.lock` y verifica el formato 1, el paquete `ui` 0.1.0, la ruta elegida y el campo `checksum`. En esta revisión su valor es `sha256:8b888fc1622bd97fa9a4e12977bb0f1b3ac19c325aa7d2031b610e9a48f28f09`. Si solo trasladas la dependencia, la única línea distinta debe ser `path`.
+2. Tras revisar el cambio, ejecuta `nexo lock` y comprueba que terminó sin avisos. Vuelve a abrir `demo/nexo.lock` y verifica el formato 1, el paquete `ui` 0.1.0, la ruta elegida y el campo `checksum`. En esta revisión su valor es `sha256:03b33eacd83ee2194814a04e881f59c564047c1f8a587f0541f1dda881aea11b`. Si solo trasladas la dependencia, la única línea distinta debe ser `path`.
 3. Exige que `nexo lock --check` termine con 0 y guarda el bloqueo con tu aplicación. Revisa por separado cualquier cambio en las fuentes. Nexo 0.9.0 puede [anunciar solo la ruta cuando también cambia la huella](https://github.com/Hackerprod/Nexo/issues/45) o [devolver 0 con un aviso si no logró escribir el archivo](https://github.com/Hackerprod/Nexo/issues/46).
 
 Este programa calcula el rectángulo interior de una caja con un relleno horizontal del 10 % por lado y 8 px arriba y abajo.
@@ -396,9 +396,37 @@ Cada `Resolution` trae `Status`, `Value` y `Remaining`. `Valid` admite texto vac
 
 Preparar fuentes cuesta en promedio tiempo proporcional a las entradas y bytes inspeccionados. `Compute` recorre una vez las fuentes por vista efectiva y paga la resolución de cada raíz y la inserción de cada terminal. `Root` evita calcular las demás raíces. Las expansiones repetidas vuelven a consumir trabajo. Los índices comparten versiones y guardan el hash de cada nombre. Durante la preparación se copian una vez los bytes útiles de cada nombre, incluso si ya era compacto. Las dos vistas reutilizan esa clave. Las colisiones pueden exigir comparar claves completas. Las pilas y los bloques crecen con lo procesado. El índice de activos retiene todos los nombres distintos de la operación hasta su fin. Los ámbitos conservan claves y valores compactos. Los bloques que devuelven `Parse` e `Inline` también separan sus campos de la entrada. Una `Declaration` o una `variable.Source` construida a mano puede incluir cadenas con capacidad sobrante. `Sources` puede seguir compartiendo el almacenamiento de esos valores hasta que se descarte. Véanse [mediciones y límites](VALIDACION.md).
 
+## Etapa 11 · Consultas de medios
+
+[`ui.media`](media.n) compila el preámbulo de una regla `@media` sin la palabra clave ni el bloque. Puedes guardar la condición y volver a evaluarla al cambiar la ventana, la escala, el tema, el puntero o la preferencia de movimiento. La aplicación decide qué reglas combinar y cuándo volver a aplicar sus declaraciones.
+
+```nexo
+use ui.media;
+
+fn Main() {
+    let report = media.Compile("(min-width:700px), (width:50%)");
+    var env = media.Environment(F32(939), F32(900), F32(1.5), F32(24), 0, 0, 0);
+    let unknown = media.Evaluate(report.Condition, env) == media.Truth.Unknown;
+    let before = media.Matches(report.Condition, env);
+    env.ViewportWidth = F32(1200);
+    let after = media.Matches(report.Condition, env);
+    Print("{unknown} {before} {after} {report.Diagnostics.Len()} {report.Evidence.ProfileSupported}");
+}
+```
+
+El programa imprime `true false true 1 false`. Con 939 píxeles físicos y escala 1,5 hay 626 píxeles CSS. La primera alternativa falla y la segunda tiene un porcentaje inadmisible. El resultado es `Truth.Unknown`. Al ampliar a 1200 píxeles físicos la primera alternativa se cumple. El diagnóstico de la segunda sigue en el informe.
+
+`Environment` recibe `ViewportWidth`, `ViewportHeight` y `RootFontSize` en píxeles físicos. `DpiScale` expresa píxeles de dispositivo por píxel CSS. Si la escala no es positiva y finita se aplica 1. `ColorScheme` admite `Light` o `Dark`, `PointerAccuracy` admite `NoPointer`, `Coarse` o `Fine` y `MotionPreference` admite `NoPreference` o `Reduce`. Otros códigos se comparan literalmente. `DefaultEnvironment()` usa 1280 × 720, escala 1, fuente de 16 px, tema claro, ningún puntero y ninguna preferencia de movimiento.
+
+`Compile` reconoce tipos, `only`, `not`, conjunciones con `and` y alternativas separadas por comas. Se admiten ancho, alto, resolución y las tres preferencias del [plan](docs/etapas/11-medios-plan.md). Las dimensiones aceptan longitudes CSS y `calc()` sin porcentajes ni sustitución de variables. Para resolución se admiten `dpi`, `dpcm`, `dppx` y `x`. Una alternativa con sintaxis inválida aporta `Truth.False`. Un rasgo desconocido o inválido aporta `Truth.Unknown`. `Report.Diagnostics` conserva en orden el código, la propiedad, el valor y el mensaje, incluso de alternativas descartadas. `Evaluate` devuelve una de las tres verdades. Usa `And`, `Or` y `Not` antes de decidir la activación de reglas anidadas. `Matches` solo acepta `Truth.True`.
+
+`ByteCount` cuenta los bytes UTF-8 anteriores al primer NUL. En cambio, `Profile` y `Report.Evidence` describen la entrada íntegra según el perfil H5. Cuando está vacía, supera 65 536 bytes o contiene NUL, los tres indicadores valen falso y `ConsumedBytes` vale cero. En otro caso, `FullConsumption` indica que no hubo recuperación al final y `SawUnknownOrDiscarded` es el inverso de `ProfileSupported`. H5 exige consumo pleno y una sola alternativa sin restrictores. Admite `all`, `screen` o `print`, una dimensión literal en píxeles no negativos o ese tipo unido a una dimensión de esa clase por `and`.
+
+Compilar cuesta tiempo amortizado y espacio lineales en los bytes efectivos, los componentes y los diagnósticos con sus textos. La condición opaca se copia en tiempo constante y conserva solo las alternativas y características necesarias. Se puede soltar el informe junto con la fuente. `Evaluate` y `Matches` recorren a lo sumo esos datos, con espacio auxiliar constante y sin reservas. `Profile` descarta por tamaño en tiempo constante y en el resto cuesta a lo sumo tiempo y espacio lineales. Las pilas de análisis son explícitas.
+
 ## Verificación
 
-Para usar la biblioteca basta con Nexo. Para contrastarla con AetherUI en Linux se necesitan también Git, Bash, awk, Python 3, compiladores C y C++20 y un enlazador compatible con `--gc-sections`. La comprobación del motor completo requiere además CMake y Make.
+Para usar la biblioteca basta con Nexo. Para contrastarla con AetherUI en Linux se necesitan también Git, Bash, awk, Python 3.11 o posterior, compiladores C y C++20 y un enlazador compatible con `--gc-sections`. La comprobación del motor completo requiere además CMake y Make.
 
 Utiliza un clon independiente de seguimiento de [Nexo](https://github.com/Hackerprod/Nexo) y un checkout limpio de AetherUI en `8e40bce9006dee8a6cf98426c47b456ecbc02c25`, según el [plan](PLAN.md). Elige uno de estos dos puntos de entrada si `AetherUI/` y `Nexo-seguimiento/` son hermanos de `Nexo.Libraries/`. Reserva un directorio temporal absoluto fuera del repositorio en cada ejecución.
 
@@ -409,6 +437,7 @@ export TMPDIR PYTHONDONTWRITEBYTECODE=1
 NEXO_REPO=../Nexo-seguimiento bash Nexo.UI/scripts/upstream.sh
 AETHER=../AetherUI CXX=g++ bash Nexo.UI/scripts/check.sh
 AETHER=../AetherUI CXX=g++ bash Nexo.UI/scripts/check-variable-runtime.sh
+AETHER=../AetherUI CXX=g++ bash Nexo.UI/scripts/check-media-runtime.sh
 ```
 
 ```bash
@@ -418,13 +447,14 @@ export TMPDIR PYTHONDONTWRITEBYTECODE=1
 NEXO_REPO=../../Nexo-seguimiento bash scripts/upstream.sh
 AETHER=../../AetherUI CXX=g++ bash scripts/check.sh
 AETHER=../../AetherUI CXX=g++ bash scripts/check-variable-runtime.sh
+AETHER=../../AetherUI CXX=g++ bash scripts/check-media-runtime.sh
 ```
 
 Las rutas explícitas se resuelven desde la carpeta donde lanzas cada orden. `--aether` tiene prioridad sobre `AETHER` en los generadores que admiten la opción. Los valores predeterminados buscan `AetherUI/` y `Nexo-seguimiento/` junto a la raíz Git o, en una copia autónoma sin Git, junto al paquete. Una ruta incorrecta detiene la prueba. Para un worktree externo o una exportación sin metadatos Git puedes indicar rutas absolutas como `AETHER="/datos/referencias/AetherUI"` y `NEXO_REPO="/datos/seguimiento/Nexo-seguimiento"`. Usa siempre un clon dedicado para `NEXO_REPO`, con `origin` en Hackerprod/Nexo. El script actualiza sus referencias y rechaza los worktrees ligados al original.
 
 El primer comando de Bash ejecuta `git fetch origin` en ese clon. Tras una consulta correcta, muestra la revisión validada y `origin/main`. Devuelve 0 si coinciden y 1 si difieren. Un fallo de acceso deja la consulta pendiente. Para identificar el compilador, contrasta `command -v nexo`, `nexo version` y `sha256sum "$(command -v nexo)"` con la compilación de [nexo.rev](nexo.rev). La versión por sí sola no acredita su procedencia.
 
-El segundo comando usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los diez ejemplos de este archivo desde un consumidor aislado. Para comprobar qué memoria conservan [los ámbitos](tests/variablememory.n) y [los lectores de texto](tests/textmemory.n) usa copias temporales del C emitido por Nexo, compiladas con `CC` (por defecto `gcc`). Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM, 3 000 fuentes HTML, 3 200 fuentes de selectores, 3 200 consultas de coincidencia, 5 000 fuentes de declaraciones y 4 000 escenarios de variables aleatorios con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Con `bash scripts/check.sh --both` se ejecutan la serie habitual y la ampliada en orden, reutilizando la compilación y las comprobaciones comunes. Cada serie conserva sus propias entradas, referencias, ejecuciones, controles negativos y huellas SHA-256. El tercer comando construye el núcleo original en un directorio temporal, ejecuta ocho pruebas nativas y contrasta los eventos de ámbitos y sustituciones del motor. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
+El segundo comando usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los once ejemplos de este archivo desde un consumidor aislado. Para comprobar qué memoria conservan [los ámbitos](tests/variablememory.n), [los lectores de texto](tests/textmemory.n) y [los informes de medios](tests/mediamemory.n) usa copias temporales del C emitido por Nexo, compiladas con `CC` (por defecto `gcc`). Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM, 3 000 fuentes HTML, 3 200 fuentes de selectores, 3 200 consultas de coincidencia, 5 000 fuentes de declaraciones, 4 000 escenarios de variables, 6 000 mezclas de consultas de medios, 4 000 secuencias de tokens y 1 024 pruebas de umbrales con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Con `bash scripts/check.sh --both` se ejecutan la serie habitual y la ampliada en orden, reutilizando la compilación y las comprobaciones comunes. Cada serie conserva sus propias entradas, referencias, ejecuciones, controles negativos y huellas SHA-256. El tercer comando construye el núcleo original en un directorio temporal, ejecuta ocho pruebas nativas y contrasta los eventos de ámbitos y sustituciones del motor. El cuarto ejecuta las tres pruebas de porcentajes, valores tipados y DPI con el núcleo nativo completo. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
 
 Los nombres `scripts/...` de los informes anteriores parten de la carpeta de UI. Sus rutas a carpetas hermanas corresponden al antiguo checkout autónomo. La [guía del traslado](VALIDACION.md#traslado-a-nexolibraries) explica cómo extraer la base original desde la raíz Git. Para verificar esa extracción ejecuta `python3 -B scripts/test_ui_paths.py` desde el paquete. La comparación histórica requiere un clon completo con la etapa 10, Git con `--no-lazy-fetch` y, para reconstruir las variantes anteriores, `patch`. El consumo habitual de `ui` funciona sin Git ni AetherUI.
 
@@ -434,4 +464,12 @@ El [plan de retención de texto](docs/etapas/10-retencion-texto-plan.md) explica
 work=$(mktemp -d)
 python3 -B scripts/text_memory.py "$work/lector"
 python3 -B scripts/text_negative.py "$work/lector" "$work/negativos"
+```
+
+En Linux puedes repetir por separado las pruebas de memoria de medios y la comparación por tamaños con la CPU elegida para el ensayo. El primer programa ya se ejecuta en `check.sh`. El segundo mide por separado compilación, evaluación, perfil y prefijos terminados en NUL. Usa un directorio nuevo y sustituye `2` por una CPU disponible.
+
+```bash
+work=$(mktemp -d)
+python3 -B scripts/media_memory.py "$work/medios"
+taskset -c 2 python3 -B scripts/media_measure.py "$work/costes"
 ```

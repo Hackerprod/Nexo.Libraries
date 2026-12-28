@@ -37,6 +37,13 @@ variable.engine.TestLevelExtremes
 variable.engine.TestAcquisition
 variable.engine.TestRepeatedActive
 variable.engine.TestSerialActive
+media.TestMediaDiagnostics
+media.TestMediaProfile
+media.TestMediaLogic
+media.TestMediaEnvironment
+media.TestMediaFolding
+media.scan.TestMediaRecovery
+media.feature.TestMediaThresholds
 """.split()
 SYMBOLS = """
 text_byte_at text_room text_slice f64_bits f64_of_bits u64_high u64_leading
@@ -54,7 +61,7 @@ def load(name):
 
 tests = load("tests")
 actual = Counter(t["name"] for t in tests["tests"])
-if len(set(NAMES)) != 30 or actual != Counter(NAMES):
+if len(set(NAMES)) != 37 or actual != Counter(NAMES):
     raise SystemExit(f"Pruebas ausentes {Counter(NAMES) - actual}, inesperadas {actual - Counter(NAMES)}")
 for test in tests["tests"]:
     if test["passed"] is not True:
@@ -69,7 +76,13 @@ queries = [f["name"] for f in costs["functions"]
            if f["name"].startswith(("dom.", "selector.")) and "no_alloc" in f["promises"]]
 if len(queries) != 95 or len(set(queries)) != 95:
     raise SystemExit("Revisar las 95 promesas no_alloc de DOM y selectores")
-for name in queries + ["declaration.TokenAt", "declaration.HasVariable", "variable.Defaults", "variable.LocalCount"]:
+for name in ("media.Compile", "media.Profile"):
+    fn, = [f for f in costs["functions"] if f["name"] == name]
+    if "no_io" not in fn["promises"]:
+        raise SystemExit(f"Falta no_io en {name}")
+    print(f"{name}, no_io, {len(fn['allocations'])} sitios estáticos")
+media = ["media." + name for name in ("DefaultEnvironment", "Evaluate", "Matches", "And", "Or", "Not")]
+for name in queries + media + ["declaration.TokenAt", "declaration.HasVariable", "variable.Defaults", "variable.LocalCount"]:
     fn, = [f for f in costs["functions"] if f["name"] == name]
     if (fn["allocates"] != "never" or fn["certainty"] != "verified" or fn["max_allocations"] != 0
             or fn["allocations"] != [] or not {"no_alloc", "no_io"}.issubset(fn["promises"])):
