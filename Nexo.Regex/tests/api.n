@@ -439,3 +439,31 @@ fn TestNonBoundaryUtf8() -> Result<(), regex.Error> {
     }
     return Ok(());
 }
+
+fn TestPrefixes() -> Result<(), regex.Error> {
+    // Dos ramas posibles deben conservar su orden. También al plegar.
+    AssertEq(Pattern("ab|ac|d").Find("...ac")?, Some(Span(3, 5)));
+    AssertEq(Pattern("(?i)aa|BB|b").Find("...bb")?, Some(Span(3, 5)));
+    AssertEq(Pattern("a|bc").FullMatch("bc")?, true);
+    AssertEq(Group(Pattern("a(x)|b(y)"), "zby", 2), Some(Span(2, 3)));
+    AssertEq(Pattern("^x|b").Find("axb")?, Some(Span(2, 3)));
+    AssertEq(Pattern("ñ|x").Find("año")?, Some(Span(1, 3)));
+    AssertEq(Pattern("(?s).|x").Find("\nx")?, Some(Span(0, 1)));
+    // La clase y el delimitador han de ser disjuntos, y el salto ha
+    // de retroceder al principio de la racha si encuentra otro escalar.
+    AssertEq(Pattern("[a-z]+@").Find("aa!bc@")?, Some(Span(3, 6)));
+    AssertEq(Pattern("[a-z]+@[a-z]+").Find("ñfoo@a")?, Some(Span(2, 7)));
+    AssertEq(Pattern("[^ ]+ ").Find("a🙂 ")?, Some(Span(0, 6)));
+    AssertEq(Pattern("[a-z]+x").Find("abxx")?, Some(Span(0, 4)));
+    AssertEq(Pattern("[a-z]+?b").Find("abb")?, Some(Span(0, 2)));
+    AssertEq(Pattern("abc").Find("ññabc", 2)?, Some(Span(4, 7)));
+    let nul = test.Value(text.FromScalars([120, 0, 120]));
+    AssertEq(Pattern("\\x00x").Find(nul)?, Some(Span(1, 3)));
+    var o = regex.DefaultOptions();
+    o.MaxWork = 3;
+    let sparse = regex.CompileWith("az", o)?;
+    AssertEq(Failure(sparse.Find("xxxxxxxx", 2)).Code, Code.WorkLimit);
+    AssertEq(Failure(sparse.Find("🙂🙂az")).Code, Code.WorkLimit);
+    AssertEq(Failure((regex.CompileWith("[ab]+@", o)?).Find("aaab!")).Code, Code.WorkLimit);
+    return Ok(());
+}

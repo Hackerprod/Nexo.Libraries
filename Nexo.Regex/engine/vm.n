@@ -57,6 +57,11 @@ pub fn Prepare(p: view Program, s: view String, from: view I64, groups: view Boo
     if Storage(m, width) > p.Config.MaxWorkspaceBytes {
         return Err(super.Exceeded(Code.WorkspaceLimit, Source.Execution, -1, p.Config.MaxWorkspaceBytes));
     }
+    // Se conserva la misma cota lógica para que los límites públicos no
+    // dependan del modo. La vía directa no necesita colas ni registros.
+    if super.Optimize and p.Filter.Simple != 0 {
+        return Ok(Work([], [], [], [], 0, 0, -1, from, Span(-1, -1), p.Config.MaxWork, 0, 0, from));
+    }
     let threads = core.FillList(Thread(0, 0), 2 * m);
     let stack = core.FillList(Frame(0, 0), m);
     let marks = core.FillList(0, m);
@@ -105,6 +110,51 @@ fn Consume(p: view Program, op: view I64, arg: view I64, c: view I64, left: edit
     return classes.Contains(p.Classes[arg], c, edit left);
 }
 
+// Se reserva antes el coste máximo del tramo. Se devuelve lo no leído.
+// Para un primer byte ASCII obligatorio sirven IndexOf desde cero o una
+// lectura secuencial desde un desplazamiento, sin crear un sufijo.
+fn SkipByte(p: view Program, s: view String, from: view I64, left: edit I64) -> I64 {
+    let end = s.ByteLen();
+    let available = if left < end - from then left else end - from;
+    let until = from + available;
+    left -= available;
+    var at = from;
+    if from == 0 and until == end {
+        at = s.IndexOf(p.Filter.Probe).Or(end);
+    } else {
+        let key = p.Filter.Single;
+        while at < until and I64(s.ByteAt(at)) != key {
+            at += 1;
+        }
+    }
+    // El byte encontrado se cobra al entrar en su frontera.
+    left += until - at;
+    return at;
+}
+
+// Solo se descartan rachas enteras de ASCII cuyo separador no coincide.
+// Al encontrar UTF-8 multibyte se retoma la racha desde su principio.
+fn SkipRuns(p: view Program, s: view String, from: view I64, left: edit I64) -> I64 {
+    let end = s.ByteLen();
+    var start = from;
+    var at = from;
+    while at < end {
+        if left == 0 {
+            return start;
+        }
+        left -= 1;
+        let b = I64(s.ByteAt(at));
+        if b >= 128 or (b == p.Filter.Stop and start < at) {
+            return start;
+        }
+        if not classes.Has(p.Filter.Bits, b) {
+            start = at + 1;
+        }
+        at += 1;
+    }
+    return end;
+}
+
 // 1 = aceptación, 0 = ausencia, -1 = presupuesto agotado.
 // Cada marco corresponde a un Split o Save ya marcado, de ahí el tope M.
 // Ningún hilo puede volver a ser el primero en la misma instrucción.
@@ -121,17 +171,23 @@ pub fn Search(p: view Program, s: view String, w: edit Work, best: edit List<I64
     var found = false;
     while at <= end {
         if super.Optimize and p.Filter.Enabled and active == 0 and not full {
-            while at < end {
-                if w.Left == 0 {
-                    w.At = at;
-                    return -1;
+            if p.Filter.Single >= 0 {
+                at = SkipByte(p, s, at, edit w.Left);
+            } else if p.Filter.Stop >= 0 {
+                at = SkipRuns(p, s, at, edit w.Left);
+            } else {
+                while at < end {
+                    if w.Left == 0 {
+                        w.At = at;
+                        return -1;
+                    }
+                    let first = I64(s.ByteAt(at));
+                    if first >= 128 or classes.Has(p.Filter.Bits, first) {
+                        break;
+                    }
+                    w.Left -= 1;
+                    at += 1;
                 }
-                let first = I64(s.ByteAt(at));
-                if first >= 128 or classes.Has(p.Filter.Bits, first) {
-                    break;
-                }
-                w.Left -= 1;
-                at += 1;
             }
         }
         w.At = at;
@@ -145,12 +201,16 @@ pub fn Search(p: view Program, s: view String, w: edit Work, best: edit List<I64
         let c = utf.Scalar(s, at, b);
         let dest = m - cur;
         var count = 0;
-        let inject = not found and (not full or at == 0);
+        var entry = p.Start;
+        if super.Optimize and not p.Filter.Dispatch.IsEmpty() and b >= 0 and b < 128 {
+            entry = p.Filter.Dispatch[b];
+        }
+        let inject = entry >= 0 and not found and (not full or at == 0);
         let total = active + (if inject then 1 else 0);
         var accepted = false;
         var i = 0;
         while i < total and not accepted {
-            let t = if i < active then w.threads[cur + i] else Thread(p.Start, at);
+            let t = if i < active then w.threads[cur + i] else Thread(entry, at);
             let row = (if i < active then cur + i else 2 * m) * width;
             var pc = t.pc;
             var top = 0;

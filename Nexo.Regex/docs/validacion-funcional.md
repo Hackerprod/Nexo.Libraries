@@ -7,7 +7,7 @@ Este informe cubre los pasos 1 a 3 de la [propuesta](propuesta.md). Se ejecutaro
 | Comprobación | Resultado |
 |---|---|
 | `nexo check`, `--costs`, `--trust` y `fmt . --check` | Pasan. Solo se declaran primitivas de memoria de la biblioteca estándar. |
-| `nexo test` | 20 pruebas correctas, incluidas las de los módulos privados |
+| `nexo test` | 21 pruebas correctas, incluidas las de los módulos privados |
 | `nexo test --doc` | 5 ejemplos correctos. Los dos negativos comprueban privacidad y efectos. |
 | Consumidor local, intérprete y binario `--no-hot` | Coinciden las comprobaciones de todos los métodos y la salida `hola $1` |
 | Comparación diferencial | 10 440 parejas válidas, incluidas 400 mutaciones válidas. 10 440 sustituciones por variante. Cero divergencias sin justificar. |
@@ -35,7 +35,11 @@ Las [clases](../engine/classes.n) reúnen dos máscaras ASCII de 64 bits, rangos
 
 La [máquina](../engine/vm.n) alterna dos colas de hilos e incorpora un nuevo origen después de los anteriores. Marca cada instrucción antes de explorar sus sucesoras en profundidad. En una frontera solo se acepta el primer camino que llegue a cada instrucción. Una aceptación provisional corta los caminos posteriores y deja avanzar los anteriores. Para `FullMatch` solo se inyecta en cero y se acepta al final. La copia y restauración de registros mantiene separados los caminos hermanos.
 
-El [prefiltro](../engine/prefix.n) solo descarta comienzos ASCII imposibles si el patrón consume al menos un escalar y no quedan hilos activos. El recorrido directo exige que el programa equivalga a un único átomo de consumo o a su cierre positivo codicioso. Se verificaron los casos grandes con la máquina general antes de habilitar estas vías. Los mismos casos y los lotes diferenciales pasaron después.
+El [prefiltro](../engine/prefix.n) solo adelanta el cursor si el patrón consume al menos un escalar y no quedan hilos activos. Una máscara descarta comienzos ASCII imposibles. Si el primer byte ha de ser siempre el mismo ASCII, se puede saltar directamente hasta él incluso a través de escalares multibyte, porque ningún byte ASCII puede ser una continuación de UTF‑8. Desde cero, con presupuesto para todo el tramo, se usa `String.IndexOf`. Desde otro origen o con presupuesto parcial se recorre el tramo sin crear un sufijo.
+
+En una clase con cierre positivo codicioso seguida de un literal ASCII ajeno a ella, los inicios de una misma racha necesitan el mismo delimitador al final. Si falta, se descarta la racha completa. Ante un byte no ASCII se retoma la búsqueda desde el principio de esa racha. En alternativas que comienzan directamente por literales ASCII, cada nuevo hilo puede empezar en la única rama que consume su byte. Si hay más de una, se conserva la bifurcación original y su prioridad. Las aserciones y las marcas de captura anteriores al consumo impiden este atajo.
+
+El recorrido directo exige que el programa equivalga a un único átomo de consumo o a su cierre positivo codicioso. En este caso se omite la reserva de colas y registros, manteniendo la misma comprobación conservadora del presupuesto lógico. Se verificaron los casos grandes con la máquina general antes de habilitar estas vías. Tras las mejoras se contrastaron de nuevo ambas variantes y se añadió `TestPrefixes` para cubrir ambigüedad, grupos, anclas, plegado, rachas, NUL, límites y UTF‑8.
 
 Con `N` bytes e instrucciones con hasta `K` rangos, una consulta individual cuesta como máximo `O((N+1) M (1+G+log(K+1)))` con `G` grupos solicitados. La iteración global reemplaza `N+1` por el total de fronteras realmente inspeccionadas, incluidas las repetidas. El reemplazo añade los bytes emitidos, las piezas del plan y el coste del cierre externo.
 

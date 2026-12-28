@@ -1,45 +1,14 @@
-"""Controlador reproducible de LangArena."""
+"""Controlador de validación, LangArena y operaciones de Nexo.Regex."""
 import argparse
 import json
 import os
-import platform
+import re
 import subprocess
-from pathlib import Path
 
+import reports
+import runner
+from cases import ENGINES, matrix, manifest
 from corpora import CONFIG, ROOT, WORK, digest, prepare
-
-
-def command(*args):
-    return subprocess.check_output(args, cwd=ROOT, text=True).strip()
-
-
-def environment(cpu):
-    values = {
-        "system": platform.system(),
-        "release": platform.release(),
-        "machine": platform.machine(),
-        "cpu": next(line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
-                    if line.startswith("model name")),
-        "affinity": cpu,
-        "nexo": command("nexo", "--version"),
-        "compiler": command("gcc", "--version").splitlines()[0],
-        "python": platform.python_version(),
-        "flags": "nexo build --no-hot",
-    }
-    return values
-
-
-def execute(args, cpu):
-    # El lanzador aísla la marca de agua de memoria del generador.
-    pin = ["taskset", "-c", str(cpu)] if cpu is not None else []
-    result = subprocess.run([*pin, WORK / "measure", *args], cwd=ROOT,
-                            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if result.returncode:
-        raise RuntimeError(result.stderr or f"Código de salida {result.returncode}")
-    report = result.stderr.splitlines()
-    if len(report) != 1 or not report[0].startswith("RSS_KiB "):
-        raise RuntimeError(result.stderr)
-    return result.stdout.strip(), int(report[0].split()[1])
 
 
 def check(raw, mode, case, base, directory):
@@ -77,30 +46,84 @@ def check(raw, mode, case, base, directory):
     return result
 
 
-def langarena(mode, cpu):
-    directory = WORK / mode
-    binary = WORK / "nexo-regex"
-    subprocess.run(["nexo", "build", "--no-hot", "bench/main.n", "-o", binary], cwd=ROOT, check=True)
-    prepare(mode, directory)
+def langarena(opts):
+    directory = WORK / opts.mode
+    if opts.functional:
+        subprocess.run(["gcc", "-O2", "bench/measure.c", "-o", WORK / "measure"],
+                       cwd=ROOT, check=True)
+        subprocess.run(["nexo", "build", "--no-hot", "bench/main.n", "-o", WORK / "nexo-regex"],
+                       cwd=ROOT, check=True)
+        env = dict(affinity=opts.cpu, nexo=runner.output("nexo", "--version"),
+                   flags="nexo build --no-hot", compiler=runner.output("gcc", "--version").splitlines()[0])
+        engines = ("nexo",)
+        trials = 1
+    else:
+        runner.build(operations=False, arena=True)
+        env = runner.metadata(opts.cpu)
+        engines = ENGINES
+        trials = 3 if opts.mode == "run" else 1
+    prepare(opts.mode, directory)
     rows = []
-    for case in ["log", "template"]:
-        base = directory / "observed"
-        raw, rss = execute([binary, mode, case, base], cpu)
-        row = check(raw, mode, case, base, directory)
-        row.update(engine="nexo", rss_kib=rss)
-        rows.append(row)
-        print(f"{mode} {case} {row['warmup']} + {row['runs']} control {row['checksum']} "
-              f"tiempo {row['ns']/1e9:.6f} s", flush=True)
-    report = dict(environment=environment(cpu), samples=rows)
-    (directory / "results.json").write_text(json.dumps(report, indent=2) + "\n")
+    for trial in range(trials):
+        for index, case in enumerate(["log", "template"]):
+            order = engines if (trial + index) % 2 == 0 else reversed(engines)
+            for name in order:
+                base = directory / "observed"
+                for ext in (".log", ".tpl", ".out"):
+                    base.with_suffix(ext).unlink(missing_ok=True)
+                try:
+                    raw, rss = runner.run_complete(name, opts.mode, case, base, opts.cpu)
+                    row = check(raw, opts.mode, case, base, directory)
+                    row.update(engine=name, rss_kib=rss, status="ok", trial=trial + 1)
+                    print(f"{trial+1}/{trials} {name} {case} {row['warmup']} + {row['runs']} "
+                          f"control {row['checksum']} tiempo {row['ns']/1e9:.6f} s", flush=True)
+                except Exception as error:
+                    row = dict(engine=name, trial=trial + 1, case=case, status="failed",
+                               error=runner.clean_error(error))
+                    print(row, flush=True)
+                rows.append(row)
+                report = dict(environment=env, samples=rows)
+                (directory / "results.json").write_text(json.dumps(report, indent=2) + "\n")
+    reports.langarena(directory)
+
+
+def operations(opts):
+    runner.build(operations=True, arena=False)
+    jobs = matrix()
+    if opts.case:
+        jobs = [job for job in jobs if re.search(opts.case, job.label)]
+        if not jobs:
+            raise ValueError("No hay filas para --case")
+    directory = WORK / ("pilot" if opts.pilot else "subset" if opts.case else "operations-run")
+    directory.mkdir(exist_ok=True)
+    path = directory / "cases.csv"
+    temporary = path.with_suffix(".tmp")
+    manifest(jobs, temporary)
+    if opts.resume and path.exists() and path.read_bytes() != temporary.read_bytes():
+        raise RuntimeError("La matriz ha cambiado desde la última serie")
+    temporary.replace(path)
+    runner.run_operations(jobs, directory, opts.cpu, 0 if opts.pilot else opts.samples, resume=opts.resume)
+    if not opts.pilot:
+        reports.operations(directory)
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("No desactivar los controles mediante python -O")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=["langarena"], default="langarena")
+    parser.add_argument("--suite", choices=["langarena", "operations"], default="langarena")
     parser.add_argument("--mode", choices=CONFIG, default="test")
     parser.add_argument("--cpu", type=int, default=min(os.sched_getaffinity(0)))
+    parser.add_argument("--samples", type=int, default=9)
+    parser.add_argument("--functional", action="store_true", help="una ronda de LangArena solo en Nexo")
+    parser.add_argument("--pilot", action="store_true", help="comprobar cada operación una vez sin publicar medianas")
+    parser.add_argument("--resume", action="store_true", help="continuar operaciones ya iniciadas")
+    parser.add_argument("--case", help="filtrar las operaciones por expresión regular")
     opts = parser.parse_args()
+    if opts.samples < 1 or opts.cpu not in os.sched_getaffinity(0):
+        parser.error("número de muestras o procesador inválido")
     WORK.mkdir(exist_ok=True)
-    subprocess.run(["gcc", "-O2", "bench/measure.c", "-o", WORK / "measure"], cwd=ROOT, check=True)
-    langarena(opts.mode, opts.cpu)
+    if opts.suite == "langarena":
+        langarena(opts)
+    else:
+        operations(opts)

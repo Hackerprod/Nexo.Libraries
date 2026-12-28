@@ -1,0 +1,196 @@
+// Un caso por proceso. Cada línea recibida fija de antemano el tamaño del
+// siguiente lote. Los argumentos y el corpus se leen antes del cronómetro.
+use regex;
+use std.cli;
+use std.console;
+use std.fs;
+use std.map;
+use std.parse;
+use std.test;
+use std.time;
+
+struct Sums {
+    a: I64;
+    b: I64;
+    c: I64;
+}
+
+fn Add(sums: edit Sums, hit: view regex.Span) {
+    sums.a += hit.Start;
+    sums.b += hit.End;
+    sums.c += 1;
+}
+
+fn Ranges(r: view regex.Regex, s: view String, sums: edit Sums) -> Result<(), regex.Error> {
+    var at = 0;
+    while true {
+        match r.Find(s, at)? {
+            None => {
+                break;
+            },
+            Some(span) => {
+                Add(edit sums, span);
+                at = span.End;
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn Groups(r: view regex.Regex, s: view String, sums: edit Sums) -> Result<(), regex.Error> {
+    var at = 0;
+    while true {
+        match r.Captures(s, at)? {
+            None => {
+                break;
+            },
+            Some(c) => {
+                let whole = c.Group(0).Or(regex.Span(0, 0));
+                Add(edit sums, whole);
+                at = whole.End;
+                for i in 1..=r.CaptureCount() {
+                    match c.Group(i) {
+                        Some(span) => {
+                            Add(edit sums, span);
+                        },
+                        None => {}
+                    }
+                }
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn LoadMap(file: view String) -> Map<String, String> {
+    var table = map.New<String, String>();
+    if file != "-" {
+        let lines = test.Value(fs.ReadLines(file));
+        for line in lines {
+            let fields = line.Split("\t");
+            edit table.Set(fields[0], fields[1]);
+        }
+    }
+    return move table;
+}
+
+fn Batch(op: view String, pattern: view String, doc: view String, table: view Map<String, String>, check: view String, r: edit regex.Regex, n: view I64) -> Result<(), regex.Error> {
+    var sums = Sums(0, 0, 0);
+    var rendered = "";
+    let started = time.Ticks();
+    if op == "compile" {
+        for i in 0..<n {
+            r = regex.Compile(pattern)?;
+            sums.a += r.CaptureCount() + 1;
+        }
+    } else if op == "exists" {
+        for i in 0..<n {
+            if r.IsMatch(doc)? {
+                sums.a += 1;
+            }
+        }
+    } else if op == "find" {
+        for i in 0..<n {
+            let hit = (r.Find(doc)?).Or(regex.Span(-1, -1));
+            sums.a += hit.Start;
+            sums.b += hit.End;
+        }
+    } else if op == "count" {
+        for i in 0..<n {
+            sums.a += r.Count(doc)?;
+        }
+    } else if op == "ranges" {
+        for i in 0..<n {
+            Ranges(r, doc, edit sums)?;
+        }
+    } else if op == "list" {
+        for i in 0..<n {
+            let spans = r.FindAll(doc)?;
+            for span in spans {
+                Add(edit sums, span);
+            }
+        }
+    } else if op == "captures" {
+        for i in 0..<n {
+            Groups(r, doc, edit sums)?;
+        }
+    } else if op == "literal" {
+        for i in 0..<n {
+            rendered = r.ReplaceLiteral(doc, "$1")?;
+            sums.a += rendered.ByteLen();
+        }
+    } else if op == "format" {
+        for i in 0..<n {
+            rendered = r.Replace(doc, "$2:$1")?;
+            sums.a += rendered.ByteLen();
+        }
+    } else if op == "constant" {
+        for i in 0..<n {
+            rendered = r.ReplaceWith(doc, fn(s: view String, c: view regex.Captures) -> String {
+                return "$1";
+            })?;
+            sums.a += rendered.ByteLen();
+        }
+    } else if op == "map" {
+        for i in 0..<n {
+            rendered = r.ReplaceWith(doc, fn(s: view String, c: view regex.Captures) -> String {
+                let span = c.Group(1).Or(regex.Span(0, 0));
+                let key = s.SliceBytes(span.Start, span.End).Or("").Trim();
+                return table.Get(key).Or("");
+            })?;
+            sums.a += rendered.ByteLen();
+        }
+    } else if op == "limit" {
+        for i in 0..<n {
+            match r.Count(doc) {
+                Ok(_) => {
+                    Fail("Se esperaba WorkLimit");
+                },
+                Err(e) => {
+                    AssertEq(e.Code, regex.Code.WorkLimit);
+                    sums.a -= 1;
+                    sums.b += e.Limit.Or(0);
+                }
+            }
+        }
+    } else {
+        Fail("Operación desconocida");
+    }
+    let ns = time.Ticks() - started;
+    if op == "compile" {
+        let hit = (r.Find(doc)?).Or(regex.Span(-1, -1));
+        sums.b = hit.Start;
+        sums.c = hit.End;
+    }
+    AssertEq(rendered, check);
+    Print("{ns} {sums.a} {sums.b} {sums.c}");
+    return Ok(());
+}
+
+fn Main() -> Result<(), regex.Error> {
+    let args = cli.Args();
+    let op = args[0];
+    let pattern = args[1];
+    let doc = test.Value(fs.ReadText(args[2]));
+    let check = if args[3] == "-" then "" else test.Value(fs.ReadText(args[3]));
+    let table = LoadMap(args[4]);
+    var config = regex.DefaultOptions();
+    if op == "limit" {
+        config.MaxWork = 100000;
+    }
+    var r = regex.CompileWith(pattern, config)?;
+    if args[5] == "overflow" {
+        let e = test.Error(r.FindAll(doc));
+        AssertEq(e.Code, regex.Code.ResultLimit);
+    }
+    Print("READY");
+    while true {
+        let line = test.Value(console.ReadLine()).Or("0");
+        let n = test.Value(parse.I64(line));
+        if n == 0 {
+            break;
+        }
+        Batch(op, pattern, doc, table, check, edit r, n)?;
+    }
+    return Ok(());
+}
