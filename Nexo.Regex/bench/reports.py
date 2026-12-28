@@ -7,6 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from cases import ENGINES
+from corpora import CONFIG
 
 
 def rows(path):
@@ -39,6 +40,9 @@ def ratio_table(summary):
             times[row["case"]][row["engine"]] = row["ns_per_op"]
     out = []
     for case, engines in times.items():
+        if "nexo-primitives" in engines and "cpp-primitives" in engines:
+            out.append(dict(case=case, nexo_over_cpp=engines["nexo-primitives"] / engines["cpp-primitives"]))
+            continue
         if "nexo" not in engines:
             continue
         result = {"case": case}
@@ -51,8 +55,10 @@ def ratio_table(summary):
 def reason(name):
     if name.startswith("adverse."):
         return "bounded-nfa"
+    if name.startswith(("ranges.", "captures.")) and ".log." in name:
+        return "repeated-find"
     if name.endswith(".template"):
-        return "capture-scan"
+        return "template"
     if ".log." in name:
         label = name.split(".")[-1]
         if label in ("emails", "ips"):
@@ -71,12 +77,42 @@ def reason(name):
 
 def operations(directory):
     env = json.loads((directory / "environment.json").read_text())
-    jobs = {r["case"]: r for r in rows(directory / "cases.csv")}
+    manifest = rows(directory / "cases.csv")
+    jobs = {r["case"]: r for r in manifest}
+    if len(jobs) != len(manifest):
+        raise ValueError("Casos duplicados en la matriz")
+    states = rows(directory / "status.csv")
+    last = {(r["case"], r["engine"]): int(r["epoch"]) for r in states}
     raw = defaultdict(list)
+    rounds = defaultdict(list)
+    numbers = {row["case"]: i for i, row in enumerate(manifest)}
     for record in rows(directory / "raw.csv"):
-        raw[(record["case"], record["engine"], record["epoch"])].append(record)
+        case, engine, epoch = record["case"], record["engine"], record["epoch"]
+        job = jobs[case]
+        if not 0 <= int(epoch) <= last.get((case, engine), -1):
+            raise ValueError(f"Intento desconocido {case}/{engine}/{epoch}")
+        ranking = job["engines"].split().index(engine)
+        # Tras un lote corto en la fase de muestras el trabajador
+        # vuelve a calentarse, detrás de los que siguen midiendo.
+        if record["phase"] == "warmup":
+            ranking += len(job["engines"].split())
+        n = int(record["reps"])
+        if n <= 0 or int(record["ns"]) <= 0 or record["phase"] not in ("warmup", "calibrate", "sample"):
+            raise ValueError(f"Registro inválido {case}/{engine}")
+        for value in "abc":
+            reps = 1 if job["op"] == "compile" and value != "a" else n
+            if int(record[value]) != reps * int(job["expected_" + value]):
+                raise ValueError(f"Control inválido {case}/{engine}/{value}")
+        raw[(case, engine, epoch)].append(record)
+        rounds[(case, int(record["round"]))].append((int(record["order"]), ranking))
+    for (case, turn), order in rounds.items():
+        ranks = [r for i, r in order]
+        reverse = (numbers[case] + turn) % 2 == 1
+        positions = [i for i, r in order]
+        if ranks != sorted(set(ranks), reverse=reverse) or positions != sorted(set(positions)):
+            raise ValueError(f"Orden de trabajadores inválido {case}/{turn}")
     summary = []
-    for row in rows(directory / "status.csv"):
+    for row in states:
         name, engine, epoch = row["case"], row["engine"], row["epoch"]
         job = jobs[name]
         nbytes = int(job["bytes"])
@@ -86,15 +122,22 @@ def operations(directory):
         if row["status"] != "failed":
             warmups = [r for r in data if r["phase"] == "warmup"]
             samples = [r for r in data if r["phase"] == "sample"]
-            if len(warmups) != 2 or len(samples) != env["samples"]:
+            calibration = [r for r in raw[name, engine, "0"] if r["phase"] == "calibrate"]
+            if not calibration or int(calibration[-1]["ns"]) < 10_000_000:
+                raise ValueError(f"Calibración incompleta {name}/{engine}")
+            expected = "WorkLimit" if job["op"] == "limit" else "ok"
+            if row["status"] != expected or int(row["rss_kib"]) <= 0:
+                raise ValueError(f"Estado inválido {name}/{engine}")
+            indices = [(r["phase"], int(r["index"])) for r in data if r["phase"] != "calibrate"]
+            if indices != [("warmup", 0), ("warmup", 1)] + [("sample", i) for i in range(env["samples"])]:
                 raise ValueError(f"Serie incompleta {name}/{engine}")
+            for failed in range(int(epoch)):
+                old = raw[name, engine, str(failed)]
+                if not old or old[-1]["phase"] == "calibrate" or int(old[-1]["ns"]) >= env["minimum_ns"]:
+                    raise ValueError(f"Intento invalidado sin justificación {name}/{engine}/{failed}")
             for r in warmups + samples:
                 if int(r["ns"]) < env["minimum_ns"] or r["reps"] != samples[0]["reps"]:
                     raise ValueError(f"Lote inválido {name}/{engine}")
-                for value in "abc":
-                    reps = 1 if job["op"] == "compile" and value != "a" else int(r["reps"])
-                    if int(r[value]) != reps * int(job["expected_" + value]):
-                        raise ValueError(f"Control inválido {name}/{engine}/{value}")
             median, mad = stats([int(s["ns"]) / int(s["reps"]) for s in samples])
             result.update(reps=int(samples[0]["reps"]), ns_per_op=median, mad_ns=mad,
                           mib_s=rate(nbytes, median) if row["status"] == "ok" else "")
@@ -107,9 +150,17 @@ def operations(directory):
     watches = []
     for row in ratios:
         case = row["case"]
-        if int(jobs[case]["bytes"]) < 2**20:
+        # Incluir los objetivos de 1 MiB aunque se haya descartado
+        # la fracción final de un bloque de 6 o 12 bytes.
+        if "nexo_over_cpp" in row:
+            ratio = row["nexo_over_cpp"]
+            if ratio > 5 or ratio < 0.2:
+                watches.append(dict(case=case, engine="cpp-primitives", nexo_over_ref=ratio,
+                                    nexo_over_general="", family=case.split(".")[0]))
             continue
-        for engine in ("re2", "pcre2", "pcre2-jit"):
+        if int(jobs[case]["bytes"]) < 2**20 and not case.endswith(".1048576"):
+            continue
+        for engine in ENGINES[1:]:
             ratio = row["nexo_over_" + engine]
             if ratio and (ratio > 5 or ratio < 0.2):
                 watches.append(dict(case=case, engine=engine, nexo_over_ref=ratio,
@@ -127,6 +178,24 @@ def langarena(directory):
     grouped = defaultdict(list)
     for row in inputs["samples"]:
         grouped[(row["case"], row["engine"])].append(row)
+        if row["status"] != "ok":
+            continue
+        cfg, key = CONFIG[row["mode"]], row["case"]
+        lines, warmup, runs, checksum = cfg[key]
+        if (warmup, runs, checksum) != (row["warmup"], row["runs"], row["checksum"]):
+            raise ValueError(f"Control de LangArena inválido {key}")
+        if key == "log":
+            values, files, selected = cfg["counts"], ("log",), sum(cfg["counts"])
+        else:
+            values, files, selected = [cfg["length"]], ("tpl", "out"), 3 * lines + 1
+            if row["djb2"] != cfg["hash"]:
+                raise ValueError("DJB2 inválido")
+        if row["values"] != values * (warmup + runs) or row["selected"] != selected:
+            raise ValueError(f"Componentes inválidos {key}")
+        if row["sha256"] != {item: cfg["files"][item] for item in files}:
+            raise ValueError(f"Huellas inválidas {key}")
+        if min(row["rss_kib"], row["ns"], row["input_bytes"]) <= 0:
+            raise ValueError(f"Medición inválida {key}")
     summary = []
     for (case, engine), records in grouped.items():
         ok = all(r["status"] == "ok" for r in records)

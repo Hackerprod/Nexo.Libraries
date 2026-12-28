@@ -1,0 +1,119 @@
+// Controles sin expresiones regulares. Los mismos datos, sumas y posiciones
+// se comprueban en primitives.cc. La clave del siguiente recorrido depende
+// del resultado anterior para evitar sacar la búsqueda del bucle medido.
+use std.cli;
+use std.console;
+use std.core;
+use std.fs;
+use std.parse;
+use std.test;
+use std.time;
+
+fn Linear(s: view String, key: view String, from: view I64, end: view I64, all: view Bool) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let target = key.ByteAt(0);
+    var at = from;
+    var total = 0;
+    while at < end {
+        while at < end and s.ByteAt(at) != target {
+            at += 1;
+        }
+        if not all {
+            return if at < end then at else s.ByteLen();
+        }
+        if at == end {
+            break;
+        }
+        total += at;
+        at += 1;
+    }
+    return total;
+}
+
+fn Suffix(s: view String, key: view String) -> I64 {
+    let part = s.SliceBytes(1, s.ByteLen()).Or("");
+    return 1 + part.IndexOf(key).Or(part.ByteLen());
+}
+
+fn ReadCells(s: view String, cells: view List<I64>, from: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    var total = 0;
+    for at in from..<s.ByteLen() {
+        let i = I64(s.ByteAt(at)) - 32;
+        total += cells[i];
+    }
+    return total;
+}
+
+fn UpdateCells(s: view String, cells: edit List<I64>, from: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    for i in 0..<cells.Len() {
+        cells[i] = 0;
+    }
+    var total = 0;
+    for at in from..<s.ByteLen() {
+        let i = I64(s.ByteAt(at)) - 32;
+        cells[i] += 1;
+        total += cells[i];
+    }
+    return total;
+}
+
+fn Allocate(s: view String) -> I64 {
+    let i = I64(s.ByteAt(0)) - 32;
+    var out = core.FillList(0, s.ByteLen());
+    out[i] = 8;
+    return out[i] + out[out.Len() - 1];
+}
+
+fn Batch(op: view String, doc: view String, keys: view List<String>, n: view I64) {
+    var cells = core.FillList(0, 64);
+    for i in 0..<64 {
+        cells[i] = i * i + 7;
+    }
+    let from = if op.StartsWith("plain.") then 0 else 1;
+    let all = op.StartsWith("sparse.");
+    let end = if op.StartsWith("bounded.") then doc.ByteLen() - 2 else doc.ByteLen();
+    var total = 0;
+    let start = time.Ticks();
+    if op == "list.fill" or op == "list.push" {
+        for i in 0..<n {
+            total += Allocate(doc);
+        }
+    } else if op == "list.read" {
+        for i in 0..<n {
+            total += ReadCells(doc, cells, total % 2);
+        }
+    } else if op == "list.write" {
+        for i in 0..<n {
+            total += UpdateCells(doc, edit cells, total % 2);
+        }
+    } else if op == "plain.native" {
+        for i in 0..<n {
+            total += doc.IndexOf(keys[total % 2]).Or(doc.ByteLen());
+        }
+    } else if op == "resume.slice" {
+        for i in 0..<n {
+            total += Suffix(doc, keys[total % 2]);
+        }
+    } else {
+        // IndexOf solo expone la búsqueda desde cero.
+        for i in 0..<n {
+            total += Linear(doc, keys[total % 2], from, end, all);
+        }
+    }
+    let ns = time.Ticks() - start;
+    Print("{ns} {total} 0 0");
+}
+
+fn Main() {
+    let args = cli.Args();
+    let doc = test.Value(fs.ReadText(args[2]));
+    let keys = args[1].Split(",");
+    Print("READY");
+    while true {
+        let line = test.Value(console.ReadLine()).Or("0");
+        let n = test.Value(parse.I64(line));
+        if n == 0 {
+            break;
+        }
+        Batch(args[0], doc, keys, n);
+    }
+}

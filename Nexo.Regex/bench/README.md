@@ -73,3 +73,59 @@ Los archivos de operaciones se guardan en `bench/.work/operations-run/`.
 - `summary.csv` reúne medianas y dispersión. `ratios.csv` expresa el tiempo de Nexo dividido por el del motor de la columna. Un valor de dos indica que Nexo tardó el doble. `investigate.csv` localiza diferencias mayores de cinco veces para su estudio.
 
 Se puede recalcular cada resumen con `python3 bench/reports.py bench/.work/operations-run` o con `bench/.work/run` y `bench/.work/test` como directorio. El cálculo se realiza a partir de los datos brutos sin volver a cronometrar.
+
+## Diagnóstico independiente
+
+Tras las mediciones principales, ejecutar en serie desde la raíz del paquete.
+
+```sh
+python3 bench/audit.py
+python3 bench/primitives.py --samples 9
+python3 bench/verify_results.py
+```
+
+[audit.py](audit.py) vuelve a ejecutar una vez cada operación Nexo de la matriz con ambos motores, sin usar los tiempos de estas ejecuciones. Trabaja en copias creadas en `bench/.work/audit/`. Sobre el C generado con `--emit-c` instala sondas de preparación y búsqueda y activa el contador de desarrollo `NX_AUDIT`. Comprueba la representación de `Work` y del programa emitido antes de leer sus campos. La sonda es específica de la revisión b87b803. Si cambia la representación, hay que revisar el instrumento antes de interpretar sus datos.
+
+El archivo `audit/visits.csv` contiene el número de instrucciones, el átomo directo (`simple`), el byte obligatorio (`single`), el delimitador (`stop`) y el tamaño de la tabla de alternativas (`routes`). Los valores negativos de byte o delimitador indican que la ruta está deshabilitada. `trigger_count` cuenta cuántas veces aparece el byte obligatorio o, en su defecto, el delimitador en todo el archivo. Permite distinguir un prefijo raro de uno frecuente. Puede ser mayor que el número de posiciones visitadas si la búsqueda acaba al principio. Para el prefiltro habilitado fuera del recorrido directo, `ascii_mask` guarda los 128 bits en hexadecimal y `mask_count` el número de bytes del archivo permitidos por la máscara. Las columnas restantes separan llamadas a `Prepare`, reservas en esa preparación, llamadas a `Search`, fronteras, visitas, máximo de visitas de una sola búsqueda, unidades descontadas dentro de `Search`, reservas de búsqueda y reservas totales del lote. Los saltos de prefijo descuentan trabajo aunque no ejecuten instrucciones de la máquina. La selección de grupos y el montaje de la salida pueden tener costes adicionales fuera de `Search`. La fila de compilación excluye su búsqueda posterior de control.
+
+El instrumento verifica cada resultado de operación, la cota de visitas `M × (N+1)` por búsqueda, el factor máximo de 2,1 al duplicar las entradas adversas a partir de 64 KiB y el gasto exacto de `MaxWork` en la familia cuadrática. También exige cero reservas dentro de `Search` y que las únicas reservas de `IsMatch`, `Find` y `Count` ordinarios sean las de `Prepare`.
+
+[primitives.py](primitives.py) aplica los mismos dos calentamientos y nueve lotes útiles a dos programas autónomos, [Nexo](primitives.n) y [C++](primitives.cc). Ninguno importa la biblioteca de expresiones regulares. Sus resultados se guardan en `bench/.work/primitives/`. `--cpu N` permite elegir el procesador.
+
+| Grupo | Nexo | C++ |
+|---|---|---|
+| `plain.bytes`, `resume.bytes`, `bounded.bytes`, `sparse.bytes` | Bucle `ByteAt` | Bucle `string::at` |
+| `plain.native` | `IndexOf` desde el byte cero | `memchr` desde cero |
+| `resume.native`, `bounded.native`, `sparse.native` | Bucle `ByteAt` a partir de uno y al reanudar | `memchr` desde la posición actual |
+| `resume.slice` | Construir el sufijo con `SliceBytes` y aplicar `IndexOf` | Construirlo con `substr` y aplicar `memchr` |
+| `list.read`, `list.write` | Lectura y actualización de 64 celdas de una lista | Mismos índices en `vector::at` |
+| `list.fill`, `list.push` | `core.FillList(0, n)` en ambas series | Constructor de `vector`, o reserva y `push_back` en bucle |
+
+La entrada `plain` contiene solo `x`. `resume` contiene una única `a` en el byte cero, que debe quedar fuera de la búsqueda. `bounded` contiene otra `a` en el byte `n−2` y busca solo en `[1, n−2)`. `sparse` repite una `a` y 1 023 letras `x`. Se ignora el byte cero y se suman todas las posiciones siguientes. En ausencia de coincidencia individual se consume la longitud de la entrada. Las entradas se leen en ejecución y el resultado de cada recorrido participa en la elección de la clave o del origen del siguiente. En las pruebas de creación de listas el tamaño del archivo indica el número de enteros de 64 bits solicitados. Para estas filas usar ns por operación.
+
+Para aislar la búsqueda desde un desplazamiento sin instalar los motores de referencia, se puede hacer esta comprobación breve de una sola respuesta por programa. Para obtener medianas usar el controlador anterior.
+
+```sh
+mkdir -p bench/.work
+nexo build --no-hot bench/primitives.n -o bench/.work/nexo-primitives
+g++ -std=c++17 -O3 -DNDEBUG bench/primitives.cc -o bench/.work/cpp-primitives
+python3 -c 'from pathlib import Path; Path("bench/.work/resume").write_bytes(b"a" + b"x" * (2**23 - 1))'
+for program in nexo-primitives cpp-primitives
+do
+    printf '100\n0\n' | bench/.work/"$program" resume.native a,A bench/.work/resume
+done
+```
+
+Tras `READY` ambos programas deben imprimir nanosegundos, `838860800 0 0`. El intervalo acotado completo se puede probar con los mismos ejecutables y el mismo control numérico.
+
+```sh
+python3 -c 'from pathlib import Path; Path("bench/.work/bounded").write_bytes(b"a" + b"x" * (2**23 - 3) + b"ax")'
+for program in nexo-primitives cpp-primitives
+do
+    printf '100\n0\n' | bench/.work/"$program" bounded.native a,A bench/.work/bounded
+done
+```
+
+Las pruebas `resume.bytes` y `bounded.bytes` usan dos bucles escalares y ayudan a separar la calidad de esos bucles del acceso a una primitiva de búsqueda optimizada.
+
+[verify_results.py](verify_results.py) regenera los datos, compara huellas, controles, tamaños, orden de participantes, intentos, lotes válidos y cotas de los contadores. Recalcula las tablas publicadas en `bench/.work/recheck/` y las compara con `bench/results/` sin volver a cronometrar. Esta verificación solo necesita Python y las fuentes del paquete. Los documentos grandes y ejecutables permanecen en carpetas de trabajo ignoradas.
