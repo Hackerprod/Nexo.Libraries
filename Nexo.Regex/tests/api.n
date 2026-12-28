@@ -391,3 +391,51 @@ fn TestReuse() -> Result<(), regex.Error> {
     AssertEq(re.Replace("XY", "$0")?, "XY");
     return Ok(());
 }
+
+fn UnsupportedAt(pattern: view String, offset: view I64) {
+    let err = Failure(regex.Compile(pattern));
+    AssertEq(err.Source, regex.Source.Pattern);
+    AssertEq(err.Code, Code.Unsupported);
+    AssertEq(err.Offset, Some(offset));
+}
+
+fn TestClassOperators() -> Result<(), regex.Error> {
+    UnsupportedAt("[a||b]", 2);
+    UnsupportedAt("[a-z||A-Z]", 4);
+    UnsupportedAt("[a-z--b]", 4);
+    UnsupportedAt("[ñ||漢]", 3);
+    for symbol in ["|", "&", "~", "-"] {
+        let op = symbol.Repeat(2);
+        for prefix in ["[", "[^", "[a", "[a-z", "[^a-z", "[ñ", "[漢-龍", "[\\d", "ñ[", "(?i)[a-z"] {
+            UnsupportedAt("{prefix}{op}b]", prefix.ByteLen());
+            UnsupportedAt("{prefix}{op}]", prefix.ByteLen());
+        }
+        AssertEq(Pattern("[a\\{symbol}\\{symbol}b]").FullMatch(symbol)?, true);
+        AssertEq(Pattern("[{symbol}\\{symbol}]").FullMatch(symbol)?, true);
+        AssertEq(Pattern("[\\{symbol}{symbol}]").FullMatch(symbol)?, true);
+        if symbol != "-" {
+            AssertEq(Pattern("[a{symbol}b]").FullMatch(symbol)?, true);
+            UnsupportedAt("[!-{op}]", 3);
+        }
+    }
+    AssertEq(Pattern("[-a]").FullMatch("-")?, true);
+    AssertEq(Pattern("[a-z-]").FullMatch("-")?, true);
+    AssertEq(Failure(regex.Compile("[a-z-b]")).Code, Code.BadRange);
+    AssertEq(Pattern("[a\\|\\|b]").FullMatch("|")?, true);
+    AssertEq(Pattern("[a|b]").FullMatch("|")?, true);
+    AssertEq(Pattern("a||b").Find("b")?, Some(Span(0, 0)));
+    return Ok(());
+}
+
+fn TestNonBoundaryUtf8() -> Result<(), regex.Error> {
+    let re = Pattern("\\B");
+    for scalar in ["ñ", "漢", "🙂"] {
+        let doc = "a".Concat(scalar);
+        let end = doc.ByteLen();
+        AssertEq(re.Find(doc)?, Some(Span(end, end)));
+        AssertEq(re.FindAll(doc)?, [Span(end, end)]);
+        AssertEq(re.Find(doc.Concat("b"))?, None);
+        AssertEq(re.ReplaceLiteral(doc, "_")?, doc.Concat("_"));
+    }
+    return Ok(());
+}

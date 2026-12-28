@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "tests/.work"
-GENERATOR = 1
+GENERATOR = 2
 
 # Casos de contrato fijados antes del sorteo. Cada respuesta contiene
 # existencia, coincidencia completa, grupos y pares de bytes en orden.
@@ -79,6 +79,45 @@ def case(pattern, text, groups, kind, rng, **extras):
     return dict(pattern=pattern, text=text, template=template, kind=kind, **extras)
 
 
+def regressions():
+    """Las familias dirigidas se añaden al final para conservar los ID del sorteo."""
+    def rejected(prefix, operator, suffix):
+        return dict(pattern=prefix + operator + suffix, text=operator[0], template="$0",
+                    kind="operator", error="Unsupported", offset=len(prefix.encode()))
+
+    def literal(p, symbol):
+        return dict(pattern=p, text=symbol, template="<$0>", kind="literal", defined=YES)
+
+    yield rejected("[ñ", "||", "漢]")
+    yield rejected("[a-z", "||", "A-Z]")
+    for symbol in "|&~-":
+        op = symbol * 2
+        escaped = "\\" + symbol
+        for prefix in ["[", "[^", "[a", "[a-z", "[^a-z", "[ñ", "[漢-龍", r"[\d", "ñ[", "(?i)[a-z"]:
+            for suffix in ["b]", "]"]:
+                yield rejected(prefix, op, suffix)
+        yield literal("[a" + escaped * 2 + "b]", symbol)
+        yield literal("[" + escaped + symbol + "]", symbol)
+        yield literal("[" + symbol + escaped + "]", symbol)
+        if symbol != "-":
+            yield literal("[a" + symbol + "b]", symbol)
+            yield rejected("[!-", op, "]")
+    yield literal("[-a]", "-")
+    yield literal("[a-z-]", "-")
+    for scalar in "ñ漢🙂":
+        doc = "a" + scalar
+        end = len(doc.encode())
+        cases = [
+            (r"\B", doc, [True, False, 0, [end, end]]),
+            (r"(\B)", doc, [True, False, 1, [end, end, end, end]]),
+            (r"\B", doc + "b", NO),
+            (r"(\b)|(\B)", doc, [True, False, 2, [0, 0, 0, 0, -1, -1, 1, 1, 1, 1, -1, -1,
+                                                   end, end, -1, -1, end, end]]),
+        ]
+        for pattern, text, expected in cases:
+            yield dict(pattern=pattern, text=text, template="-", kind="boundary", defined=expected)
+
+
 def generate(seed):
     rng = random.Random(seed)
     jobs = []
@@ -106,6 +145,7 @@ def generate(seed):
         else:
             tail = rng.choice(["|ab", "(?:b){0,3}?", "(c)?", "(?:ñ|b)", "a{2}"])
             jobs.append(case("(?:" + p + ")" + tail, s, n, "mutation", rng))
+    jobs.extend(regressions())
     for i, job in enumerate(jobs):
         job.update(id=i, seed=seed, generator=GENERATOR)
     return jobs
@@ -266,10 +306,12 @@ def check(seed):
             if invalid:
                 if name not in ("probe", "probe-general"):
                     continue
-                expected = "Code." + job["error"]
-                matches = len(value) == 2 and expected == value[0] and 0 <= value[1] <= len(job["pattern"].encode())
+                expected = ["Code." + job["error"], job.get("offset"), "Source.Pattern"]
+                matches = (len(value) == 3 and expected[0] == value[0] and expected[2] == value[2]
+                           and 0 <= value[1] <= len(job["pattern"].encode())
+                           and ("offset" not in job or value[1] == job["offset"]))
             else:
-                expected = row["re2"]
+                expected = decorate(job, job["defined"]) if "defined" in job else row["re2"]
                 if "control" in job:
                     _, _, defined, others, reason = CONTROLS[job["control"]]
                     expected = decorate(job, others.get(name, defined))
@@ -280,10 +322,16 @@ def check(seed):
                 errors.append(dict(**job, engine=name, expected=expected, actual=value))
     save("reference-limits.jsonl", limits)
     save("answers.jsonl", answers)
+    save("regressions.jsonl", (dict(**job, answers=answers[job["id"]]) for job in jobs
+                              if job["kind"] in ("operator", "literal", "boundary")))
     save("dialects.jsonl", differences)
     save("divergences.jsonl", errors)
-    summary = dict(seed=seed, generator=GENERATOR, cases=len(jobs), valid=len(jobs)-2000,
-                   invalid=2000, valid_mutations=400, substitutions=len(jobs)-2000,
+    invalid = sum("error" in job for job in jobs)
+    counts = {kind: sum(job["kind"] == kind for job in jobs)
+              for kind in sorted(set(job["kind"] for job in jobs))}
+    summary = dict(seed=seed, generator=GENERATOR, cases=len(jobs), valid=len(jobs)-invalid,
+                   invalid=invalid, valid_mutations=counts["mutation"], substitutions=len(jobs)-invalid,
+                   families=counts,
                    reference_limits=len(limits), dialect_checks=len(differences), unexplained=len(errors))
     (WORK / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(summary)

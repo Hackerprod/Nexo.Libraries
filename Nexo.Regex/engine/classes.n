@@ -220,8 +220,10 @@ fn Item(s: view String, pos: edit I64) -> Result<I64, Error> {
         }
         return Escape(s, edit pos);
     }
+    // Los operadores &&, --, || y ~~ se reconocen en su primer byte.
+    // Un escape ya consumido no puede formar pareja con el byte siguiente.
     let next = utf.Byte(s, pos + 1);
-    if (b == 91 and next != 93) or (b == next and (b == 38 or b == 45 or b == 126)) {
+    if (b == 91 and next != 93) or (b == next and (b == 38 or b == 45 or b == 124 or b == 126)) {
         return Err(super.Invalid(Code.Unsupported, pos, "Operación de conjuntos no disponible"));
     }
     let c = utf.Scalar(s, pos, b);
@@ -275,15 +277,15 @@ pub fn Parse(s: view String, pos: edit I64, count: edit I64, max: view I64, fold
     while pos < s.ByteLen() and utf.Byte(s, pos) != 93 {
         let at = pos;
         let hyphen = utf.Byte(s, pos) == 45;
-        if hyphen and pos != begin and utf.Byte(s, pos + 1) != 93 {
-            return Err(super.Invalid(Code.BadRange, pos, "Guion interior sin escapar"));
-        }
         let lo = Item(s, edit pos)?;
+        if hyphen and at != begin and utf.Byte(s, pos) != 93 {
+            return Err(super.Invalid(Code.BadRange, at, "Guion interior sin escapar"));
+        }
         Record(edit count, max, at)?;
-        if not hyphen and utf.Byte(s, pos) == 45 and utf.Byte(s, pos + 1) != 93 and pos + 1 < s.ByteLen() {
-            if utf.Byte(s, pos + 1) == 45 {
-                return Err(super.Invalid(Code.Unsupported, pos, "Resta de conjuntos no disponible"));
-            }
+        // Un guion doble inicia otro elemento. No consumirlo como separador
+        // de rango permite que Item lo diagnostique también tras un rango.
+        let after = utf.Byte(s, pos + 1);
+        if not hyphen and utf.Byte(s, pos) == 45 and after >= 0 and after != 93 and after != 45 {
             pos += 1;
             let hi = Item(s, edit pos)?;
             if lo < 0 or hi < lo {

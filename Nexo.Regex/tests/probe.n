@@ -93,7 +93,7 @@ fn Main() {
                 match Probe(Decode(fields[0]), Decode(fields[1]), Decode(fields[2])) {
                     Ok(_) => {},
                     Err(e) => {
-                        Print("[\"{e.Code}\",{e.Offset.Or(-1)}]");
+                        Print("[\"{e.Code}\",{e.Offset.Or(-1)},\"{e.Source}\"]");
                     }
                 }
             }

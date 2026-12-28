@@ -21,6 +21,17 @@ static string decode(const string &hex) {
     return out;
 }
 
+// No consultar el motor en un byte de continuación, aunque la expresión
+// pueda devolver un vacío ahí. Se mantiene el contexto del texto original.
+static bool boundary(const string &text, size_t at) {
+    return at <= text.size() && (at == text.size() || (text[at] & 192) != 128);
+}
+
+static size_t next_scalar(const string &text, size_t at) {
+    do { ++at; } while (at < text.size() && !boundary(text, at));
+    return at;
+}
+
 template <class Matcher>
 void collect(const string &text, int n, Matcher match, const bool *fallback = nullptr) {
     Row row(2 * (n + 1), -1);
@@ -29,6 +40,9 @@ void collect(const string &text, int n, Matcher match, const bool *fallback = nu
     int64_t prev = -1;
     int64_t at = 0;
     while (at <= int64_t(text.size()) && match(at, false, row)) {
+        for (int64_t offset : row)
+            if (offset != -1 && !boundary(text, size_t(offset)))
+                throw runtime_error("Captura fuera de una frontera UTF-8");
         at = row[1];
         if (row[0] != at || at != prev) {
             all.insert(all.end(), row.begin(), row.end());
@@ -36,7 +50,7 @@ void collect(const string &text, int n, Matcher match, const bool *fallback = nu
         }
         if (row[0] == at) {
             if (at == int64_t(text.size())) break;
-            do { ++at; } while (at < int64_t(text.size()) && (text[at] & 192) == 128);
+            at = next_scalar(text, at);
         }
     }
     cout << '[' << (all.empty() ? "false" : "true") << ','
@@ -54,8 +68,11 @@ static void re2_case(const string &pattern, const string &text) {
     int n = re.NumberOfCapturingGroups();
     vector<re2::StringPiece> pieces(n + 1);
     collect(text, n, [&](size_t at, bool full, Row &row) {
-        if (!re.Match(text, at, text.size(), full ? RE2::ANCHOR_BOTH : RE2::UNANCHORED,
-                      pieces.data(), pieces.size())) return false;
+        const auto anchor = full ? RE2::ANCHOR_BOTH : RE2::ANCHOR_START;
+        while (!re.Match(text, at, text.size(), anchor, pieces.data(), pieces.size())) {
+            if (full || at == text.size()) return false;
+            at = next_scalar(text, at);
+        }
         for (int i = 0; i <= n; ++i) {
             const auto &piece = pieces[i];
             row[i*2] = piece.data() ? piece.data() - text.data() : -1;

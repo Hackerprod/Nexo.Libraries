@@ -7,11 +7,11 @@ Este informe cubre los pasos 1 a 3 de la [propuesta](propuesta.md). Se ejecutaro
 | Comprobación | Resultado |
 |---|---|
 | `nexo check`, `--costs`, `--trust` y `fmt . --check` | Pasan. Solo se declaran primitivas de memoria de la biblioteca estándar. |
-| `nexo test` | 18 pruebas correctas, incluidas las de los módulos privados |
+| `nexo test` | 20 pruebas correctas, incluidas las de los módulos privados |
 | `nexo test --doc` | 5 ejemplos correctos. Los dos negativos comprueban privacidad y efectos. |
 | Consumidor local, intérprete y binario `--no-hot` | Coinciden las comprobaciones de todos los métodos y la salida `hola $1` |
-| Comparación diferencial | 10 411 parejas válidas, incluidas 400 mutaciones válidas. 10 411 sustituciones por variante. Cero divergencias sin justificar. |
-| Entradas inválidas | 2 000 por variante con el código esperado, cero abortos |
+| Comparación diferencial | 10 440 parejas válidas, incluidas 400 mutaciones válidas. 10 440 sustituciones por variante. Cero divergencias sin justificar. |
+| Entradas inválidas | 2 085 por variante con el código esperado, cero abortos |
 | Programa máximo | 16 384 instrucciones y 32 grupos. 17 695 840 bytes lógicos de trabajo con capturas. |
 | Entradas adversas de 1 MiB más `!` | Rechazo sin desbordar la pila en `IsMatch`, `Find` y `Captures` |
 | Expansión de una captura de 1 MiB | 64 copias caben. 65 devuelven `OutputLimit`. |
@@ -20,6 +20,12 @@ Este informe cubre los pasos 1 a 3 de la [propuesta](propuesta.md). Se ejecutaro
 Las [instrucciones de reproducción](../tests/README.md) generan las entradas y respuestas completas. Se incluyen [huellas de los lotes](evidencia/lotes.sha256), [resumen](evidencia/summary.json), [diferencias de dialecto](evidencia/dialects.jsonl) y [límites de los oráculos](evidencia/reference-limits.jsonl).
 
 **Dos mutaciones exigieron controles adicionales.** En los identificadores 12212 y 12410 de la semilla 20261228, Python superó su segundo por caso y PCRE2 agotó el límite de retroceso. Se conservaron ambas entradas. La verificación de PCRE2 recurrió a su DFA para resolver la consulta sin retroceso que alcanzó el límite. Los grupos siguen procediendo del modo normal. RE2 y ambas variantes de Nexo coincidieron. La comparación con Python en esas dos entradas queda registrada como tiempo agotado.
+
+## Regresiones de operadores de conjunto y fronteras UTF‑8
+
+El [informe de revisión](validacion-implementacion.md) identificó dos errores de clasificación en la primera entrega. La lectura de cada elemento ahora reconoce `&&`, `--`, `||` y `~~` antes de decidir si un guion interior es inválido. Un guion seguido de otro queda para esa lectura, incluso tras un rango. Los escapes se consumen individualmente. En ambas variantes compiladas se reprodujeron los diagnósticos `Unsupported` de origen `Pattern` en el byte 2 de `[a||b]`, el 4 de `[a-z--b]` y el 3 de `[ñ||漢]`. `[a|b]` y `[a\|\|b]` aceptaron la barra vertical.
+
+El oráculo de RE2 ahora ancla en cada comienzo de escalar sobre el documento original. Para `\B` sobre `añ`, RE2, PCRE2 y las dos sondas Nexo devuelven exclusivamente `[3,3)`. El generador 2 añade [114 casos dirigidos](evidencia/regressions.jsonl) al lote original. Son 85 rechazos con posición exacta, 17 clases literales y 12 pruebas de bordes junto a escalares de dos, tres y cuatro bytes. Las 12 525 entradas pasaron en ambas variantes. Se repitieron asimismo el estrés nativo, la auditoría y todas las vueltas de LangArena.
 
 ## Implementación y cotas
 
