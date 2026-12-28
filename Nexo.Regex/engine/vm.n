@@ -1,0 +1,369 @@
+// Máquina de Pike. Las colas contienen los destinos después de consumir
+// un escalar, ordenados por prioridad. Una generación abarca toda la
+// expansión de una frontera, incluida la inyección de un nuevo comienzo.
+
+use std.core;
+use super.Program;
+use super.utf;
+use super.classes;
+use package.Span;
+use package.Code;
+use package.Source;
+use package.Error;
+
+struct Thread {
+    pc: I64;
+    start: I64;
+}
+
+// Destino de la rama hermana, o índice negativo de registro y valor previo.
+struct Frame {
+    pc: I64;
+    old: I64;
+}
+
+pub struct Work {
+    threads: List<Thread>;
+    stack: List<Frame>;
+    marks: List<I64>;
+    bank: List<I64>;
+    width: I64;
+    generation: I64;
+    previous: I64;
+    pub From: I64;
+    pub Hit: Span;
+    pub Left: I64;
+    pub Visits: I64;
+    pub Boundaries: I64;
+    pub At: I64;
+}
+
+// Ocho contadores y un rango. Por instrucción hay dos hilos, una marca
+// y un marco. Dos bancos, una fila inicial y el resultado por separado.
+pub fn Storage(m: view I64, width: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return 8 * (10 + 7 * m + (2 * m + 2) * width + 2);
+}
+
+pub fn Prepare(p: view Program, s: view String, from: view I64, groups: view Bool) -> Result<Work, Error> with no_io, no_block, no_suspend {
+    let m = p.Code.Len();
+    let width = if groups then 2 * p.Names.Len() else 0;
+    if s.ByteLen() > p.Config.MaxInputBytes {
+        return Err(super.Exceeded(Code.InputLimit, Source.Text, p.Config.MaxInputBytes, p.Config.MaxInputBytes));
+    }
+    if not utf.Boundary(s, from) {
+        let pos: Option<I64> = if from >= 0 then Some(from) else None;
+        return Err(Error(Code.BadOffset, Source.Text, pos, "Se esperaba una frontera UTF-8 del texto", None));
+    }
+    if Storage(m, width) > p.Config.MaxWorkspaceBytes {
+        return Err(super.Exceeded(Code.WorkspaceLimit, Source.Execution, -1, p.Config.MaxWorkspaceBytes));
+    }
+    let threads = core.FillList(Thread(0, 0), 2 * m);
+    let stack = core.FillList(Frame(0, 0), m);
+    let marks = core.FillList(0, m);
+    let bank = core.FillList(-1, (2 * m + 1) * width);
+    return Ok(Work(move threads, move stack, move marks, move bank, width, 0, -1, from, Span(-1, -1), p.Config.MaxWork, 0, 0, from));
+}
+
+pub fn Slots(p: view Program) -> List<I64> with no_io, no_block, no_suspend {
+    return core.FillList(-1, 2 + 2 * p.Names.Len());
+}
+
+pub fn Exhausted(p: view Program, w: view Work) -> Error with no_io, no_block, no_suspend {
+    return super.Exceeded(Code.WorkLimit, Source.Execution, w.At, p.Config.MaxWork);
+}
+
+fn AssertAt(kind: view I64, s: view String, at: view I64, next: view I64) -> Bool {
+    if kind == 65 {
+        return at == 0;
+    }
+    if kind == 122 {
+        return at == s.ByteLen();
+    }
+    if kind == 36 {
+        return next == 10 or next < 0;
+    }
+    let prev = utf.Byte(s, at - 1);
+    if kind == 94 {
+        return at == 0 or prev == 10;
+    }
+    return (utf.Word(prev) != utf.Word(next)) == (kind == 98);
+}
+
+fn Consume(p: view Program, op: view I64, arg: view I64, c: view I64, left: edit I64) -> I64 {
+    if c < 0 {
+        return 0;
+    }
+    if op == super.Rune {
+        return if c == arg then 1 else 0;
+    }
+    if op == super.Fold {
+        return if utf.Lower(c) == arg then 1 else 0;
+    }
+    if op == super.Dot {
+        return if arg == 1 or c != 10 then 1 else 0;
+    }
+    return classes.Contains(p.Classes[arg], c, edit left);
+}
+
+// 1 = aceptación, 0 = ausencia, -1 = presupuesto agotado.
+// Cada marco corresponde a un Split o Save ya marcado, de ahí el tope M.
+// Ningún hilo puede volver a ser el primero en la misma instrucción.
+pub fn Search(p: view Program, s: view String, w: edit Work, best: edit List<I64>, full: view Bool, any: view Bool) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    if super.Optimize and p.Filter.Simple != 0 {
+        return Direct(p, s, edit w, edit best, full, any);
+    }
+    let m = p.Code.Len();
+    let end = s.ByteLen();
+    let width = w.width;
+    var cur = 0;
+    var active = 0;
+    var at = w.From;
+    var found = false;
+    while at <= end {
+        if super.Optimize and p.Filter.Enabled and active == 0 and not full {
+            while at < end {
+                if w.Left == 0 {
+                    w.At = at;
+                    return -1;
+                }
+                let first = I64(s.ByteAt(at));
+                if first >= 128 or classes.Has(p.Filter.Bits, first) {
+                    break;
+                }
+                w.Left -= 1;
+                at += 1;
+            }
+        }
+        w.At = at;
+        if w.Left == 0 {
+            return -1;
+        }
+        w.Left -= 1;
+        w.Boundaries += 1;
+        w.generation += 1;
+        let b = utf.Byte(s, at);
+        let c = utf.Scalar(s, at, b);
+        let dest = m - cur;
+        var count = 0;
+        let inject = not found and (not full or at == 0);
+        let total = active + (if inject then 1 else 0);
+        var accepted = false;
+        var i = 0;
+        while i < total and not accepted {
+            let t = if i < active then w.threads[cur + i] else Thread(p.Start, at);
+            let row = (if i < active then cur + i else 2 * m) * width;
+            var pc = t.pc;
+            var top = 0;
+            while true {
+                if w.marks[pc] != w.generation {
+                    if w.Left == 0 {
+                        return -1;
+                    }
+                    w.Left -= 1;
+                    w.Visits += 1;
+                    w.marks[pc] = w.generation;
+                    let op = p.Code[pc].Op;
+                    let arg = p.Code[pc].Arg;
+                    let next = p.Code[pc].Next;
+                    if op <= super.Dot {
+                        let hit = Consume(p, op, arg, c, edit w.Left);
+                        if hit < 0 {
+                            return -1;
+                        }
+                        if hit == 1 {
+                            let index = dest + count;
+                            w.threads[index] = Thread(next, t.start);
+                            if width > 0 {
+                                if w.Left < width {
+                                    return -1;
+                                }
+                                w.Left -= width;
+                                let dst = index * width;
+                                for j in 0..<width {
+                                    w.bank[dst + j] = w.bank[row + j];
+                                }
+                            }
+                            count += 1;
+                        }
+                    } else if op == super.Accept {
+                        if not full or at == end {
+                            if any {
+                                return 1;
+                            }
+                            if not best.IsEmpty() {
+                                if w.Left < width + 2 {
+                                    return -1;
+                                }
+                                w.Left -= width + 2;
+                                best[0] = t.start;
+                                best[1] = at;
+                                for j in 0..<width {
+                                    best[j + 2] = w.bank[row + j];
+                                }
+                            }
+                            w.Hit = Span(t.start, at);
+                            found = true;
+                            accepted = true;
+                            // Solo pueden mejorar los hilos ya en la cola
+                            // siguiente. La fila inicial se debe restaurar.
+                            while top > 0 {
+                                top -= 1;
+                                let f = w.stack[top];
+                                if f.pc < 0 {
+                                    w.bank[-1 - f.pc] = f.old;
+                                }
+                            }
+                            break;
+                        }
+                    } else if op != super.Anchor or AssertAt(arg, s, at, b) {
+                        if op == super.Split {
+                            w.stack[top] = Frame(p.Code[pc].Other, 0);
+                            top += 1;
+                        } else if op == super.Save and width > 0 {
+                            // Cobrar la copia y la restauración antes de modificar.
+                            if w.Left < 2 {
+                                return -1;
+                            }
+                            w.Left -= 2;
+                            let slot = row + arg - 2;
+                            w.stack[top] = Frame(-1 - slot, w.bank[slot]);
+                            top += 1;
+                            w.bank[slot] = at;
+                        }
+                        pc = next;
+                        continue;
+                    }
+                }
+                var sibling = false;
+                while top > 0 {
+                    top -= 1;
+                    let f = w.stack[top];
+                    if f.pc >= 0 {
+                        pc = f.pc;
+                        sibling = true;
+                        break;
+                    }
+                    w.bank[-1 - f.pc] = f.old;
+                }
+                if not sibling {
+                    break;
+                }
+            }
+            i += 1;
+        }
+        if count == 0 and (found or full) {
+            break;
+        }
+        cur = dest;
+        active = count;
+        at += utf.Width(b);
+    }
+    return if found then 1 else 0;
+}
+
+// En global, el origen de búsqueda y el fin de la última coincidencia
+// se separan al avanzar sobre un vacío, tanto si se emite como si se suprime.
+pub fn Next(p: view Program, s: view String, w: edit Work, best: edit List<I64>) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    while w.From <= s.ByteLen() {
+        let state = Search(p, s, edit w, edit best, false, false);
+        if state <= 0 {
+            return state;
+        }
+        w.From = w.Hit.End;
+        if w.Hit.Start == w.Hit.End {
+            w.From += utf.Width(utf.Byte(s, w.From));
+            if w.Hit.End == w.previous {
+                continue;
+            }
+        }
+        w.previous = w.Hit.End;
+        return 1;
+    }
+    return 0;
+}
+
+fn TestPriority() -> Result<(), Error> {
+    let o = package.DefaultOptions();
+    let p = super.Build("(a(b)?)+", o)?;
+    var w = Prepare(p, "aba", 0, true)?;
+    var slots = Slots(p);
+    AssertEq(Next(p, "aba", edit w, edit slots), 1);
+    AssertEq(slots, [0, 3, 2, 3, 1, 2]);
+    AssertEq(w.Visits <= p.Code.Len() * 4, true);
+    AssertEq(Storage(16384, 64) < 33554432, true);
+    return Ok(());
+}
+
+// Autómatas equivalentes a un solo escalar o su cierre positivo codicioso.
+// No hay bifurcaciones ambiguas ni registros internos. Se cobra la
+// aceptación y cada frontera visitada, incluso en el último byte.
+fn Direct(p: view Program, s: view String, w: edit Work, best: edit List<I64>, full: view Bool, any: view Bool) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let op = p.Code[p.Start];
+    let many = p.Filter.Simple == 2;
+    let end = s.ByteLen();
+    var start = -1;
+    var pos = w.From;
+    var charged = false;
+    while pos < end {
+        w.At = pos;
+        if w.Left < 2 {
+            return -1;
+        }
+        w.Left -= 2;
+        w.Boundaries += 1;
+        w.Visits += 1;
+        let b = I64(s.ByteAt(pos));
+        let c = utf.Scalar(s, pos, b);
+        let hit = Consume(p, op.Op, op.Arg, c, edit w.Left);
+        if hit < 0 {
+            return -1;
+        }
+        if hit == 1 {
+            if start < 0 {
+                start = pos;
+            }
+            pos += utf.Width(b);
+            if not many or (any and not full) {
+                break;
+            }
+        } else {
+            if full {
+                return 0;
+            }
+            if start >= 0 {
+                charged = true;
+                break;
+            }
+            pos += utf.Width(b);
+        }
+    }
+    w.At = pos;
+    if full and pos != end {
+        return 0;
+    }
+    if not charged {
+        if w.Left == 0 {
+            return -1;
+        }
+        w.Left -= 1;
+        w.Boundaries += 1;
+    }
+    if w.Left == 0 {
+        return -1;
+    }
+    w.Left -= 1;
+    w.Visits += 1;
+    if start < 0 {
+        return 0;
+    }
+    w.Hit = Span(start, pos);
+    if not best.IsEmpty() {
+        if w.Left < 2 {
+            return -1;
+        }
+        w.Left -= 2;
+        best[0] = start;
+        best[1] = pos;
+    }
+    return 1;
+}

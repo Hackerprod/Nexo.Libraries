@@ -1,0 +1,369 @@
+// Análisis iterativo. Cada marco mantiene las ramas ya cerradas y una
+// concatenación abierta. Nunca se recurre, ni siquiera para un grupo vacío.
+use super.utf;
+use super.classes;
+use package.Error;
+use package.Source;
+use package.Code;
+use package.Options;
+
+pub const Concat: I64 = comptime 10;
+pub const Group: I64 = comptime 11;
+pub const Repeat: I64 = comptime 12;
+
+// El coste y la anchura se saturan al exceder el máximo. Un subárbol
+// demasiado grande aún puede desaparecer bajo una repetición de cero.
+pub struct Node {
+    pub Op: I64;
+    pub Arg: I64;
+    pub Left: I64;
+    pub Right: I64;
+    pub Min: I64;
+    pub Max: I64;
+    pub Lazy: Bool;
+    pub Cost: I64;
+    pub Width: I64;
+    pub At: I64;
+}
+
+pub struct Tree {
+    pub Nodes: List<Node>;
+    pub Root: I64;
+    pub Names: List<String>;
+    pub Classes: List<classes.Set>;
+}
+
+struct Flags {
+    fold: Bool;
+    lines: Bool;
+    all: Bool;
+}
+
+struct Frame {
+    open: I64;
+    id: I64;
+    flags: Flags;
+    alt: I64;
+    seq: I64;
+}
+
+fn Put(nodes: edit List<Node>, node: view Node) -> I64 {
+    let index = nodes.Len();
+    edit nodes.Push(node);
+    return index;
+}
+
+fn Leaf(nodes: edit List<Node>, op: view I64, arg: view I64, at: view I64) -> I64 {
+    let width = if op == super.Anchor or op == super.Jump then 0 else 1;
+    return Put(edit nodes, Node(op, arg, -1, -1, 0, 0, false, 1, width, at));
+}
+
+fn Cap(n: view I64, limit: view I64) -> I64 {
+    return if n >= limit then limit else n;
+}
+
+fn Join(nodes: edit List<Node>, left: view I64, right: view I64, op: view I64, at: view I64, limit: view I64) -> I64 {
+    if left < 0 {
+        return right;
+    }
+    let a = nodes[left];
+    let b = nodes[right];
+    let alt = op == super.Split;
+    var width = a.Width + b.Width;
+    if alt {
+        width = if a.Width < b.Width then a.Width else b.Width;
+    }
+    let cost = a.Cost + b.Cost + (if alt then 1 else 0);
+    let pos = if a.Cost >= limit then a.At else if b.Cost >= limit then b.At else at;
+    return Put(edit nodes, Node(op, 0, left, right, 0, 0, false, Cap(cost, limit), Cap(width, limit), pos));
+}
+
+fn Close(nodes: edit List<Node>, frame: view Frame, pos: view I64, limit: view I64) -> I64 {
+    var branch = frame.seq;
+    if branch < 0 {
+        branch = Leaf(edit nodes, super.Jump, 0, pos);
+    }
+    let expr = Join(edit nodes, frame.alt, branch, super.Split, pos, limit);
+    if frame.id == 0 {
+        return expr;
+    }
+    let child = nodes[expr];
+    let at = if child.Cost >= limit then child.At else frame.open;
+    return Put(edit nodes, Node(Group, frame.id, expr, -1, 0, 0, false, Cap(child.Cost + 2, limit), child.Width, at));
+}
+
+fn Number(s: view String, pos: edit I64, start: view I64, max: view I64) -> Result<I64, Error> {
+    var n = 0;
+    while utf.Digit(utf.Byte(s, pos)) {
+        let digit = utf.Byte(s, pos) - 48;
+        if n > max / 10 or (n == max / 10 and digit > max % 10) {
+            return Err(super.Exceeded(Code.RepeatLimit, Source.Pattern, start, max));
+        }
+        n = n * 10 + digit;
+        pos += 1;
+    }
+    return Ok(n);
+}
+
+fn Quantifier(s: view String, pos: view I64) -> Bool {
+    let b = utf.Byte(s, pos);
+    return b == 42 or b == 43 or b == 63 or (b == 123 and utf.Digit(utf.Byte(s, pos + 1)));
+}
+
+fn Quantify(nodes: edit List<Node>, atom: view I64, s: view String, pos: edit I64, o: view Options) -> Result<I64, Error> {
+    let start = pos;
+    let b = utf.Byte(s, pos);
+    pos += 1;
+    var lo = if b == 43 then 1 else 0;
+    var hi = if b == 63 then 1 else -1;
+    if b == 123 {
+        lo = Number(s, edit pos, start, o.MaxRepeat)?;
+        hi = lo;
+        if utf.Byte(s, pos) == 44 {
+            pos += 1;
+            hi = -1;
+            if utf.Digit(utf.Byte(s, pos)) {
+                hi = Number(s, edit pos, start, o.MaxRepeat)?;
+            }
+        }
+        if utf.Byte(s, pos) != 125 or (hi >= 0 and hi < lo) {
+            return Err(super.Invalid(Code.BadRepeat, start, "Repetición mal formada o invertida"));
+        }
+        pos += 1;
+    }
+    let lazy = utf.Byte(s, pos) == 63;
+    if lazy {
+        pos += 1;
+    }
+    if utf.Byte(s, pos) == 43 {
+        return Err(super.Invalid(Code.Unsupported, start, "Cuantificador posesivo no disponible"));
+    }
+    if Quantifier(s, pos) {
+        return Err(super.Invalid(Code.BadRepeat, pos, "Cuantificadores consecutivos"));
+    }
+    if hi == 0 {
+        return Ok(Leaf(edit nodes, super.Jump, 0, start));
+    }
+    if lo == 1 and hi == 1 {
+        return Ok(atom);
+    }
+    let child = nodes[atom];
+    let count = if hi >= 0 then hi else if lo == 0 then 1 else lo;
+    // Una estrella anulable se emite como (x+)?, con dos bifurcaciones.
+    let extra = if hi >= 0 then hi - lo else if lo == 0 and child.Width == 0 then 2 else 1;
+    let limit = o.MaxProgram;
+    var cost = limit;
+    if limit > extra and child.Cost <= (limit - extra) / count {
+        cost = child.Cost * count + extra;
+    }
+    let width = Cap(child.Width * lo, limit);
+    return Ok(Put(edit nodes, Node(Repeat, 0, atom, -1, lo, hi, lazy, cost, width, start)));
+}
+
+fn ReadFlags(s: view String, pos: edit I64, flags: edit Flags, start: view I64) -> Result<(), Error> {
+    var fold = false;
+    var lines = false;
+    var all = false;
+    var on = true;
+    var any = false;
+    while pos < s.ByteLen() {
+        let c = utf.Byte(s, pos);
+        if c == 58 or c == 41 {
+            if any {
+                return Ok(());
+            }
+            return Err(super.Invalid(Code.BadGroup, start, "Se esperaba un indicador"));
+        }
+        if c == 45 and on {
+            on = false;
+            any = false;
+        } else {
+            if (c == 105 and fold) or (c == 109 and lines) or (c == 115 and all) {
+                return Err(super.Invalid(Code.BadGroup, pos, "Indicador repetido o contradictorio"));
+            }
+            if c == 105 {
+                fold = true;
+                flags.fold = on;
+            } else if c == 109 {
+                lines = true;
+                flags.lines = on;
+            } else if c == 115 {
+                all = true;
+                flags.all = on;
+            } else {
+                return Err(super.Invalid(Code.Unsupported, start, "Extensión de grupo no admitida"));
+            }
+            any = true;
+        }
+        pos += 1;
+    }
+    return Err(super.Invalid(Code.BadGroup, start, "Grupo de indicadores sin cerrar"));
+}
+
+fn ReadName(s: view String, pos: edit I64, start: view I64) -> Result<String, Error> {
+    let begin = pos;
+    while pos < s.ByteLen() and utf.Byte(s, pos) != 62 {
+        let c = utf.Byte(s, pos);
+        if pos == begin + 64 or not utf.Word(c) or (pos == begin and utf.Digit(c)) {
+            return Err(super.Invalid(Code.BadGroup, pos, "Nombre de grupo inválido"));
+        }
+        pos += 1;
+    }
+    if pos == begin or pos == s.ByteLen() {
+        return Err(super.Invalid(Code.BadGroup, start, "Nombre vacío o sin cerrar"));
+    }
+    let name = s.SliceBytes(begin, pos).Or("");
+    pos += 1;
+    return Ok(move name);
+}
+
+// id = -1 para indicadores sin grupo, 0 para no capturante, 1..32 para capturas.
+fn Open(s: view String, pos: edit I64, flags: edit Flags, names: edit List<String>, max: view I64) -> Result<I64, Error> {
+    let start = pos;
+    pos += 1;
+    var name = "";
+    if utf.Byte(s, pos) == 63 {
+        pos += 1;
+        let c = utf.Byte(s, pos);
+        if c == 58 {
+            pos += 1;
+            return Ok(0);
+        }
+        if c == 80 and utf.Byte(s, pos + 1) == 60 {
+            pos += 2;
+            name = ReadName(s, edit pos, start)?;
+            if super.FindName(names, name).IsSome() {
+                return Err(super.Invalid(Code.DuplicateName, start, "Nombre de grupo repetido"));
+            }
+        } else {
+            ReadFlags(s, edit pos, edit flags, start)?;
+            let scoped = utf.Byte(s, pos) == 58;
+            pos += 1;
+            return Ok(if scoped then 0 else -1);
+        }
+    }
+    if names.Len() == max {
+        return Err(super.Exceeded(Code.CaptureLimit, Source.Pattern, start, max));
+    }
+    edit names.Push(move name);
+    return Ok(names.Len());
+}
+
+fn Atom(tree: edit Tree, s: view String, pos: edit I64, flags: view Flags, ranges: edit I64, max: view I64) -> Result<I64, Error> {
+    let at = pos;
+    let b = utf.Byte(s, pos);
+    if b == 91 {
+        let set = classes.Parse(s, edit pos, edit ranges, max, flags.fold)?;
+        let index = tree.Classes.Len();
+        edit tree.Classes.Push(move set);
+        return Ok(Leaf(edit tree.Nodes, super.ClassOp, index, at));
+    }
+    var c = b;
+    if b == 92 {
+        let e = utf.Byte(s, pos + 1);
+        if e == 65 or e == 122 or e == 98 or e == 66 {
+            pos += 2;
+            return Ok(Leaf(edit tree.Nodes, super.Anchor, e, at));
+        }
+        c = classes.Escape(s, edit pos)?;
+        if c < 0 {
+            let set = classes.Category(-c, edit ranges, max, at)?;
+            let index = tree.Classes.Len();
+            edit tree.Classes.Push(move set);
+            return Ok(Leaf(edit tree.Nodes, super.ClassOp, index, at));
+        }
+    } else {
+        c = utf.Scalar(s, pos, b);
+        pos += utf.Width(b);
+        if b == 46 {
+            return Ok(Leaf(edit tree.Nodes, super.Dot, if flags.all then 1 else 0, at));
+        }
+        if b == 94 or b == 36 {
+            let assertion = if flags.lines then b else if b == 94 then 65 else 122;
+            return Ok(Leaf(edit tree.Nodes, super.Anchor, assertion, at));
+        }
+    }
+    if flags.fold and utf.Letter(c) {
+        return Ok(Leaf(edit tree.Nodes, super.Fold, utf.Lower(c), at));
+    }
+    return Ok(Leaf(edit tree.Nodes, super.Rune, c, at));
+}
+
+pub fn Parse(s: view String, o: view Options) -> Result<Tree, Error> with no_io, no_block, no_suspend {
+    var tree = Tree([], -1, [], []);
+    var stack: List<Frame> = [];
+    var frame = Frame(0, 0, Flags(o.IgnoreCase, o.Multiline, o.DotAll), -1, -1);
+    var pos = 0;
+    var ranges = 0;
+    while pos < s.ByteLen() {
+        let start = pos;
+        let b = utf.Byte(s, pos);
+        if b == 124 {
+            var branch = frame.seq;
+            if branch < 0 {
+                branch = Leaf(edit tree.Nodes, super.Jump, 0, pos);
+            }
+            frame.alt = Join(edit tree.Nodes, frame.alt, branch, super.Split, start, o.MaxProgram);
+            frame.seq = -1;
+            pos += 1;
+            continue;
+        }
+        if b == 40 {
+            var flags = frame.flags;
+            let id = Open(s, edit pos, edit flags, edit tree.Names, o.MaxCaptures)?;
+            if id < 0 {
+                frame.flags = flags;
+            } else {
+                if stack.Len() == o.MaxNesting {
+                    return Err(super.Exceeded(Code.NestingLimit, Source.Pattern, start, o.MaxNesting));
+                }
+                edit stack.Push(frame);
+                frame = Frame(start, id, flags, -1, -1);
+            }
+            continue;
+        }
+        var expr = -1;
+        if b == 41 {
+            if stack.IsEmpty() {
+                return Err(super.Invalid(Code.Syntax, start, "Cierre sin apertura"));
+            }
+            expr = Close(edit tree.Nodes, frame, pos, o.MaxProgram);
+            frame = (edit stack.Pop()).Or(frame);
+            pos += 1;
+        } else {
+            if Quantifier(s, pos) {
+                return Err(super.Invalid(Code.BadRepeat, start, "Cuantificador sin átomo"));
+            }
+            expr = Atom(edit tree, s, edit pos, frame.flags, edit ranges, o.MaxRanges)?;
+        }
+        if Quantifier(s, pos) {
+            if b != 41 and tree.Nodes[expr].Op == super.Anchor {
+                return Err(super.Invalid(Code.BadRepeat, pos, "Cuantificador sobre una aserción"));
+            }
+            expr = Quantify(edit tree.Nodes, expr, s, edit pos, o)?;
+        }
+        frame.seq = Join(edit tree.Nodes, frame.seq, expr, Concat, start, o.MaxProgram);
+    }
+    if not stack.IsEmpty() {
+        return Err(super.Invalid(Code.Syntax, frame.open, "Grupo sin cerrar"));
+    }
+    tree.Root = Close(edit tree.Nodes, frame, pos, o.MaxProgram);
+    let root = tree.Nodes[tree.Root];
+    if root.Cost >= o.MaxProgram {
+        return Err(super.Exceeded(Code.ProgramLimit, Source.Pattern, root.At, o.MaxProgram));
+    }
+    return Ok(move tree);
+}
+
+fn TestParser() -> Result<(), Error> {
+    let o = package.DefaultOptions();
+    let t = Parse("(?P<word>\\w+){{2,4}}?", o)?;
+    AssertEq(t.Names, ["word"]);
+    AssertEq(t.Nodes[t.Root].Width, 2);
+    AssertEq(t.Nodes[t.Root].Cost, 18);
+    AssertEq(t.Classes.Len(), 1);
+    let zero = Parse("((a{{1000}}){{1000}}){{0}}", o)?;
+    AssertEq(zero.Nodes[zero.Root].Cost, 1);
+    AssertEq(zero.Names.Len(), 2);
+    return Ok(());
+}

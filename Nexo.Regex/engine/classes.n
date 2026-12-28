@@ -1,0 +1,312 @@
+// Máscara ASCII y unión disjunta de intervalos para los demás escalares.
+use super.utf;
+use package.Code;
+use package.Source;
+use package.Error;
+use std.text;
+
+@derive(PartialEq, Order)
+pub struct Range {
+    pub Low: I64;
+    pub High: I64;
+}
+
+pub struct Mask {
+    pub Low: U64;
+    pub High: U64;
+}
+
+pub struct Set {
+    pub Bits: Mask;
+    ranges: List<Range>;
+    letters: Bool;
+    others: Bool;
+    negative: Bool;
+}
+
+pub fn Empty() -> Mask with no_alloc, no_io, no_block, no_suspend {
+    return Mask(0, 0);
+}
+
+pub fn Include(bits: edit Mask, b: view I64) with no_alloc, no_io, no_block, no_suspend {
+    if b < 64 {
+        bits.Low = bits.Low.BitOr(U64(1).ShiftLeft(b));
+    } else {
+        bits.High = bits.High.BitOr(U64(1).ShiftLeft(b - 64));
+    }
+}
+
+pub fn Has(bits: view Mask, b: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    if b < 64 {
+        return bits.Low.BitAnd(U64(1).ShiftLeft(b)) != 0;
+    }
+    return bits.High.BitAnd(U64(1).ShiftLeft(b - 64)) != 0;
+}
+
+// Comparar una vez por paso de la búsqueda binaria. El código -1 señala
+// agotamiento sin consumir una unidad que no esté disponible.
+pub fn Contains(set: view Set, c: view I64, left: edit I64) -> I64 with no_io, no_block, no_suspend {
+    if c < 128 {
+        return if Has(set.Bits, c) then 1 else 0;
+    }
+    var found = set.letters and set.others;
+    if set.letters != set.others {
+        found = text.IsLetter(c) == set.letters;
+    }
+    var low = 0;
+    var high = set.ranges.Len();
+    while not found and low < high {
+        if left == 0 {
+            return -1;
+        }
+        left -= 1;
+        let mid = (low + high) / 2;
+        if c < set.ranges[mid].Low {
+            high = mid;
+        } else if c > set.ranges[mid].High {
+            low = mid + 1;
+        } else {
+            found = true;
+        }
+    }
+    return if found != set.negative then 1 else 0;
+}
+
+fn HexDigit(c: view I64) -> I64 {
+    if utf.Digit(c) {
+        return c - 48;
+    }
+    let v = utf.Lower(c);
+    return if v >= 97 and v <= 102 then v - 87 else -1;
+}
+
+fn Hex(s: view String, pos: edit I64, start: view I64) -> Result<I64, Error> {
+    let braces = utf.Byte(s, pos) == 123;
+    if braces {
+        pos += 1;
+    }
+    let begin = pos;
+    var n = 0;
+    while braces or pos < begin + 2 {
+        let c = utf.Byte(s, pos);
+        if braces and c == 125 and pos > begin {
+            pos += 1;
+            break;
+        }
+        let digit = HexDigit(c);
+        if digit < 0 or pos - begin == 6 {
+            return Err(super.Invalid(Code.BadEscape, if c < 0 then start else pos, "Escape hexadecimal incompleto o inválido"));
+        }
+        n = n * 16 + digit;
+        pos += 1;
+    }
+    if n > 1114111 or (n >= 55296 and n <= 57343) {
+        return Err(super.Invalid(Code.BadEscape, start, "El código no es un escalar Unicode"));
+    }
+    return Ok(n);
+}
+
+// Signo negativo para las clases escapadas, valor escalar para los literales.
+pub fn Escape(s: view String, pos: edit I64) -> Result<I64, Error> with no_io, no_block, no_suspend {
+    let start = pos;
+    let c = utf.Byte(s, pos + 1);
+    pos += 2;
+    if c == 120 {
+        return Hex(s, edit pos, start);
+    }
+    if c == 112 or c == 80 {
+        if utf.Byte(s, pos) != 123 {
+            return Err(super.Invalid(Code.BadEscape, start, "Falta el nombre de la propiedad entre llaves"));
+        }
+        let name = pos + 1;
+        pos += 1;
+        while pos < s.ByteLen() and utf.Byte(s, pos) != 125 {
+            pos += 1;
+        }
+        if pos == s.ByteLen() {
+            return Err(super.Invalid(Code.BadEscape, start, "Propiedad sin cerrar"));
+        }
+        if s.SliceBytes(name, pos).Or("") != "Alphabetic" {
+            return Err(super.Invalid(Code.Unsupported, start, "Solo está disponible la propiedad Alphabetic"));
+        }
+        pos += 1;
+        return Ok(-c);
+    }
+    let lower = utf.Lower(c);
+    if lower == 100 or lower == 119 or lower == 115 {
+        return Ok(-c);
+    }
+    if c == 110 {
+        return Ok(10);
+    }
+    if c == 114 {
+        return Ok(13);
+    }
+    if c == 116 {
+        return Ok(9);
+    }
+    if c == 102 {
+        return Ok(12);
+    }
+    if c == 118 {
+        return Ok(11);
+    }
+    if c == 97 {
+        return Ok(7);
+    }
+    if c >= 33 and c <= 126 and not utf.Letter(c) and not utf.Digit(c) {
+        return Ok(c);
+    }
+    if utf.Digit(c) or c == 67 or c == 107 or c == 103 {
+        return Err(super.Invalid(Code.Unsupported, start, "Retroreferencia o escape de byte no admitido"));
+    }
+    return Err(super.Invalid(Code.BadEscape, start, "Escape desconocido o incompleto"));
+}
+
+fn Shorthand(set: edit Set, escape: view I64) {
+    let kind = utf.Lower(escape);
+    let negative = kind != escape;
+    for b in 0..<128 {
+        var hit = false;
+        if kind == 100 {
+            hit = utf.Digit(b);
+        }
+        if kind == 119 {
+            hit = utf.Word(b);
+        }
+        if kind == 115 {
+            hit = b == 9 or b == 10 or b == 12 or b == 13 or b == 32;
+        }
+        if kind == 112 {
+            hit = utf.Letter(b);
+        }
+        if negative != hit {
+            Include(edit set.Bits, b);
+        }
+    }
+    if kind == 112 {
+        if negative {
+            set.others = true;
+        } else {
+            set.letters = true;
+        }
+    } else if negative {
+        set.letters = true;
+        set.others = true;
+    }
+}
+
+fn Record(count: edit I64, max: view I64, start: view I64) -> Result<(), Error> {
+    if count == max {
+        return Err(super.Exceeded(Code.ClassLimit, Source.Pattern, start, max));
+    }
+    count += 1;
+    return Ok(());
+}
+
+pub fn Category(escape: view I64, count: edit I64, max: view I64, start: view I64) -> Result<Set, Error> with no_io, no_block, no_suspend {
+    Record(edit count, max, start)?;
+    var set = Set(Empty(), [], false, false, false);
+    Shorthand(edit set, escape);
+    return Ok(move set);
+}
+
+fn Item(s: view String, pos: edit I64) -> Result<I64, Error> {
+    let b = utf.Byte(s, pos);
+    if b == 92 {
+        let c = utf.Byte(s, pos + 1);
+        if c == 65 or c == 122 or c == 98 or c == 66 {
+            return Err(super.Invalid(Code.BadEscape, pos, "Una aserción no es un elemento de clase"));
+        }
+        return Escape(s, edit pos);
+    }
+    let next = utf.Byte(s, pos + 1);
+    if (b == 91 and next != 93) or (b == next and (b == 38 or b == 45 or b == 126)) {
+        return Err(super.Invalid(Code.Unsupported, pos, "Operación de conjuntos no disponible"));
+    }
+    let c = utf.Scalar(s, pos, b);
+    pos += utf.Width(b);
+    return Ok(c);
+}
+
+fn Interval(set: edit Set, lo: view I64, hi: view I64, fold: view Bool) {
+    var c = lo;
+    while c < 128 and c <= hi {
+        Include(edit set.Bits, c);
+        if fold and utf.Letter(c) {
+            let x = utf.Lower(c);
+            Include(edit set.Bits, if c == x then x - 32 else x);
+        }
+        c += 1;
+    }
+    if hi >= 128 {
+        edit set.ranges.Push(Range(if lo < 128 then 128 else lo, hi));
+    }
+}
+
+fn Merge(ranges: edit List<Range>) {
+    edit ranges.Sort();
+    var n = 0;
+    for i in 0..<ranges.Len() {
+        let item = ranges[i];
+        if n > 0 and item.Low <= ranges[n - 1].High + 1 {
+            if item.High > ranges[n - 1].High {
+                ranges[n - 1].High = item.High;
+            }
+        } else {
+            ranges[n] = item;
+            n += 1;
+        }
+    }
+    while ranges.Len() > n {
+        Drop(edit ranges.Pop());
+    }
+}
+
+pub fn Parse(s: view String, pos: edit I64, count: edit I64, max: view I64, fold: view Bool) -> Result<Set, Error> with no_io, no_block, no_suspend {
+    let start = pos;
+    pos += 1;
+    let negative = utf.Byte(s, pos) == 94;
+    if negative {
+        pos += 1;
+    }
+    let begin = pos;
+    var set = Set(Empty(), [], false, false, negative);
+    while pos < s.ByteLen() and utf.Byte(s, pos) != 93 {
+        let at = pos;
+        let hyphen = utf.Byte(s, pos) == 45;
+        if hyphen and pos != begin and utf.Byte(s, pos + 1) != 93 {
+            return Err(super.Invalid(Code.BadRange, pos, "Guion interior sin escapar"));
+        }
+        let lo = Item(s, edit pos)?;
+        Record(edit count, max, at)?;
+        if not hyphen and utf.Byte(s, pos) == 45 and utf.Byte(s, pos + 1) != 93 and pos + 1 < s.ByteLen() {
+            if utf.Byte(s, pos + 1) == 45 {
+                return Err(super.Invalid(Code.Unsupported, pos, "Resta de conjuntos no disponible"));
+            }
+            pos += 1;
+            let hi = Item(s, edit pos)?;
+            if lo < 0 or hi < lo {
+                return Err(super.Invalid(Code.BadRange, at, "Los extremos deben ser escalares ordenados"));
+            }
+            Interval(edit set, lo, hi, fold);
+        } else if lo < 0 {
+            Shorthand(edit set, -lo);
+        } else {
+            Interval(edit set, lo, lo, fold);
+        }
+    }
+    if pos == s.ByteLen() {
+        return Err(super.Invalid(Code.Syntax, start, "Clase sin cerrar"));
+    }
+    if pos == begin {
+        return Err(super.Invalid(Code.BadRange, start, "Clase vacía"));
+    }
+    pos += 1;
+    Merge(edit set.ranges);
+    if negative {
+        set.Bits.Low = set.Bits.Low.BitNot();
+        set.Bits.High = set.Bits.High.BitNot();
+    }
+    return Ok(move set);
+}

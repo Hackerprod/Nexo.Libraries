@@ -1,0 +1,102 @@
+// Sonda por lotes para los tres oráculos. Los campos se codifican en
+// hexadecimal para que cada caso quepa en una línea incluso con LF y NUL.
+use regex;
+use std.console;
+use std.test;
+
+fn Nibble(b: view I64) -> I64 {
+    return if b <= 57 then b - 48 else b - 87;
+}
+
+fn Decode(s: view String) -> String {
+    var bytes: Bytes = [];
+    edit bytes.Reserve(s.ByteLen() / 2);
+    var i = 0;
+    while i < s.ByteLen() {
+        let value = Nibble(I64(s.ByteAt(i))) * 16 + Nibble(I64(s.ByteAt(i + 1)));
+        edit bytes.Push(U8(value));
+        i += 2;
+    }
+    return test.Value(bytes.ToText());
+}
+
+fn WriteSpan(out: edit List<I64>, s: view String, span: view Option<regex.Span>) {
+    match span {
+        Some(x) => {
+            AssertEq(s.SliceBytes(x.Start, x.End).IsOk(), true);
+            edit out.Push(x.Start);
+            edit out.Push(x.End);
+        },
+        None => {
+            edit out.Push(-1);
+            edit out.Push(-1);
+        }
+    }
+}
+
+fn Probe(pattern: view String, s: view String, template: view String) -> Result<(), regex.Error> {
+    let re = regex.Compile(pattern)?;
+    let yes = re.IsMatch(s)?;
+    let full = re.FullMatch(s)?;
+    let first = re.Find(s)?;
+    let n = re.Count(s)?;
+    let all = re.FindAll(s)?;
+    AssertEq(n, all.Len());
+    AssertEq(yes, n > 0);
+    AssertEq(first, all.Get(0));
+    match re.Captures(s)? {
+        Some(c) => {
+            AssertEq(c.Group(0), first);
+        },
+        None => {
+            AssertEq(first.IsNone(), true);
+        }
+    }
+    let g = re.CaptureCount();
+    var encoded: List<I64> = [];
+    var prev = 0;
+    for x in all {
+        AssertEq(x.Start >= prev, true);
+        prev = x.End;
+        match re.Captures(s, x.Start)? {
+            None => {
+                Fail("Faltan capturas");
+            },
+            Some(c) => {
+                AssertEq(c.Group(0), Some(x));
+                for i in 0..=g {
+                    WriteSpan(edit encoded, s, c.Group(i));
+                }
+                AssertEq(c.Group(g + 1).IsNone(), true);
+            }
+        }
+    }
+    AssertEq(re.Replace(s, "$0")?, s);
+    let out = re.Replace(s, template)?;
+    let literal = re.ReplaceLiteral(s, "$1")?;
+    let callback = re.ReplaceWith(s, fn(doc: view String, c: view regex.Captures) -> String {
+        return "$1";
+    })?;
+    AssertEq(literal, callback);
+    Print("[{yes},{full},{g},{encoded},{out.ToBytes()},{literal.ToBytes()}]");
+    return Ok(());
+}
+
+fn Main() {
+    while true {
+        match test.Value(console.ReadLine()) {
+            None => {
+                break;
+            },
+            Some(line) => {
+                let fields = line.Split("\t");
+                match Probe(Decode(fields[0]), Decode(fields[1]), Decode(fields[2])) {
+                    Ok(_) => {},
+                    Err(e) => {
+                        Print("[\"{e.Code}\",{e.Offset.Or(-1)}]");
+                    }
+                }
+            }
+        }
+    }
+}

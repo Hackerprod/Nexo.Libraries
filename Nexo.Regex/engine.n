@@ -1,0 +1,102 @@
+// Solo la raíz publica tipos al consumidor.
+pub mod utf;
+pub mod classes;
+pub mod parser;
+mod emit;
+mod prefix;
+pub mod vm;
+pub mod template;
+
+// tests/differential.py cambia solo esta constante en una copia local.
+pub const Optimize: Bool = comptime true;
+
+use package.Options;
+use package.Error;
+use package.Source;
+use package.Code;
+
+// Para las operaciones de consumo, Arg identifica el escalar o la clase.
+// Las dos salidas de una bifurcación ya están en orden de prioridad.
+pub const Rune: I64 = comptime 1;
+pub const Fold: I64 = comptime 2;
+pub const ClassOp: I64 = comptime 3;
+pub const Dot: I64 = comptime 4;
+pub const Anchor: I64 = comptime 5;
+pub const Jump: I64 = comptime 6;
+pub const Split: I64 = comptime 7;
+pub const Save: I64 = comptime 8;
+pub const Accept: I64 = comptime 9;
+
+pub struct Inst {
+    pub Op: I64;
+    pub Arg: I64;
+    pub Next: I64;
+    pub Other: I64;
+}
+
+pub struct Program {
+    pub Config: Options;
+    pub Filter: prefix.Filter;
+    pub Code: List<Inst>;
+    pub Start: I64;
+    pub Classes: List<classes.Set>;
+    pub Names: List<String>;
+}
+
+pub fn Invalid(code: view Code, at: view I64, detail: view String) -> Error with no_io, no_block, no_suspend {
+    return Error(code, Source.Pattern, Some(at), detail, None);
+}
+
+pub fn Exceeded(code: view Code, source: view Source, at: view I64, limit: view I64) -> Error with no_io, no_block, no_suspend {
+    let pos: Option<I64> = if at >= 0 then Some(at) else None;
+    return Error(code, source, pos, "Se superaría {code} (máximo {limit})", Some(limit));
+}
+
+pub fn FindName(names: view List<String>, name: view String) -> Option<I64> with no_alloc, no_io, no_block, no_suspend {
+    if not name.IsEmpty() {
+        for i in 0..<names.Len() {
+            if names[i] == name {
+                return Some(i + 1);
+            }
+        }
+    }
+    return None;
+}
+
+fn CheckResource(value: view I64, maximum: view I64, resource: view String) -> Result<(), Error> {
+    if value < 1 or value > maximum {
+        return Err(Error(Code.BadOptions, Source.Options, None, "{resource} debe estar entre 1 y {maximum}", Some(maximum)));
+    }
+    return Ok(());
+}
+
+fn Validate(o: view Options) -> Result<(), Error> {
+    let d = package.DefaultOptions();
+    CheckResource(o.MaxPatternBytes, d.MaxPatternBytes, "MaxPatternBytes")?;
+    CheckResource(o.MaxTemplateBytes, d.MaxTemplateBytes, "MaxTemplateBytes")?;
+    CheckResource(o.MaxNesting, d.MaxNesting, "MaxNesting")?;
+    CheckResource(o.MaxCaptures, d.MaxCaptures, "MaxCaptures")?;
+    CheckResource(o.MaxRepeat, d.MaxRepeat, "MaxRepeat")?;
+    CheckResource(o.MaxRanges, d.MaxRanges, "MaxRanges")?;
+    CheckResource(o.MaxProgram, d.MaxProgram, "MaxProgram")?;
+    CheckResource(o.MaxInputBytes, d.MaxInputBytes, "MaxInputBytes")?;
+    CheckResource(o.MaxOutputBytes, d.MaxOutputBytes, "MaxOutputBytes")?;
+    CheckResource(o.MaxWorkspaceBytes, d.MaxWorkspaceBytes, "MaxWorkspaceBytes")?;
+    CheckResource(o.MaxWork, d.MaxWork, "MaxWork")?;
+    CheckResource(o.MaxResults, d.MaxResults, "MaxResults")?;
+    return Ok(());
+}
+
+pub fn Build(pattern: view String, options: view Options) -> Result<Program, Error> with no_io, no_block, no_suspend {
+    Validate(options)?;
+    if pattern.ByteLen() > options.MaxPatternBytes {
+        return Err(Exceeded(Code.PatternLimit, Source.Pattern, options.MaxPatternBytes, options.MaxPatternBytes));
+    }
+    var tree = parser.Parse(pattern, options)?;
+    var code: List<Inst> = [];
+    let entry = emit.Emit(tree, edit code);
+    let filter = prefix.Build(tree, code, entry);
+    let sets = Replace(edit tree.Classes, []);
+    let names = Replace(edit tree.Names, []);
+    return Ok(Program(options, filter, move code, entry, move sets, move names));
+}

@@ -1,0 +1,60 @@
+// Conjunto conservador de comienzos ASCII. Las aserciones no consumen
+// bytes y una concatenación alcanza la derecha solo si la izquierda se
+// puede recorrer sin consumo. Ningún byte no ASCII se descarta aquí.
+use super.classes;
+use super.parser;
+use super.Inst;
+
+pub struct Filter {
+    pub Enabled: Bool;
+    pub Bits: classes.Mask;
+    pub Simple: I64;
+}
+
+fn Direct(code: view List<Inst>, start: view I64) -> I64 {
+    let head = code[start];
+    if head.Op > super.Dot {
+        return 0;
+    }
+    let tail = code[head.Next];
+    if tail.Op == super.Accept {
+        return 1;
+    }
+    if tail.Op == super.Split and tail.Next == start and code[tail.Other].Op == super.Accept {
+        return 2;
+    }
+    return 0;
+}
+
+pub fn Build(t: view parser.Tree, code: view List<Inst>, start: view I64) -> Filter with no_io, no_block, no_suspend {
+    var bits = classes.Empty();
+    if not super.Optimize or t.Nodes[t.Root].Width == 0 {
+        return Filter(false, bits, 0);
+    }
+    let simple = Direct(code, start);
+    var pending = [t.Root];
+    while not pending.IsEmpty() {
+        let index = (edit pending.Pop()).Or(0);
+        let a = t.Nodes[index];
+        if a.Op == super.Rune or a.Op == super.Fold {
+            if a.Arg < 128 {
+                classes.Include(edit bits, a.Arg);
+            }
+            if a.Op == super.Fold {
+                classes.Include(edit bits, a.Arg - 32);
+            }
+        } else if a.Op == super.ClassOp {
+            let mask = t.Classes[a.Arg].Bits;
+            bits.Low = bits.Low.BitOr(mask.Low);
+            bits.High = bits.High.BitOr(mask.High);
+        } else if a.Op == super.Dot {
+            return Filter(false, bits, simple);
+        } else if a.Left >= 0 {
+            edit pending.Push(a.Left);
+            if a.Right >= 0 and (a.Op == super.Split or t.Nodes[a.Left].Width == 0) {
+                edit pending.Push(a.Right);
+            }
+        }
+    }
+    return Filter(true, bits, simple);
+}

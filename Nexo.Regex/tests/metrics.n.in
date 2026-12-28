@@ -1,0 +1,51 @@
+
+// Se añade a una copia local de la raíz para observar el motor privado.
+fn Linear(pattern: view String) -> Result<(), Error> {
+    let p = engine.Build(pattern, DefaultOptions())?;
+    var n = 1024;
+    var previous = 0;
+    while n <= 1048576 {
+        let s = "a".Repeat(n).Concat("!");
+        var w = vm.Prepare(p, s, 0, false)?;
+        var best: List<I64> = [];
+        AssertEq(vm.Search(p, s, edit w, edit best, false, false), 0);
+        AssertEq(w.Visits <= p.Code.Len() * (s.ByteLen() + 1), true);
+        if n > 65536 { AssertEq(w.Visits * 10 <= previous * 21, true); }
+        Print("lineal {pattern} {s.ByteLen()} {p.Code.Len()} {w.Boundaries} {w.Visits} {p.Config.MaxWork - w.Left}");
+        previous = w.Visits;
+        n *= 2;
+    }
+    return Ok(());
+}
+
+fn Quadratic() -> Result<(), Error> {
+    var o = DefaultOptions();
+    o.MaxWork = 100000;
+    let p = engine.Build(".*[^A-Z]|[A-Z]", o)?;
+    for k in 0..=1 {
+        let s = "A".Repeat(1024);
+        var w = vm.Prepare(p, s, 0, false)?;
+        var best: List<I64> = [];
+        AssertEq(Tally(p, s, edit w, edit best), -1);
+        AssertEq(w.Left, 0);
+        AssertEq(w.Boundaries + w.Visits, o.MaxWork);
+        Print("cuadrático {s.ByteLen()} {p.Code.Len()} {w.Boundaries} {w.Visits} {w.At} {w.Left}");
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), Error> {
+    for pattern in ["^(a+)+$", "^(a|aa)+$", "^(a?)*b$", "(a+)+b"] { Linear(pattern)?; }
+    Quadratic()?;
+    for n in [65536, 8388608] {
+        let s = "abc 123 ".Repeat(n / 8);
+        let r = Compile("[A-Za-z]+")?;
+        let m = r.program.Code.Len();
+        AssertEq(r.Count(s)?, n / 8);
+        AssertEq(r.IsMatch(s)?, true);
+        AssertEq(r.Find(s)?, Some(Span(0, 3)));
+        Print("memoria {n} {m} {vm.Storage(m, 0)} {n / 8}");
+    }
+    Print("máximo 16384 32 {vm.Storage(16384, 64)}");
+    return Ok(());
+}

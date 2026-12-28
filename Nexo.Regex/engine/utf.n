@@ -1,0 +1,61 @@
+// El texto ya es UTF-8 válido. Solo se decodifica en sus fronteras.
+
+pub fn Byte(s: view String, at: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    if at < 0 or at >= s.ByteLen() {
+        return -1;
+    }
+    return I64(s.ByteAt(at));
+}
+
+pub fn Boundary(s: view String, at: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    if at < 0 or at > s.ByteLen() {
+        return false;
+    }
+    let b = Byte(s, at);
+    return b < 128 or b >= 192;
+}
+
+pub fn Width(b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if b < 128 then 1 else if b < 224 then 2 else if b < 240 then 3 else 4;
+}
+
+pub fn Scalar(s: view String, at: view I64, first: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    if first < 128 {
+        return first;
+    }
+    let b = Byte(s, at + 1) - 128;
+    if first < 224 {
+        return (first - 192) * 64 + b;
+    }
+    let c = Byte(s, at + 2) - 128;
+    if first < 240 {
+        return (first - 224) * 4096 + b * 64 + c;
+    }
+    return (first - 240) * 262144 + b * 4096 + c * 64 + Byte(s, at + 3) - 128;
+}
+
+pub fn Digit(c: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    return c >= 48 and c <= 57;
+}
+
+pub fn Lower(c: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if c >= 65 and c <= 90 then c + 32 else c;
+}
+
+pub fn Letter(c: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    let d = Lower(c);
+    return d >= 97 and d <= 122;
+}
+
+pub fn Word(c: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    return c == 95 or Digit(c) or Letter(c);
+}
+
+fn TestBytes() {
+    let s = "ñ漢🙂";
+    AssertEq(Scalar(s, 2, Byte(s, 2)), 28450);
+    AssertEq(Scalar(s, 5, Byte(s, 5)), 128578);
+    AssertEq(Boundary(s, 1), false);
+    AssertEq(Boundary(s, 9), true);
+    AssertEq(Byte(s, 9), -1);
+}
