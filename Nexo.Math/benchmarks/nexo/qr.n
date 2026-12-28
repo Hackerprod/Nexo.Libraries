@@ -1,0 +1,55 @@
+// Ensayo independiente de QR de orden n y una carga por factorización.
+use std.cli;
+use std.fs;
+use std.math;
+use std.parse;
+use std.test;
+use std.time;
+use nm.dense;
+use nm.dense.factor;
+
+fn Values(bytes: view Bytes, start: view I64, count: view I64) -> List<F64> {
+    var values: List<F64> = [];
+    edit values.Reserve(count);
+    for j in 0..<count {
+        var word = U64(0);
+        for i in 0..<8 {
+            word = word.BitOr(U64(bytes[(start + j) * 8 + i]).ShiftLeft(i * 8));
+        }
+        edit values.Push(math.FromBits(word));
+    }
+    return move values;
+}
+
+fn Main() {
+    let bytes = test.Value(fs.ReadBytes(test.Value(cli.Require(0))));
+    let n = test.Value(parse.I64(test.Value(cli.Require(1))));
+    let count = test.Value(parse.I64(test.Value(cli.Require(2))));
+    let width = n * n + n;
+    AssertEq(Len(bytes), 16 * width);
+    let a0 = Values(bytes, 0, n * n);
+    let a1 = Values(bytes, width, n * n);
+    let b0 = Values(bytes, n * n, n);
+    let b1 = Values(bytes, width + n * n, n);
+    let a = [test.Value(dense.Borrow(n, n, a0)), test.Value(dense.Borrow(n, n, a1))];
+    let b: List<Slice<F64>> = [b0[0..<n], b1[0..<n]];
+    let reps = if count == 0 then 2 else count;
+    var total = 0.0;
+    let start = time.Ticks();
+    for j in 0..<reps {
+        let qr = test.Value(factor.Qr(a[j % 2]));
+        let result = test.Value(qr.LeastSquares(b[j % 2]));
+        var sum = 0.0;
+        for value in result.Solution {
+            if count == 0 {
+                Print(math.Bits(value));
+            }
+            sum += value;
+        }
+        total += sum;
+    }
+    let elapsed = time.Ticks() - start;
+    if count != 0 {
+        Print("{elapsed} {math.Bits(total)}");
+    }
+}

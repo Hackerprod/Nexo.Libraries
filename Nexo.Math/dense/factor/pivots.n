@@ -1,0 +1,260 @@
+// Desempate después de varias reflexiones. Se consultan las columnas de A
+// porque la cola almacenada ya contiene redondeos de las etapas previas.
+// La eliminación sin fracciones de Bareiss sobre los productos escalares
+// permite comparar normas proyectadas sin calcular las raíces ni dividir
+// en F64. No interviene en la proyección de b ni en la solución triangular.
+use std.core;
+use std.math;
+use package.limites;
+use super.{MatrixView, SwapOrder};
+
+pub struct Decisions {
+    pub Order: List<I64>;
+    pub Rank: I64;
+}
+
+const base: U64 = comptime U64(134217728);
+const mask: U64 = comptime U64(134217727);
+
+struct Integer {
+    negative: Bool;
+    digits: List<U64>;
+}
+
+fn Trim(digits: edit List<U64>) {
+    while Len(digits) > 0 and digits[Len(digits) - 1] == 0 {
+        Drop(edit digits.Pop());
+    }
+}
+
+fn Greater(a: view Slice<U64>, b: view Slice<U64>) -> Bool {
+    if Len(a) != Len(b) {
+        return Len(a) > Len(b);
+    }
+    for step in 0..<Len(a) {
+        let i = Len(a) - step - 1;
+        if a[i] != b[i] {
+            return a[i] > b[i];
+        }
+    }
+    return false;
+}
+
+fn Product(a: view Integer, b: view Integer) -> Integer {
+    if Len(a.digits) == 0 or Len(b.digits) == 0 {
+        return Integer(false, []);
+    }
+    var digits = core.FillList(U64(0), Len(a.digits) + Len(b.digits));
+    for i in 0..<Len(a.digits) {
+        var carry = U64(0);
+        if a.digits[i] != 0 {
+            for j in 0..<Len(b.digits) {
+                let t = digits[i + j] + a.digits[i] * b.digits[j] + carry;
+                digits[i + j] = t.BitAnd(mask);
+                carry = t.ShiftRight(27);
+            }
+        }
+        digits[i + Len(b.digits)] = carry;
+    }
+    Trim(edit digits);
+    return Integer(a.negative != b.negative, move digits);
+}
+
+fn Subtract(a: edit Slice<U64>, b: view Slice<U64>) {
+    var borrow = U64(0);
+    for i in 0..<Len(a) {
+        let right = if i < Len(b) then b[i] else U64(0);
+        let difference = base + a[i] - right - borrow;
+        a[i] = difference.BitAnd(mask);
+        borrow = 1 - difference.ShiftRight(27);
+    }
+}
+
+fn Difference(left: move Integer, right: move Integer) -> Integer {
+    var a = move left;
+    var b = move right;
+    if Greater(b.digits, a.digits) {
+        b.negative = not b.negative;
+        a.negative = not a.negative;
+        return Difference(move b, move a);
+    }
+    if a.negative == b.negative {
+        Subtract(edit a.digits, b.digits);
+        Trim(edit a.digits);
+        if Len(a.digits) == 0 {
+            a.negative = false;
+        }
+    } else {
+        var carry = U64(0);
+        for i in 0..<Len(a.digits) {
+            let right = if i < Len(b.digits) then b.digits[i] else U64(0);
+            let sum = a.digits[i] + right + carry;
+            a.digits[i] = sum.BitAnd(mask);
+            carry = sum.ShiftRight(27);
+        }
+        if carry > 0 {
+            edit a.digits.Push(carry);
+        }
+    }
+    return move a;
+}
+
+fn Shift(digits: view Slice<U64>, bits: view I64) -> List<U64> {
+    var result = core.FillList(U64(0), bits / 27);
+    var carry = U64(0);
+    for digit in digits {
+        let value = digit.ShiftLeft(bits % 27) + carry;
+        edit result.Push(value.BitAnd(mask));
+        carry = value.ShiftRight(27);
+    }
+    if carry > 0 {
+        edit result.Push(carry);
+    }
+    Trim(edit result);
+    return move result;
+}
+
+// Divisor positivo. La identidad de los menores garantiza resto cero.
+// Normalizar la cifra alta da una estimación por exceso de cada cociente.
+fn Divide(a: move Integer, b: view Integer) -> Integer {
+    if Len(a.digits) == 0 or (Len(b.digits) == 1 and b.digits[0] == 1) {
+        return move a;
+    }
+    let n = Len(b.digits);
+    var shift = 0;
+    while b.digits[n - 1].ShiftLeft(shift) < 67108864 {
+        shift += 1;
+    }
+    let divisor = Shift(b.digits, shift);
+    var dividend = Shift(a.digits, shift);
+    let count = Len(a.digits) - n + 1;
+    if Len(dividend) == Len(a.digits) {
+        edit dividend.Push(0);
+    }
+    var digits = core.FillList(U64(0), count);
+    var multiple = core.FillList(U64(0), n + 1);
+    for step in 0..<count {
+        let i = count - 1 - step;
+        let head = dividend[i + n] * base + dividend[i + n - 1];
+        var q = math.Min(mask, head / divisor[n - 1]);
+        while q > 0 {
+            var carry = U64(0);
+            for j in 0..<n {
+                let value = divisor[j] * q + carry;
+                multiple[j] = value.BitAnd(mask);
+                carry = value.ShiftRight(27);
+            }
+            multiple[n] = carry;
+            if not Greater(multiple, dividend[i..<i + n + 1]) {
+                Subtract(edit dividend[i..<i + n + 1], multiple);
+                break;
+            }
+            q -= 1;
+        }
+        digits[i] = q;
+    }
+    Trim(edit digits);
+    return Integer(a.negative, move digits);
+}
+
+fn Index(i: view I64, j: view I64) -> I64 {
+    let larger = math.Max(i, j);
+    return larger * (larger + 1) / 2 + math.Min(i, j);
+}
+
+// Se elimina un factor común a todas las entradas. El mínimo de los
+// exponentes de los datos asegura que todos los dígitos omitidos son cero.
+fn Common(a: view MatrixView) -> I64 {
+    var minimum = 2046;
+    for i in 0..<a.rows {
+        for j in 0..<a.cols {
+            let x = math.Abs(a.At(i, j));
+            if x != 0.0 {
+                minimum = math.Min(minimum, I64(math.Bits(x).ShiftRight(52)));
+            }
+        }
+    }
+    return 2 * math.Max(0, minimum - 1) / 27;
+}
+
+fn Entry(a: view MatrixView, i: view I64, j: view I64, skip: view I64) -> Integer {
+    let first = a.origin + i * a.colStride;
+    let second = a.origin + j * a.colStride;
+    let value = limites.Cross(a.data, first, second, a.rowStride, a.rows);
+    let words = limites.Digits(value.Magnitude);
+    return Integer(value.Negative, words[math.Min(skip, Len(words))..<Len(words)].ToList());
+}
+
+fn Dimension(m: view I64) -> Integer {
+    var digits: List<U64> = [];
+    var current = U64(m);
+    while current > 0 {
+        edit digits.Push(current.BitAnd(mask));
+        current = current.ShiftRight(27);
+    }
+    return Integer(false, move digits);
+}
+
+// Cada diagonal actual es el producto de un menor principal anterior
+// y el cuadrado de la norma restante. Los factores comunes se cancelan
+// tanto al elegir el primer máximo como al comparar con m²·ε²·‖R00‖².
+pub fn Review(a: view MatrixView, prefix: view Slice<I64>, fixed: view I64) -> Decisions with no_block, no_suspend, no_io {
+    let n = a.cols;
+    let skip = Common(a);
+    var table: List<Integer> = [];
+    var orthogonal = true;
+    for i in 0..<n {
+        for j in 0..=i {
+            let entry = Entry(a, i, j, skip);
+            if i != j and Len(entry.digits) != 0 {
+                orthogonal = false;
+            }
+            edit table.Push(move entry);
+        }
+    }
+    var order = prefix.ToList();
+    let dimension = Dimension(a.rows);
+    let threshold = Product(table[Index(order[0], order[0])], Product(dimension, dimension));
+    let unit = Integer(false, [1]);
+    var rank = 0;
+    for k in 0..<n {
+        if k > fixed {
+            var pivot = k;
+            for j in k + 1..<n {
+                if Greater(table[Index(order[j], order[j])].digits, table[Index(order[pivot], order[pivot])].digits) {
+                    pivot = j;
+                }
+            }
+            SwapOrder(edit order, k, pivot);
+        }
+        let p = order[k];
+        let diagonal = Index(p, p);
+        if Len(table[diagonal].digits) == 0 {
+            break;
+        }
+        let previous = if k == 0 or orthogonal then -1 else Index(order[k - 1], order[k - 1]);
+        if rank == k {
+            let boundary = if previous < 0 then Product(threshold, unit) else Product(threshold, table[previous]);
+            if Greater(Shift(table[diagonal].digits, 104), boundary.digits) {
+                rank += 1;
+            }
+        }
+        if not orthogonal {
+            for i in k + 1..<n {
+                for j in k + 1..=i {
+                    let index = Index(order[i], order[j]);
+                    let full = Product(table[diagonal], table[index]);
+                    let cross = Product(table[Index(order[i], p)], table[Index(order[j], p)]);
+                    let delta = Difference(move full, move cross);
+                    if previous < 0 {
+                        table[index] = move delta;
+                    } else {
+                        let reduced = Divide(move delta, table[previous]);
+                        table[index] = move reduced;
+                    }
+                }
+            }
+        }
+    }
+    return Decisions(move order, rank);
+}

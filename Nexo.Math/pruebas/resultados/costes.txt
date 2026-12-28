@@ -132,102 +132,118 @@ dense.n
       301:15 llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
 
 dense/factor.n
-  42: `dense.factor.Shape` no reserva memoria (comprobado)
+  45: `dense.factor.Shape` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  55: `dense.factor.Input` puede reservar en 1 sitio
-      64:15 llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+  58: `dense.factor.Input` puede reservar en 1 sitio
+      67:15 llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       cumple `no_io`, `no_block`, `no_suspend`
-  67: `dense.factor.RightHand` no reserva memoria (comprobado)
+  70: `dense.factor.RightHand` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  78: `dense.factor.Quotient` no reserva memoria (comprobado)
+  81: `dense.factor.Quotient` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  86: `dense.factor.Permutation` puede reservar en 2 sitios
-      88:10 llama a `List<I64>.Reserve`, que puede ampliar una lista
-      90:14 llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+  89: `dense.factor.Permutation` puede reservar en 2 sitios
+      91:10 llama a `List<I64>.Reserve`, que puede ampliar una lista
+      93:14 llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
       cumple `no_io`, `no_block`, `no_suspend`
-  95: `dense.factor.SwapOrder` no reserva memoria (comprobado)
+  98: `dense.factor.SwapOrder` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  101: `dense.factor.SwapValues` no reserva memoria (comprobado)
+  104: `dense.factor.SwapValues` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  110: `dense.factor.Lu` puede reservar en 3 sitios
-      111:13 llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-      114:13 llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      161:20 llama a `Diagonal`, que llama a `AtBoundary`, que puede crear una lista, en dense/factor/product.n:36; puede repetirse
-  166: `dense.factor.Solve` puede reservar en 2 sitios
-      169:18 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      170:12 llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-  173: `dense.factor.UpperSolve` no reserva memoria (comprobado)
+  113: `dense.factor.Lu` puede reservar en 3 sitios
+      114:13 llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      117:13 llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      164:20 llama a `Diagonal`, que llama a `AtBoundary`, que puede crear una lista, en dense/factor/product.n:36; puede repetirse
+  169: `dense.factor.Solve` puede reservar en 2 sitios
+      172:18 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      173:12 llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+  176: `dense.factor.UpperSolve` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  186: `dense.factor.Triangle` puede reservar en 2 sitios
-      189:10 llama a `List<F64>.Reserve`, que puede ampliar una lista
-      199:18 llama a `List<F64>.Push`, que puede ampliar una lista; puede repetirse
+  189: `dense.factor.Triangle` puede reservar en 2 sitios
+      192:10 llama a `List<F64>.Reserve`, que puede ampliar una lista
+      202:18 llama a `List<F64>.Push`, que puede ampliar una lista; puede repetirse
       cumple `no_io`, `no_block`, `no_suspend`
-  212: `dense.factor.Split` no reserva memoria (comprobado)
+  210: `dense.factor.Split` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  229: `dense.factor.LuFactor.Row` no reserva memoria (comprobado)
-  234: `dense.factor.LuFactor.Lower` puede reservar en 1 sitio
-      235:16 llama a `Triangle`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-  239: `dense.factor.LuFactor.Upper` puede reservar en 1 sitio
-      240:16 llama a `Triangle`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-  243: `dense.factor.LuFactor.Substitute` no reserva memoria (comprobado)
+  227: `dense.factor.LuFactor.Row` no reserva memoria (comprobado)
+  232: `dense.factor.LuFactor.Lower` puede reservar en 1 sitio
+      233:16 llama a `Triangle`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+  237: `dense.factor.LuFactor.Upper` puede reservar en 1 sitio
+      238:16 llama a `Triangle`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+  241: `dense.factor.LuFactor.Substitute` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  256: `dense.factor.LuFactor.Solve` puede reservar en 2 sitios
-      260:14 llama a `List<F64>.Reserve`, que puede ampliar una lista
-      262:18 llama a `List<F64>.Push`, que puede ampliar una lista; puede repetirse
-  269: `dense.factor.LuFactor.Determinant` no reserva memoria (comprobado)
-  277: `dense.factor.LuFactor.Inverse` puede reservar en 2 sitios
-      279:23 llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-      280:17 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-  295: `dense.factor.Cholesky` puede reservar en 1 sitio
-      296:13 llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-  332: `dense.factor.CholeskyFactor.Lower` no reserva memoria (comprobado)
-  337: `dense.factor.CholeskyFactor.Solve` puede reservar en 1 sitio; como mucho 1 reserva por llamada
-      340:17 llama a `Slice<F64>.ToList`, que puede ampliar una lista
-  363: `dense.factor.Scaled` no reserva memoria (comprobado)
+  254: `dense.factor.LuFactor.Solve` puede reservar en 2 sitios
+      258:14 llama a `List<F64>.Reserve`, que puede ampliar una lista
+      260:18 llama a `List<F64>.Push`, que puede ampliar una lista; puede repetirse
+  267: `dense.factor.LuFactor.Determinant` no reserva memoria (comprobado)
+  275: `dense.factor.LuFactor.Inverse` puede reservar en 2 sitios
+      277:23 llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      278:17 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+  293: `dense.factor.Cholesky` puede reservar en 1 sitio
+      294:13 llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+  330: `dense.factor.CholeskyFactor.Lower` no reserva memoria (comprobado)
+  335: `dense.factor.CholeskyFactor.Solve` puede reservar en 1 sitio; como mucho 1 reserva por llamada
+      338:17 llama a `Slice<F64>.ToList`, que puede ampliar una lista
+  361: `dense.factor.Scaled` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  368: `dense.factor.Power` no reserva memoria (comprobado)
+  366: `dense.factor.Power` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  373: `dense.factor.Restore` no reserva memoria (comprobado)
+  371: `dense.factor.Restore` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  386: `dense.factor.Larger` no reserva memoria (comprobado)
+  384: `dense.factor.Larger` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  393: `dense.factor.AddScaled` no reserva memoria (comprobado)
+  391: `dense.factor.AddScaled` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  410: `dense.factor.TimesScaled` no reserva memoria (comprobado)
+  408: `dense.factor.TimesScaled` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  417: `dense.factor.DivideScaled` no reserva memoria (comprobado)
+  415: `dense.factor.DivideScaled` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  437: `dense.factor.Measure` no reserva memoria (comprobado)
+  430: `dense.factor.Ratio` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  458: `dense.factor.Reflect` no reserva memoria (comprobado)
+  435: `dense.factor.Product` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  487: `dense.factor.Qr` puede reservar en 4 sitios
-      488:13 llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-      491:17 llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      492:21 llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      493:15 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-  538: `dense.factor.Apply` no reserva memoria (comprobado)
+  439: `dense.factor.SwapBinary` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  555: `dense.factor.ApplyRight` no reserva memoria (comprobado)
+  450: `dense.factor.Apply` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  576: `dense.factor.Residual` puede reservar en 2 sitios
-      590:14 llama a `List<F64>.Reserve`, que puede ampliar una lista
-      592:18 llama a `List<F64>.Push`, que puede ampliar una lista; puede repetirse
+  498: `dense.factor.Bounded` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  509: `dense.factor.Direct` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  565: `dense.factor.Transform` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  578: `dense.factor.Reflect` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  610: `dense.factor.ClearPivot` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  653: `dense.factor.Qr` puede reservar en 8 sitios
+      654:13 llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      657:17 llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      658:21 llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      659:17 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      660:16 llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      661:16 llama a `FillList<Binary>`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      662:18 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      713:29 llama a `Review`, que crea una lista, en dense/factor/pivots.n:218; puede repetirse
+  766: `dense.factor.Residual` puede reservar en 2 sitios
+      780:14 llama a `List<F64>.Reserve`, que puede ampliar una lista
+      782:18 llama a `List<F64>.Push`, que puede ampliar una lista; puede repetirse
       cumple `no_io`, `no_block`, `no_suspend`
-  606: `dense.factor.QrFactor.Rank` no reserva memoria (comprobado)
-  611: `dense.factor.QrFactor.Column` no reserva memoria (comprobado)
-  617: `dense.factor.QrFactor.Upper` puede reservar en 1 sitio
-      618:19 llama a `Triangle`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-  637: `dense.factor.QrFactor.Orthogonal` puede reservar en 1 sitio
-      639:19 llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-  654: `dense.factor.QrFactor.LeastSquares` puede reservar en 4 sitios
-      662:14 llama a `List<Binary>.Reserve`, que puede ampliar una lista
-      664:18 llama a `List<Binary>.Push`, que puede ampliar una lista; puede repetirse
-      669:24 llama a `Residual`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-      670:24 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-  687: `dense.factor.LeastSquares` puede reservar en 2 sitios
-      690:14 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      691:12 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+  796: `dense.factor.QrFactor.Rank` no reserva memoria (comprobado)
+  801: `dense.factor.QrFactor.Column` no reserva memoria (comprobado)
+  807: `dense.factor.QrFactor.Upper` puede reservar en 1 sitio
+      808:19 llama a `Triangle`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+  827: `dense.factor.QrFactor.Orthogonal` puede reservar en 3 sitios
+      830:19 llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      831:20 llama a `FillList<Binary>`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      832:22 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+  851: `dense.factor.QrFactor.LeastSquares` puede reservar en 4 sitios
+      859:14 llama a `List<Binary>.Reserve`, que puede ampliar una lista
+      861:18 llama a `List<Binary>.Push`, que puede ampliar una lista; puede repetirse
+      867:24 llama a `Residual`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      868:24 llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+  885: `dense.factor.LeastSquares` puede reservar en 2 sitios
+      888:14 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      889:12 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
 
 dense/factor/product.n
   9: `dense.factor.product.Multiply` puede reservar en 1 sitio
@@ -242,6 +258,58 @@ dense/factor/product.n
       cumple `no_io`, `no_block`, `no_suspend`
   78: `dense.factor.product.Diagonal` puede reservar en 1 sitio
       96:21 llama a `AtBoundary`, que crea una lista, en la línea 36; puede repetirse
+
+dense/factor/pivots.n
+  24: `dense.factor.pivots.Trim` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  30: `dense.factor.pivots.Greater` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  43: `dense.factor.pivots.Product` puede reservar en 1 sitio
+      47:18 llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  63: `dense.factor.pivots.Subtract` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  73: `dense.factor.pivots.Difference` puede reservar en 2 sitios
+      79:16 llama a `Difference`, que llama a `List<U64>.Push`, que puede ampliar una lista; puede repetirse
+      96:18 llama a `List<U64>.Push`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  102: `dense.factor.pivots.Shift` puede reservar en 3 sitios
+      103:18 llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      107:14 llama a `List<U64>.Push`, que puede ampliar una lista; puede repetirse
+      111:14 llama a `List<U64>.Push`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  119: `dense.factor.pivots.Divide` puede reservar en 5 sitios
+      128:19 llama a `Shift`, que llama a `List<U64>.Push`, que puede ampliar una lista; puede repetirse
+      129:20 llama a `Shift`, que llama a `List<U64>.Push`, que puede ampliar una lista; puede repetirse
+      132:14 llama a `List<U64>.Push`, que puede ampliar una lista
+      134:18 llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      135:20 llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  160: `dense.factor.pivots.Index` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  167: `dense.factor.pivots.Common` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  180: `dense.factor.pivots.Entry` puede reservar en 1 sitio; como mucho 1 reserva por llamada
+      185:36 llama a `Slice<U64>.ToList`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  188: `dense.factor.pivots.Dimension` puede reservar en 1 sitio
+      192:14 llama a `List<U64>.Push`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  201: `dense.factor.pivots.Review` reserva siempre en 14 sitios
+      208:25 llama a `Entry`, que llama a `Slice<U64>.ToList`, que puede ampliar una lista; puede repetirse
+      212:18 llama a `List<Integer>.Push`, que puede ampliar una lista; puede repetirse
+      215:17 llama a `Slice<I64>.ToList`, que puede ampliar una lista
+      216:21 llama a `Dimension`, que llama a `List<U64>.Push`, que puede ampliar una lista; puede repetirse
+      217:21 llama a `Product`, que llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      217:63 llama a `Product`, que llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      218:32 crea una lista
+      237:49 llama a `Product`, que llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      237:79 llama a `Product`, que llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      238:24 llama a `Shift`, que llama a `List<U64>.Push`, que puede ampliar una lista; puede repetirse
+      246:32 llama a `Product`, que llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      247:33 llama a `Product`, que llama a `FillList<U64>`, que llama a `List<U64>.Reserve`, que puede ampliar una lista; puede repetirse
+      248:33 llama a `Difference`, que llama a `List<U64>.Push`, que puede ampliar una lista; puede repetirse
+      252:39 llama a `Divide`, que llama a `List<U64>.Push`, que puede ampliar una lista; puede repetirse
 
 numeric.n
   7: `numeric.Dot` no reserva memoria (comprobado)
@@ -262,13 +330,37 @@ numeric.n
       no reserva con `fn(view F64) -> F64`
 
 limites.n
-  9: `limites.AddDigit` no reserva memoria (comprobado)
+  20: `limites.AddDigit` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  22: `limites.Square` no reserva memoria (comprobado)
+  33: `limites.Product` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  36: `limites.Compare` no reserva memoria (comprobado)
+  47: `limites.Highest` no reserva memoria (comprobado)
       cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
-  49: `limites.UpperLength` no reserva memoria (comprobado)
+  63: `limites.Bit` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  70: `limites.Below` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  83: `limites.Column` no reserva memoria (comprobado)
+  103: `limites.Root` no reserva memoria (comprobado)
+  130: `limites.Multiply` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  150: `limites.Threshold` no reserva memoria (comprobado)
+  156: `limites.Larger` no reserva memoria (comprobado)
+  160: `limites.Compare` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  197: `limites.Subtract` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  212: `limites.Digits` no reserva memoria (comprobado)
+  217: `limites.Cross` no reserva memoria (comprobado)
+  255: `limites.Combine` no reserva memoria (comprobado)
+  271: `limites.Remaining` no reserva memoria (comprobado)
+  282: `limites.Greater` no reserva memoria (comprobado)
+  288: `limites.UpperLength` no reserva memoria (comprobado)
+  306: `limites.Zero` no reserva memoria (comprobado)
+  314: `limites.Accumulate` no reserva memoria (comprobado)
+  328: `limites.Difference` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  352: `limites.Total` no reserva memoria (comprobado)
 
 valores.n
   6: `valores.TestNormaExtrema` reserva siempre en 1 sitio; como mucho 1 reserva por llamada
@@ -401,13 +493,13 @@ sistemas.n
   68: `sistemas.TestAjuste` reserva siempre en 14 sitios
       69:71 crea una lista
       70:24 crea una lista
-      71:25 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      76:24 llama a `QrFactor.Orthogonal`, que llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      71:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      76:24 llama a `QrFactor.Orthogonal`, que llama a `FillList<Binary>`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
       77:13 llama a `QrFactor.Upper`, que llama a `Triangle`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       78:24 llama a `Multiply`, que llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       79:26 llama a `Multiply`, que llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       88:26 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
-      92:25 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      92:25 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       93:28 crea una lista
       94:25 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
       94:42 crea una lista
@@ -424,13 +516,13 @@ sistemas.n
       105:25 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
       106:25 llama a `Solve`, que llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       107:25 llama a `Solve`, que llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-      108:28 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      108:28 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       110:25 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
-      111:25 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      111:25 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       115:72 crea una lista; puede repetirse
-      116:28 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      116:28 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       118:70 crea una lista; puede repetirse
-      119:29 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      119:29 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       121:71 crea una lista
       122:70 crea una lista
       123:25 llama a `Cholesky`, que llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
@@ -440,31 +532,31 @@ sistemas.n
   128: `sistemas.TestRechazos` reserva siempre en 34 sitios
       129:28 llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       131:25 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      132:25 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      132:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       133:25 llama a `Cholesky`, que llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       134:25 llama a `Solve`, que llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       134:43 crea una lista
-      135:25 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      135:25 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       135:50 crea una lista
       136:27 llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       138:25 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
       139:25 llama a `Cholesky`, que llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-      140:25 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      140:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       141:25 llama a `Solve`, que llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       141:42 crea una lista
-      142:25 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      142:25 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       142:49 crea una lista
       144:52 crea una lista
       146:25 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
       147:25 llama a `Cholesky`, que llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
-      148:25 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      148:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       149:25 llama a `Solve`, que llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       149:42 crea una lista
-      150:25 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      150:25 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       150:49 crea una lista
       151:25 llama a `Solve`, que llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       151:47 crea una lista
-      152:25 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      152:25 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       152:54 crea una lista
       153:24 llama a `Identity`, que llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       154:25 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
@@ -492,10 +584,10 @@ sistemas.n
       187:34 crea una lista
       188:25 llama a `Solve`, que llama a `LuFactor.Solve`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       188:43 crea una lista
-      189:25 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      189:25 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       189:50 crea una lista
       190:25 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
-      190:36 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      190:36 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       190:65 crea una lista
       191:25 llama a `CholeskyFactor.Solve`, que llama a `Slice<F64>.ToList`, que puede ampliar una lista
       191:36 llama a `Cholesky`, que llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
@@ -506,7 +598,7 @@ sistemas.n
       193:34 crea una lista
       195:66 crea una lista
       196:25 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      197:25 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      197:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       198:72 crea una lista
       199:25 llama a `Cholesky`, que llama a `Input`, que llama a `MatrixView.Copy`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       cumple `no_io`, `no_block`, `no_suspend`
@@ -514,39 +606,39 @@ sistemas.n
       204:65 crea una lista
       205:53 crea una lista; puede repetirse
       206:23 crea una lista; puede repetirse
-      207:29 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      209:28 llama a `QrFactor.Orthogonal`, que llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      207:29 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      209:28 llama a `QrFactor.Orthogonal`, que llama a `FillList<Binary>`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
       210:31 llama a `Multiply`, que llama a `Zeros`, que llama a `FillList<F64>`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       212:30 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
-      213:33 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      213:33 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       219:69 crea una lista
-      220:25 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      220:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       223:26 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
       223:55 crea una lista
       cumple `no_io`, `no_block`, `no_suspend`
   229: `sistemas.TestEscalasIndependientes` reserva siempre en 11 sitios
       232:51 crea una lista
-      233:25 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      233:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       234:18 crea una lista
       235:32 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
       235:54 crea una lista; puede repetirse
-      238:33 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      238:33 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       238:69 crea una lista; puede repetirse
       242:66 crea una lista
-      243:28 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      243:28 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       246:25 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
       246:48 crea una lista
       cumple `no_io`, `no_block`, `no_suspend`
   249: `sistemas.TestColumnaMaxima` reserva siempre en 10 sitios
       253:49 crea una lista
-      254:25 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      254:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       256:17 llama a `QrFactor.Upper`, que llama a `Triangle`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
       258:26 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
       258:46 crea una lista
       261:55 crea una lista
       262:55 crea una lista; puede repetirse
-      263:29 llama a `Qr`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
-      264:29 llama a `LeastSquares`, que llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      263:29 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      264:29 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
       264:67 crea una lista; puede repetirse
       cumple `no_io`, `no_block`, `no_suspend`
   268: `sistemas.TestEmpateDelDeterminante` reserva siempre en 8 sitios
@@ -558,6 +650,85 @@ sistemas.n
       278:22 crea una lista; puede repetirse
       279:83 crea una lista; puede repetirse
       280:33 llama a `Lu`, que llama a `Permutation`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  286: `sistemas.TestPivoteDeNormaCorregida` reserva siempre en 19 sitios
+      292:63 crea una lista
+      293:62 crea una lista
+      294:26 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      295:26 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      298:25 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      298:48 crea una lista
+      298:71 crea una lista
+      299:25 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      299:48 crea una lista
+      299:71 crea una lista
+      300:25 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      300:67 crea una lista
+      300:90 crea una lista
+      301:25 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      301:68 crea una lista
+      301:91 crea una lista
+      303:23 crea una lista
+      304:65 crea una lista; puede repetirse
+      305:29 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  311: `sistemas.TestRangoDeNormaCorregida` puede reservar en 14 sitios
+      318:71 crea una lista; puede repetirse
+      319:29 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      320:17 llama a `QrFactor.Upper`, que llama a `Triangle`, que llama a `List<F64>.Reserve`, que puede ampliar una lista; puede repetirse
+      325:33 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      325:56 crea una lista; puede repetirse
+      326:33 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      326:72 crea una lista; puede repetirse
+      328:34 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      328:57 crea una lista; puede repetirse
+      329:33 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      329:72 crea una lista; puede repetirse
+      332:76 crea una lista; puede repetirse
+      333:35 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      333:77 crea una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  340: `sistemas.TestUmbralGirado` reserva siempre en 7 sitios
+      344:75 crea una lista; puede repetirse
+      345:29 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      348:34 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      348:57 crea una lista; puede repetirse
+      349:42 crea una lista; puede repetirse
+      353:121 crea una lista
+      354:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  361: `sistemas.TestProyeccionPequena` reserva siempre en 20 sitios
+      363:38 crea una lista
+      367:53 crea una lista; puede repetirse
+      368:53 crea una lista; puede repetirse
+      369:29 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      370:28 llama a `QrFactor.Orthogonal`, que llama a `FillList<Binary>`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      372:29 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      372:52 crea una lista; puede repetirse
+      372:70 crea una lista; puede repetirse
+      373:29 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      373:68 crea una lista; puede repetirse
+      373:86 crea una lista; puede repetirse
+      374:29 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      374:67 crea una lista; puede repetirse
+      374:86 crea una lista; puede repetirse
+      376:53 crea una lista
+      378:26 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      378:68 crea una lista
+      381:62 crea una lista
+      382:29 llama a `LeastSquares`, que llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      382:77 crea una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  386: `sistemas.TestDesempateTrasReflejos` reserva siempre en 9 sitios
+      392:149 crea una lista; puede repetirse
+      395:29 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      396:31 crea una lista; puede repetirse
+      401:37 crea una lista; puede repetirse
+      403:33 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      405:33 llama a `QrFactor.LeastSquares`, que llama a `List<Binary>.Reserve`, que puede ampliar una lista; puede repetirse
+      408:151 crea una lista
+      409:25 llama a `Qr`, que llama a `Review`, que puede crear una lista, en dense/factor/pivots.n:218; puede repetirse
+      411:27 crea una lista
       cumple `no_io`, `no_block`, `no_suspend`
 
 calculo.n

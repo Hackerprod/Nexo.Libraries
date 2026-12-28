@@ -234,6 +234,11 @@
       "sistemas.TestEscalasIndependientes",
       "sistemas.TestColumnaMaxima",
       "sistemas.TestEmpateDelDeterminante",
+      "sistemas.TestPivoteDeNormaCorregida",
+      "sistemas.TestRangoDeNormaCorregida",
+      "sistemas.TestUmbralGirado",
+      "sistemas.TestProyeccionPequena",
+      "sistemas.TestDesempateTrasReflejos",
       "calculo.TestReducciones",
       "calculo.TestProbabilidades",
       "calculo.TestBiseccion",
@@ -267,21 +272,49 @@
     ],
     "salida_aislada": "Nexo.Math 0.1.0",
     "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 6: `f64_bits`, `f64_of_bits`, `list_append`, `list_room`, `math_sqrt`, `u64_high`",
-    "corpus": 1777,
-    "series": 20,
-    "paquete": "sha256:e4ec742e8c4fc1cbc798cb0b606b60c5d748cb58d860e9cc8ba46bebbcdfe6bd",
-    "ampliado": 3000,
-    "recursivas": 45,
+    "paquete": "sha256:0908a8227a37a237b386246a4f8daa3f202974bf3191f580b03c19afc62ef1d8",
+    "corpus": 1866,
+    "ampliado": 18778,
+    "recursivas": 50,
     "documentales_recursivos": 10,
-    "copia_mínima": 39,
+    "copia_mínima": 44,
+    "no_alloc_verificados": 110,
+    "series": 20,
     "muestras_seleccionadas": 900,
-    "registros": 2284,
-    "diagnósticos": 13,
+    "registros": 4460,
+    "diagnósticos": 14,
     "campañas": {
-      "confirmación": 6,
-      "inicial": 14
+      "confirmación": 9,
+      "inicial": 5,
+      "confirmación-larga": 3,
+      "ampliación": 3
     },
-    "orden_aislado": "python -B pruebas/reproducir.py \"$OUT/repeticion\" --binarios",
-    "huellas_iguales": 29
+    "qr_suplementario": {
+      "series": 3,
+      "muestras_seleccionadas": 135,
+      "registros": 780,
+      "diagnósticos": 3,
+      "campañas": {
+        "ampliación": 2,
+        "confirmación": 1
+      },
+      "casos_por_variante": 15867,
+      "bloques": 126,
+      "registros_diagnósticos": 81,
+      "control_aislado": {
+        "estado": "verificado",
+        "registros": 153,
+        "rondas": 15,
+        "orden": "python -B benchmarks/qr/variantes.py --auditar"
+      },
+      "control_copias": {
+        "registros_programa_mínimo": 204,
+        "registros_QR": 504,
+        "casos_QR_por_variante": 15993
+      }
+    },
+    "orden_aislado": "python -B pruebas/reproducir.py \"$OUT/repeticion\" --binarios --qr",
+    "huellas_iguales": 50,
+    "registros_diagnósticos": 672
   }
 }

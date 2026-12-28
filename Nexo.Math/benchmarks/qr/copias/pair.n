@@ -1,0 +1,25 @@
+use std.core;
+use std.time;
+
+struct Pair {
+    left: Array<U64, length: 210>;
+    right: Array<U64, length: 210>;
+}
+
+fn Empty() -> Pair with no_alloc, no_io, no_suspend, no_block {
+    let z: Array<U64, length: 210> = core.FillArray(U64(0));
+    return Pair(z, z);
+}
+
+fn Main() {
+    var total = U64(0);
+    let start = time.Ticks();
+    for i in 0..<1000000 {
+        var p = Empty();
+        p.left[i % 210] = U64(i);
+        p.right[(i * 3) % 210] = U64(i + 1);
+        total += p.left[i % 17] + p.right[i % 19];
+    }
+    let elapsed = time.Ticks() - start;
+    Print("{elapsed} {total}");
+}

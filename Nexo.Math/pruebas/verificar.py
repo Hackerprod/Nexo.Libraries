@@ -28,6 +28,7 @@ import scipy.integrate
 from scipy.spatial.transform import Rotation
 
 import fronteras
+import qr
 from distribucion import external, preflight, unchanged
 
 HERE = Path(__file__).resolve().parent
@@ -227,7 +228,8 @@ class Verdict:
 NAMES.update({7: "vectores", 8: "productos", 9: "probabilidades", 10: "dimensión fija",
               11: "extremos finitos", 12: "semisuma", 13: "Simpson", 14: "rechazos",
               15: "geometría", 16: "bisección", 17: "IEEE especiales",
-              18: "D1 ajuste extremo", 19: "D2 determinante extremo", 20: "D3 norma extrema"})
+              18: "D1 ajuste extremo", 19: "D2 determinante extremo", 20: "D3 norma extrema",
+              21: "D4 pivote, rango y proyección"})
 
 
 def corpus():
@@ -296,6 +298,7 @@ def corpus():
                 yield Case(13, degree, panels, 0, (limits,), small=panels == 16 and limits[0] == 0)
     yield Case(14, 0, 0, 0, (), "extremos", "errores tipados y centinela 17", True)
     yield from fronteras.cases(Case)
+    yield from qr.cases(Case)
 
 
 def bits(x):
@@ -529,7 +532,7 @@ def check_case(verdict, c, reader):
         check(low <= ref <= high and 0 < iterations <= 80, "intervalo de bisección")
         ieee(result, float((exact(low)+exact(high))/2), "semisuma de la raíz")
         close(verdict, "raíz positiva", result, ref)
-    elif op in (18, 19, 20):
+    elif op in (18, 19, 20, 21):
         fronteras.validate(c, reader, verdict)
 
 
@@ -549,7 +552,7 @@ def prior(case):
             return "+inf"
         return str(stable_norm(values))
 
-    if case.group != "extremos" or case.op in (18, 19, 20):
+    if case.group != "extremos" or case.op in (18, 19, 20, 21):
         return case.expected
     if case.op == 6:
         return ["Error.OutOfRange", "Error.OutOfRange", "2251799813685248", "0"]
@@ -612,8 +615,8 @@ def run(target, extended=False):
     check((np.__version__, scipy.__version__) == ("2.3.5", "1.17.0"), "versiones incorrectas")
     check(np.finfo(LD).nmant >= 63, "se necesita longdouble con al menos 64 bits significativos")
     if extended:
-        cases = list(fronteras.sample(Case))
-        seeds = dict(semilla_fronteras=fronteras.SAMPLE_SEED)
+        cases = list(fronteras.sample(Case)) + list(qr.sample(Case))
+        seeds = dict(semilla_fronteras=fronteras.SAMPLE_SEED, semilla_qr=qr.SEED, semilla_columnas=qr.MULTI_SEED)
     else:
         cases = list(corpus())
         seeds = dict(semilla_sistemas=SEED, semilla_vectores=SEED+1)
@@ -666,7 +669,7 @@ def run(target, extended=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directorio", type=Path, help="directorio para entradas, ejecutables y resultados")
-    parser.add_argument("--ampliado", action="store_true", help="muestreo adicional de las fronteras D1–D3")
+    parser.add_argument("--ampliado", action="store_true", help="muestreo adicional de las fronteras D1–D4")
     options = parser.parse_args()
     target = options.directorio.resolve()
     external(target)

@@ -37,9 +37,9 @@ fn AtBoundary(w: view Matrix) -> F64 {
     edit digits.Reserve(2 * w.rows);
     for i in 0..<w.rows {
         let x = Split(math.Abs(w.data[i * w.cols + i]));
-        exponent += x.exponent;
-        if x.value != 1.0 {
-            Multiply(edit digits, 4503599627370496 + math.Bits(x.value).BitAnd(4503599627370495));
+        exponent += x.Exponent;
+        if x.Value != 1.0 {
+            Multiply(edit digits, 4503599627370496 + math.Bits(x.Value).BitAnd(4503599627370495));
             exponent -= 52;
         }
     }
@@ -80,8 +80,8 @@ pub fn Diagonal(w: view Matrix) -> F64 with no_block, no_suspend, no_io {
     var value = 1.0;
     for i in 0..<w.rows {
         let x = Split(w.data[i * w.cols + i]);
-        exponent += x.exponent;
-        value *= x.value;
+        exponent += x.Exponent;
+        value *= x.Value;
         if math.Abs(value) >= 2.0 {
             value *= 0.5;
             exponent += 1;

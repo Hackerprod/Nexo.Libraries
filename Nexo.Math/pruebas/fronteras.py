@@ -1,4 +1,4 @@
-"""D1–D3. Oráculos de fracciones exactas para los extremos de representación."""
+"""D1–D4. Oráculos de fracciones exactas para los extremos de representación."""
 from collections import Counter
 from decimal import Decimal, localcontext
 from fractions import Fraction
@@ -230,6 +230,8 @@ def validate(c, reader, verdict):
     require(p == ref["orden"], "pivote por norma original")
     q, r = reader.array(m, n), reader.array(n, n)
     require(np.all(np.tril(r, -1) == 0.), "triangular superior")
+    if c.op == 21 and word(ref["primera_norma"]) >= N:
+        require(bits(abs(r[0,0])) == int(ref["primera_norma"]), "primera norma de R por bits")
     a, b = a.astype(LD), b.astype(LD)
     tol = 128*m*EPS
 
@@ -263,6 +265,8 @@ def validate(c, reader, verdict):
 
 def summary(cases):
     return {
+        "D4 familias": Counter(c.expected["familia"] for c in cases if c.op == 21),
+        "D4 ajustes": Counter(c.expected["ajuste"] for c in cases if c.op == 21),
         "D1 ajustes": Counter(c.expected["ajuste"] for c in cases if c.op == 18),
         "D2 respecto a s/2": Counter(c.expected["respecto_a_s_medios"] for c in cases if c.op == 19),
         "D2 resultados": Counter("OutOfRange" if c.expected["determinante"] == OUT else "bits"

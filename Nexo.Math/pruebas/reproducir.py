@@ -25,7 +25,7 @@ def verify(folder, names):
     return result
 
 
-def reproduce(out, binaries):
+def reproduce(out, binaries, qr):
     external(out)
     out.mkdir(exist_ok=True, parents=True)
     if any(out.iterdir()):
@@ -55,6 +55,18 @@ def reproduce(out, binaries):
                   ampliado=verify(out/"ampliado", expected["ampliado_igual_en_copia_limpia"]))
     if binaries:
         report["compilación"] = verify(out/"banco", expected["compilaciones_iguales_en_copia_limpia"])
+    if qr:
+        options = ["--solo-validar"]
+        if binaries:
+            options.append("--contrastar")
+        command("benchmarks/qr/comparar.py", "qr", *options)
+        report["qr"] = verify(out/"qr", expected["datos_qr"])
+        sys.path.insert(0, str(copy/"pruebas"))
+        import bloques
+        bloques.run(out/"qr", out/"principal"/"debug")
+        report["bloques"] = verify(out/"qr", expected["bloques"])
+        if binaries:
+            report["compilación_qr"] = verify(out/"qr", expected["compilaciones_qr"])
     unchanged(original, copy, complete=True)
     (out/"reproducción.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n")
     total = sum(len(v) for k, v in report.items() if k != "paquete")
@@ -66,5 +78,6 @@ if __name__ == "__main__":
     parser.add_argument("destino", type=Path)
     parser.add_argument("--binarios", action="store_true",
                         help="comprobar los tres ejecutables y el C emitido de la medición publicada")
+    parser.add_argument("--qr", action="store_true", help="incluir el ensayo adicional de QR")
     args = parser.parse_args()
-    reproduce(args.destino.resolve(), args.binarios)
+    reproduce(args.destino.resolve(), args.binarios, args.qr)

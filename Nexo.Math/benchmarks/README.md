@@ -1,6 +1,6 @@
 # Banco de rendimiento de Nexo.Math
 
-El [informe actual](resultados/informe.md) presenta tiempos, dispersión y diagnósticos de la distribución completa. Las [dos campañas anteriores](historico/README.md) quedan separadas. Los tres programas consumen el mismo banco. Las herramientas de este directorio son externas a la biblioteca.
+El [informe actual](resultados/informe.md) presenta tiempos, dispersión y diagnósticos de la distribución completa. Las [tres campañas anteriores](historico/README.md) quedan separadas. Los tres programas consumen el mismo banco. Las herramientas de este directorio son externas a la biblioteca. Un [ensayo adicional de QR](qr/README.md) comprueba por separado el coste de la selección de reflectores y su efecto en los casos de D4.
 
 ## Ejecutar
 
@@ -9,7 +9,7 @@ Se necesita Linux x86-64 con `taskset`, GCC y G++, Nexo 0.9.0 de la revisión `b
 Desde `Nexo.Math/`, con las dependencias disponibles, una orden genera los datos, compila los tres comparadores, valida todos los componentes, mide, repite las series ruidosas y genera los diagnósticos y el informe.
 
 ```sh
-python -B benchmarks/ejecutar.py "$(mktemp -d)"
+python -B benchmarks/confirmar.py "$(mktemp -d)"
 ```
 
 Se puede sustituir `$(mktemp -d)` por una ruta nueva para conservar los resultados en un lugar conocido. Dentro quedan `resultados/informe.md`, las muestras, los datos de entrada, los ejecutables y el C emitido. Para la comprobación corta, usa otra carpeta limpia.
@@ -47,11 +47,19 @@ En MM de reuso se llama a `Gemm`, `noalias()` o `gemm` según la biblioteca. En 
 
 Se usan `std.time.Ticks`, `std::chrono::steady_clock` y `std::time::Instant`. El intervalo cubre el cálculo y el consumo de salidas. Se excluyen lectura, impresión, compilación, exportación de controles y comprobación externa. Un proceso auxiliar registra el RSS máximo del hijo con `wait4`. Cada fila de los CSV conserva programa, fase, caso, intento, ronda, repeticiones, operaciones, ns, suma y RSS.
 
-El lanzador elige la segunda CPU disponible para la serie inicial y otras dos, si están disponibles, para las campañas independientes. La lista de CPU se recorre desde la segunda y se vuelve a la primera al llegar al final. Pueden elegirse explícitamente con `--cpu`, `--alterno` y `--reserva`. Los objetivos iniciales son 190 ms en la calibración y 320 ms tras observar dispersión. En cada serie los tres programas se ejecutan por turnos en una misma CPU, con dos calentamientos por programa, calibración común, prueba de crecimiento al duplicar el trabajo y 15 rondas. Los órdenes comienzan con Nexo, Eigen y nalgebra de forma cíclica. La MAD es la mediana de las desviaciones absolutas respecto de la mediana. Se usa el percentil 90 con interpolación lineal.
+El [lanzador](confirmar.py) comienza en la segunda CPU disponible y reserva hasta otras cuatro para campañas independientes. En una máquina con CPU de 0 a 4 el orden predeterminado del banco es 1, 2, 3, 0 y 4. La opción `--cpu` admite la lista completa en el orden deseado. Los objetivos iniciales son 190 ms en la calibración y 320 ms tras observar dispersión. En cada serie los tres programas se ejecutan por turnos en una misma CPU, con dos calentamientos por programa, calibración común, prueba de crecimiento al duplicar el trabajo y 15 rondas. Los órdenes comienzan con Nexo, Eigen y nalgebra de forma cíclica. La MAD es la mediana de las desviaciones absolutas respecto de la mediana. Se usa el percentil 90 con interpolación lineal.
 
-Si alguna muestra queda por debajo de 100 ms se recalibra la serie completa. Con MAD superior al 5 % se conservan carga, límites y contadores de CPU antes y después del ensayo y se repiten las 15 rondas. Un segundo exceso deja esa serie inconclusa. La confirmación usa los mismos ejecutables e insumos, otra CPU y objetivos 3,5 veces mayores. Si quedan casos inconclusos y hay un tercer núcleo, la ampliación independiente los mide con objetivos siete veces mayores que en la serie inicial. Cada cambio de condiciones conserva todos los registros anteriores y se restringe a los casos pendientes. Al agotar esas condiciones, cualquier caso inconcluso hace terminar el programa con error. Los resultados no mezclan muestras de intentos distintos.
+Si alguna muestra queda por debajo de 100 ms se recalibra la serie completa. Con MAD superior al 5 % se conservan carga, límites y contadores de CPU antes y después del ensayo y se repiten las 15 rondas. Un segundo exceso deja esa serie inconclusa. La confirmación usa los mismos ejecutables e insumos, otra CPU y objetivos 3,5 veces mayores. Si quedan casos inconclusos y hay un tercer núcleo, la ampliación independiente los mide con objetivos siete veces mayores que en la serie inicial. Para el ruido persistente se admiten otras dos condiciones con objetivos 14 y 28 veces mayores, siempre en CPU distintas. Cada cambio de condiciones conserva todos los registros anteriores y se restringe a los casos pendientes. Al agotar esas condiciones, cualquier caso inconcluso hace terminar el programa con error. Los resultados no mezclan muestras de intentos distintos.
 
-Los informes de compilación, carga y medición se imprimen sin rutas privadas. El [registro inicial](resultados/resumen.json) y sus [muestras](resultados/muestras.csv) incluyen los intentos descartados. La [campaña de confirmación](resultados/confirmación/resumen.json) conserva sus [condiciones](resultados/confirmación/condiciones.json) y [muestras](resultados/confirmación/muestras.csv). El [resumen de selección](resultados/selección.json) contiene una única serie válida por caso.
+La campaña de esta distribución se inició con [ejecutar.py](ejecutar.py), el lanzador original de tres condiciones. Al seguir habiendo dispersión en la última, se guardó la [selección inconclusa](resultados/corte-3.json) y se reanudó exclusivamente para los pendientes. La [continuación](resultados/continuación.json) identifica los lanzadores, el corte y los datos anteriores por huella. El [auditor original](auditar.py) conserva sus funciones de verificación de las series, los controles y los ejecutables. Para las campañas con más condiciones, `confirmar.py` aplica esas funciones a cada una y reconstruye el historial completo. Se comprueba también que cada corte sea la selección que se obtiene de los intentos anteriores.
+
+Si ya se usó `ejecutar.py` y quedaron casos inconclusos, la orden siguiente amplía esa misma campaña en una máquina de cinco CPU. Requiere el directorio externo original con sus binarios y datos intactos. Los tres primeros números deben coincidir con las CPU utilizadas. Con un directorio nuevo basta la orden de la primera sección.
+
+```sh
+python -B benchmarks/confirmar.py "$OUT/banco" --reanudar --cpu 1 2 3 0
+```
+
+Los informes de compilación, carga y medición se imprimen sin rutas privadas. El [registro inicial](resultados/resumen.json) y sus [muestras](resultados/muestras.csv) incluyen los intentos descartados. La [campaña de confirmación](resultados/confirmación/resumen.json) conserva sus [condiciones](resultados/confirmación/condiciones.json) y [muestras](resultados/confirmación/muestras.csv). El [resumen de selección](resultados/selección.json) contiene una única serie válida por caso. La [ampliación](resultados/ampliación/resumen.json) conserva igualmente sus [condiciones](resultados/ampliación/condiciones.json) y [muestras](resultados/ampliación/muestras.csv). El ensayo de [confirmación-larga](resultados/confirmación-larga/resumen.json) incluye sus [condiciones](resultados/confirmación-larga/condiciones.json) y [muestras](resultados/confirmación-larga/muestras.csv). Las [condiciones de la ejecución](condiciones.md) permiten comprobar las CPU, los intervalos y la carga de las dos campañas.
 
 ## Diagnóstico
 
@@ -61,20 +69,20 @@ Todo cociente mayor que 2 activa un ensayo dirigido en los tres programas. Se gu
 - En Eigen se desactivan la vectorización de la biblioteca y la de GCC.
 - En Rust se desactiva la autovectorización de LLVM y se restringe la detección de `matrixmultiply` mediante `MMTEST_FEATURE=sse2` en otro directorio de compilación. La ruta de GEMM pierde el despacho a AVX-512.
 
-Las [muestras auxiliares](resultados/diagnóstico/muestras.csv) alternan el binario original y el de control. La ronda 0 es el calentamiento. Se conservan los siete pares siguientes y se compara el cociente de las medianas. Estas variantes sirven para estudiar un mecanismo sobre el mismo dato. Las cifras principales proceden siempre de la compilación optimizada con las opciones comunes.
+Las [muestras auxiliares](resultados/diagnóstico/muestras.csv) alternan el binario original y el de control. La ronda 0 es el calentamiento. Se conservan los siete pares siguientes y se compara el cociente de las medianas. Estas variantes sirven para estudiar un mecanismo sobre el mismo dato. Las cifras principales proceden siempre de la compilación optimizada con las opciones comunes. En 27 de los 84 grupos auxiliares de siete tiempos, la MAD relativa superó el 5 %, con un máximo de 13,87 %. Los cocientes de estas variantes son exploratorios. La [tabla de condiciones](condiciones.md) explica cómo comprobar esa dispersión.
 
 Una [prueba independiente de selección de ISA](isa/README.md) usa exclusivamente la biblioteca estándar. Documenta la limitación [Nexo#42](https://github.com/Hackerprod/Nexo/issues/42) en las opciones aceptadas por la CLI de Nexo y examina el código que GCC genera para una actualización de vector.
 
 
 ## Revisar las muestras
 
-Desde `Nexo.Math/`, la primera orden reproduce la comprobación de las muestras publicadas. La segunda se usa después de ejecutar una campaña propia, con `OUT` como directorio absoluto externo y `$OUT/banco` como destino empleado en `ejecutar.py`.
+Desde `Nexo.Math/`, la primera orden reproduce la comprobación de las muestras publicadas. La segunda se usa después de ejecutar una campaña propia, con `OUT` como directorio absoluto externo y `$OUT/banco` como destino empleado en `confirmar.py`.
 
 ```sh
-python -B benchmarks/auditar.py
-python -B benchmarks/auditar.py "$OUT/banco"
+python -B benchmarks/confirmar.py --auditar
+python -B benchmarks/confirmar.py --auditar "$OUT/banco"
 ```
 
-La auditoría reconstruye los controles por bits, los calentamientos, el orden rotativo, los pares de crecimiento, las medianas, la dispersión y los diagnósticos. Con los ejecutables disponibles, vuelve a exportar los dos bancos de cada variante y comprueba las huellas de los seis binarios y del C. La auditoría usa también el consumidor del corpus para recuperar las diagonales de U de los cuatro bancos de LU y calcular su producto racional. Los exponentes de los productos fueron 321 y 320 para orden 64 y 771 en ambas entradas de orden 128. En estos casos se calcula el producto escalado sin activar la ruta de enteros de precisión ampliada.
+La auditoría reconstruye los controles por bits, los calentamientos, el orden rotativo, los pares de crecimiento, las medianas, la dispersión y los diagnósticos. Durante la generación del informe con los ejecutables disponibles, vuelve a exportar los dos bancos de cada variante y comprueba las huellas de los seis binarios y del C. La auditoría usa también el consumidor del corpus para recuperar las diagonales de U de los cuatro bancos de LU y calcular su producto racional. Los exponentes de los productos fueron 321 y 320 para orden 64 y 771 en ambas entradas de orden 128. En estos casos se calcula el producto escalado sin activar la ruta de enteros de precisión ampliada.
 
 El [contraste](resultados/contraste.json) guarda los controles completos y las huellas de Rust y Cargo dentro del sistema de herramientas seleccionado. En `entorno.json` se registran también las rutas de compilación relativas y las huellas de los ejecutables invocados a través de `PATH`, que pueden ser el mismo selector de rustup.

@@ -1,0 +1,84 @@
+{
+  "núcleo": 3,
+  "C": "971f71c046a5eb4548b47a39e9286c10561624e19b84abd3a912e50acd627d8c",
+  "compilación": [
+    "gcc",
+    "-std=gnu11",
+    "-w",
+    "-fno-strict-aliasing",
+    "-ffp-contract=off",
+    "-O3",
+    "-DNDEBUG",
+    "-pg",
+    "../nexo.c",
+    "-pthread",
+    "-lm",
+    "-ldl",
+    "-o",
+    "instrumentado"
+  ],
+  "perfil": [
+    "gprof",
+    "-b",
+    "-p",
+    "-S",
+    "símbolos.txt",
+    "instrumentado",
+    "gmon.out"
+  ],
+  "símbolos": "9fa98ffd3f03588c808caf5b52f293a0662229266ed501dae6594276b4fc7d66",
+  "ejecutable": "e1bbc157829159c65633dcdf23ef6ef6509fa78d652d4b89692fbe68039b33f9",
+  "fuentes": "ae54f2f638b8f18beeb0ed6dffcfcdc78f8bc9d2743d4e29b19c23f26a365f11",
+  "nm": "GNU nm (GNU Binutils for Debian) 2.44",
+  "gprof": "GNU gprof (GNU Binutils for Debian) 2.44",
+  "casos": {
+    "QR-16": {
+      "orden": [
+        "taskset",
+        "-c",
+        "3",
+        "./instrumentado",
+        "../entrada-31.bin",
+        "16",
+        "50000"
+      ],
+      "solución": "19bdf0d8a912e3d18037a8a7ea194e57de422014163cf563081184fdc1d796d5",
+      "repeticiones": 50000,
+      "control": 13893026524501639169,
+      "ns_instrumentado": 8319480748,
+      "perfil": "f89bf91ea7b92db39d2adc37d9cd3f525b801ffa13d821cbf9e1e63e32f4f4df"
+    },
+    "QR-48": {
+      "orden": [
+        "taskset",
+        "-c",
+        "3",
+        "./instrumentado",
+        "../entrada-32.bin",
+        "48",
+        "5000"
+      ],
+      "solución": "68ec267eb118764a87841d8c38dff50857ad9ec63a8320e6285edc634b559624",
+      "repeticiones": 5000,
+      "control": 4662847711807012865,
+      "ns_instrumentado": 6884082791,
+      "perfil": "54865ad2390445bbacfce88534b8b716ccfb8db96ca96ebd6ef1b68a56cd201e"
+    },
+    "QR-96": {
+      "orden": [
+        "taskset",
+        "-c",
+        "3",
+        "./instrumentado",
+        "../entrada-33.bin",
+        "96",
+        "1000"
+      ],
+      "solución": "e01a7193dd382d8a7009815389dd5c2c268e457a25729c8f92403f8e613543a5",
+      "repeticiones": 1000,
+      "control": 4653957550411087871,
+      "ns_instrumentado": 7192062948,
+      "perfil": "f2ee4bc74b8e643ba21f59111227dd9d2f909a3c5d38309254ab6a240db65e33"
+    }
+  }
+}

@@ -41,7 +41,7 @@ El informe `exactitud.json` incluye el peor caso por métrica, los límites y la
 
 ## Regresiones en los límites de representación
 
-El [oráculo de fronteras](fronteras.py) genera 637 casos fijos del corpus principal. También permite repetir las 3.000 comprobaciones complementarias, con 1.000 entradas por familia y `random.Random(20261230)`. El [informe ampliado](resultados/ampliado.json) corresponde al `exactitud.json` de esta segunda orden.
+El [oráculo de fronteras](fronteras.py) genera 637 casos fijos y el [oráculo de pivoteo](qr.py) añade otros 89. Con ellos, el corpus principal reúne 1.866 casos. El [informe ampliado](resultados/ampliado.json) corresponde a las 18.778 entradas de la orden siguiente. Incluye 1.000 por familia D1–D3 con `random.Random(20261230)` y 15.778 para D4.
 
 ```sh
 "$OUT/venv/bin/python" -B pruebas/verificar.py "$OUT/ampliado" --ampliado
@@ -54,13 +54,26 @@ Cada ejecución escribe primero el manifiesto con todas las entradas identificad
 | 18 · D1 | A de una o dos columnas seguida de b. Se calcula el ajuste analítico sobre fracciones exactas, incluida la proyección del residuo. Se comprueban rango, permutación, Q, R, solución y residuo. Las dos interfaces de ajuste deben coincidir por bits. Para los casos axiales, k=1, se exigen además los bits exactos del oráculo. |
 | 19 · D2 | Matriz diagonal con posibles cambios de signo y permutaciones de filas. Se cuenta la paridad de las inversiones y se convierte a F64 el producto racional una sola vez. El resultado debe coincidir por bits o dar `OutOfRange` cuando redondee a cero o infinito. |
 | 20 · D3 | Vector de dos a cuatro elementos. Se verifican la norma fija y la dinámica, QR de la columna y el ajuste tomando esa columna como segundo miembro. La raíz de la suma de cuadrados se aproxima en decimal y se decide el redondeo comparando cuadrados de puntos medios racionales. En el máximo, sus empates y el desbordamiento se exige coincidencia por bits. |
+| 21 · D4 | A de una a nueve columnas seguida de b. Gram-Schmidt sin normalizar calcula con fracciones el primer máximo actual, el rango por cuadrados, la solución por sustitución y el residuo. En una y dos columnas se exige además acuerdo previo con las fórmulas de determinantes de D1. Se exige la primera diagonal en valor absoluto por bits cuando su norma es normal. |
+
+Los datos D4 cubren las dos orientaciones de cada columna, escalas próximas a s y M, intercambios de fila, cancelaciones entre términos de distinto orden, columnas casi proporcionales o casi ortogonales y un paso a cada lado del umbral. El generador de perturbaciones usa `random.Random(793789)`. La muestra de tres a nueve columnas usa `numpy.random.default_rng(511679)`. Incluye 200 bloques extremos, 120 matrices densas, 180 matrices de Hadamard reordenadas y 150 dependencias exactas. El ajuste se contrasta en las dos interfaces, incluida cada carga no nula. El [detalle de QR](../docs/qr.md) explica cómo interpretar el rango y los límites de precisión.
 
 Sea s=2⁻¹⁰⁷⁴, ε=2⁻⁵² y t=128mε. En estas matrices pequeñas la ortogonalidad de Q admite t en norma infinito. La reconstrucción de la matriz permutada admite t·‖A‖∞ + ns/2, incluida la cuantización de R al extraerla. Cada componente de solución admite el mayor entre dos pasos subnormales y t por la magnitud de referencia. Una componente no nula debe conservarse. La norma del residuo admite 2t·(‖A‖F·‖x‖₂ + ‖b‖₂) + s/2. Las cotas del grupo ordinario permanecen independientes.
 
+## Pivotes tardíos con 10 a 32 columnas
+
+El [control adicional](bloques.py) construye 126 matrices mediante columnas de Hadamard de longitud m, la primera potencia de dos mayor o igual al número de columnas. La columna inicial es 4h₀. Las demás contienen un término común h₀/8 y una columna ortogonal de peso 2+i/32, salvo las dos últimas, con peso 1. Se permutan filas y columnas con PCG64 y semilla 289371. Se ensayan escalas 2⁻⁸⁰⁰, 1 y 2⁸⁰⁰.
+
+- En 54 entradas se mueve la primera componente de la última columna cero o un paso de representación. Tras retirar las direcciones anteriores, la diferencia de cuadrados de las dos últimas normas, antes de escalar, es 2δ + δ²‖Pe₀‖², donde δ es el paso con signo y P la proyección sobre el complemento del prefijo. El signo de δ decide el pivote. Con δ=0 se respeta el orden dejado por los intercambios.
+- En 54 entradas se cambia la última columna por d·h, con d igual a 4mε o a uno de sus vecinos. El rango es completo únicamente para el vecino superior.
+- En 18 entradas se sustituye la última columna por la suma de otras dos y se exige un defecto de rango de una unidad.
+
+Se verifican rango y pivotes contra fracciones exactas, con un segundo cálculo analítico del rango en las 126 entradas y del orden en las primeras dos familias. Las cargas son combinaciones con signos aleatorios salvo en la familia de rango, que usa cero para aislar la decisión. La [ejecución](resultados/bloques.json) contrasta ambos métodos de ajuste, la factorización y la solución del código entregado y de la variante que fuerza la transformación ampliada. Se exige salida idéntica en el binario optimizado y en depuración para el código entregado.
+
 ## Reproducción en una copia independiente
 
-Con las dependencias del [banco](../benchmarks/README.md) disponibles, una orden crea una copia aislada de la distribución y directorios vacíos para los resultados y ejecuta distribución, ambos corpus y el banco con `--solo-validar`. Comprueba 25 [huellas de datos y resultados](resultados/reproducción.json). En el mismo entorno de compilación se puede añadir `--binarios` para verificar también los tres comparadores y el C emitido.
+Con las dependencias del [banco](../benchmarks/README.md) disponibles, una orden crea una copia aislada de la distribución y directorios vacíos para los resultados y ejecuta distribución, ambos corpus y el banco con `--solo-validar`. Comprueba 25 [huellas de datos y resultados](resultados/reproducción.json). Añadir `--binarios` verifica además los tres comparadores y el C emitido. La opción `--qr` incluye el [ensayo de QR](../benchmarks/qr/README.md) con seis huellas de datos y resultados. Añade cinco de los bloques grandes y otras diez de ejecutables y archivos C cuando se usa también `--binarios`. En conjunto se verifican 50 huellas. Para comparar binarios hace falta el mismo entorno de compilación.
 
 ```sh
-"$OUT/venv/bin/python" -B pruebas/reproducir.py "$OUT/repeticion" --binarios
+"$OUT/venv/bin/python" -B pruebas/reproducir.py "$OUT/repeticion" --binarios --qr
 ```

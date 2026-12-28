@@ -282,3 +282,134 @@ fn TestEmpateDelDeterminante() {
         }
     }
 }
+
+fn TestPivoteDeNormaCorregida() {
+    let x = math.FromBits(9216302312224011387);
+    let y = math.FromBits(9216157443250706045);
+    let u = math.FromBits(9218130564252598584);
+    let w = math.FromBits(9212498473391867915);
+    let top = math.FromBits(9218868437227405311);
+    let first = test.Value(dense.FromRows(2, 2, [top, x, 0.0, y]));
+    let second = test.Value(dense.FromRows(2, 2, [u, top, w, 0.0]));
+    let qr1 = test.Value(factor.Qr(first.AsView()));
+    let qr2 = test.Value(factor.Qr(second.AsView()));
+    AssertEq(qr1.Column(0), Some(0));
+    AssertEq(qr2.Column(0), Some(1));
+    AssertEq(test.Value(qr1.LeastSquares([top, 0.0])).Solution, [1.0, 0.0]);
+    AssertEq(test.Value(qr2.LeastSquares([top, 0.0])).Solution, [0.0, 1.0]);
+    AssertEq(test.Value(factor.LeastSquares(first.AsView(), [top, 0.0])).Solution, [1.0, 0.0]);
+    AssertEq(test.Value(factor.LeastSquares(second.AsView(), [top, 0.0])).Solution, [0.0, 1.0]);
+    // Una diferencia de s² no es empate, aunque ambas raíces redondeen a M.
+    for tail in [0.0, math.FromBits(1)] {
+        let a = test.Value(dense.FromRows(2, 2, [top, top, 0.0, tail]));
+        let qr = test.Value(factor.Qr(a.AsView()));
+        AssertEq(qr.Column(0), Some(if tail == 0.0 then 0 else 1));
+        AssertEq(qr.Rank(), 1);
+    }
+}
+
+fn TestRangoDeNormaCorregida() {
+    let x = math.FromBits(9216302312224011387);
+    let y = math.FromBits(9216157443250706045);
+    let top = math.FromBits(9218868437227405311);
+    let central = math.Bits(3.0 * math.Pow(2.0, 972.0));
+    for j in 0..<4 {
+        let d = math.FromBits(central + U64(j) - 2);
+        let a = test.Value(dense.FromRows(3, 2, [x, 0.0, y, 0.0, 0.0, d]));
+        let qr = test.Value(factor.Qr(a.AsView()));
+        let r = qr.Upper();
+        AssertEq(math.Abs(Value(r.AsView(), 0, 0)), top);
+        AssertEq(math.Abs(Value(r.AsView(), 1, 1)), d);
+        AssertEq(qr.Rank(), if j == 0 then 1 else 2);
+        if j == 0 {
+            AssertEq(test.Error(qr.LeastSquares([x, y, d])), Error.RankDeficient(1));
+            AssertEq(test.Error(factor.LeastSquares(a.AsView(), [x, y, d])), Error.RankDeficient(1));
+        } else {
+            let fit = test.Value(qr.LeastSquares([x, y, d]));
+            AssertEq(test.Value(factor.LeastSquares(a.AsView(), [x, y, d])).Solution, fit.Solution);
+            test.Near(fit.Solution[0], 1.0, 16.0 * epsilon);
+            test.Near(fit.Solution[1], 1.0, 16.0 * epsilon);
+            let swap = test.Value(dense.FromRows(3, 2, [0.0, d, x, 0.0, y, 0.0]));
+            let fit2 = test.Value(factor.LeastSquares(swap.AsView(), [d, x, y]));
+            test.Near(fit2.Solution[0], 1.0, 16.0 * epsilon);
+            test.Near(fit2.Solution[1], 1.0, 16.0 * epsilon);
+        }
+    }
+}
+
+fn TestUmbralGirado() {
+    let threshold = math.Bits(epsilon * 2.0);
+    for j in 0..<3 {
+        let d = math.FromBits(threshold + U64(j) - 1);
+        let a = test.Value(dense.FromRows(2, 2, [35.0, -123.0 * d, 123.0, 35.0 * d]));
+        let qr = test.Value(factor.Qr(a.AsView()));
+        AssertEq(qr.Rank(), if j == 2 then 2 else 1);
+        if j == 2 {
+            let fit = test.Value(qr.LeastSquares([35.0, 123.0]));
+            AssertEq(fit.Solution, [1.0, 0.0]);
+        }
+    }
+    let delta = 4.0 * epsilon;
+    let a = test.Value(dense.FromRows(4, 4, [0.5, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, delta]));
+    let qr = test.Value(factor.Qr(a.AsView()));
+    AssertEq(qr.Rank(), 3);
+    AssertEq(qr.Column(0), Some(2));
+    AssertEq(qr.Column(1), Some(1));
+    AssertEq(qr.Column(2), Some(0));
+}
+
+fn TestProyeccionPequena() {
+    let s = math.FromBits(1);
+    for power in [53.0, 54.0, 100.0, 500.0] {
+        let scale = math.Pow(2.0, power);
+        let h = s * scale;
+        let load = h * scale;
+        let a = test.Value(dense.FromRows(2, 1, [s, h]));
+        let b = test.Value(dense.FromRows(2, 1, [h, s]));
+        let qr = test.Value(factor.Qr(a.AsView()));
+        let q = test.Value(qr.Orthogonal());
+        AssertEq(math.Abs(Value(q.AsView(), 0, 0)), 1.0 / scale);
+        AssertEq(test.Value(qr.LeastSquares([load, 0.0])).Solution, [1.0]);
+        AssertEq(test.Value(factor.LeastSquares(a.AsView(), [load, 0.0])).Solution, [1.0]);
+        AssertEq(test.Value(factor.LeastSquares(b.AsView(), [0.0, load])).Solution, [1.0]);
+    }
+    let mixed = test.Value(dense.FromRows(2, 1, [s, 2.0]));
+    let top = math.FromBits(9218868437227405311);
+    let fit = test.Value(factor.LeastSquares(mixed.AsView(), [top, 0.0]));
+    AssertEq(math.Bits(fit.Solution[0]), U64(4372995238176751615));
+    let tiny = math.Pow(2.0, -500.0);
+    let cancel = test.Value(dense.FromRows(3, 1, [1.0, tiny, 1.0]));
+    let result = test.Value(factor.LeastSquares(cancel.AsView(), [1.0, 2.0, -1.0]));
+    test.Near(result.Solution[0], tiny, 16.0 * epsilon * tiny);
+}
+
+fn TestDesempateTrasReflejos() {
+    let threshold = math.Bits(4.0 * epsilon);
+    for j in 0..<3 {
+        let d = math.FromBits(threshold + U64(j) - 1);
+        // Una matriz de Hadamard con la primera columna en el umbral.
+        // El bloque transpuesto tiene ambos saltos distintos de una copia.
+        let data = test.Value(dense.FromRows(4, 5, [-d, d, d, -d, 99.0, 1.0, 1.0, -1.0, -1.0, 99.0, 1.0, 1.0, 1.0, 1.0, 99.0, 1.0, -1.0, 1.0, -1.0, 99.0]));
+        let original = data.AsView();
+        let block = test.Value(original.Block(0, 0, 4, 4));
+        let qr = test.Value(factor.Qr(block.Transpose()));
+        let order = [1, 2, 3, 0];
+        for i in 0..<4 {
+            AssertEq(qr.Column(i), Some(order[i]));
+        }
+        AssertEq(qr.Rank(), if j == 2 then 4 else 3);
+        let zeros = [0.0, 0.0, 0.0, 0.0];
+        if j == 2 {
+            AssertEq(test.Value(qr.LeastSquares(zeros)).Solution, zeros);
+        } else {
+            AssertEq(test.Error(qr.LeastSquares(zeros)), Error.RankDeficient(3));
+        }
+    }
+    let a = test.Value(dense.FromRows(5, 4, [6.0, -3.0, 3.0, -3.0, -6.0, 8.0, 2.0, 7.0, 4.0, -3.0, 1.0, 8.0, -9.0, 1.0, -8.0, -3.0, -5.0, -3.0, -8.0, -9.0]));
+    let qr = test.Value(factor.Qr(a.AsView()));
+    AssertEq(qr.Rank(), 3);
+    let order = [3, 0, 2, 1];
+    for i in 0..<4 {
+        AssertEq(qr.Column(i), Some(order[i]));
+    }
+}
