@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parents[1]
 examples = re.findall(r"^```nexo\n(.*?)^```$", (root / "README.md").read_text(), re.M | re.S)
 expected = ["20.0 8.0 160.0 64.0", "0..<2 110.0 80.0", "192.0", "1.0 0.25 1.0 0.0", "Guardar true false",
             "Café & té 2 false", "true 1 save 1 1 2", "true 2 true", "2 color var(--Ink) true true true",
-            "20px 90px 7px", "true false true 1 false"]
+            "20px 90px 7px", "true false true 1 false", "12px 20px true 1"]
 if len(examples) != len(expected):
     raise SystemExit("Revisar el número de ejemplos Nexo del README")
 
@@ -80,20 +80,22 @@ def setup(base, relative):
     if tomllib.loads(file.read_text()) != lock(path):
         raise SystemExit(f"Revisar {file}")
     unchanged(app)
-    subprocess.run(["nexo", "check"], cwd=app, check=True)
-    direct = subprocess.check_output(["nexo", "run", "--no-hot"], cwd=app)
-    subprocess.run(["nexo", "build", "--no-hot", "-o", "media"], cwd=app, check=True)
-    binary = subprocess.check_output(["./media"], cwd=app)
-    if not direct == binary == (expected[-1] + "\n").encode():
-        raise SystemExit(f"Ejemplo de medios {path}, {direct!r}, {binary!r}")
-    unchanged(app)
-    print(f"README 11, {path}, {checksum}, run y build")
+    for index, name in ((11, "media"), (12, "cascade")):
+        (app / "main.n").write_text(examples[index-1])
+        subprocess.run(["nexo", "check"], cwd=app, check=True)
+        direct = subprocess.check_output(["nexo", "run", "--no-hot"], cwd=app)
+        subprocess.run(["nexo", "build", "--no-hot", "-o", name], cwd=app, check=True)
+        binary = subprocess.check_output(["./"+name], cwd=app)
+        if not direct == binary == (expected[index-1] + "\n").encode():
+            raise SystemExit(f"Ejemplo {index} {path}, {direct!r}, {binary!r}")
+        unchanged(app)
+        print(f"README {index}, {path}, {checksum}, run y build")
     return app
 
 
 paths = list(files())
 checksum = fingerprint(paths)
-if len(paths) != 40 or len(set(paths)) != len(paths) or tomllib.loads((root / "tests/nexo.lock").read_text()) != lock(".."):
+if len(paths) != 41 or len(set(paths)) != len(paths) or tomllib.loads((root / "tests/nexo.lock").read_text()) != lock(".."):
     raise SystemExit("Revisar módulos y bloqueo de tests")
 if re.findall(r"sha256:[0-9a-f]{64}", (root / "README.md").read_text()) != [checksum]:
     raise SystemExit("Revisar huella publicada")
@@ -112,7 +114,7 @@ with tempfile.TemporaryDirectory() as tmp:
     calls = []
     for index, code in enumerate(examples, 1):
         # Comprobar cada consumidor exactamente como se publica. Construir
-        # los módulos solo después de las once comprobaciones individuales.
+        # los módulos solo después de las doce comprobaciones individuales.
         (consumer / "main.n").write_text(code)
         subprocess.run(["nexo", "check"], cwd=consumer, check=True)
         name = f"example{index}"
@@ -184,6 +186,18 @@ fn Main() {
 fn Main() {
     let fake = media.Condition(0);
     Print(media.Matches(fake, media.DefaultEnvironment()));
+}
+'''),
+        ("NX-E1308", '''use ui.cascade;
+fn Main() {
+    let fake = cascade.Rules(0);
+    Drop(fake);
+}
+'''),
+        ("NX-E1308", '''use ui.cascade;
+fn Main() {
+    let fake = cascade.Winners(0);
+    Print(cascade.CustomCount(fake));
 }
 '''),
     ]

@@ -1,6 +1,6 @@
 # Nexo.UI
 
-Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md), [analizar HTML](docs/etapas/06-html-plan.md), [compilar selectores CSS](docs/etapas/07-selectores-plan.md), [evaluarlos sobre el DOM](docs/etapas/08-coincidencias-plan.md), [leer declaraciones CSS y estilos en línea](docs/etapas/09-declaraciones-plan.md), [resolver propiedades personalizadas por ámbito](docs/etapas/10-variables-plan.md) y [evaluar consultas de medios](docs/etapas/11-medios-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La cascada, la colocación en pantalla y el dibujo quedan fuera de estas once etapas.
+Biblioteca en Nexo puro para calcular [geometría y espacios de una caja](PLAN.md), resolver [Flexbox en el eje principal](docs/etapas/02-flex-plan.md), analizar [longitudes CSS y `calc()`](docs/etapas/03-longitudes-plan.md) y [colores CSS](docs/etapas/04-color-plan.md), editar el [DOM](docs/etapas/05-dom-plan.md), [analizar HTML](docs/etapas/06-html-plan.md), [compilar selectores CSS](docs/etapas/07-selectores-plan.md), [evaluarlos sobre el DOM](docs/etapas/08-coincidencias-plan.md), [leer declaraciones CSS y estilos en línea](docs/etapas/09-declaraciones-plan.md), [resolver propiedades personalizadas por ámbito](docs/etapas/10-variables-plan.md), [evaluar consultas de medios](docs/etapas/11-medios-plan.md) y [elegir declaraciones por elemento](docs/etapas/12-cascada-plan.md). La aplicación aporta las medidas intrínsecas, el orden de los hijos y el contexto de resolución. La colocación en pantalla y el dibujo quedan fuera de estas doce etapas.
 
 ## Uso local
 
@@ -28,7 +28,7 @@ ui = { path = "../Nexo.UI" }
 Guarda el primer ejemplo en `demo/main.n`. Antes de compilar o ejecutar la aplicación, revisa su `nexo.lock`.
 
 1. Ejecuta `nexo lock --check` desde `demo/`. La orden deja el archivo intacto. En una aplicación nueva devuelve 1 por falta de bloqueo. Si trasladas la dependencia, conserva una copia del bloqueo anterior, cambia solo `path` en el manifiesto y comprueba que el código 1 corresponde al cambio de ruta.
-2. Tras revisar el cambio, ejecuta `nexo lock` y comprueba que terminó sin avisos. Vuelve a abrir `demo/nexo.lock` y verifica el formato 1, el paquete `ui` 0.1.0, la ruta elegida y el campo `checksum`. En esta revisión su valor es `sha256:03b33eacd83ee2194814a04e881f59c564047c1f8a587f0541f1dda881aea11b`. Si solo trasladas la dependencia, la única línea distinta debe ser `path`.
+2. Tras revisar el cambio, ejecuta `nexo lock` y comprueba que terminó sin avisos. Vuelve a abrir `demo/nexo.lock` y verifica el formato 1, el paquete `ui` 0.1.0, la ruta elegida y el campo `checksum`. En esta revisión su valor es `sha256:f833ddea603cbdfe8ac63cde1823895320c454f9e609eda65fe20e6a2745dfc7`. Si solo trasladas la dependencia, la única línea distinta debe ser `path`.
 3. Exige que `nexo lock --check` termine con 0 y guarda el bloqueo con tu aplicación. Revisa por separado cualquier cambio en las fuentes. Nexo 0.9.0 puede [anunciar solo la ruta cuando también cambia la huella](https://github.com/Hackerprod/Nexo/issues/45) o [devolver 0 con un aviso si no logró escribir el archivo](https://github.com/Hackerprod/Nexo/issues/46).
 
 Este programa calcula el rectángulo interior de una caja con un relleno horizontal del 10 % por lado y 8 px arriba y abajo.
@@ -331,7 +331,7 @@ fn Main() -> Result<(), I64> {
 
 `Parse` devuelve `Result<Block, Error>`. `Inline` devuelve `Result<Option<Block>, Error>`. El atributo ausente, un nodo inválido o un nodo que no sea elemento dan `Ok(None)`. Un atributo vacío produce un bloque presente sin declaraciones. Las consultas de [`ui.declaration`](declaration.n) toman sus entradas por `view` y garantizan `no_io`. Los resultados sobreviven a la fuente y al documento. Pasa el bloque por `view` al consultarlo para evitar copiar toda la lista.
 
-Los elementos de `Block.Items` mantienen el orden, los nombres desconocidos y los duplicados. Cada `Declaration` incluye el nombre decodificado, el valor, `Important`, `Custom`, `HasVariable` y `ValidPending`. Los nombres ordinarios se pliegan solo en ASCII. `--Ink` y `--ink` son distintos. Los comentarios se sustituyen por blancos, salvo LF. Una propiedad personalizada conserva en `OriginalValue` su valor anterior a ese cambio si difiere. Las dos formas de `backdrop-filter` usan el valor original. El registro de propiedades, sus gramáticas y la cascada quedan para etapas posteriores. La etapa 10 permite sustituir variables tras seleccionar los ganadores. Aquí se conserva también `content` y se omite el recorte de SP, TAB, CR y LF que el compilador realiza al procesar propiedades individuales.
+Los elementos de `Block.Items` mantienen el orden, los nombres desconocidos y los duplicados. Cada `Declaration` incluye el nombre decodificado, el valor, `Important`, `Custom`, `HasVariable` y `ValidPending`. Los nombres ordinarios se pliegan solo en ASCII. `--Ink` y `--ink` son distintos. Los comentarios se sustituyen por blancos, salvo LF. Una propiedad personalizada conserva en `OriginalValue` su valor anterior a ese cambio si difiere. Las dos formas de `backdrop-filter` usan el valor original. El registro de propiedades y sus gramáticas quedan para etapas posteriores. Para la cascada de personalizadas y contenido usa la etapa 12. La etapa 10 permite sustituir variables tras seleccionar los ganadores. Aquí se conserva también `content` y se omite el recorte de SP, TAB, CR y LF que el compilador realiza al procesar propiedades individuales.
 
 En `bad;x:;--v:;color:var()` hay cuatro segmentos, un nombre sin dos puntos y un valor ordinario vacío. Se publican los segmentos 2 y 3. El último tiene `HasVariable` verdadero y `ValidPending` falso. `SegmentCount` es la suma de `MalformedCount`, `EmptyCount` y `Items.Len()`. `ByteCount` mide la entrada efectiva. `LexicalError` indica si el barrido de comentarios encontró algún token de error. `Begin`, `Colon` y `End` son posiciones de byte UTF-8 desde cero en esa entrada. El intervalo `[Begin, End)` incluye los blancos y excluye el punto y coma exterior.
 
@@ -424,6 +424,64 @@ El programa imprime `true false true 1 false`. Con 939 píxeles físicos y escal
 
 Compilar cuesta tiempo amortizado y espacio lineales en los bytes efectivos, los componentes y los diagnósticos con sus textos. La condición opaca se copia en tiempo constante y conserva solo las alternativas y características necesarias. Se puede soltar el informe junto con la fuente. `Evaluate` y `Matches` recorren a lo sumo esos datos, con espacio auxiliar constante y sin reservas. `Profile` descarta por tamaño en tiempo constante y en el resto cuesta a lo sumo tiempo y espacio lineales. Las pilas de análisis son explícitas.
 
+## Etapa 12 · Cascada por elemento
+
+[`ui.cascade`](cascade.n) recibe grupos preparados. Una regla reúne **toda la lista** de selectores, el bloque de declaraciones, las condiciones de medios del exterior al interior, la capa y una posición única entre 0 y 2 147 483 646. En este ejemplo, al ensanchar la ventana, la declaración importante de la regla desplaza tanto al atributo como a la última declaración del bloque. El alias ve el resultado aunque se haya escrito antes.
+
+```nexo
+use ui.cascade;
+use ui.declaration;
+use ui.dom;
+use ui.media;
+use ui.selector;
+use ui.variable;
+
+fn Main() -> Result<(), I64> {
+    let d = dom.ParseHtml("<p id='sale' style='--price:12px'></p>");
+    let sale = dom.ElementById(d, "sale").OrErr(1)?;
+    let selectors = selector.CompilePrelude("p, #sale").Selectors.OrErr(2)?;
+    let block = declaration.Parse("--alias:var(--price);--price:20px!important;--price:99px").OrErr(3)?;
+    let condition = media.Compile("(min-width:700px)").Condition;
+    let rule = cascade.Rule(selectors, move block, [condition], cascade.Layer.Author, 1);
+    let rules = cascade.Prepare([move rule]).OrErr(4)?;
+    var env = media.DefaultEnvironment();
+    let limits = variable.Defaults();
+    env.ViewportWidth = F32(600);
+    let first = cascade.Select(d, sale, cascade.Target.Host, rules, env).OrErr(5)?.OrErr(6)?;
+    let small = cascade.Compute(variable.Empty(), first, limits).OrErr(7)?;
+    let price = variable.Resolve(small, "var(--price)", variable.Channel.Normal, limits);
+    env.ViewportWidth = F32(800);
+    let second = cascade.Select(d, sale, cascade.Target.Host, rules, env).OrErr(8)?.OrErr(9)?;
+    let large = cascade.Compute(variable.Empty(), second, limits).OrErr(10)?;
+    let alias = variable.Resolve(large, "var(--alias)", variable.Channel.Normal, limits);
+    let winner = cascade.Custom(second, "--price").OrErr(11)?;
+    if price.Status != variable.Status.Valid or alias.Status != variable.Status.Valid {
+        return Err(12);
+    }
+    Print("{price.Value} {alias.Value} {winner.Item.Important} {winner.Specificity.Ids}");
+    return Ok(());
+}
+```
+
+Imprime `12px 20px true 1`. A 800 píxeles se cumplen las dos ramas de la lista. La especificidad ganadora procede de `#sale`. Guarda las `Rules` para repetir la selección tras cambiar el entorno, el árbol o el estado del elemento. Para añadir o eliminar grupos prepara otra versión conservando las posiciones de los demás.
+
+| Consulta | Resultado |
+|---|---|
+| `Compare(a, b)` y `WinnerIndex(priorities)` | Para un destino que ya ha identificado la aplicación, compara dos `Priority` (−1, 0 o 1) o elige el último máximo de una secuencia (`None` si está vacía). Por orden deciden importancia, origen en atributo, capa (`EngineDefaults`, `Theme`, `Author`), especificidad, posición de fuente y ordinal de declaración. |
+| `Prepare(groups)` | Valida las posiciones y la coherencia de `Custom` con cada nombre decodificado. `InvalidOrder` y `RepeatedOrder` indican el índice del grupo. `InvalidCustom` añade el del elemento en el bloque. Los índices empiezan en cero. Una lista de selectores admitida sin ramas no acierta nunca. |
+| `Select(d, n, target, rules, env)` | `Ok(None)` para identificadores ajenos, caducados o que no son elementos. `Ok(Some(winners))` incluye los elementos separados y destinos sin ganadores. Solo activa grupos si se cumplen todas sus condiciones. Toma la máxima especificidad entre las ramas coincidentes de ese destino. |
+| `CustomCount(w)`, `CustomAt(w, i)` y `Custom(w, name)` | Personalizadas ganadoras locales en orden de primera aparición elegible, por grupo, bloque y después atributo. Un reemplazo conserva la plaza. Índices fuera del intervalo y nombres exactos ausentes dan `None`. Cada `Winner` conserva la declaración íntegra, índice en `Block.Items`, origen y prioridad de grupo. Dicho índice puede diferir del ordinal nativo tras el registro de propiedades. |
+| `Content(w)` | Texto ganador de `content` dentro de su declaración para `Target.Before` o `Target.After`. Ausencia y `Target.Host` dan `None`. Si contiene variables, sustituye en el ámbito del pseudo-elemento por el canal normal. Conserva los literales tal cual, incluidas las comillas. |
+| `Compute(parent, w, limits)` | Entrega las ganadoras personalizadas a `variable.Collect` y crea un nivel con `variable.Compute`, aunque esté vacío. Pasa el ámbito del anfitrión a ambos pseudo-elementos y a los hijos reales. Para una raíz usa `variable.Empty()`. Se conserva la precondición de nivel del padre inferior al máximo de `I64`. |
+
+Solo `Host` lee el atributo mediante `declaration.Inline`. Sus límites inclusivos por lectura son 16 777 216 bytes efectivos y 65 536 segmentos no vacíos. `SourceTooLong` tiene precedencia sobre `TooManyDeclarations`. Ambos errores descartan la consulta entera. Incluso tras una lectura válida, al registrar o expandir las propiedades el compilador nativo de hojas o de atributos puede rechazar el bloque por cuotas adicionales. Esta etapa termina antes de ese registro.
+
+Un valor vacío puede ganar. Las palabras de herencia son observables antes de calcular el ámbito. Un ciclo o una sustitución fallida mantiene descartados a los perdedores. El [plan de cascada](docs/etapas/12-cascada-plan.md) delimita las dos consultas. Para propiedades ordinarias, la aplicación que usa `WinnerIndex` debe determinar primero los destinos, alias y abreviadas. La selección sobre el DOM solo proyecta personalizadas y contenido. Quedan pendientes la lectura de hojas completas, el registro, la generación de nodos y la aplicación al estilo.
+
+Preparar cuesta en promedio tiempo lineal en grupos, condiciones, declaraciones, bytes de nombres examinados y textos conservados. Se compacta una vez cada campo de texto superviviente por grupo. `Rules` comparte las compilaciones de los selectores y condiciones. `Select` suma el recorrido de grupos y ramas, las evaluaciones de medios, los cotejos de selectores, las ofertas reducidas con sus claves y la lectura del atributo. Un cotejo estructural puede examinar la componente DOM completa. `Winners` guarda las plazas locales y textos ganadores independientemente del documento y las reglas. Ambas referencias opacas se copian en tiempo constante.
+
+`Compare`, `CustomCount`, `CustomAt` y `Content` cuestan tiempo constante. `WinnerIndex` recorre la secuencia una vez. `Custom` recorre el nombre y busca en una tabla de dispersión. Las colisiones pueden exigir comparar claves completas. Estas seis consultas no reservan memoria. `Compute` reúne las declaraciones locales y suma los costes por canal y raíz de la etapa 10.
+
 ## Verificación
 
 Para usar la biblioteca basta con Nexo. Para contrastarla con AetherUI en Linux se necesitan también Git, Bash, awk, Python 3.11 o posterior, compiladores C y C++20 y un enlazador compatible con `--gc-sections`. La comprobación del motor completo requiere además CMake y Make.
@@ -438,6 +496,7 @@ NEXO_REPO=../Nexo-seguimiento bash Nexo.UI/scripts/upstream.sh
 AETHER=../AetherUI CXX=g++ bash Nexo.UI/scripts/check.sh
 AETHER=../AetherUI CXX=g++ bash Nexo.UI/scripts/check-variable-runtime.sh
 AETHER=../AetherUI CXX=g++ bash Nexo.UI/scripts/check-media-runtime.sh
+AETHER=../AetherUI CXX=g++ bash Nexo.UI/scripts/check-cascade-runtime.sh
 ```
 
 ```bash
@@ -448,13 +507,14 @@ NEXO_REPO=../../Nexo-seguimiento bash scripts/upstream.sh
 AETHER=../../AetherUI CXX=g++ bash scripts/check.sh
 AETHER=../../AetherUI CXX=g++ bash scripts/check-variable-runtime.sh
 AETHER=../../AetherUI CXX=g++ bash scripts/check-media-runtime.sh
+AETHER=../../AetherUI CXX=g++ bash scripts/check-cascade-runtime.sh
 ```
 
 Las rutas explícitas se resuelven desde la carpeta donde lanzas cada orden. `--aether` tiene prioridad sobre `AETHER` en los generadores que admiten la opción. Los valores predeterminados buscan `AetherUI/` y `Nexo-seguimiento/` junto a la raíz Git o, en una copia autónoma sin Git, junto al paquete. Una ruta incorrecta detiene la prueba. Para un worktree externo o una exportación sin metadatos Git puedes indicar rutas absolutas como `AETHER="/datos/referencias/AetherUI"` y `NEXO_REPO="/datos/seguimiento/Nexo-seguimiento"`. Usa siempre un clon dedicado para `NEXO_REPO`, con `origin` en Hackerprod/Nexo. El script actualiza sus referencias y rechaza los worktrees ligados al original.
 
 El primer comando de Bash ejecuta `git fetch origin` en ese clon. Tras una consulta correcta, muestra la revisión validada y `origin/main`. Devuelve 0 si coinciden y 1 si difieren. Un fallo de acceso deja la consulta pendiente. Para identificar el compilador, contrasta `command -v nexo`, `nexo version` y `sha256sum "$(command -v nexo)"` con la compilación de [nexo.rev](nexo.rev). La versión por sí sola no acredita su procedencia.
 
-El segundo comando usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los once ejemplos de este archivo desde un consumidor aislado. Para comprobar qué memoria conservan [los ámbitos](tests/variablememory.n), [los lectores de texto](tests/textmemory.n) y [los informes de medios](tests/mediamemory.n) usa copias temporales del C emitido por Nexo, compiladas con `CC` (por defecto `gcc`). Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM, 3 000 fuentes HTML, 3 200 fuentes de selectores, 3 200 consultas de coincidencia, 5 000 fuentes de declaraciones, 4 000 escenarios de variables, 6 000 mezclas de consultas de medios, 4 000 secuencias de tokens y 1 024 pruebas de umbrales con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Con `bash scripts/check.sh --both` se ejecutan la serie habitual y la ampliada en orden, reutilizando la compilación y las comprobaciones comunes. Cada serie conserva sus propias entradas, referencias, ejecuciones, controles negativos y huellas SHA-256. El tercer comando construye el núcleo original en un directorio temporal, ejecuta ocho pruebas nativas y contrasta los eventos de ámbitos y sustituciones del motor. El cuarto ejecuta las tres pruebas de porcentajes, valores tipados y DPI con el núcleo nativo completo. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
+El segundo comando usa el `nexo` de `PATH` y compara el [consumidor de pruebas](tests/main.n) en ejecución directa y compilada con las fuentes C++ originales. También ejecuta los doce ejemplos de este archivo desde un consumidor aislado. Para comprobar qué memoria conservan [los ámbitos](tests/variablememory.n), [los lectores de texto](tests/textmemory.n), [los informes de medios](tests/mediamemory.n) y [los ganadores de cascada](tests/cascadememory.n) usa copias temporales del C emitido por Nexo, compiladas con `CC` (por defecto `gcc`). Para añadir 10 500 consultas Flex, 18 000 de longitudes, 26 991 de colores, 5 200 pasos aleatorios sobre cuatro bosques DOM, 3 000 fuentes HTML, 3 200 fuentes de selectores, 3 200 consultas de coincidencia, 5 000 fuentes de declaraciones, 4 000 escenarios de variables, 6 000 mezclas de consultas de medios, 4 000 secuencias de tokens, 1 024 pruebas de umbrales, 4 000 escenarios de cascada y 10 000 secuencias de ofertas con semillas fijas, ejecuta el segundo comando con `--stress`. La serie ampliada incluye además la página de validación de Flexbox completa y pruebas de profundidad, anchura, nombres largos y texto de más de 1 MiB. Con `bash scripts/check.sh --both` se ejecutan la serie habitual y la ampliada en orden, reutilizando la compilación y las comprobaciones comunes. Cada serie conserva sus propias entradas, referencias, ejecuciones, controles negativos y huellas SHA-256. El tercer comando construye el núcleo original en un directorio temporal, ejecuta ocho pruebas nativas y contrasta los eventos de ámbitos y sustituciones del motor. El cuarto ejecuta las tres pruebas de porcentajes, valores tipados y DPI con el núcleo nativo completo. El quinto comprueba la cascada en el motor completo. El original privado de orden de fuentes tiene un fallo conocido en la simulación de un límite de 128 bytes. Se exige ese diagnóstico exacto y se prueban aparte el subconjunto independiente y los presupuestos explícitos. Los comandos y recuentos están en [VALIDACION.md](VALIDACION.md).
 
 Los nombres `scripts/...` de los informes anteriores parten de la carpeta de UI. Sus rutas a carpetas hermanas corresponden al antiguo checkout autónomo. La [guía del traslado](VALIDACION.md#traslado-a-nexolibraries) explica cómo extraer la base original desde la raíz Git. Para verificar esa extracción ejecuta `python3 -B scripts/test_ui_paths.py` desde el paquete. La comparación histórica requiere un clon completo con la etapa 10, Git con `--no-lazy-fetch` y, para reconstruir las variantes anteriores, `patch`. El consumo habitual de `ui` funciona sin Git ni AetherUI.
 
@@ -472,4 +532,14 @@ En Linux puedes repetir por separado las pruebas de memoria de medios y la compa
 work=$(mktemp -d)
 python3 -B scripts/media_memory.py "$work/medios"
 taskset -c 2 python3 -B scripts/media_measure.py "$work/costes"
+```
+
+La prueba de capacidad de cascada también está incluida en el arnés común. Para verificar las tres modalidades aisladas del consumidor sobre las mismas entradas y salidas, conserva el directorio temporal que imprime la orden con `NEXO_UI_KEEP_TESTS=1`. Las mediciones de preparación, selección y cálculo se hacen por separado, con las entradas ya creadas.
+
+```bash
+work=$(mktemp -d)
+python3 -B scripts/cascade_memory.py "$work/ganadores"
+taskset -c 2 python3 -B scripts/cascade_measure.py "$work/medidas"
+NEXO_UI_KEEP_TESTS=1 bash scripts/check.sh --both
+python3 -B scripts/cascade_isolated.py /ruta/al/directorio/conservado
 ```

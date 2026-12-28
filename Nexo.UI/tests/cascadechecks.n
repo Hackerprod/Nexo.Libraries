@@ -1,0 +1,112 @@
+// Contratos y vida de las versiones observados desde fuera del paquete.
+use ui.cascade;
+use ui.cascade.{Priority, Rule, Rules, Winner, Winners, Layer, Target};
+use ui.dom;
+use ui.selector;
+use ui.media;
+use ui.variable;
+use ui.declaration;
+
+pub fn Same(a: view Winner, b: view Winner) -> Bool with no_alloc, no_io {
+    let x = a.Item;
+    let y = b.Item;
+    return a.Inline == b.Inline and a.Layer == b.Layer and a.Specificity == b.Specificity and a.SourceOrder == b.SourceOrder and a.ItemIndex == b.ItemIndex and x.Name == y.Name and x.Value == y.Value and x.OriginalValue == y.OriginalValue and x.Custom == y.Custom and x.Important == y.Important and x.HasVariable == y.HasVariable and x.ValidPending == y.ValidPending and x.Segment == y.Segment and x.Begin == y.Begin and x.Colon == y.Colon and x.End == y.End;
+}
+
+fn Queries(w: view Winners, offers: view List<Priority>) -> Bool with no_alloc, no_io {
+    if cascade.CustomCount(w) != 1 or cascade.Content(w).IsSome() or cascade.WinnerIndex(offers) != Some(1) {
+        return false;
+    }
+    if offers[0] != offers[1] or cascade.Compare(offers[1], offers[0]) != 0 {
+        return false;
+    }
+    if cascade.CustomAt(w, -1).IsSome() or cascade.CustomAt(w, 1).IsSome() or cascade.CustomAt(w, 9223372036854775807).IsSome() {
+        return false;
+    }
+    if cascade.Custom(w, "").IsSome() or cascade.Custom(w, "--absent").IsSome() or cascade.Custom(w, "--\\6A").IsSome() {
+        return false;
+    }
+    match cascade.CustomAt(w, 0) {
+        None => {
+            return false;
+        },
+        Some(value) => {
+            match cascade.Custom(w, "--j") {
+                None => {
+                    return false;
+                },
+                Some(named) => {
+                    return Same(value, named);
+                }
+            }
+        }
+    }
+}
+
+fn Prepare() -> Result<Rules, I64> {
+    let selectors = selector.CompilePrelude("div,.a,#missing").Selectors.OrErr(1)?;
+    let block = declaration.Parse("--j:x;--\\6A:A/**/B!important").OrErr(2)?;
+    var report = media.Compile("(width:var(--p)),screen");
+    var groups = [Rule(selectors, move block, [report.Condition], Layer.Theme, 17)];
+    let prepared: Result<Rules, cascade.Error> = cascade.Prepare(groups);
+    let rules = prepared.OrErr(3)?;
+    AssertEq(report.Diagnostics.Len() > 0, true);
+    report.Diagnostics[0].Message = "cambio";
+    report.Condition = media.Compile("print").Condition;
+    groups[0].Conditions[0] = report.Condition;
+    groups[0].Block.Items[1].Value = "cambio";
+    groups[0].SourceOrder = -1;
+    match cascade.Prepare(groups) {
+        Err(e) => {
+            AssertEq(e, cascade.Error.InvalidOrder(0));
+        },
+        Ok(_) => {
+            return Err(4);
+        }
+    }
+    return Ok(rules);
+}
+
+fn Held(rules: view Rules) -> Result<Winners, I64> {
+    var d = dom.ParseHtml("<div id='n' class='a' style='--j:old'></div>");
+    let n = dom.ElementById(d, "n").OrErr(1)?;
+    let env = media.DefaultEnvironment();
+    let count = dom.Version(d);
+    let result: Result<Option<Winners>, declaration.Error> = cascade.Select(d, n, Target.Host, rules, env);
+    let first = result.OrErr(2)?.OrErr(3)?;
+    AssertEq(count, dom.Version(d));
+    let foreign = dom.NewDocument();
+    let text = dom.CreateText(edit d, "x");
+    let comment = dom.CreateComment(edit d, "x");
+    let detached = dom.CreateElement(edit d, "span");
+    for target in [Target.Host, Target.Before, Target.After] {
+        for invalid in [dom.Root(d), dom.Root(foreign), text, comment] {
+            AssertEq(cascade.Select(d, invalid, target, rules, env).OrErr(4)?.IsNone(), true);
+        }
+        let empty = cascade.Select(d, detached, target, rules, env).OrErr(5)?.OrErr(6)?;
+        AssertEq(cascade.CustomCount(empty), 0);
+        AssertEq(cascade.Content(empty).IsNone(), true);
+    }
+    dom.SetAttribute(edit d, n, "style", "--j:new!important").OrErr(7)?;
+    let second = cascade.Select(d, n, Target.Host, rules, env).OrErr(8)?.OrErr(9)?;
+    AssertEq(cascade.Custom(second, "--j").OrErr(10)?.Item.Value, "new");
+    dom.ReplaceHtml(edit d, "<p></p>");
+    AssertEq(cascade.Select(d, n, Target.Host, rules, env).OrErr(11)?.IsNone(), true);
+    return Ok(first);
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    let w: Winners = Held(Prepare()?)?;
+    var item: Winner = cascade.Custom(w, "--j").OrErr(12)?;
+    AssertEq(item.Layer == Layer.Theme and item.ItemIndex == 1 and item.SourceOrder == 17, true);
+    let p = Priority(true, false, item.Layer, item.Specificity, item.SourceOrder, 0);
+    item.Item.Value = "cambio";
+    item.Item.OriginalValue = None;
+    AssertEq(Queries(w, [p, p]), true);
+    AssertEq(cascade.CustomAt(w, 0).OrErr(13)?.Item.OriginalValue, Some("A/**/B"));
+    let result: Result<variable.Scope, variable.Error> = cascade.Compute(variable.Empty(), w, variable.Defaults());
+    let scope = result.OrErr(14)?;
+    AssertEq(variable.Lookup(scope, "--j", variable.Channel.Normal).OrErr(15)?.Value, "A    B");
+    AssertEq(variable.Lookup(scope, "--j", variable.Channel.Backdrop).OrErr(16)?.Value, "A/**/B");
+    return Ok(());
+}

@@ -49,7 +49,7 @@ fn Bounded(s: view String, lo: view I64, hi: view I64) -> Result<I64, I64> {
     return if n >= lo and n <= hi then Ok(n) else Err(1);
 }
 
-fn Measure(s: view String) -> Result<F32, I64> {
+pub fn Measure(s: view String) -> Result<F32, I64> with no_io {
     if s.ByteLen() != 16 {
         return Err(1);
     }

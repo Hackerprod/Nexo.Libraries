@@ -20,6 +20,9 @@ mod mediacatalog;
 mod mediaintegration;
 mod mediacases;
 mod mediachecks;
+mod cascadecases;
+mod cascadechecks;
+mod cascadeloads;
 use std.cli;
 
 fn Main() -> Result<(), I64> {
@@ -27,11 +30,18 @@ fn Main() -> Result<(), I64> {
         return variablecases.Run(false);
     }
     if cli.Get(0) == Some("--media") {
-        return mediacases.Run();
+        return mediacases.Run(false);
     }
     if cli.Get(0) == Some("--variables-media") {
         variablecases.Run(true)?;
-        return mediacases.Run();
+        return mediacases.Run(false);
+    }
+    if cli.Get(0) == Some("--cascade") {
+        return cascadecases.Run();
+    }
+    if cli.Get(0) == Some("--media-cascade") {
+        mediacases.Run(true)?;
+        return cascadecases.Run();
     }
     Print("@geometry");
     geometry.Run();
@@ -61,5 +71,8 @@ fn Main() -> Result<(), I64> {
     variablecases.Run(true)?;
     Print("@media");
     mediachecks.Run(cli.Get(0) == Some("--stress"));
-    return mediacases.Run();
+    mediacases.Run(true)?;
+    Print("@cascade");
+    cascadechecks.Run()?;
+    return cascadecases.Run();
 }

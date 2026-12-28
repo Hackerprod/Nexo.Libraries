@@ -1,0 +1,100 @@
+// Reloj por operación. Los dos entornos comparten documento y versión.
+// El controlador pide memoria con los objetos vivos y al volver de Sample.
+use std.console;
+use std.time;
+use ui.cascade;
+use ui.cascade.{Rule, Winners, Layer, Target};
+use ui.dom;
+use ui.media;
+use ui.selector;
+use ui.declaration;
+use ui.variable;
+
+fn Pause(index: view I64) -> Result<(), I64> {
+    Print("P {index}");
+    AssertEq(console.ReadLine()?, Some("ok"));
+    return Ok(());
+}
+
+fn Input(n: view I64) -> Result<List<Rule>, I64> {
+    let list = selector.CompilePrelude("div").Selectors.OrErr(1)?;
+    let conditional = media.Compile("(min-width:700px)").Condition;
+    let raw = declaration.Parse("--k0:0").OrErr(1)?;
+    let m = n / 20;
+    var rules: List<Rule> = [];
+    edit rules.Reserve(n);
+    for i in 0..<n {
+        var block = raw;
+        let name = "--k{i % m}";
+        block.Items[0].Name = name;
+        block.Items[0].Value = "{i}";
+        block.Items[0].Colon = name.ByteLen();
+        block.Items[0].End = name.ByteLen() + 1 + "{i}".ByteLen();
+        block.ByteCount = block.Items[0].End;
+        var gates: List<media.Condition> = [];
+        if i / m % 2 == 1 {
+            edit gates.Push(conditional);
+        }
+        edit rules.Push(Rule(list, move block, move gates, Layer.Author, I32(i)));
+    }
+    return Ok(move rules);
+}
+
+fn Check(w: view Winners, m: view I64, start: view I64) -> Result<(), I64> {
+    AssertEq(cascade.CustomCount(w), m);
+    for i in 0..<m {
+        let x = cascade.Custom(w, "--k{i}").OrErr(1)?;
+        AssertEq(x.Item.Value, "{start + i}");
+        AssertEq(x.SourceOrder, I32(start + i));
+    }
+    return Ok(());
+}
+
+fn Sample(n: view I64, index: view I64) -> Result<(), I64> {
+    let groups = Input(n)?;
+    let m = n / 20;
+    var doc = dom.NewDocument();
+    let el = dom.CreateElement(edit doc, "div");
+    var small = media.DefaultEnvironment();
+    small.ViewportWidth = F32(320);
+    var large = small;
+    large.ViewportWidth = F32(900);
+    let root = variable.Empty();
+    let limits = variable.Defaults();
+    let begin = time.Ticks();
+    let rules = cascade.Prepare(groups).OrErr(1)?;
+    let ready = time.Ticks();
+    let first = cascade.Select(doc, el, Target.Host, rules, small).OrErr(1)?.OrErr(1)?;
+    let middle = time.Ticks();
+    let second = cascade.Select(doc, el, Target.Host, rules, large).OrErr(1)?.OrErr(1)?;
+    let end = time.Ticks();
+    let scope = cascade.Compute(root, second, limits).OrErr(1)?;
+    let computed = time.Ticks();
+    Print("S {index} {n} {m} {ready - begin} {middle - ready} {end - middle} {computed - end}");
+    Pause(2 * index)?;
+    AssertEq(groups.Len(), n);
+    AssertEq(variable.LocalCount(scope), m);
+    Check(first, m, n - 2 * m)?;
+    Check(second, m, n - m)?;
+    for i in 0..<m {
+        let r = variable.Local(scope, "--k{i}", variable.Channel.Normal).OrErr(1)?;
+        AssertEq(r.Status == variable.Status.Valid, true);
+        AssertEq(r.Value, "{n - m + i}");
+    }
+    let again = cascade.Select(doc, el, Target.Host, rules, small).OrErr(1)?.OrErr(1)?;
+    Check(again, m, n - 2 * m)?;
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    for pass in 0..<9 {
+        for side in 0..<2 {
+            let small = (pass == 0 or pass % 2 == 1) == (side == 0);
+            let index = pass * 2 + side;
+            Sample(if small then 10000 else 20000, index)?;
+            Pause(2 * index + 1)?;
+        }
+    }
+    Print("PASS 18 muestras verificadas");
+    return Ok(());
+}

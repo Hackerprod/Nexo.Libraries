@@ -14,8 +14,13 @@ native="$ref/native"
 export TMPDIR=${TMPDIR:-/tmp}
 [[ $TMPDIR == /* ]] || { echo 'TMPDIR debe ser absoluto' >&2; exit 2; }
 build=$(mktemp -d "$TMPDIR/.parity.XXXXXX")
-trap 'rm -rf "$build"' EXIT
+if [[ ${NEXO_UI_KEEP_TESTS:-0} == 1 ]]; then
+    echo "Directorio de pruebas conservado $build"
+else
+    trap 'rm -rf "$build"' EXIT
+fi
 nexo version
+nexo lock --check
 nexo check
 nexo test --timeout 240 --json > "$build/tests.json" || { cat "$build/tests.json"; exit 1; }
 nexo check --costs --json > "$build/costs.json"
@@ -44,6 +49,7 @@ grep -Fqx "PASS 12 orígenes liberados y 36 resultados compactos" "$build/memory
 # No se necesita el historial ni otra revisión para este control.
 python3 scripts/text_memory.py "$build/text-memory"
 python3 -B scripts/media_memory.py "$build/media-memory"
+python3 -B scripts/cascade_memory.py "$build/cascade-memory"
 
 cxx=("${CXX:-g++}" -std=c++20 -I"$native/include" -I"$native/src" -I"$native/src/style_runtime"
      -pthread -ffunction-sections -fdata-sections -UNDEBUG -ffp-contract=off)
@@ -96,7 +102,7 @@ for stage in dom html; do
 done
 # Un solo analizador y evaluador para los dos adaptadores y los originales.
 # Los de preámbulos y H5 reutilizan unidades de CSS, color y DOM.
-for source in style_runtime/{selector_parser,selector_matcher,rule_index,media_condition} css/linear_gradient; do
+for source in style_runtime/{selector_parser,selector_matcher,rule_index,media_condition,cascade} css/linear_gradient; do
     options=()
     if [[ $source == style_runtime/selector_matcher ]]; then options=(-O1); fi
     "${cxx[@]}" "${options[@]}" -c "$native/src/$source.cpp" -o "$build/${source##*/}.o"
@@ -171,6 +177,8 @@ test_declaration() {
 }
 resolver=("$build"/{css_variable_tokens,variable_resolver,custom_property_scope,frozen_runtime_metadata,frozen_c_string}.o)
 compiler=("$build"/{style_source_compiler,selector_parser,rule_index,media_condition,css_variable_tokens,css_length,linear_gradient,color_rgba,aether_abi}.o)
+test_declaration stylesheet_source_order_compiler "$native/tests/test_stylesheet_source_order_compiler.cpp" \
+    "stylesheet source order compiler: 7484 checks passed" "${compiler[@]}" "$build/cascade.o"
 test_declaration media_condition_parser "$native/tests/test_media_condition_parser.cpp" \
     "MEDIA V3 AST observations=10580 failures=0" "${shared[@]}"
 test_declaration media_condition_iterative "$native/tests/test_media_condition_iterative.cpp" \
@@ -197,6 +205,8 @@ link_declaration variables tests/variable_reference.cpp "${compiler[@]}" \
     "$build"/{variable_resolver,custom_property_scope,frozen_runtime_metadata,frozen_c_string}.o
 link_declaration media tests/media_reference.cpp "${compiler[@]}" "$matcher" \
     "${dom_objects[@]:1}" "${resolver[@]:1}"
+link_declaration cascade tests/cascade_reference.cpp "${compiler[@]}" "$matcher" \
+    "${dom_objects[@]:1}" "${resolver[@]:1}" "$build/cascade.o"
 "${cxx[@]}" -O2 tests/textmeasure.cpp -o "$build/launch"
 "${cxx[@]}" -O2 tests/variable_measure.cpp -o "$build/measure"
 python3 scripts/examples.py
@@ -211,6 +221,14 @@ for mode in original run build; do
 done
 for mode in run build; do
     grep -Fqx "Etapa 11, lector $mode, 2 empalmes correctos y 12 inválidos rechazados" "$build/media-readers"
+done
+
+python3 -B scripts/cascade_negative.py --readers "$build/cascade" "$build/compiled" | tee "$build/cascade-readers"
+for mode in original run build; do
+    grep -Fqx "Etapa 12, lector $mode, 90 catálogos inválidos rechazados" "$build/cascade-readers"
+done
+for mode in run build; do
+    grep -Fqx "Etapa 12, lector $mode, 1 empalme correcto y 13 inválidos rechazados" "$build/cascade-readers"
 done
 
 # Incluir el arranque y la E/S del consumidor. Tras el exec del lanzador,
@@ -244,17 +262,19 @@ run_series() {
     python3 scripts/declaration_cases.py --aether "$ref" "$@" > "$dir/declarations-input"
     python3 scripts/variable_cases.py --aether "$ref" "$@" > "$dir/variables-input"
     python3 -B scripts/media_cases.py --aether "$ref" "$@" > "$dir/media-input"
+    python3 -B scripts/cascade_cases.py --aether "$ref" "$@" > "$dir/cascade-input"
     {
         cat "$dir/flex-input"
-        for part in lengths colors dom html selectors matches declarations variables media; do
+        for part in lengths colors dom html selectors matches declarations variables media cascade; do
             echo "@$part"
             cat "$dir/$part-input"
         done
     } > "$dir/input"
+    python3 -B scripts/cascade_transport.py input "$dir"
     {
         echo "@geometry"
         "$build/geometry"
-        for part in flex lengths colors dom html selectors matches declarations variables media; do
+        for part in flex lengths colors dom html selectors matches declarations variables media cascade; do
             echo "@$part"
             "$build/$part" < "$dir/$part-input"
         done
@@ -264,8 +284,9 @@ run_series() {
         measure_consumer "$name run" nexo run --no-hot main.n -- "$@" < "$dir/input" > "$dir/run"
         measure_consumer "$name build" "$build/compiled" "$@" < "$dir/input" > "$dir/build"
     )
+    python3 -B scripts/cascade_transport.py full "$dir"/{expected,run,build}
     python3 scripts/compare.py "$dir" --controls | tee "$dir/comparison"
-    test "$(grep -c '^Control negativo correcto ' "$dir/comparison")" -eq 104
+    test "$(grep -c '^Control negativo correcto ' "$dir/comparison")" -eq 138
     python3 -B scripts/match_negative.py "$dir" | tee "$dir/match-negative"
     grep -Fqx "Etapa 8, 40 copias inválidas rechazadas" "$dir/match-negative"
     python3 -B scripts/declaration_negative.py "$dir" | tee "$dir/declaration-negative"
@@ -277,16 +298,27 @@ run_series() {
     python3 -B scripts/media_negative.py "$dir" | tee "$dir/media-negative"
     grep -Fqx "Etapa 11, 190 copias inválidas rechazadas" "$dir/media-negative"
 
+    python3 -B scripts/cascade_negative.py "$dir" | tee "$dir/cascade-negative"
+    grep -Fqx "Etapa 12, 241 copias inválidas rechazadas" "$dir/cascade-negative"
+
     # El comparador ya ha leído cada fila. Exigir sus recuentos por modo.
-    local rows=(0 8390 4369 3415 7360 4585 13092 88784 10368 32142 116628 45672)
+    local rows=(0 8390 4369 3415 7360 4585 13092 88784 10368 32142 116628 45672 47679)
+    local cascade_cases=283 cascade_ops=7277 prepared=334 selected=760 winners=1242 scopes=663 reads=2014
     local media_cases=508 variable_cases=2003 operations=13212 versions=2141
     local html_cases=2522 selector_cases=7047 queries=2248 declaration_cases=3942
     if [[ $name == ampliada ]]; then
-        rows=(0 8390 89795 21415 34351 13674 42468 264430 30068 265742 750853 138943)
+        rows=(0 8390 89795 21415 34351 13674 42468 264430 30068 265742 750853 138943 188414)
         html_cases=5532
         selector_cases=10253
         queries=5448
         declaration_cases=8972
+        cascade_cases=4284
+        cascade_ops=109038
+        prepared=8334
+        selected=13260
+        winners=24215
+        scopes=12663
+        reads=14014
         media_cases=1869
         variable_cases=6019
         operations=65585
@@ -305,7 +337,9 @@ run_series() {
         grep -Fqx "etapa 10, $mode, 6724 consultas de matriz, 21 pares explícitos, 25 particiones" "$dir/comparison"
         grep -Fqx "etapa 10, $mode, $operations operaciones, $versions versiones, 76 barridos, 42533 intentos adicionales" "$dir/comparison"
         grep -Fqx "etapa 11, $mode, $media_cases casos, ${rows[11]} filas idénticas" "$dir/comparison"
+        grep -Fqx "etapa 12, $mode, $cascade_cases escenarios, $cascade_ops operaciones, $prepared preparaciones, $selected selecciones, $winners ganadores, $scopes ámbitos, $reads consultas dobles, ${rows[12]} filas idénticas" "$dir/comparison"
         if [[ $name == ampliada ]]; then
+            grep -Fq "etapa 12, $mode, Cobertura ampliada " "$dir/comparison"
             grep -Fq "etapa 11, $mode, 6000 mezclas, 4000 secuencias, 1024 umbrales," "$dir/comparison"
             grep -Fq "etapa 10, $mode, 4000 escenarios aleatorios, 28000 consultas," "$dir/comparison"
             grep -Fq "etapa 9, $mode, 5000 fuentes aleatorias," "$dir/comparison"
@@ -315,7 +349,7 @@ run_series() {
     if [[ $name == ampliada ]]; then
         python3 scripts/variable_measure.py "$dir" "$build/compiled" "$build/measure"
     fi
-    # Las huellas anteriores cubren el prefijo exacto hasta la línea @media.
+    # Distinguir las dos bases publicadas, el tramo nuevo y el flujo combinado.
     python3 -B scripts/media_hashes.py "$dir"
 }
 

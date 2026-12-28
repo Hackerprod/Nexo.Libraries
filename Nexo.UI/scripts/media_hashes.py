@@ -1,4 +1,4 @@
-"""Conservar los flujos de la etapa 10 y fijar los flujos de la 11 por separado."""
+"""Huellas de las primeras diez etapas, de medios y de cascada, por separado y en conjunto."""
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -33,25 +33,52 @@ MEDIA = {
 }
 
 
+CASCADE = {
+    "habitual": ("203d70fa065897af5d6630724b4e385b4972202222c129ac060498bd777b4544",
+                 "8dcbdf847af1735dd90dc009f25ba877c70da268b184a45b38468d191d167d07"),
+    "ampliada": ("88937864395a34572a2dac7373c8c4a60acdb8383b9472e594f444a9f8b922fd",
+                 "26a5769679cd065fb1e1a86b996362320cc2d891898529a3dee516ff0eb8c897"),
+}
+COMBINED = {
+    "habitual": (
+        "da4e973a4f8d4a440f14436bf796587b13c521cf3180c38397f1e667caf81c89",
+        "78a34d22b290eb68ccaff15733163d247de6b3389a6e7888463c474d4ff28a94",
+        "2c2cd4b71d726220a589b9acd9c232a98dee1f0c89bdff353601597299014fa7"),
+    "ampliada": (
+        "bc490dbd99e19e657d0c0f122ec5a7c32496487c2e18f5f7b217ea062fd49199",
+        "466e75f93c2c4384b7a8083ebec7ba74e62e160a02faac43974a2805198dc1bd",
+        "1dbfc7c545277c01464df32664c6a596245d498b4f258d461ccff2c5780cfb56"),
+}
+
+
 def verify(root):
     name = root.name
     for index, part in enumerate(("input", "expected", "run", "build")):
-        prefix, full, media = sha256(), sha256(), sha256()
-        found = False
+        prefix, full, media, cascade, combined = (sha256() for _ in range(5))
+        active = prefix
         with (root / part).open("rb") as stream:
             for line in stream:
-                full.update(line)
+                combined.update(line)
+                if line == b"@cascade\n":
+                    if active is not media:
+                        raise SystemExit(f"Cabecera @cascade inesperada en {name}/{part}")
+                    active = cascade
+                    continue
+                if active is not cascade:
+                    full.update(line)
                 if line == b"@media\n":
-                    if found:
-                        raise SystemExit(f"Cabecera @media duplicada en {name}/{part}")
-                    found = True
+                    if active is not prefix:
+                        raise SystemExit(f"Cabecera @media inesperada en {name}/{part}")
+                    active = media
                 else:
-                    (media if found else prefix).update(line)
-        if not found:
-            raise SystemExit(f"Falta @media en {name}/{part}")
+                    active.update(line)
+        if active is not cascade:
+            raise SystemExit(f"Falta @cascade en {name}/{part}")
         for section, digest, wanted in (("prefijo", prefix, PREFIX[name][min(index, 2)]),
                                         ("medios", media, MEDIA[name][min(index, 1)]),
-                                        ("completo", full, FULL[name][min(index, 2)])):
+                                        ("hasta-medios", full, FULL[name][min(index, 2)]),
+                                        ("cascada", cascade, CASCADE[name][min(index, 1)]),
+                                        ("completo", combined, COMBINED[name][min(index, 2)])):
             print(f"SHA-256 {name} {part} {section} {digest.hexdigest()}")
             if digest.hexdigest() != wanted:
                 raise SystemExit(f"Ha cambiado {name}/{part}, {section}, esperaba {wanted}")

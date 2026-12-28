@@ -93,14 +93,17 @@ fn RunCase(c: view Catalog) -> Result<(), I64> {
     return Ok(());
 }
 
-pub fn Run() -> Result<(), I64> with unrestricted {
+pub fn Run(combined: view Bool) -> Result<(), I64> with unrestricted {
     var seen = map.New<String, Bool>();
     while true {
         match console.ReadLine()? {
             None => {
-                return if seen.IsEmpty() then Err(11) else Ok(());
+                return if seen.IsEmpty() or combined then Err(11) else Ok(());
             },
             Some(header) => {
+                if combined and header == "@cascade" {
+                    return if seen.IsEmpty() then Err(11) else Ok(());
+                }
                 match mediacatalog.Read(header) {
                     Err(_) => {
                         return Err(11);

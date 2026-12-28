@@ -1,0 +1,576 @@
+// Prioridad de ofertas para un destino ya conocido. La consulta sobre el DOM
+// solo atribuye destinos a personalizadas y al content de before y after.
+use package.declaration;
+use package.dom;
+use package.media;
+use package.selector;
+use package.variable;
+use std.map;
+use std.shared.Shared;
+
+@derive(PartialEq)
+pub enum Layer {
+    EngineDefaults,
+    Theme,
+    Author
+}
+
+@derive(PartialEq)
+pub enum Target {
+    Host,
+    Before,
+    After
+}
+
+@derive(PartialEq)
+pub struct Priority {
+    pub Important: Bool;
+    pub Inline: Bool;
+    pub Layer: Layer;
+    pub Specificity: selector.Specificity;
+    pub SourceOrder: I32;
+    pub DeclarationOrder: I32;
+}
+
+pub struct Rule {
+    pub Selectors: selector.SelectorList;
+    pub Block: declaration.Block;
+    pub Conditions: List<media.Condition>;
+    pub Layer: Layer;
+    pub SourceOrder: I32;
+}
+
+@derive(PartialEq, Format)
+pub enum Error {
+    InvalidOrder(I64),
+    RepeatedOrder(I64),
+    InvalidCustom(I64, I64)
+}
+
+pub struct Winner {
+    pub Item: declaration.Declaration;
+    pub ItemIndex: I64;
+    pub Inline: Bool;
+    pub Layer: Layer;
+    pub Specificity: selector.Specificity;
+    pub SourceOrder: I32;
+}
+
+const inlineOrder: I32 = comptime 2147483647;
+
+fn Rank(layer: view Layer) -> I64 {
+    return match layer {
+        Layer.EngineDefaults => {
+            value: 0;
+        },
+        Layer.Theme => {
+            value: 1;
+        },
+        Layer.Author => {
+            value: 2;
+        }
+    };
+}
+
+/// Compara de mayor a menor criterio y devuelve −1, 0 o 1.
+pub fn Compare(a: view Priority, b: view Priority) -> I64 with no_alloc, no_io {
+    if a.Important != b.Important {
+        return if a.Important then 1 else -1;
+    }
+    if a.Inline != b.Inline {
+        return if a.Inline then 1 else -1;
+    }
+    if a.Layer != b.Layer {
+        return if Rank(a.Layer) < Rank(b.Layer) then -1 else 1;
+    }
+    let specificity = selector.Compare(a.Specificity, b.Specificity);
+    if specificity != 0 {
+        return specificity;
+    }
+    if a.SourceOrder != b.SourceOrder {
+        return if a.SourceOrder < b.SourceOrder then -1 else 1;
+    }
+    if a.DeclarationOrder != b.DeclarationOrder {
+        return if a.DeclarationOrder < b.DeclarationOrder then -1 else 1;
+    }
+    return 0;
+}
+
+/// Último máximo de las ofertas del mismo destino, o None si no las hay.
+pub fn WinnerIndex(priorities: view List<Priority>) -> Option<I64> with no_alloc, no_io {
+    if priorities.IsEmpty() {
+        return None;
+    }
+    var best = 0;
+    for i in 1..<priorities.Len() {
+        if Compare(priorities[i], priorities[best]) >= 0 {
+            best = i;
+        }
+    }
+    return Some(best);
+}
+
+// Se reutiliza la dispersión en cada reconstrucción. La igualdad incluye
+// todos los bytes del nombre decodificado, incluso ante una colisión.
+@derive(PartialEq)
+struct Key {
+    hash: U64;
+    name: String;
+}
+
+impl Hash for Key {
+    fn Hash(self: view) -> U64 with no_alloc, no_io, no_block {
+        return self.hash;
+    }
+}
+
+fn Name(name: view String) -> Key {
+    return Key(HashOf(name), name);
+}
+
+struct Local {
+    item: declaration.Declaration;
+    index: I64;
+}
+
+struct Group {
+    selectors: selector.SelectorList;
+    conditions: List<media.Condition>;
+    layer: Layer;
+    order: I32;
+    custom: List<Local>;
+    content: Option<Local>;
+}
+
+pub struct Rules {
+    groups: Shared<List<Group>>;
+}
+
+struct Selection {
+    custom: List<Winner>;
+    content: Option<Winner>;
+    index: Map<Key, I64>;
+}
+
+pub struct Winners {
+    data: Shared<Selection>;
+}
+
+// Los bloques públicos pueden contener tanto cortes como textos íntegros
+// con mucha capacidad sobrante. Copiar solo los supervivientes una vez.
+fn Detach(entry: edit Local) {
+    entry.item.Name = "".Concat(entry.item.Name);
+    entry.item.Value = "".Concat(entry.item.Value);
+    let previous = entry.item.OriginalValue;
+    match previous {
+        Some(original) => {
+            entry.item.OriginalValue = Some("".Concat(original));
+        },
+        None => {}
+    }
+}
+
+// Dentro de un bloque solo cambian la importancia y la posición. Cada
+// oferta nueva viene después de la anterior, también si hay huecos.
+// El índice de Items identifica la declaración, no su ordinal nativo.
+fn Reduce(group: view Rule, at: view I64) -> Result<Group, Error> {
+    var positions = map.New<Key, I64>();
+    var custom: List<Local> = [];
+    var content: Option<Local> = None;
+    for i in 0..<group.Block.Items.Len() {
+        let item = group.Block.Items[i];
+        if item.Custom != (item.Name.ByteLen() > 2 and item.Name.StartsWith("--")) {
+            return Err(Error.InvalidCustom(at, i));
+        }
+        if item.Custom {
+            let key = Name(item.Name);
+            match positions.Get(key) {
+                Some(slot) => {
+                    if item.Important or not custom[slot].item.Important {
+                        custom[slot] = Local(item, i);
+                    }
+                },
+                None => {
+                    edit positions.Set(key, custom.Len());
+                    edit custom.Push(Local(item, i));
+                }
+            }
+        } else if item.Name == "content" {
+            match content {
+                Some(previous) => {
+                    if previous.item.Important and not item.Important {
+                        continue;
+                    }
+                },
+                None => {}
+            }
+            content = Some(Local(item, i));
+        }
+    }
+    // positions puede guardar la primera clave de un perdedor. El grupo
+    // solo conserva la lista densa y el contenido separados de sus orígenes.
+    for i in 0..<custom.Len() {
+        Detach(edit custom[i]);
+    }
+    match edit content {
+        Some(edit entry) => {
+            Detach(edit entry);
+        },
+        None => {}
+    }
+    return Ok(Group(group.Selectors, group.Conditions, group.Layer, group.SourceOrder, move custom, move content));
+}
+
+/// Prepara una versión independiente. Cada grupo necesita una posición
+/// única en [0, 2147483647). Los índices de error empiezan en cero.
+pub fn Prepare(groups: view List<Rule>) -> Result<Rules, Error> with no_io {
+    var seen = map.New<I32, Bool>();
+    var prepared: List<Group> = [];
+    for i in 0..<groups.Len() {
+        let order = groups[i].SourceOrder;
+        if order < 0 or order == inlineOrder {
+            return Err(Error.InvalidOrder(i));
+        }
+        if seen.Has(order) {
+            return Err(Error.RepeatedOrder(i));
+        }
+        edit seen.Set(order, true);
+        let group = Reduce(groups[i], i)?;
+        edit prepared.Push(move group);
+    }
+    return Ok(Rules(Shared(move prepared)));
+}
+
+fn Element(target: view Target) -> selector.PseudoElement {
+    return match target {
+        Target.Host => {
+            value: selector.PseudoElement.Ordinary;
+        },
+        Target.Before => {
+            value: selector.PseudoElement.Before;
+        },
+        Target.After => {
+            value: selector.PseudoElement.After;
+        }
+    };
+}
+
+fn Match(d: view dom.Document, n: view dom.Node, element: view selector.PseudoElement, group: view Group, env: view media.Environment) -> Option<selector.Specificity> {
+    var active = media.Truth.True;
+    for condition in group.conditions {
+        active = media.And(active, media.Evaluate(condition, env));
+        if active != media.Truth.True {
+            return None;
+        }
+    }
+    var best: Option<selector.Specificity> = None;
+    for i in 0..<selector.Count(group.selectors) {
+        let branch = selector.At(group.selectors, i)?;
+        let info = selector.Info(branch);
+        if info.Element != element or not selector.Matches(d, n, branch) {
+            continue;
+        }
+        match best {
+            Some(previous) => {
+                if selector.Compare(info.Specificity, previous) <= 0 {
+                    continue;
+                }
+            },
+            None => {}
+        }
+        best = Some(info.Specificity);
+    }
+    return best;
+}
+
+// Las posiciones de grupo son únicas. El atributo se ofrece en orden de
+// lectura y los empates desplazan al anterior. No estrechar ItemIndex.
+fn Weight(w: view Winner) -> Priority {
+    return Priority(w.Item.Important, w.Inline, w.Layer, w.Specificity, w.SourceOrder, 0);
+}
+
+fn Offer(result: edit Selection, w: view Winner) {
+    if not w.Item.Custom {
+        match result.content {
+            Some(previous) => {
+                if Compare(Weight(w), Weight(previous)) < 0 {
+                    return;
+                }
+            },
+            None => {}
+        }
+        result.content = Some(w);
+        return;
+    }
+    let key = Name(w.Item.Name);
+    match result.index.Get(key) {
+        Some(slot) => {
+            if Compare(Weight(w), Weight(result.custom[slot])) >= 0 {
+                result.custom[slot] = w;
+            }
+        },
+        None => {
+            edit result.index.Set(key, result.custom.Len());
+            edit result.custom.Push(w);
+        }
+    }
+}
+
+fn OfferGroup(d: view dom.Document, n: view dom.Node, element: view selector.PseudoElement, group: view Group, env: view media.Environment, result: edit Selection) {
+    match Match(d, n, element, group, env) {
+        None => {},
+        Some(best) => {
+            for local in group.custom {
+                Offer(edit result, Winner(local.item, local.index, false, group.layer, best, group.order));
+            }
+            if element != selector.PseudoElement.Ordinary {
+                match group.content {
+                    Some(entry) => {
+                        Offer(edit result, Winner(entry.item, entry.index, false, group.layer, best, group.order));
+                    },
+                    None => {}
+                }
+            }
+        }
+    }
+}
+
+/// Consulta el anfitrión actual. None indica un nodo inválido o ajeno, o
+/// que no es elemento. Solo Host lee el atributo y propaga sus dos límites.
+pub fn Select(d: view dom.Document, n: view dom.Node, target: view Target, rules: view Rules, env: view media.Environment) -> Result<Option<Winners>, declaration.Error> with no_io {
+    if dom.NodeKind(d, n) != Some(dom.Kind.Element) {
+        return Ok(None);
+    }
+    let element = Element(target);
+    var result = Selection([], None, map.New<Key, I64>());
+    for i in 0..<rules.groups.Value.Len() {
+        OfferGroup(d, n, element, rules.groups.Value[i], env, edit result);
+    }
+    if target == Target.Host {
+        match declaration.Inline(d, n)? {
+            Some(block) => {
+                for i in 0..<block.Items.Len() {
+                    if block.Items[i].Custom {
+                        Offer(edit result, Winner(block.Items[i], i, true, Layer.Author, selector.Specificity(1, 0, 0), inlineOrder));
+                    }
+                }
+            },
+            None => {}
+        }
+    }
+    // Set conserva la primera clave. Publicar solo los nombres de los
+    // ganadores, también cuando los primeros procedían de otra regla.
+    result.index = map.New<Key, I64>();
+    for i in 0..<result.custom.Len() {
+        let key = Name(result.custom[i].Item.Name);
+        edit result.index.Set(key, i);
+    }
+    return Ok(Some(Winners(Shared(move result))));
+}
+
+pub fn CustomCount(w: view Winners) -> I64 with no_alloc, no_io {
+    return w.data.Value.custom.Len();
+}
+
+/// Recorre los nombres en el orden de su primera oferta elegible.
+pub fn CustomAt(w: view Winners, i: view I64) -> Option<Winner> with no_alloc, no_io {
+    if i < 0 or i >= CustomCount(w) {
+        return None;
+    }
+    return Some(w.data.Value.custom[i]);
+}
+
+/// Busca por nombre exacto ya decodificado, sin consultar al padre.
+pub fn Custom(w: view Winners, name: view String) -> Option<Winner> with no_alloc, no_io {
+    let i = w.data.Value.index.Get(Name(name))?;
+    return CustomAt(w, i);
+}
+
+/// Antes de interpretar el contenido o sustituir referencias.
+pub fn Content(w: view Winners) -> Option<Winner> with no_alloc, no_io {
+    return w.data.Value.content;
+}
+
+/// Un nivel de variables, incluso si el conjunto local queda vacío.
+/// El nivel del padre debe ser inferior al máximo de I64.
+pub fn Compute(parent: view variable.Scope, w: view Winners, limits: view variable.Limits) -> Result<variable.Scope, variable.Error> with no_io {
+    var items: List<declaration.Declaration> = [];
+    edit items.Reserve(CustomCount(w));
+    for i in 0..<CustomCount(w) {
+        edit items.Push(w.data.Value.custom[i].Item);
+    }
+    let sources = variable.Collect(items)?;
+    return Ok(variable.Compute(parent, sources, limits));
+}
+
+fn Sample(selectors: view String, body: view String, order: view I32) -> Result<Rule, I64> {
+    let list = selector.CompilePrelude(selectors).Selectors.OrErr(1)?;
+    let block = declaration.Parse(body).OrErr(2)?;
+    return Ok(Rule(list, move block, [], Layer.Author, order));
+}
+
+fn TestPriorityExtremes() {
+    let low = -9223372036854775807 - 1;
+    let high = 9223372036854775807;
+    var a = Priority(false, false, Layer.EngineDefaults, selector.Specificity(low, low, low), -2147483648, -2147483648);
+    var b = a;
+    AssertEq(WinnerIndex([]), None);
+    AssertEq(WinnerIndex([a]), Some(0));
+    AssertEq(WinnerIndex([a, a]), Some(1));
+    AssertEq(Compare(a, b), 0);
+    b.DeclarationOrder = 2147483647;
+    for i in 0..<8 {
+        AssertEq(Compare(a, b), -1);
+        AssertEq(Compare(b, a), 1);
+        AssertEq(WinnerIndex([b, a, b, a]), Some(2));
+        let previous = b;
+        b = a;
+        a = previous;
+        if i == 0 {
+            b.SourceOrder = 2147483647;
+        } else if i == 1 {
+            b.Specificity.Types = high;
+        } else if i == 2 {
+            b.Specificity.Classes = high;
+        } else if i == 3 {
+            b.Specificity.Ids = high;
+        } else if i == 4 {
+            b.Layer = Layer.Author;
+        } else if i == 5 {
+            b.Inline = true;
+        } else {
+            b.Important = true;
+        }
+    }
+}
+
+fn TestReducedGroups() -> Result<(), I64> {
+    let body = "--x:a;--x:b!important;--x:c;content:'a';color:red;content:'b'";
+    let group = Sample("p,p,#a", body, 0)?;
+    let prepared = Prepare([group]).OrErr(3)?;
+    AssertEq(prepared.groups.Value[0].custom.Len(), 1);
+    AssertEq(prepared.groups.Value[0].custom[0].index, 1);
+    AssertEq(prepared.groups.Value[0].content.OrErr(4)?.index, 5);
+    let large = Sample("{"p,".Repeat(9999)}p", "--x:v;".Repeat(10000), 2147483646)?;
+    let rules = Prepare([large]).OrErr(5)?;
+    AssertEq(selector.Count(rules.groups.Value[0].selectors), 10000);
+    AssertEq(rules.groups.Value[0].custom.Len(), 1);
+    AssertEq(rules.groups.Value[0].custom[0].index, 9999);
+    var d = dom.NewDocument();
+    let n = dom.CreateElement(edit d, "p");
+    let w = Select(d, n, Target.Host, rules, media.DefaultEnvironment()).OrErr(6)?.OrErr(7)?;
+    AssertEq(CustomCount(w), 1);
+    AssertEq(CustomAt(w, 0).OrErr(8)?.ItemIndex, 9999);
+    return Ok(());
+}
+
+fn CheckError(groups: view List<Rule>, expected: view Error) {
+    match Prepare(groups) {
+        Ok(_) => {
+            Fail("Preparación inválida admitida");
+        },
+        Err(problem) => {
+            AssertEq(problem, expected);
+        }
+    }
+}
+
+fn TestAtomicRules() -> Result<(), I64> {
+    let group = Sample("p", "--x:A", 0)?;
+    let prepared = Prepare([group]).OrErr(1)?;
+    var empty = Sample("p:nth-last-child(1)", "color:red;--x:A", 1)?;
+    AssertEq(selector.Count(empty.Selectors), 0);
+    AssertEq(Prepare([group, empty]).IsOk(), true);
+    empty.Block.Items[1].Custom = false;
+    CheckError([group, empty], Error.InvalidCustom(1, 1));
+    empty.Block.Items[0].Custom = true;
+    CheckError([group, empty], Error.InvalidCustom(1, 0));
+    empty.Layer = Layer.Theme;
+    empty.SourceOrder = 0;
+    CheckError([group, empty], Error.RepeatedOrder(1));
+    let invalid: List<I32> = [-1, -2147483648, 2147483647];
+    for order in invalid {
+        empty.SourceOrder = order;
+        CheckError([group, empty], Error.InvalidOrder(1));
+    }
+    AssertEq(prepared.groups.Value[0].custom[0].item.Value, "A");
+    return Ok(());
+}
+
+fn TestTargetSpecificity() -> Result<(), I64> {
+    let group = Sample("p,#missing,.a,#id::after,p::before,#id::first-letter", "--x:A;content:'x'", 42)?;
+    let rules = Prepare([group]).OrErr(1)?;
+    let d = dom.ParseHtml("<p id=id class=a></p>");
+    let n = dom.ElementById(d, "id").OrErr(2)?;
+    let env = media.DefaultEnvironment();
+    let host = Select(d, n, Target.Host, rules, env).OrErr(3)?.OrErr(4)?;
+    let before = Select(d, n, Target.Before, rules, env).OrErr(3)?.OrErr(4)?;
+    let after = Select(d, n, Target.After, rules, env).OrErr(3)?.OrErr(4)?;
+    AssertEq(Custom(host, "--x").OrErr(5)?.Specificity == selector.Specificity(0, 1, 0), true);
+    AssertEq(Content(host).IsNone(), true);
+    AssertEq(Content(before).OrErr(6)?.Specificity == selector.Specificity(0, 0, 2), true);
+    AssertEq(Content(after).OrErr(7)?.Specificity == selector.Specificity(1, 0, 1), true);
+    return Ok(());
+}
+
+fn TestStableNames() -> Result<(), I64> {
+    let a = Sample("p", "--b:A;--a:B;--b:X", 41)?;
+    let b = Sample("p", "--a:C;--c:D", 44)?;
+    let d = dom.ParseHtml("<p id=id style='--d:E;--b:F'></p>");
+    let n = dom.ElementById(d, "id").OrErr(2)?;
+    let rules = Prepare([a, b]).OrErr(3)?;
+    let w = Select(d, n, Target.Host, rules, media.DefaultEnvironment()).OrErr(4)?.OrErr(5)?;
+    AssertEq(CustomCount(w), 4);
+    let names = ["--b", "--a", "--c", "--d"];
+    let values = ["F", "C", "D", "E"];
+    for i in 0..<4 {
+        AssertEq(CustomAt(w, i).OrErr(6)?.Item.Name, names[i]);
+        AssertEq(Custom(w, names[i]).OrErr(7)?.Item.Value, values[i]);
+    }
+    AssertEq(CustomAt(w, -1).IsNone(), true);
+    AssertEq(CustomAt(w, 4).IsNone(), true);
+    AssertEq(CustomAt(w, 9223372036854775807).IsNone(), true);
+    return Ok(());
+}
+
+fn TestNameCollisions() {
+    var index = map.New<Key, I64>();
+    for i in 0..<128 {
+        let key = Key(23, "--{i}");
+        AssertEq(HashOf(key), U64(23));
+        edit index.Set(key, i);
+    }
+    for i in 0..<128 {
+        AssertEq(index.Get(Key(23, "--{i}")), Some(i));
+    }
+    AssertEq(index.Get(Key(23, "--128")), None);
+    AssertEq(HashOf(Key(13, "x".Repeat(1048576))), U64(13));
+}
+
+fn TestWinningViews() -> Result<(), I64> {
+    let a = Sample("p", "--alias:var(--a);--a:A/**/B;--b:C/**/D", 1)?;
+    let b = Sample("p", "--b:X", 2)?;
+    let rules = Prepare([a, b]).OrErr(1)?;
+    var d = dom.NewDocument();
+    let n = dom.CreateElement(edit d, "p");
+    let w = Select(d, n, Target.Host, rules, media.DefaultEnvironment()).OrErr(2)?.OrErr(3)?;
+    AssertEq(Custom(w, "--b").OrErr(4)?.Item.OriginalValue, None);
+    let scope = Compute(variable.Empty(), w, variable.Defaults()).OrErr(5)?;
+    AssertEq(variable.Local(scope, "--alias", variable.Channel.Normal).OrErr(6)?.Value, "A    B");
+    AssertEq(variable.Local(scope, "--alias", variable.Channel.Backdrop).OrErr(7)?.Value, "A/**/B");
+    return Ok(());
+}
+
+fn TestEmptyScope() -> Result<(), I64> {
+    let sources = variable.Prepare([variable.Source("--x", "X", false, None)]).OrErr(1)?;
+    let parent = variable.Compute(variable.Empty(), sources, variable.Defaults());
+    let rules = Prepare([]).OrErr(2)?;
+    var d = dom.NewDocument();
+    let n = dom.CreateElement(edit d, "p");
+    let w = Select(d, n, Target.After, rules, media.DefaultEnvironment()).OrErr(3)?.OrErr(4)?;
+    let child = Compute(parent, w, variable.Defaults()).OrErr(5)?;
+    AssertEq(variable.LocalCount(child), 0);
+    AssertEq(variable.Local(child, "--x", variable.Channel.Normal), None);
+    AssertEq(variable.Lookup(child, "--x", variable.Channel.Normal), variable.Local(parent, "--x", variable.Channel.Normal));
+    return Ok(());
+}

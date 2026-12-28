@@ -7,6 +7,7 @@ import re
 import struct
 import variable_compare
 import media_compare
+import cascade_compare
 from pathlib import Path
 
 
@@ -1030,6 +1031,7 @@ CONTROLS = {
 
 CONTROLS.update(variable_compare.CONTROLS)
 CONTROLS.update(media_compare.CONTROLS)
+CONTROLS.update(cascade_compare.CONTROLS)
 
 
 class Comparison:
@@ -1366,9 +1368,10 @@ def main(root, controls=False):
         comparison.selectors(selector_catalog(root / "selectors-input"))
         comparison.matches(match_catalog(root / "matches-input"))
         comparison.declarations(declaration_catalog(root / "declarations-input"))
-        variable_compare.check_section(root, combined=True)
+        variable_compare.check_section(root, combined=True, cascade=True)
         variable_compare.compare(comparison)
         media_compare.compare(comparison)
+        cascade_compare.compare(comparison)
         comparison.finish()
 
 

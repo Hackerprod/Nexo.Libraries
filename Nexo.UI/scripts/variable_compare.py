@@ -86,10 +86,12 @@ def catalog(path):
         raise SystemExit(f"Catálogo de variables incorrecto en {label}") from None
 
 
-def check_section(root, combined=False):
+def check_section(root, combined=False, cascade=False):
     # Exigir también el delimitador y el final real en el flujo combinado.
     with (root / "input").open("rb") as full, (root / "variables-input").open("rb") as alone:
         for line in full:
+            if cascade and line == b"@cascade\n":
+                raise SystemExit("@cascade antes de @variables")
             if combined and line == b"@media\n":
                 raise SystemExit("@media antes de @variables")
             if line == b"@variables\n":
@@ -111,12 +113,26 @@ def check_section(root, combined=False):
             raise SystemExit("Falta @media tras @variables")
         found = False
         with (root / "media-input").open("rb") as media:
-            for left, right in zip_longest(full, media):
-                if left != right or not right.endswith(b"\n") or right.startswith(b"@"):
+            for right in media:
+                if next(full, None) != right or not right.endswith(b"\n") or right.startswith(b"@"):
                     raise SystemExit("La sección @media no coincide con su catálogo")
                 found = True
         if not found:
             raise SystemExit("Sección @media vacía")
+        if not cascade:
+            if next(full, None) is not None:
+                raise SystemExit("La sección @media no coincide con su catálogo")
+            return
+        if next(full, None) != b"@cascade\n":
+            raise SystemExit("Falta @cascade tras @media")
+        found = False
+        with (root / "cascade-input").open("rb") as last:
+            for left, right in zip_longest(full, last):
+                if left != right or not right.endswith(b"\n") or right.startswith(b"@"):
+                    raise SystemExit("La sección @cascade no coincide con su catálogo")
+                found = True
+        if not found:
+            raise SystemExit("Sección @cascade vacía")
 
 
 def name(text):

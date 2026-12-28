@@ -1,0 +1,437 @@
+// Un catálogo de operaciones numeradas por escenario. Cada índice solo
+// designa una versión, nodo o consulta ya creada en su espacio de nombres.
+use std.console;
+use std.parse;
+use super.codec.{Decode, Encode};
+use super.mediacatalog.Measure;
+use super.variablecases.Work;
+use super.cascadechecks.Same;
+use super.cascadeloads;
+use ui.cascade;
+use ui.cascade.{Priority, Layer, Target, Rule, Rules, Winners, Winner};
+use ui.dom;
+use ui.media;
+use ui.selector;
+use ui.declaration;
+use ui.variable;
+use ui.variable.{Limits, Scope, Resolution, Channel, Status};
+
+struct Query {
+    target: I64;
+    result: Option<Winners>;
+}
+
+struct Scenario {
+    nodes: List<dom.Node>;
+    expired: List<dom.Node>;
+    generation: I64;
+    groups: List<Rule>;
+    versions: List<Option<Rules>>;
+    pool: List<Priority>;
+    environments: List<media.Environment>;
+    queries: List<Query>;
+    scopes: List<Scope>;
+}
+
+fn Fields(line: view String) -> Result<List<String>, I64> {
+    if line.ByteLen() > 131200 {
+        return Err(1);
+    }
+    let fields = line.Split(" ");
+    if fields.Len() < 3 {
+        return Err(1);
+    }
+    for word in fields {
+        if word.IsEmpty() {
+            return Err(1);
+        }
+    }
+    return Ok(move fields);
+}
+
+fn Data(word: view String) -> Result<String, I64> {
+    if word.ByteLen() > 131074 {
+        return Err(1);
+    }
+    return Decode(word);
+}
+
+fn Integer(word: view String) -> Result<I64, I64> {
+    if word.ByteLen() > 11 {
+        return Err(1);
+    }
+    let n = parse.I64(word)?;
+    return if "{n}" == word and n >= -2147483648 and n <= 2147483647 then Ok(n) else Err(1);
+}
+
+fn Index(word: view String, size: view I64) -> Result<I64, I64> {
+    let n = Integer(word)?;
+    return if n >= 0 and n < size then Ok(n) else Err(1);
+}
+
+fn ReadLimits(f: view List<String>, i: view I64) -> Result<Limits, I64> {
+    return Ok(Limits(Integer(f[i])?.TryI32()?, Integer(f[i + 1])?.TryI32()?, Work(f[i + 2])?));
+}
+
+fn Flag(v: view Bool) -> I64 {
+    return if v then 1 else 0;
+}
+
+fn LayerOf(value: view String) -> Result<Layer, I64> {
+    let n = Index(value, 3)?;
+    return Ok(if n == 0 then Layer.EngineDefaults else if n == 1 then Layer.Theme else Layer.Author);
+}
+
+fn Sign(a: view Priority, b: view Priority) -> I64 {
+    let value = cascade.Compare(a, b);
+    AssertEq(value, -cascade.Compare(b, a));
+    AssertEq(a == b, value == 0);
+    return value;
+}
+
+fn Matrix(prefix: view String, pool: view List<Priority>) -> Result<(), I64> {
+    if pool.Len() != 192 {
+        return Err(1);
+    }
+    for i in 0..<192 {
+        for j in 0..<192 {
+            let index = cascade.WinnerIndex([pool[i], pool[j]]);
+            Print("{prefix} M {i} {j} {Sign(pool[i], pool[j])} {Flag(index.IsSome())} {index.Or(-1)}");
+        }
+    }
+    return Ok(());
+}
+
+fn Sequence(prefix: view String, pool: view List<Priority>, f: view List<String>) -> Result<(), I64> {
+    if f.Len() > 35 {
+        return Err(1);
+    }
+    var xs: List<Priority> = [];
+    var signs: Bytes = [];
+    var prefixes: Bytes = [];
+    let ids = "0123456789abcdefghijklmnopqrstuv";
+    for i in 0..<(f.Len() - 3) {
+        let p = pool[Index(f[i + 3], pool.Len())?];
+        edit xs.Push(p);
+        let at = cascade.WinnerIndex(xs).OrErr(1)?;
+        edit prefixes.Push(ids.ByteAt(at));
+        if i > 0 {
+            let symbols = "-0+";
+            edit signs.Push(symbols.ByteAt(Sign(xs[i - 1], p) + 1));
+        }
+        if i > 1 and Sign(xs[i - 2], xs[i - 1]) <= 0 and Sign(xs[i - 1], p) <= 0 {
+            AssertEq(Sign(xs[i - 2], p) <= 0, true);
+        }
+    }
+    let index = cascade.WinnerIndex(xs);
+    let a = if signs.IsEmpty() then "_" else signs.ToText()?;
+    let b = if prefixes.IsEmpty() then "_" else prefixes.ToText()?;
+    Print("{prefix} F {xs.Len()} {a} {b} {Flag(index.IsSome())} {index.Or(-1)}");
+    return Ok(());
+}
+
+fn Field(v: view Option<String>) -> String {
+    return match v {
+        None => {
+            value: "-";
+        },
+        Some(s) => {
+            value: Encode(s);
+        }
+    };
+}
+
+fn PrintWinner(prefix: view String, i: view I64, w: view Winner) {
+    let d = w.Item;
+    let s = w.Specificity;
+    let layer = if w.Layer == Layer.EngineDefaults then 0 else if w.Layer == Layer.Theme then 1 else 2;
+    Print("{prefix} W {i} {Encode(d.Name)} {w.ItemIndex} {Flag(d.Important)} {Flag(d.Custom)} {Flag(d.HasVariable)} {Flag(d.ValidPending)} {d.Segment} {d.Begin} {d.Colon} {d.End} {Encode(d.Value)} {Field(d.OriginalValue)} {Flag(w.Inline)} {layer} {s.Ids} {s.Classes} {s.Types} {w.SourceOrder}");
+}
+
+fn PrintQuery(prefix: view String, op: view String, q: view Query) -> Result<(), I64> {
+    match q.result {
+        None => {
+            Print("{prefix} {op} none {q.target} 0 0");
+        },
+        Some(w) => {
+            let size = cascade.CustomCount(w);
+            let content = cascade.Content(w);
+            AssertEq(q.target != 0 or content.IsNone(), true);
+            Print("{prefix} {op} ok {q.target} {size} {Flag(content.IsSome())}");
+            for i in 0..<size {
+                let value = cascade.CustomAt(w, i).OrErr(1)?;
+                AssertEq(Same(value, cascade.Custom(w, value.Item.Name).OrErr(1)?), true);
+                PrintWinner(prefix, i, value);
+            }
+            match content {
+                Some(value) => {
+                    PrintWinner(prefix, -1, value);
+                },
+                None => {}
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn ResultText(result: view Option<Resolution>) -> String {
+    match result {
+        None => {
+            return "- - -";
+        },
+        Some(r) => {
+            let status = if r.Status == Status.Valid then 0 else if r.Status == Status.Invalid then 1 else 2;
+            return "{status} {Encode(r.Value)} {r.Remaining}";
+        }
+    }
+}
+
+fn Compute(prefix: view String, s: edit Scenario, f: view List<String>) -> Result<(), I64> {
+    if f.Len() != 9 or f[3] != "{s.scopes.Len()}" {
+        return Err(1);
+    }
+    let q = Index(f[4], s.queries.Len())?;
+    let w = s.queries[q].result.OrErr(1)?;
+    let parent = if f[5] == "-1" then variable.Empty() else s.scopes[Index(f[5], s.scopes.Len())?];
+    let scope = cascade.Compute(parent, w, ReadLimits(f, 6)?).OrErr(1)?;
+    let count = variable.LocalCount(scope);
+    match cascade.Content(w) {
+        None => {
+            Print("{prefix} K {count} - - - -");
+        },
+        Some(content) => {
+            let item = content.Item;
+            if item.HasVariable {
+                let r = variable.Resolve(scope, item.Value, Channel.Normal, variable.Defaults());
+                Print("{prefix} K {count} V {ResultText(Some(r))}");
+            } else {
+                Print("{prefix} K {count} L 0 {Encode(item.Value)} {variable.Defaults().Work}");
+            }
+        }
+    }
+    edit s.scopes.Push(move scope);
+    return Ok(());
+}
+
+fn Read(prefix: view String, s: view Scenario, f: view List<String>) -> Result<(), I64> {
+    if f.Len() != 9 {
+        return Err(1);
+    }
+    let scope = s.scopes[Index(f[3], s.scopes.Len())?];
+    let name = Data(f[4])?;
+    let source = Data(f[5])?;
+    let limits = ReadLimits(f, 6)?;
+    for channel in [Channel.Normal, Channel.Backdrop] {
+        let local = variable.Local(scope, name, channel);
+        let visible = variable.Lookup(scope, name, channel);
+        let result = variable.Resolve(scope, source, channel, limits);
+        Print("{prefix} T {Flag(channel == Channel.Backdrop)} {ResultText(local)} {ResultText(visible)} {ResultText(Some(result))}");
+    }
+    return Ok(());
+}
+
+fn Version(prefix: view String, s: edit Scenario, f: view List<String>) -> Result<(), I64> {
+    if f.Len() < 4 or f.Len() > 260 or f[3] != "{s.versions.Len()}" {
+        return Err(1);
+    }
+    var list: List<Rule> = [];
+    for i in 4..<f.Len() {
+        let j = Index(f[i], s.groups.Len())?;
+        edit list.Push(s.groups[j]);
+    }
+    var published: Option<Rules> = None;
+    match cascade.Prepare(list) {
+        Ok(version) => {
+            Print("{prefix} V ok - -");
+            published = Some(version);
+        },
+        Err(cascade.Error.InvalidOrder(i)) => {
+            Print("{prefix} V order {i} -");
+        },
+        Err(cascade.Error.RepeatedOrder(i)) => {
+            Print("{prefix} V repeat {i} -");
+        },
+        Err(cascade.Error.InvalidCustom(i, j)) => {
+            Print("{prefix} V custom {i} {j}");
+        }
+    }
+    edit s.versions.Push(published);
+    return Ok(());
+}
+
+fn Group(prefix: view String, s: edit Scenario, f: view List<String>) -> Result<(), I64> {
+    if f.Len() < 9 or f.Len() > 17 or f[3] != "{s.groups.Len()}" or s.groups.Len() >= 256 {
+        return Err(1);
+    }
+    let selectors = selector.CompilePrelude(Data(f[7])?).Selectors.OrErr(1)?;
+    var block = declaration.Parse(Data(f[8])?).OrErr(1)?;
+    if f[6] != "-1" {
+        let i = Index(f[6], block.Items.Len())?;
+        block.Items[i].Custom = not block.Items[i].Custom;
+    }
+    var conditions: List<media.Condition> = [];
+    for i in 9..<f.Len() {
+        let report = media.Compile(Data(f[i])?);
+        edit conditions.Push(report.Condition);
+    }
+    Print("{prefix} G {selector.Count(selectors)} {block.Items.Len()} {block.SegmentCount}");
+    edit s.groups.Push(Rule(selectors, move block, move conditions, LayerOf(f[4])?, Integer(f[5])?.TryI32()?));
+    return Ok(());
+}
+
+fn Select(prefix: view String, d: view dom.Document, s: edit Scenario, f: view List<String>) -> Result<(), I64> {
+    if f.Len() != 9 or f[3] != "{s.queries.Len()}" or s.generation < 0 or f[5] != "{s.generation}" {
+        return Err(1);
+    }
+    let node = s.nodes[Index(f[6], s.nodes.Len())?];
+    let v = s.versions[Index(f[4], s.versions.Len())?].OrErr(1)?;
+    let t = Index(f[7], 3)?;
+    let target = if t == 0 then Target.Host else if t == 1 then Target.Before else Target.After;
+    let env = s.environments[Index(f[8], s.environments.Len())?];
+    let children = dom.ChildCount(d, node);
+    let q = Query(t, cascade.Select(d, node, target, v, env).OrErr(1)?);
+    AssertEq(dom.ChildCount(d, node), children);
+    PrintQuery(prefix, "Q", q)?;
+    edit s.queries.Push(q);
+    return Ok(());
+}
+
+fn Node(s: view Scenario, f: view List<String>, at: view I64) -> Result<dom.Node, I64> {
+    if s.generation < 0 or f[3] != "{s.generation}" {
+        return Err(1);
+    }
+    return Ok(s.nodes[Index(f[at], s.nodes.Len())?]);
+}
+
+fn Step(d: edit dom.Document, s: edit Scenario, prefix: view String, f: view List<String>) -> Result<(), I64> {
+    let op = f[2];
+    let n = f.Len();
+    if op == "P" and n == 12 and f[3] == "{s.pool.Len()}" and s.pool.Len() < 256 {
+        let spec = selector.Specificity(Integer(f[7])?, Integer(f[8])?, Integer(f[9])?);
+        edit s.pool.Push(Priority(Index(f[4], 2)? == 1, Index(f[5], 2)? == 1, LayerOf(f[6])?, spec, Integer(f[10])?.TryI32()?, Integer(f[11])?.TryI32()?));
+    } else if op == "M" and n == 3 {
+        return Matrix(prefix, s.pool);
+    } else if op == "F" {
+        return Sequence(prefix, s.pool, f);
+    } else if op == "D" and n == 5 and f[3] == "{s.generation + 1}" {
+        s.expired = Replace(edit s.nodes, []);
+        s.generation += 1;
+        dom.ReplaceHtml(edit d, Data(f[4])?);
+    } else if op == "B" and n == 6 and s.generation >= 0 and f[3] == "{s.generation}" and f[4] == "{s.nodes.Len()}" {
+        let id = Data(f[5])?;
+        let host = if id.IsEmpty() then dom.Root(d) else dom.ElementById(d, id).OrErr(1)?;
+        edit s.nodes.Push(host);
+        match dom.Attribute(d, host, "style") {
+            None => {
+                Print("{prefix} B -");
+            },
+            Some(text) => {
+                Print("{prefix} B {Encode(text.Value)}");
+            }
+        }
+        return Ok(());
+    } else if op == "Z" and n == 5 and s.generation > 0 and f[3] == "{s.generation - 1}" {
+        let old = s.expired[Index(f[4], s.expired.Len())?];
+        let rules = cascade.Prepare([]).OrErr(1)?;
+        AssertEq(cascade.Select(d, old, Target.Host, rules, media.DefaultEnvironment()).OrErr(1)?.IsNone(), true);
+    } else if op == "A" and n == 7 {
+        dom.SetAttribute(edit d, Node(s, f, 4)?, Data(f[5])?, Data(f[6])?).OrErr(1)?;
+    } else if op == "J" and n == 7 {
+        let parent = Node(s, f, 4)?;
+        let child = Node(s, f, 5)?;
+        if Index(f[6], 2)? == 1 {
+            dom.AppendChild(edit d, parent, child).OrErr(1)?;
+        } else {
+            dom.RemoveChild(edit d, parent, child).OrErr(1)?;
+        }
+    } else if op == "S" and n == 6 {
+        let _changed = dom.SetState(edit d, Node(s, f, 4)?, U32(Index(f[5], 2)?)).OrErr(1)?;
+    } else if op == "E" and n == 11 and f[3] == "{s.environments.Len()}" {
+        edit s.environments.Push(media.Environment(Measure(f[4])?, Measure(f[5])?, Measure(f[6])?, Measure(f[7])?, Integer(f[8])?.TryI32()?, Integer(f[9])?.TryI32()?, Integer(f[10])?.TryI32()?));
+    } else if op == "X" and n == 4 {
+        if selector.CompilePrelude(Data(f[3])?).Selectors.IsSome() {
+            return Err(1);
+        }
+    } else if op == "G" {
+        return Group(prefix, edit s, f);
+    } else if op == "I" and n == 3 and not s.groups.IsEmpty() {
+        // El comparador de C++ coteja también la hoja y el índice original.
+    } else if op == "Y" and n == 5 {
+        let group = Index(f[3], s.groups.Len())?;
+        let env = s.environments[Index(f[4], s.environments.Len())?];
+        var truth = media.Truth.True;
+        for condition in s.groups[group].Conditions {
+            truth = media.And(truth, media.Evaluate(condition, env));
+        }
+        let code = if truth == media.Truth.True then "T" else if truth == media.Truth.False then "F" else "U";
+        Print("{prefix} Y {code}");
+        return Ok(());
+    } else if op == "V" {
+        return Version(prefix, edit s, f);
+    } else if op == "Q" {
+        return Select(prefix, d, edit s, f);
+    } else if op == "R" and n == 4 {
+        return PrintQuery(prefix, op, s.queries[Index(f[3], s.queries.Len())?]);
+    } else if op == "K" {
+        return Compute(prefix, edit s, f);
+    } else if op == "T" {
+        return Read(prefix, s, f);
+    } else if op == "L" and n == 5 {
+        let summary = cascadeloads.Load(f[3], Integer(f[4])?)?;
+        Print("{prefix} L {f[3]} {summary}");
+        return Ok(());
+    } else {
+        return Err(1);
+    }
+    Print("{prefix} {op}");
+    return Ok(());
+}
+
+fn Case(id: view I64, line: view String) -> Result<(), I64> {
+    let header = Fields(line)?;
+    if header.Len() != 5 or header[0] != "{id}" or header[1] != "0" or header[2] != "C" or header[3].ByteLen() > 64 {
+        return Err(1);
+    }
+    for i in 0..<header[3].ByteLen() {
+        let c = header[3].ByteAt(i);
+        if c != 45 and (c < 48 or c > 57) and (c < 97 or c > 122) {
+            return Err(1);
+        }
+    }
+    let count = Index(header[4], 12001)?;
+    if count == 0 {
+        return Err(1);
+    }
+    Print(line);
+    var s = Scenario([], [], -1, [], [], [], [], [], []);
+    var d = dom.NewDocument();
+    for i in 1..=count {
+        let f = Fields(console.ReadLine()?.OrErr(1)?)?;
+        if f[0] != "{id}" or f[1] != "{i}" {
+            return Err(1);
+        }
+        match Step(edit d, edit s, "{id} {i}", f) {
+            Ok(_) => {},
+            Err(_) => {
+                Print("Cascada {id} {i} {f[2]}");
+                return Err(1);
+            }
+        }
+    }
+    return Ok(());
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    var id = 0;
+    while true {
+        match console.ReadLine()? {
+            None => {
+                return if id == 0 then Err(12) else Ok(());
+            },
+            Some(line) => {
+                Case(id, line).OrErr(12)?;
+                id += 1;
+            }
+        }
+    }
+}

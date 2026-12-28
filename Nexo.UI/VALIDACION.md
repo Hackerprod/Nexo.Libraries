@@ -1869,3 +1869,483 @@ El [plan de medios](docs/etapas/11-medios-plan.md#carencias-documentadas-de-nexo
 - La búsqueda de NUL de `Compile` usa la entrada completa [#16](https://github.com/Hackerprod/Nexo/issues/16). La sonda del C identifica la capacidad y la última liberación [#29](https://github.com/Hackerprod/Nexo/issues/29), [#30](https://github.com/Hackerprod/Nexo/issues/30), [#31](https://github.com/Hackerprod/Nexo/issues/31) y [#44, comparación de literales y respaldos dinámicos](https://github.com/Hackerprod/Nexo/issues/44#issuecomment-8140872341). Las comprobaciones de profundidad ejercitan pilas explícitas sin deducir la pila efectiva de `ulimit` [#3](https://github.com/Hackerprod/Nexo/issues/3). Se mantuvieron los índices comprobados [#41](https://github.com/Hackerprod/Nexo/issues/41) y los `match` de opciones [#47](https://github.com/Hackerprod/Nexo/issues/47).
 - Para pasar argumentos se indica la raíz antes de `--`, por ejemplo `nexo run --no-hot main.n -- --stress`. En la preparación de la medición se reprodujo el error 2 al omitir la raíz ante `--` [#32](https://github.com/Hackerprod/Nexo/issues/32) y se verificaron las alternativas con el archivo explícito y con `.`. Al comprobar la ayuda, `nexo build --help` y `nexo check --help`, también con `-h`, devolvieron 2. `nexo help build` y `nexo help check` dieron la misma ayuda global que `nexo --help`, alternativa usada para consultar las opciones [#51](https://github.com/Hackerprod/Nexo/issues/51). Se comprobaron salida estándar, avisos y bytes del bloqueo por separado [#45](https://github.com/Hackerprod/Nexo/issues/45) y [#46](https://github.com/Hackerprod/Nexo/issues/46).
 - La preparación combinada conservó sus archivos para verificar primero los recuentos y fijar las huellas. La ejecución de cierre añadió los rechazos, las pruebas de memoria y las comprobaciones de cada huella. Los tiempos del consumidor completo se recogieron con el lanzador aislado, pues en la preparación `getrusage` tras el arranque desde Python podía incorporar memoria del controlador. Los datos de capacidad pertenecen al binario de esta revisión en Linux. Las comprobaciones no establecen recuperación ante agotamiento de memoria ni materializan preámbulos de varios GiB.
+
+## Etapa 12 · Cascada por elemento
+
+### Ejecución de C y alcance
+
+La [etapa 12](docs/etapas/12-cascada-plan.md) añade [ui.cascade](cascade.n). Para una propiedad que el consumidor ya ha identificado, compara prioridades y devuelve la última oferta máxima. En el DOM selecciona por nombre exacto las personalizadas locales y conserva la declaración de `content` en `Before` o `After`. Las propiedades ordinarias requieren conocer los destinos del registro. Siguen fuera de la consulta el análisis de hojas completas, la generación de nodos, los presupuestos de expansión y la aplicación al estilo.
+
+| Referencia | Identificación comprobada |
+|---|---|
+| Base de medios `M` | [4a8ea1affded4d0bff5de0b6fca8016b0d131794](https://github.com/Hackerprod/Nexo.Libraries/commit/4a8ea1affded4d0bff5de0b6fca8016b0d131794), árbol `cee0cdcc745d0c0c21e3193be46c8f9c04e588b7`, subárbol `e528527dfef932b846606eed1fd63d0ffa075c0b`. |
+| Plan aprobado por B | SHA-256 `29ef65d243df2bad04019d08467a3143d6773cf785ec83ea53958fc7ef3735bf`, copia idéntica. Los planes de [medios](docs/etapas/11-medios-plan.md) y [retención](docs/etapas/10-retencion-texto-plan.md) conservan respectivamente `446d4ac345aa7ab305a6e8ab765328a9745d950b6892d83bdd5dd956bff3771f` y `7917e31dca4a6f3a6534122e33eeaaef08e6f4bb97614752c31162ad67093c5f`. |
+| AetherUI | `8e40bce9006dee8a6cf98426c47b456ecbc02c25`. Lectura de la copia limpia sin escrituras opcionales ni descargas. |
+| Nexo 0.9.0 | [b87b8031c08f1e1afec119aa438cf64d5ae7d989](https://github.com/Hackerprod/Nexo/tree/b87b8031c08f1e1afec119aa438cf64d5ae7d989). Ejecutable SHA-256 `bb3e94db8b8981eeef0fff01ae9955a7809aa6b7c4833d7ef89063f0e392a0fd`. `scripts/upstream.sh` consultó el `origin/main` del clon independiente de seguimiento de Hackerprod/Nexo y obtuvo la misma revisión. |
+| Copia limpia para las pruebas de C, anterior a esta acta | Manifiesto SHA-256 `233d347056509c0abafce41887f53c4a40a331739fcadaeb900b5a4e0826886e` de los 190 archivos bajo `Nexo.UI/`. Se ordenaron las rutas relativas con `LC_ALL=C`, se calculó `sha256sum` por archivo y a continuación sobre el listado íntegro. La copia temporal es hija directa de `M`, sin objetos prestados. El identificador definitivo y la revisión de D se entregan aparte. |
+
+El cierre de C se hizo sobre la base de medios `M` indicada arriba. Durante las pruebas el orquestador comunicó el avance de `main` a [658483207a18ec7331da7d99d6b7bb26f3b55cf3](https://github.com/Hackerprod/Nexo.Libraries/commit/658483207a18ec7331da7d99d6b7bb26f3b55cf3) al integrar Nexo.Math, con `M` como primer padre y sin cambios en el subárbol de UI. El orquestador conserva el intento local para integrar el mismo contenido de UI sobre la base actualizada. D comprobará en otra copia limpia la punta de integración, su nuevo padre, la identidad del subárbol y el cierre completo. Las mediciones de C pertenecen exclusivamente a la copia indicada.
+
+Se usaron [las órdenes de cierre](docs/etapas/12-cascada-plan.md#órdenes-para-c-y-d) con temporales absolutos, cachés e informes fuera de Libraries. Se comprobó la limpieza al entrar y salir, incluyendo archivos sin seguimiento. Los tres arneses del motor se construyeron en directorios distintos. Para conservar los flujos se activó `NEXO_UI_KEEP_TESTS=1`. Desde la carpeta del paquete, con `dir` apuntando al directorio que imprime el arnés común, las comprobaciones adicionales son las siguientes.
+
+```bash
+NEXO_UI_KEEP_TESTS=1 taskset -c 2 bash scripts/check.sh --both
+taskset -c 2 python3 -B scripts/cascade_measure.py "$TMPDIR/costes-cascada"
+taskset -c 2 python3 -B scripts/media_measure.py "$TMPDIR/costes-medios"
+taskset -c 2 python3 -B scripts/cascade_measure.py "$TMPDIR/confirmacion-cascada"
+python3 -B scripts/cascade_isolated.py "$dir" habitual
+python3 -B scripts/cascade_isolated.py "$dir" ampliada
+```
+
+Las dos últimas órdenes se ejecutaron en paralelo con temporales y cachés separados después de las medidas, en las CPU lógicas 3 y 2 respectivamente.
+
+Linux x86-64, AMD EPYC 9V74 en KVM, cuota de 400 000 µs cada 100 000 µs y límite de memoria de 16 GiB. GCC y G++ 14.2.0, CMake 3.31.6, Python 3.12.14 y Git 2.56.1. El límite de pila de la sesión era 8 192 KiB. Con `strace -f -e trace=clone,clone3,mmap` en una reproducción mínima del mapa, el hilo de entrada usó una región `MAP_STACK` de 1 073 745 920 bytes en directo y 268 439 552 en binario. Corresponden a las solicitudes de 1 GiB y 256 MiB con guarda de 4 096 bytes.
+
+Pasaron las siete pruebas de [rutas e historial](scripts/test_ui_paths.py). En otra copia desechable se interceptó la primera llamada de CMake y se verificó la ruta absoluta de `native` desde Libraries, desde UI y desde otra carpeta con espacios. Los catálogos habituales de medios y cascada coincidieron en las tres ubicaciones, también con `--aether` válido sobre `AETHER` inválido. Se comprobaron los rechazos por ruta vacía o inexistente, revisión anterior, archivo sin seguimiento y fallo de `git status` con estado 43. La ejecución completa de cada arnés se hizo sin interceptar órdenes.
+
+### Consumo y API
+
+Se conservaron los dos manifiestos y la versión `ui` 0.1.0. Pasaron `nexo lock --check` en el paquete y en `tests` antes de los cambios. En `tests` la modificación del código dio estado 1 sin reescribir el bloqueo. C ejecutó `nexo lock` allí, con estado 0, confirmación de escritura y sin avisos. Frente a `M` solo cambió `checksum`. El TOML sigue en formato 1, con un único paquete `ui`, ruta `..`. La raíz de Libraries y el paquete sin dependencias se mantuvieron sin bloqueo. En una copia desechable se probaron tanto el fichero de `M` como una cifra alterada del nuevo. En ambos casos se recibió `ui 0.1.0: su código ha cambiado`, estado 1 y bytes intactos. Se revalidó el fichero entregado antes y después del cierre.
+
+| SHA-256 | Base `M` | Cascada |
+|---|---|---|
+| Paquete | `03b33eacd83ee2194814a04e881f59c564047c1f8a587f0541f1dda881aea11b` | `f833ddea603cbdfe8ac63cde1823895320c454f9e609eda65fe20e6a2745dfc7` |
+| [tests/nexo.lock](tests/nexo.lock) | `55ae07eed01bf0ad9ba896dcadd53a10d2d9a3969e27c16baee5ba81716540a7` | `465d0160a2bc24b2761e2d569312af92517e15b02a8f6d0d426f57c9fb06a853` |
+| `nexo doc ui --json` desde `tests` | `30b90561d604b567e0b8ecfa2c70fe0b48976d3493bdb5e2e11837ea51f64145` | `cacab4e3ae3979ec37e7c5bcf8c644e7941fb0afa639ec124b9340dd2dcb5323` |
+
+Se recalculó la huella según `compilador/src/package.rs`, anteponiendo a cada ruta y a cada contenido normalizado su longitud de ocho bytes en orden menos significativo primero. [El verificador de ejemplos](scripts/examples.py) lo contrasta con el README y las aplicaciones hermanas. La entrada ordenada consta del manifiesto y los 40 módulos alcanzables.
+
+```text
+box.n cascade.n compact.n css.n css/calc.n css/colors.n css/decimal.n
+css/palette.n css/tokens.n declaration.n declaration/block.n
+declaration/components.n declaration/pending.n dom.n dom/html.n
+dom/html/entities.n dom/html/tokens.n dom/names.n flex.n lexer.n
+media.n media/feature.n media/scan.n nexo.toml selector.n
+selector/attribute.n selector/conditions.n selector/data.n
+selector/evaluation.n selector/nth.n selector/parser.n selector/policy.n
+selector/pseudo.n selector/tokens.n selector/tree.n selector/values.n
+textual.n ui.n variable.n variable/engine.n variable/output.n
+```
+
+El JSON pasa de 9 módulos y 215 entradas a 10 y 232. Al quitar las coordenadas de archivo y línea coinciden íntegramente los módulos anteriores. `ui.cascade` añade ocho tipos y nueve funciones. Los doce ejemplos se comprobaron por separado y se ejecutaron juntos en directo y en binario sin AetherUI. En las dos disposiciones independientes, `../Nexo.Libraries/Nexo.UI` y `../Nexo.UI`, los ejemplos 11 y 12 imprimieron también por separado `true false true 1 false` y `12px 20px true 1`. En cada aplicación se comprobó primero el estado 1 por ausencia de bloqueo sin creación, después el resultado de escribirlo, el TOML efectivo y la estabilidad ante `--check`. Se exigieron un rechazo `NX-E0201` y ocho `NX-E1308`, incluidos los constructores privados de `Rules` y `Winners`.
+
+### Revisión de contratos y costes
+
+`nexo fmt . --check` encontró 76 archivos y cero sin formato. Pasaron `nexo check` en ambos paquetes y las 45 pruebas de `nexo test --timeout 240 --json` cotejadas por nombre en [internal.py](scripts/internal.py), las 37 anteriores y ocho de cascada. Cubren extremos firmados, empate, reducción, atomicidad, especificidad por destino, orden estable, colisiones de hash, originales y niveles vacíos. [El consumidor](tests/cascadechecks.n) también llama a las seis consultas desde una función con ambas restricciones.
+
+El informe de costes pasó de 510 a 539 funciones. Se conservaron las 105 consultas comprobadas y se añadieron `Compare`, `WinnerIndex`, `CustomCount`, `CustomAt`, `Custom` y `Content`. Las 111 cumplen `no_alloc` y `no_io`, con `allocates=never`, `certainty=verified`, máximo cero y lista de sitios vacía. Se verificaron también `media.Compile` y `media.Profile` sin E/S. El informe de confianza conserva los 17 símbolos de `std.prelude` y `std.arena` sin enlaces de producción.
+
+| Operación sin E/S | Sitios estimados | Origen revisado |
+|---|---:|---|
+| `Prepare` | 4 | Posiciones únicas, reducción de cada bloque, lista de grupos y `Shared`. `Reduce` copia la lista de referencias a condiciones, reduce por nombre y separa una vez cada texto ganador en `Detach`. El mapa de posiciones del bloque se descarta. |
+| `Select` | 5 | Oferta de grupo, lectura de `Inline`, oferta del atributo, índice definitivo y `Shared`. `selector.Matches` puede crear listas para el recorrido estructural. Se evalúa cada grupo y luego se ofrece una sola vez su reducción con la mejor rama que coincida para el destino. |
+| `Compute` | 4 | Reserva y llenado de la lista local, separación de claves en `Collect` y publicación en el mapa persistente por canal. Se crea un nivel incluso sin entradas. |
+
+La lectura de `Shared.Value` y la copia de un `Winner` comparten respaldos. `Custom` calcula el hash del nombre y busca la clave, comparando bytes en las colisiones. `CustomAt` recorre por índice la lista densa sin enumerar el mapa. Las cuentas estáticas no miden bytes ni acotan el número de ejecuciones de un sitio. Se mantuvieron sin cambios los lectores de texto de la base.
+
+### Referencia de las ofertas y del motor
+
+[check.sh](scripts/check.sh) construyó una copia de cada objeto común para su serie de pruebas. Se usó C++20 con `LC_ALL=C`, `-UNDEBUG`, `-ffp-contract=off`, `-pthread`, `-ffunction-sections`, `-fdata-sections` y `-Wl,--gc-sections`. `selector_matcher` usó también `-O1`. [El adaptador](tests/cascade_reference.cpp) enlazó los siguientes objetos.
+
+```text
+style_source_compiler.o selector_parser.o rule_index.o media_condition.o
+css_variable_tokens.o css_length.o linear_gradient.o color_rgba.o aether_abi.o
+selector_matcher.o document_node.o element_node.o node.o html_parser.o
+variable_resolver.o custom_property_scope.o frozen_runtime_metadata.o
+frozen_c_string.o cascade.o
+```
+
+[declaration_bridge.cpp](tests/declaration_bridge.cpp) es la única unidad del enlace que incluye el compilador de hojas. El [registro del adaptador](tests/cascade_original.h) añade `opacity` a la prueba de declaraciones y conserva `box` con sus dos destinos. Cada original tiene su propio registro. `test_stylesheet_source_order_compiler.cpp` enlazó los nueve primeros objetos de la lista y `cascade.o`. Pasaron sus 7 484 comprobaciones.
+
+Cada par usó `cascade_priority_compare`. Cada prefijo de secuencia se ofreció a las dos representaciones nativas, con una marca por índice y en paralelo con literales repetidos o vacíos. Para las selecciones ordinarias, C++ ofreció cada declaración por cada rama que coincidía. La marca de grupo y elemento identificó el objeto completo, y una segunda entrada comprobó el texto. La proyección de `read_declarations` se contrastó con `compile_direct` solo tras una lectura admitida. Las cuatro pruebas de hojas completas contrastaron ramas, posiciones, condiciones, reconstrucción y consulta del índice, también en orden permutado. En el primer caso, las ramas 41, 42, 43 y 44 conservaron posiciones 41, 41, 43 y 44 y la segunda hoja comenzó en 45. En los ámbitos se comprobaron los dos canales, con raíces resueltas por separado y la comparación de la representación congelada. Los saldos proceden de esas operaciones.
+
+Los arneses de [variables](scripts/check-variable-runtime.sh), [medios](scripts/check-media-runtime.sh) y [cascada](scripts/check-cascade-runtime.sh) usaron CMake fuera del original con `BUILD_TESTING=ON`, `AETHERUI_BUILD_TESTS=ON`, tipo de construcción vacío y aserciones activas. Medios y cascada fijaron también `-ffp-contract=off` en CMake. Se revisaron los enlaces, opciones y dependencias cargadas. Los tres objetivos públicos de medios y los dos nuevos objetivos públicos de cascada cargaron el `libaether_core.so.0` de su propia construcción. El original privado y su subconjunto usan el enlace de objetos del objetivo. Los dos observadores internos se enlazaron cada uno con los 109 objetos de su núcleo. En Linux se comprobaron además `libstdc++.so.6`, `libgcc_s.so.1`, `libm.so.6`, `libc.so.6` y el cargador `ld-linux-x86-64.so.2`.
+
+- Variables conservó los ocho objetivos. Se verificaron los 7 937 controles de ámbitos, las 57 991 fronteras, las cadenas G1–G12, 3 312 comprobaciones de identidad, las 18 iniciales y 183 totales de herencia, la abreviada con variable, las 98 cadenas con 1 692 comprobaciones y los 208 casos de desenfoque con 8 071 controles activos. La auditoría conservó 14 casos, 28 ámbitos, 21 valores y cinco eventos de fondo, cuatro distintos.
+- Medios conservó las 10 580 observaciones del analizador, 44 iterativas y 48 H5 con 29 y 12 fallos simulados de reserva. Se mantuvieron las 21 reglas en seis documentos y sus controles de activación y herencia. El núcleo obtuvo 16 observaciones de longitudes, 10 583 de la ABI y cero fallos de DPI, con las 40 llamadas esperadas.
+- Cascada obtuvo 228 comprobaciones de orden de fuentes y 5 063 de importancia con la ABI pública. [Los casos de contenido](tests/cascade_content.cpp) confirmaron 16 textos generados para `before` y `after`. La comparación de declaraciones mantiene las comillas. [El observador](tests/cascade_runtime.cpp) verificó los 16 escenarios del catálogo con competidores reales, 64 ámbitos, 128 valores y 64 sustituciones de fondo distintas de la vista normal. Se usaron identificadores locales de control y `work = nullptr`. El evento de ámbito solo aporta la vista normal. El canal alternativo se comprobó mediante los dos nombres de consumidor de fondo, sin atribuir al observador los saldos ni un evento de `content`.
+
+#### Discrepancia del original privado
+
+El original íntegro `aether_stylesheet_source_order_runtime_test` **falló** con estado 1, salida estándar vacía y una sola línea en la salida de error.
+
+```text
+FAIL source order runtime: controlled add rejection
+```
+
+En `test_stylesheet_source_order_runtime.cpp`, las dos primeras funciones ejecutan seis rechazos y pasan 78 comprobaciones. El séptimo `fixture::reject`, en `source_and_inline_rejection`, espera rechazar una hoja de 170 bytes. La función simulada de `test_stylesheet_source_order_small_source.cpp` limita `style_source_size_fits` a 128 bytes. El compilador de esta revisión cobra mediante `source_charge_bytes` y su presupuesto operativo. Al repetir el alta tras la hoja inicial se admitió una regla, identificador 2.
+
+[El enlace parcial](scripts/cascade_partial.py) sustituyó exclusivamente la unidad de entrada por [cascade_partial.cpp](tests/cascade_partial.cpp). Se ejecutaron `counter_transaction`, `handle_transaction`, `reentrant_metadata_and_cache`, las dos variantes de `reentrant_capacity_abort`, `reentrant_last_id`, `reentrant_handle_failure`, `diagnostic_payload_ownership` y `null_and_passive_counters`. Las 225 comprobaciones de ese subconjunto incluyen las 78 primeras. Quedaron fuera `source_and_inline_rejection` y `reentrant_source_failure`, que dependen de la simulación. GCC avisa de que falta un retorno al cambiar el nombre de `main` a `original_runtime_main`. Esa entrada renombrada nunca se invoca. Se conservaron también los avisos de las unidades originales sobre enumeraciones, inicializadores, copias de bucle, comentarios, funciones sin uso y la palabra `template`. También se observaron los avisos de sangría de `background_layers.cpp` y de conversión de doble a simple precisión en `test_media_dpi.cpp`.
+
+Con el registro real y presupuestos nuevos, la hoja de 170 bytes y el cuerpo de 166 dieron una regla y seis entradas de propiedad respectivamente. Al fijar explícitamente `source_bytes_limit = 128` se obtuvieron dos rechazos de estado −2, cada uno con un diagnóstico `AETHER-CSS-LIMIT`, sin consumo ni publicación parcial. Se preservaron la salida precargada y el identificador siguiente. La biblioteca conserva los límites de lectura de la etapa 9.
+
+#### Cuotas de expansión
+
+En ambos casos se eligió `--x` del atributo frente a `--x:old` de autor. Se verificaron nombre, índice, bytes, original, intervalo y prioridad completa en ambos modos. Tras la lectura, el compilador inline predeterminado rechazó ambos casos de forma atómica, estado −2 y un único `AETHER-CSS-LIMIT` con `The cumulative inline input budget is exhausted.`. Se conservaron los vectores centinela, contabilidad anterior, indicadores de tipografía y presupuesto sin consumo. Otro presupuesto de prueba elevó `compiled_bytes_limit` a 67 108 864 y los dos límites de declaraciones a 131 072 sin cambiar el de entrada. Ambas compilaciones se admitieron y sus vectores coincidieron con `compile_direct`.
+
+| Atributo | Lectura y selección | Admisión con cuotas elevadas |
+|---|---|---|
+| `--x:A/**/B` y 16 777 206 letras `b` | 16 777 216 bytes, un segmento, un elemento. Intervalo 0, 3, 16 777 216. Las dos vistas miden 16 777 212 bytes. | 1 entrada, 33 554 542 bytes compilados. |
+| `--x:A;` y 32 768 repeticiones de `box:b;` | 196 614 bytes, 32 769 segmentos y elementos. Intervalo 0, 3, 5. Ganó `A` sin original alternativo. | 65 537 entradas, 8 126 582 bytes compilados. |
+
+Los tamaños nativos de `custom_property_declaration_s` y `compiled_property_declaration_s` fueron 112 y 120 bytes respectivamente. Estas cifras de la ABI y el registro de `box` solo se usan en el verificador.
+
+### Comparación diferencial
+
+El [arnés común](scripts/check.sh) usó una entrada por serie, una referencia independiente de AetherUI y una ejecución de cada consumidor sobre esa entrada. [El comparador](scripts/compare.py) obtuvo cero discrepancias. Las doce cabeceras de salida quedan fuera de los recuentos. Las primeras cinco etapas conservan la normalización numérica de la base, que compara los F32 por bits y agrupa los NaN. Desde HTML se exigió la fila exacta, incluidos los separadores.
+
+| Por modo | Habitual | Ampliada |
+|---|---:|---:|
+| Filas de las etapas 1 a 9 | 172 505 | 770 333 |
+| Variables | 116 628 | 750 853 |
+| Hasta variables | 289 133 | 1 521 186 |
+| Medios | 45 672 | 138 943 |
+| Hasta medios | 334 805 | 1 660 129 |
+| Cascada | 47 679 | 188 414 |
+| **Filas de las doce etapas** | **382 484** | **1 848 543** |
+
+Variables conservó 2 003 y 6 019 escenarios, 13 212 y 65 585 operaciones, 2 141 y 14 264 versiones, 6 724 consultas de matriz, 21 pares, 25 particiones y 76 barridos con 42 533 intentos adicionales. Los 4 000 escenarios de semilla `1027031` dieron 28 000 consultas, 4 000 recuperaciones y 4 383 diferencias de texto entre vistas. Medios conservó 508 y 1 869 casos, 13 636 y 24 693 consultas, 18 918 y 62 041 evaluaciones, 86 y 1 112 entornos, 11 998 y 49 696 diagnósticos. Las semillas `110019`, `110023` y `110027` generaron respectivamente 6 000 mezclas, 4 000 secuencias y 1 024 umbrales.
+
+#### Catálogo de cascada
+
+Los datos de [cascade_cases.py](scripts/cascade_cases.py) se fijaron sin usar el resultado de Nexo. El [comparador de cascada](scripts/cascade_compare.py) cotejó el esquema, las referencias entre operaciones y cada campo de ambos modos con la referencia. Los grupos de esta tabla proceden de operaciones `G`. Las cargas por receta `L` se cuentan por separado.
+
+| Observación | Habitual | Ampliada |
+|---|---:|---:|
+| Escenarios | 283 | 4 284 |
+| Operaciones | 7 277 | 109 038 |
+| Pares sobre 192 prioridades | 36 864 | 36 864 |
+| Secuencias con verificación de prefijos | 1 474 | 11 474 |
+| Grupos y ramas | 583 y 637 | 26 488 y 35 064 |
+| Segmentos y elementos de los bloques | 1 208 y 1 205 | 130 948 y 130 945 |
+| Preparaciones y versiones admitidas | 334 y 326 | 8 334 y 8 326 |
+| Selecciones, incluida una ausencia | 760 | 13 260 |
+| Relecturas de selecciones | 20 | 20 |
+| Ganadores contando relecturas | 1 242 | 24 215 |
+| Personalizadas y declaraciones de contenido | 1 202 y 40 | 22 758 y 1 457 |
+| Ganadores del atributo | 143 | 1 644 |
+| Ganadores con original | 49 | 2 089 |
+| Ámbitos locales | 663 | 12 663 |
+| Contenido calculado, literal y con referencia | 16 y 6 | 16 y 1 423 |
+| Consultas con ambos canales | 2 014 | 14 014 |
+| Resultados válidos, inválidos y agotados del consumidor | 3 828, 150 y 50 | 27 408, 150 y 470 |
+| Cargas por receta | 0 | 21 |
+
+Se incluyeron las 720 permutaciones de seis ofertas, otras 720 con empate en el máximo y los extremos firmados de los cinco enteros. La ampliada añade 10 000 secuencias de 0 a 32 ofertas con semilla `120037`. Las ocho preparaciones fallidas por serie fueron tres por posición, tres por repetición y dos por clasificación personalizada incorrecta. Se comprobó el primer error, sin publicación parcial.
+
+Entre los casos dirigidos se comprobaron las 38 observaciones literales de prioridad, 59 marcadores de importancia en regla y en atributo, 28 admitidos y 31 rechazados en cada vía, seis casos de duplicados y cuatro cruces. Se añadieron las ocho variantes de contenido, 21 casos de herencia y el ciclo de anchuras 320, 800 y 320 en cuatro variantes de la declaración del padre, primero sin competidor y luego con `--p:old`. Se volvió a leer la versión anterior tras cambiar condiciones, atributo o documento. Se contrastaron por separado un literal sin descuento de trabajo y el texto resuelto de `content`.
+
+Los 4 000 escenarios de semilla `120031` usaron de uno a doce grupos, dos preparaciones y al menos tres consultas por escenario. Hubo 3 102 cambios en la primera reevaluación y 1 097 diferencias entre canales. Se registraron 5 366, 6 985 y 9 121 victorias por capa y 1 501 de atributo, 17 296 del anfitrión, 3 292 de `Before` y 2 385 de `After`. Los estados visibles dieron 13 848 válidos, 4 970 inválidos y 420 agotados. Se comprobó la identidad de los ganadores con las entradas permutadas conservando las posiciones, sin exigir la misma enumeración entre permutaciones.
+
+Las [recetas](tests/cascadeloads.n) y [su referencia](tests/cascade_loads.h) comprobaron grupos de 10 000 y 20 000, la combinación pequeña de 32 ramas y 32 candidatos y los recorridos de 10 000 ramas y declaraciones sin materializar su producto. Se resolvieron 10 000 condiciones con tres respuestas finales y se probó una clave de 1 MiB al inicio o al final entre 5 000 nombres. La cadena de 10 000 niveles conservó las dos versiones y sus dos canales. Se comprobaron las fronteras de 16 777 216 bytes y 65 536 segmentos con sus dos vecinos, la precedencia del error por tamaño, la sustitución del atributo grande, el primer NUL y las dos cuotas posteriores descritas arriba.
+
+#### Controles negativos
+
+Cada serie detectó los 104 cambios de fila anteriores y los 34 nuevos, 138 en total. Se alteraron por separado signo, identidad, destino, índice, presencia, orden, procedencia, campos de la declaración, prioridad, canal, estado, saldo y preparación. Se rechazaron 40, 80, 171, 190 y 241 copias inválidas de coincidencias, declaraciones, variables, medios y cascada respectivamente, 722 por serie. Los controles se comprobaron por su causa.
+
+Cada lector de C++, directo y binario rechazó 19 presupuestos y 13 recetas inválidos de variables, 62 catálogos de medios y 90 de cascada. Por modo Nexo se comprobaron los dos empalmes válidos y doce inválidos anteriores, además de un empalme válido y trece inválidos en cascada. [La inspección del transporte](scripts/cascade_transport.py) exigió longitudes acotadas y un LF por registro antes de normalizar, con rechazo de CR, BOM, líneas vacías y cabeceras fuera de lugar.
+
+#### Huellas de los flujos
+
+[El verificador](scripts/media_hashes.py) comprobó el prefijo hasta variables, los medios aislados y el flujo exacto de `M`. También se tomó una copia verificada de los ocho flujos de D de la etapa 11. Se añadieron a esa copia las secciones de cascada obtenidas por separado y se contrastó el resultado con los ocho archivos del cierre. El cierre generó de nuevo todas las entradas y referencias. Los dos catálogos combinados contienen 76 067 y 363 187 líneas, de las cuales 7 560 y 113 322 pertenecen al catálogo de cascada.
+
+| Serie y flujo | SHA-256 antes de `@cascade` | SHA-256 completo |
+|---|---|---|
+| Habitual, entrada | `f690a29b5ebc7d94a709b3942f1ad0d403b0e7c90710d71304d2249a2ed1db75` | `da4e973a4f8d4a440f14436bf796587b13c521cf3180c38397f1e667caf81c89` |
+| Habitual, referencia | `703c72ba6274b8dc3cd9badf6dbb7c73f028549025142dfcbc2988977e7b83da` | `78a34d22b290eb68ccaff15733163d247de6b3389a6e7888463c474d4ff28a94` |
+| Habitual, directo y binario | `a8c86c5d3bd8ca0f8dcdc0b02d9c9b8bc8d2cb7dfeffad8ea20295d0951c05db` | `2c2cd4b71d726220a589b9acd9c232a98dee1f0c89bdff353601597299014fa7` |
+| Ampliada, entrada | `32f393a91f5c7a01d6bdac019f25506068c81d264518441187363d33ba87e591` | `bc490dbd99e19e657d0c0f122ec5a7c32496487c2e18f5f7b217ea062fd49199` |
+| Ampliada, referencia | `c5cc0f9c1c9a88c525122bea3e08f42fd6583e998a4364d87030e842d9be88ea` | `466e75f93c2c4384b7a8083ebec7ba74e62e160a02faac43974a2805198dc1bd` |
+| Ampliada, directo y binario | `5b95b3e4e860d5f3bd60d8dbf47e7de3ae389b6b9e3b48c223f98ccbff0c3dbc` | `1dbfc7c545277c01464df32664c6a596245d498b4f258d461ccff2c5780cfb56` |
+
+| Sección tras el LF de `@cascade` | SHA-256 del catálogo | SHA-256 común a referencia, directo y binario |
+|---|---|---|
+| Habitual | `203d70fa065897af5d6630724b4e385b4972202222c129ac060498bd777b4544` | `8dcbdf847af1735dd90dc009f25ba877c70da268b184a45b38468d191d167d07` |
+| Ampliada | `88937864395a34572a2dac7373c8c4a60acdb8383b9472e594f444a9f8b922fd` | `26a5769679cd065fb1e1a86b996362320cc2d891898529a3dee516ff0eb8c897` |
+
+[Los recorridos aislados](scripts/cascade_isolated.py) usaron sus propios catálogos sin cabecera de sección y únicamente `@media` entre catálogos para la orden conjunta. Las salidas carecen de cabeceras. Cada una coincidió byte a byte con los tramos correspondientes de las tres salidas combinadas.
+
+| Serie | Argumento | Filas por modo | SHA-256 de cada salida |
+|---|---|---:|---|
+| Habitual | `--variables` | 116 628 | `f9d14eb312cd8a4ba295b0e865b695416b0607d73758002bee9049eb74ea9132` |
+| Habitual | `--media` | 45 672 | `7848a9f809798583cbc3ec07320fba44d77664246500b271123d649a4136130d` |
+| Habitual | `--variables-media` | 162 300 | `2ae45bb73f11f04a4bb922fb393e8385518153a6befe1c47a1a6be1891f9bb98` |
+| Ampliada | `--variables` | 750 853 | `812c7ad5fcc4bd37f5882ff9fabd92f1fd8e2cb2211578d0da669c8c696103d6` |
+| Ampliada | `--media` | 138 943 | `8a1a1a6ea8c13eea517b2d0836d59072d0bf091516adff1a5b1996d6dd3022b0` |
+| Ampliada | `--variables-media` | 889 796 | `35884bfd6e9354243cf167c249f8cf927198e4c4280d00b1a3f3c7740a42f690` |
+
+Se verificó además la restauración de un archivo externo de C con 44 ficheros, incluidas entradas y salidas aisladas y combinadas. Se cotejaron los nombres y los SHA-256 de todos los ficheros tras extraerlos.
+
+### Retención y vidas
+
+Las sondas se aplicaron a copias externas del C emitido. Los recuentos internos de generaciones, capacidades y liberaciones pertenecen a esos binarios. En directo se comprobaron los bytes y la vigencia de los valores, con mediciones independientes del proceso.
+
+- Variables conservó las 12 liberaciones de orígenes y los 36 resultados compactos. La [sonda de lectores](scripts/text_memory.py) verificó 1 527 casos, 6 527 accesos y 2 879 liberaciones sin defectos. [Los negativos](scripts/text_negative.py) rechazaron los 13 cambios aislados de código y los siete registros inválidos.
+- [Medios](scripts/media_memory.py) conservó 609 casos, 5 435 observaciones de texto, 807 de capacidad y 1 705 liberaciones, con un máximo de 20 respaldos simultáneos. Hubo 627 pasos en cada una de las fases 1 y 2 y 609 en cada una de las fases 3 y 4. Las dos listas plegadas a constante quedaron sin reserva. Una alternativa útil y un rasgo conservaron cuatro plazas cada uno. Se detectaron la retención del origen de un campo ausente, la de un valor, la capacidad excesiva de 1 048 600 para un texto de 24 bytes y las alteraciones de una liberación y una observación. SHA-256 de la salida `c153021563d9306da52fe7c457f0c4739f700dc458ed66b5c2da684d6ccfc242`.
+- En la prueba de medios con diez orígenes y relleno de 4 MiB, el RSS antes, con los orígenes y después de soltarlos fue 33 944, 78 496 y 33 560 KiB en directo y 920, 46 080 y 5 080 KiB en binario. El pico de `wait4` fue 78 492 y 45 944 KiB. La lectura de `/proc` y el máximo de `wait4` proceden de contadores diferentes. Los informes y diagnósticos también se probaron por separado conservando uno o diez, con y sin relleno.
+
+#### Propiedad y liberaciones en cascada
+
+[El consumidor de vidas](tests/cascadememory.n) y [su sonda](scripts/cascade_memory.py) obtuvieron la misma salida en directo, en binario y con instrumentación. SHA-256 `c96091e2191289c6ca34e2c7ded188e861c3752b784637120a864c5d9d46942d`. La traza de eventos dio `957423f25d4ec383651ae357e1fef73da32a649457633eae4dbb485991f9c524`. Los picos del consumidor sin instrumentar fueron 475 600 y 51 492 KiB, respectivamente en directo y en binario.
+
+En 307 casos se comprobaron 11 602 observaciones de texto y la última liberación de 5 189 generaciones de respaldos. Se observaron 1 225 liberaciones de referencias compartidas, dos por caso de las compilaciones que se reciben, 306 de `Rules` y 305 de `Winners`. Se verificaron 1 193 llamadas a `Detach` para las declaraciones reducidas, 68 claves separadas en `Collect` y siete alias deliberados de la primera clave perdedora.
+
+| Fase | Comprobaciones | Suma de generaciones dinámicas de texto vivas en cada caso |
+|---|---:|---:|
+| 1. Preparación con las entradas | 307 | 3 589 |
+| 2. Versión preparada tras soltar entradas salvo alias de control | 307 | 948 |
+| 3. Selección sin la versión, el informe ni el documento | 307 | 360 |
+| 4. Solo el resultado retenido, un ganador, un campo o el ámbito | 307 | 194 |
+| 5. Sin propietarios restantes | 307 | 0 |
+
+Se rastreó cada generación desde la primera observación hasta su última liberación, contando una vez cada respaldo en una fase. Se observaron el texto del atributo, las dos reglas, la compilación de selectores, la condición compartida, los diagnósticos y las claves del índice. También se verificaron las salidas de error de `Prepare` y `Select`. Los textos de 0, 1, 22, 23, 24, 25 y 4 096 bytes se probaron con un mínimo de tres en el nombre, incluidos caracteres UTF-8, máscara, original vacío o ausente, cortes estrictos, cortes completos, `Replace` y orígenes de 16 MiB. En las copias compactas no quedó respaldo dinámico hasta 23 bytes. A partir de 24 se observó desplazamiento cero y `cap = used = longitud`. Los ganadores de reglas correspondieron a la misma generación preparada y los del atributo a la que entregó `Inline`.
+
+Con 0, 100 y 10 000 descartes por duplicación u ordinarias, las capacidades del binario fueron las mismas. La lista de dos grupos conservó cuatro plazas, sus listas de condiciones una cada una y las de personalizadas cuatro cada una. En la selección las capacidades de la lista, entradas del mapa y cubetas fueron 4, 4 y 8. El verificador admite margen constante por la cantidad lógica de supervivientes.
+
+Los controles de propiedad dieron estado 0 y conservaron todos los bytes publicados. La sonda distinguió cada defecto introducido.
+
+| Cambio en una copia | Detección |
+|---|---|
+| Clave de un perdedor inicial | Generación distinta para el mismo nombre de 24 bytes. |
+| Valor manual o su original, por separado | Capacidad de 1 048 600 para 24 bytes en los dos campos. |
+| Porción estricta del valor | 24 bytes con desplazamiento 1, uso 1 048 601 y capacidad 2 097 202. |
+| Reserva por todos los candidatos | Capacidad de 10 001 para una lista reducida a uno. |
+
+Cambiar además un byte del valor dio un fallo de `AssertEq` en `CheckWinner`, estado 101. Se alteraron por separado el tamaño de una observación, una identidad de liberación, la presencia de la última liberación de una compilación y la de un texto. Se detectaron en la observación, la liberación y los conjuntos de generaciones esperadas en las fases 3 y 2 respectivamente.
+
+### Consumidores y costes
+
+Las medidas del consumidor completo y las series por operación usaron la CPU lógica 2 con afinidad de un núcleo. Los contadores de limitación del grupo se mantuvieron en 52 018 períodos y 3 786 006 341 µs al principio y al final de cada medición de esa franja. Más tarde, después de reanudar cargas concurrentes y completar las verificaciones sin cronometraje, se observaron 52 189 períodos y 3 787 056 109 µs. [El lanzador](tests/textmeasure.cpp) usó un reloj monótono para medir tiempo de pared y `wait4` para tiempo de CPU y máximo residente, con arranque y E/S. Se excluyeron la compilación del binario, la generación del catálogo, la referencia y la comparación.
+
+| Serie | Modo | Pared en s | CPU en s | Pico en KiB |
+|---|---|---:|---:|---:|
+| Habitual | `run` | 53,678133 | 53,569937 | 52 820 |
+| Habitual | `build` | 0,403130 | 0,402853 | 6 124 |
+| Ampliada | `run` | 822,864130 | 817,012178 | 563 196 |
+| Ampliada | `build` | 5,467972 | 5,328236 | 132 028 |
+
+Cada fila es una ejecución. Al ampliar la serie se añaden, entre otras entradas, recetas con valores de hasta 16 MiB y reconstrucciones completas de atributos. En la base de once etapas D había medido 67,691 y 0,769 s en la serie habitual y 422,800 y 4,104 s en la ampliada. La serie de doce etapas incluye las cargas y catálogos nuevos. Para estudiar el crecimiento de cascada se midieron las operaciones por separado.
+
+[Las dos cargas de variables](scripts/variable_measure.py) se extrajeron del catálogo ampliado y se cotejaron con la referencia. En binario se descartó un calentamiento por carga y se alternaron diez muestras con arranque y E/S. Las ternas de las tablas muestran Q1, mediana y Q3 inclusivos.
+
+| Carga | Pared en ms | Pico en KiB |
+|---|---:|---:|
+| `scope-load` | 5,169 · 5,323 · 5,502 | 2 161,000 · 2 166,000 · 2 202,000 |
+| `repeat-8192` | 9,122 · 10,545 · 11,647 | 4 518,000 · 4 586,000 · 4 654,000 |
+
+#### Operaciones de cascada
+
+[El consumidor](tests/cascademeasure.n) preparó fuera del intervalo la entrada de 10 000 grupos con 500 nombres distintos (A) o 20 000 con 1 000 (B). Alternó bloques de reglas incondicionales y reglas desde 700 px. Midió `Prepare`, dos `Select` en 320 y 900 px con la misma versión y `Compute` con los segundos ganadores. Fuera del reloj comprobó cada nombre, valor y posición, cada valor local normal y una nueva selección a 320 px. [El controlador](scripts/cascade_measure.py) observó el RSS en `/proc` con las entradas, versiones y ámbito vivos, y después del retorno. El RSS incluye las páginas que pueda conservar el asignador.
+
+En cada intento hubo un calentamiento AB y ocho pares AB, BA alternados. Se guardaron 18 muestras de tiempo y 36 lecturas de memoria por modo e intento, incluidas las del calentamiento. En la repetición con otro directorio de salida se comprobó que ambos binarios de medida tenían SHA-256 `58cf08bcaa8c0e8e616b7290555e510171bb8e286c997e4bc94599d83ef276ef`. Cada modo numera todos sus intentos consecutivamente. Los datos por proceso incluyen la preparación de las entradas, las comprobaciones, las pausas para leer el RSS y la E/S.
+
+| Modo | Intento | Pared en s | CPU en s | Pico en KiB |
+|---|---:|---:|---:|---:|
+| `run` | 1 | 20,723108 | 20,330223 | 58 744 |
+| `run` | 2 | 21,099295 | 20,765689 | 58 848 |
+| `run` | 3 | 23,340766 | 22,743253 | 58 832 |
+| `build` | 1 | 0,266725 | 0,259140 | 26 052 |
+| `build` | 2 | 0,343050 | 0,333116 | 26 056 |
+
+`run`. Se incluyeron 24 muestras por tamaño y 12 por orden y tamaño. Los tiempos son milisegundos por llamada sin E/S. El RSS se expresa en KiB. Los cocientes comparan las medianas de B y A.
+
+| Magnitud | Orden | A | B | B / A |
+|---|---|---:|---:|---:|
+| Prepare | ambos | 130,1201 · 140,9837 · 158,8515 | 276,4749 · 297,7552 · 331,1389 | 2,112 |
+| Prepare | AB | 134,1844 · 142,7513 · 153,1810 | 281,4901 · 301,3514 · 371,4292 | 2,111 |
+| Prepare | BA | 129,8479 · 139,5028 · 158,9914 | 264,7031 · 290,4787 · 317,4243 | 2,082 |
+| Select 320 | ambos | 103,2390 · 120,8234 · 129,8901 | 227,6476 · 239,4813 · 263,0587 | 1,982 |
+| Select 320 | AB | 104,9103 · 122,7444 · 147,6262 | 236,7072 · 244,4230 · 273,2052 | 1,991 |
+| Select 320 | BA | 99,5300 · 114,8484 · 127,4842 | 224,5239 · 235,0183 · 256,3989 | 2,046 |
+| Select 900 | ambos | 200,8906 · 218,0240 · 241,2784 | 393,8777 · 437,8344 · 477,8242 | 2,008 |
+| Select 900 | AB | 210,1856 · 216,2074 · 258,1087 | 398,4382 · 444,6970 · 477,6754 | 2,057 |
+| Select 900 | BA | 187,3418 · 220,7218 · 234,1075 | 383,4658 · 435,3213 · 477,8242 | 1,972 |
+| Compute | ambos | 29,8165 · 34,0941 · 39,6570 | 58,1375 · 69,9567 · 80,3249 | 2,052 |
+| Compute | AB | 30,8608 · 35,2775 · 40,2927 | 70,3696 · 76,1372 · 85,3577 | 2,158 |
+| Compute | BA | 28,9561 · 33,0045 · 37,9990 | 57,3508 · 59,8933 · 69,9048 | 1,815 |
+| RSS con versiones | ambos | 58 805,00 · 58 920,00 · 58 944,00 | 58 771,00 · 58 920,00 · 58 944,00 | 1,000 |
+| RSS con versiones | AB | 58 219,00 · 58 784,00 · 58 932,00 | 58 706,00 · 58 920,00 · 58 944,00 | 1,002 |
+| RSS con versiones | BA | 58 868,00 · 58 926,00 · 58 944,00 | 58 835,00 · 58 920,00 · 58 944,00 | 1,000 |
+| RSS tras soltarlas | ambos | 58 805,00 · 58 920,00 · 58 944,00 | 58 862,00 · 58 924,00 · 58 944,00 | 1,000 |
+| RSS tras soltarlas | AB | 58 219,00 · 58 784,00 · 58 932,00 | 58 760,00 · 58 920,00 · 58 944,00 | 1,002 |
+| RSS tras soltarlas | BA | 58 868,00 · 58 926,00 · 58 944,00 | 58 868,00 · 58 926,00 · 58 944,00 | 1,000 |
+
+`build`. Se incluyeron 16 muestras por tamaño y 8 por orden y tamaño. Los tiempos son milisegundos por llamada sin E/S. El RSS se expresa en KiB. Los cocientes comparan las medianas de B y A.
+
+| Magnitud | Orden | A | B | B / A |
+|---|---|---:|---:|---:|
+| Prepare | ambos | 2,7513 · 3,8006 · 4,4188 | 6,7968 · 7,4072 · 8,6477 | 1,949 |
+| Prepare | AB | 2,6082 · 2,7498 · 3,6401 | 6,3375 · 6,7662 · 7,0212 | 2,461 |
+| Prepare | BA | 3,8494 · 3,9226 · 4,4598 | 7,9292 · 8,5040 · 9,0311 | 2,168 |
+| Select 320 | ambos | 0,6558 · 0,6747 · 0,7287 | 1,4791 · 1,6344 · 1,7609 | 2,422 |
+| Select 320 | AB | 0,6346 · 0,6965 · 0,7287 | 1,5150 · 1,6344 · 1,7340 | 2,347 |
+| Select 320 | BA | 0,6639 · 0,6732 · 0,7053 | 1,4791 · 1,6200 · 2,2286 | 2,406 |
+| Select 900 | ambos | 1,3083 · 1,4284 · 1,7279 | 2,7081 · 2,9029 · 3,2666 | 2,032 |
+| Select 900 | AB | 1,3531 · 1,5935 · 1,7931 | 2,7204 · 2,8631 · 2,9857 | 1,797 |
+| Select 900 | BA | 1,2755 · 1,3645 · 1,6226 | 2,7081 · 3,0019 · 3,7128 | 2,200 |
+| Compute | ambos | 0,2051 · 0,2392 · 0,3459 | 0,4376 · 0,4655 · 0,5427 | 1,946 |
+| Compute | AB | 0,1937 · 0,2211 · 0,2587 | 0,4330 · 0,4655 · 0,5006 | 2,105 |
+| Compute | BA | 0,2283 · 0,2445 · 0,4516 | 0,4541 · 0,5012 · 0,7501 | 2,050 |
+| RSS con versiones | ambos | 19 840,00 · 19 844,00 · 19 844,00 | 22 968,00 · 22 970,00 · 22 972,00 | 1,158 |
+| RSS con versiones | AB | 19 840,00 · 19 844,00 · 20 439,00 | 22 968,00 · 22 970,00 · 22 972,00 | 1,158 |
+| RSS con versiones | BA | 19 840,00 · 19 842,00 · 19 844,00 | 22 968,00 · 22 970,00 · 22 972,00 | 1,158 |
+| RSS tras soltarlas | ambos | 19 840,00 · 19 844,00 · 19 844,00 | 15 044,00 · 15 046,00 · 15 048,00 | 0,758 |
+| RSS tras soltarlas | AB | 19 840,00 · 19 844,00 · 20 439,00 | 15 044,00 · 15 046,00 · 15 048,00 | 0,758 |
+| RSS tras soltarlas | BA | 19 840,00 · 19 842,00 · 19 844,00 | 15 044,00 · 15 046,00 · 15 048,00 | 0,758 |
+
+<details>
+<summary>Muestras de cascada por orden y tamaño</summary>
+
+Los cuatro tiempos están en ns y las dos medidas de RSS en KiB. `cal` indica calentamiento.
+
+```text
+modo intento i orden tamaño Prepare Select320 Select900 Compute RSSvivo RSSdespués
+run 1 0 cal A 151676735 122998270 226918635 40973437 37524 37616
+run 1 1 cal B 309934827 267335487 383118547 179280985 58432 58616
+run 1 2 AB A 116439181 87149371 205820506 32068630 58616 58616
+run 1 3 AB B 309587140 240517491 369607251 175829584 58748 58748
+run 1 4 BA B 236893274 182992301 384990651 58185859 58912 58916
+run 1 5 BA A 136264429 114289021 352619429 36097320 58916 58916
+run 1 6 AB A 142423435 86606871 230707655 27383394 58916 58916
+run 1 7 AB B 437318538 308199961 604268075 73662530 58916 58916
+run 1 8 BA B 233293651 200152583 352323533 53648062 58916 58924
+run 1 9 BA A 347396797 94529362 168032512 25476588 58924 58924
+run 1 10 AB A 143079115 105087712 184534466 21820787 58924 58924
+run 1 11 AB B 258296437 184710770 364548815 272436669 58924 58924
+run 1 12 BA B 325422851 341283541 486054172 81438986 58924 58928
+run 1 13 BA A 158226657 115407860 183468330 22579345 58928 58928
+run 1 14 AB A 160725960 104377911 214532935 36590118 58928 58928
+run 1 15 AB B 281239326 223698364 791650953 89475930 58928 58928
+run 1 16 BA B 230587003 225475685 378891435 49176580 58928 58932
+run 1 17 BA A 107204536 97246198 188632937 31785846 58932 58932
+run 2 0 cal A 154223980 112858554 231474096 29012824 37488 37580
+run 2 1 cal B 373552118 292176098 436845972 58802767 58380 58564
+run 2 2 AB A 138351207 307535436 259475587 43618473 58564 58564
+run 2 3 AB B 392950778 261540340 396840096 50872297 58856 58856
+run 2 4 BA B 314098072 267613614 428027791 57992226 58856 58868
+run 2 5 BA A 139461637 124255156 235820209 194869844 58868 58868
+run 2 6 AB A 150666044 145041595 259841156 46289991 57184 57184
+run 2 7 AB B 293115623 236665584 456339993 72622514 58580 58764
+run 2 8 BA B 278562573 221668705 397311752 73881999 58764 58856
+run 2 9 BA A 268683321 99822466 223277453 34223204 58856 58856
+run 2 10 AB A 145036012 126524694 211640679 33964923 56196 56196
+run 2 11 AB B 290777250 247736785 398970837 67475535 58288 58472
+run 2 12 BA B 349194758 296280826 442614892 68579050 58768 58864
+run 2 13 BA A 161285505 127042158 229871985 36973466 58864 58864
+run 2 14 AB A 168092165 122962642 214370318 31132116 54392 54392
+run 2 15 AB B 281573721 244750727 418024559 63050361 58292 58476
+run 2 16 BA B 302394755 228371511 346459777 57936396 58772 58868
+run 2 17 BA A 154795626 133129416 204976541 29124963 58868 58868
+run 3 0 cal A 125635048 137226995 276552787 46906962 37560 37652
+run 3 1 cal B 328276799 348745674 1053664513 73821301 58472 58652
+run 3 2 AB A 123206725 119120650 185095237 36593133 58652 58652
+run 3 3 AB B 253785821 434786217 473786993 83984902 58944 58944
+run 3 4 BA B 277308807 233655600 583369988 61600642 58944 58944
+run 3 5 BA A 115041382 112057428 218166186 30868872 58944 58944
+run 3 6 AB A 127854040 122526223 217881828 39184085 58944 58944
+run 3 7 AB B 541608770 236721045 433053976 79953604 58944 58944
+run 3 8 BA B 273973066 238445092 518098024 65304579 58944 58944
+run 3 9 BA A 139544023 128810349 233536567 41075600 58944 58944
+run 3 10 AB A 190371822 155380077 934784969 73306642 58944 58944
+run 3 11 AB B 364255340 244095209 489340431 78611949 58944 58944
+run 3 12 BA B 348287165 252660707 475080915 84416078 58944 58948
+run 3 13 BA A 126764950 141012985 518294289 53051798 58948 58948
+run 3 14 AB A 136294525 205227014 257653100 30046982 58948 58948
+run 3 15 AB B 318107375 478256485 458735448 71334271 58948 58948
+run 3 16 BA B 314758064 236381009 469835367 55593990 58948 58948
+run 3 17 BA A 130875499 98652474 173065483 28449577 58948 58948
+build 1 0 cal A 5462199 715754 1448031 345719 11368 8336
+build 1 1 cal B 13037750 1951362 3578267 594926 26232 22168
+build 1 2 AB A 2622259 742964 1740181 204942 22228 22228
+build 1 3 AB B 5331108 1733301 2460051 522318 22972 15048
+build 1 4 BA B 8028607 2243802 5091855 459436 22972 15048
+build 1 5 BA A 4741018 672950 1155391 218992 19844 19844
+build 1 6 AB A 2752702 1258662 1257151 241065 19844 19844
+build 1 7 AB B 6520016 1308867 2752832 424404 22972 15048
+build 1 8 BA B 7630921 1469193 2726052 460728 22972 15048
+build 1 9 BA A 3302250 647193 1243380 205142 19844 19844
+build 1 10 AB A 2464367 585762 1365590 186154 19844 19844
+build 1 11 AB B 5789902 1811016 2837256 545653 22972 15048
+build 1 12 BA B 8665294 1744217 2654327 438135 22972 15048
+build 1 13 BA A 3898277 793048 1286173 460698 19844 19844
+build 1 14 AB A 2746933 715604 1722956 195738 19844 19844
+build 1 15 AB B 6827358 1432809 2622961 462110 22972 15048
+build 1 16 BA B 8919368 1482342 2392281 878963 22972 15048
+build 1 17 BA A 4366071 858934 1723777 448560 19844 19844
+build 2 0 cal A 8678865 995736 1598132 339970 11364 8332
+build 2 1 cal B 44219768 2231925 3082287 708232 26228 22164
+build 2 2 AB A 4577067 637758 1951794 578661 22224 22224
+build 2 3 AB B 8641860 1542371 3963944 435832 22968 15044
+build 2 4 BA B 10486311 2223482 4383888 707091 22968 15044
+build 2 5 BA A 3946669 673421 1336227 231410 19840 19840
+build 2 6 AB A 3327718 677307 1315707 311719 19840 19840
+build 2 7 AB B 6967074 1736015 2889043 414650 22968 15044
+build 2 8 BA B 8342659 1495791 3489066 414380 22968 15044
+build 2 9 BA A 3898438 658709 1588829 243468 19840 19840
+build 2 10 AB A 2566217 625110 1464115 187496 19840 19840
+build 2 11 AB B 7183423 1553587 3192398 468911 22968 15044
+build 2 12 BA B 9366467 1434962 3079012 541667 22968 15044
+build 2 13 BA A 6325510 665650 2275860 610128 19840 19840
+build 2 14 AB A 5577840 723985 2202573 237329 19840 19840
+build 2 15 AB B 6705109 1715174 2916854 493366 22968 15044
+build 2 16 BA B 7165026 2516034 2924744 896219 22968 15044
+build 2 17 BA A 3702910 675995 1392780 245591 19840 19840
+```
+
+</details>
+
+La primera ejecución directa produjo un cociente de medianas B/A en `Compute` de 4,463 en orden AB y 1,953 en BA. Dos muestras B en AB duraron 175,830 y 272,437 ms. Al repetir de inmediato se obtuvieron 1,682 y 1,778 por orden. En una tercera ejecución aislada se obtuvieron 2,093 y 1,764. La dispersión también aparece en otras operaciones y tamaños. Una llamada a `Select` a 900 px para A en el tercer intento duró 934,785 ms. Se comprobó el orden, el mismo número de ganadores y la salida completa de cada llamada. Las muestras y los contadores del proceso no permiten atribuir esas duraciones a una causa concreta.
+
+Con todas las muestras posteriores al calentamiento, las razones de `Prepare`, `Select` a 320 y 900 y `Compute` fueron 2,112, 1,982, 2,008 y 2,052 en directo. En binario fueron 1,949, 2,422, 2,032 y 1,946. El segundo tamaño duplica tanto los grupos visitados como los nombres ganadores. En el binario la selección a 320 px mostró el mayor cociente conjunto, con valores semejantes en ambos órdenes, 2,347 y 2,406. Usa el mismo recorrido de grupos, con la mitad de bloques desactivados por medios y 500 o 1 000 plazas finales. Los dos tamaños y la variabilidad entre ejecuciones limitan las conclusiones de escalabilidad. Las medidas carecen de umbrales absolutos de aceptación.
+
+El RSS mediano en directo permaneció cerca de 59 000 KiB incluso tras soltar las versiones. En binario, al soltar B bajó de 22 970 a 15 046 KiB y para A se mantuvo en 19 844 KiB. La prueba de liberación corresponde a la sonda de generaciones. Las pausas reflejan la memoria residente del proceso y el historial de reservas al alternar los tamaños.
+
+#### Operaciones de medios
+
+[La medición conservada](scripts/media_measure.py) comprobó la salida y los tamaños de cada serie. Cada intento descartó un par de calentamiento y conservó cuatro pares AB, BA, AB, BA. Las entradas y las comprobaciones se hicieron fuera del intervalo. Las conjunciones y listas llevan 10 000 y 20 000 términos. Las pruebas de perfil usan las longitudes 0 y 65 536 dentro del límite y 65 537 y 16 777 217 fuera. En prefijo el relleno tras el NUL tiene 0 y 4 194 304 bytes. Para las consultas repetidas se dividieron los ns de cada lote por el número de llamadas.
+
+| Modo | Intento | Operación | A en ns | B en ns | B / A |
+|---|---:|---|---:|---:|---:|
+| `run` | 1 | Compilar conjunción | 1 338 713 922,000 · 1 380 738 926,000 · 1 406 875 663,750 | 2 701 238 330,250 · 2 760 334 318,500 · 2 829 707 025,000 | 1,999 |
+| `run` | 1 | Evaluar conjunción | 15 592 306,688 · 17 065 670,500 · 18 048 810,062 | 28 817 639,000 · 29 424 807,375 · 29 968 770,312 | 1,724 |
+| `run` | 1 | Compilar lista | 878 314 291,000 · 905 030 026,500 · 970 376 029,250 | 1 791 822 659,250 · 1 825 367 528,000 · 1 844 020 044,750 | 2,017 |
+| `run` | 1 | Evaluar lista | 19 509 872,125 · 20 691 996,625 · 21 594 011,125 | 34 856 290,688 · 35 899 238,500 · 36 987 908,625 | 1,735 |
+| `run` | 1 | Perfil dentro | 415,486 · 434,496 · 453,999 | 160 935 388,500 · 161 601 173,250 · 163 930 296,000 | 371 928,156 |
+| `run` | 1 | Perfil fuera | 451,201 · 478,699 · 505,786 | 476,652 · 509,858 · 541,950 | 1,065 |
+| `run` | 1 | Compilar prefijo | 100 159,228 · 105 795,696 · 110 447,037 | 105 982,055 · 109 520,645 · 113 632,198 | 1,035 |
+| `run` | 2 | Compilar conjunción | 1 173 078 602,750 · 1 197 276 508,500 · 1 218 050 763,000 | 2 472 764 354,250 · 2 534 358 807,000 · 2 584 420 254,500 | 2,117 |
+| `run` | 2 | Evaluar conjunción | 13 477 076,750 · 14 099 392,750 · 14 455 435,438 | 24 902 496,938 · 27 141 680,250 · 29 195 414,688 | 1,925 |
+| `run` | 2 | Compilar lista | 978 110 479,750 · 992 929 377,000 · 1 068 579 907,750 | 2 047 191 132,000 · 2 258 765 132,000 · 2 445 089 064,250 | 2,275 |
+| `run` | 2 | Evaluar lista | 21 437 591,312 · 22 060 201,875 · 22 994 410,938 | 41 523 768,188 · 42 478 114,750 · 45 046 450,438 | 1,926 |
+| `run` | 2 | Perfil dentro | 451,509 · 494,308 · 527,572 | 174 097 941,125 · 180 670 691,500 · 187 664 408,250 | 365 502,401 |
+| `run` | 2 | Perfil fuera | 512,784 · 578,330 · 614,740 | 469,581 · 509,193 · 557,326 | 0,880 |
+| `run` | 2 | Compilar prefijo | 93 517,076 · 102 551,008 · 111 009,660 | 110 519,069 · 116 148,235 · 118 612,512 | 1,133 |
+| `build` | 1 | Compilar conjunción | 4 257 291,250 · 4 504 700,500 · 5 012 139,750 | 8 754 983,500 · 8 844 843,500 · 8 960 283,750 | 1,963 |
+| `build` | 1 | Evaluar conjunción | 20 958,855 · 21 881,582 · 22 831,967 | 44 403,402 · 46 190,605 · 55 663,924 | 2,111 |
+| `build` | 1 | Compilar lista | 3 745 260,250 · 3 934 806,500 · 4 849 076,750 | 8 640 960,250 · 8 998 624,500 · 9 316 204,750 | 2,287 |
+| `build` | 1 | Evaluar lista | 48 903,326 · 50 676,660 · 53 099,816 | 103 095,785 · 111 842,352 · 137 128,145 | 2,207 |
+| `build` | 1 | Perfil dentro | 1,203 · 1,251 · 1,443 | 597 099,244 · 628 943,029 · 663 168,216 | 502 573,649 |
+| `build` | 1 | Perfil fuera | 1,223 · 1,285 · 1,358 | 1,170 · 1,230 · 1,287 | 0,958 |
+| `build` | 1 | Compilar prefijo | 368,177 · 382,914 · 391,779 | 317,987 · 335,032 · 360,763 | 0,875 |
+| `build` | 2 | Compilar conjunción | 4 175 610,750 · 4 438 923,500 · 4 640 377,750 | 8 279 537,000 · 8 678 609,000 · 9 273 354,000 | 1,955 |
+| `build` | 2 | Evaluar conjunción | 22 171,854 · 24 182,312 · 26 411,395 | 46 360,311 · 50 801,180 · 53 490,516 | 2,101 |
+| `build` | 2 | Compilar lista | 4 055 056,000 · 4 271 347,000 · 4 372 844,000 | 7 661 725,000 · 9 082 673,500 · 10 399 904,500 | 2,126 |
+| `build` | 2 | Evaluar lista | 46 306,633 · 47 702,473 · 52 505,285 | 102 807,082 · 106 156,328 · 112 952,736 | 2,225 |
+| `build` | 2 | Perfil dentro | 1,187 · 1,388 · 1,673 | 576 636,328 · 598 511,756 · 619 251,859 | 431 180,981 |
+| `build` | 2 | Perfil fuera | 1,148 · 1,156 · 1,249 | 1,143 · 1,171 · 1,202 | 1,012 |
+| `build` | 2 | Compilar prefijo | 320,257 · 329,831 · 371,877 | 321,031 · 333,224 · 346,853 | 1,010 |
+
+Los tiempos de pared por intento, con arranque, fueron 40,489 y 40,167 s en directo y 1,304 y 1,254 s en binario. En ambos modos se repitió la primera medición porque el signo de la diferencia dependía del orden en el perfil fuera de límite y en el prefijo. El segundo intento directo conservó esa variación en el perfil fuera del límite. Este comprueba primero la longitud y ambas entradas superan 65 536. El prefijo encuentra el primer NUL antes del relleno. En las dos cargas los cocientes están entre 0,875 y 1,133, con muestras tanto por encima como por debajo de uno. El perfil dentro del límite compara la entrada vacía con otra que se recorre en su totalidad. En compilación y evaluación de listas y conjunciones al duplicar el número de términos, las razones de las medianas estuvieron entre 1,724 y 2,287.
+
+### Incidencias de Nexo y alternativas
+
+En la revisión fijada se mantienen las [limitaciones del plan](docs/etapas/12-cascada-plan.md#carencias-de-nexo) y las de las etapas anteriores.
+
+- [#54](https://github.com/Hackerprod/Nexo/issues/54) documenta la ausencia de `Map.Reserve`, observada por el orquestador y reproducida por C. Con `var index = map.New<I64, I64>()`, `edit index.Reserve(20000)` da `NX-E1402`. La variante `map.WithCapacity<I64, I64>(20000)` da `NX-E0101`. El tamaño de `seen` en `Prepare` y el de `result.index` al terminar `Select` se pueden anticipar, pero la API pública del mapa exige crecimiento incremental. La prueba externa del orquestador sobre `variable.Prepare` de `M` con 20 000 nombres distintos observó 13 llamadas a `Rebuild`, incluido el inicio, y 21 834 reenlaces. Esas cifras corresponden a esa prueba. El índice de cascada usa `Key` con hash precalculado para evitar recorrer de nuevo el texto largo al reconstruirlo, según [#12](https://github.com/Hackerprod/Nexo/issues/12). Se probaron una clave de 1 MiB, las reconstrucciones y una colisión forzada entre 128 nombres distintos.
+- Por [#5](https://github.com/Hackerprod/Nexo/issues/5), [#10](https://github.com/Hackerprod/Nexo/issues/10), [#19](https://github.com/Hackerprod/Nexo/issues/19) y [#20](https://github.com/Hackerprod/Nexo/issues/20), se reemplaza el ganador en la misma posición y se recorre directamente la lista de resultados. El índice transitorio se descarta entero porque `Set` puede conservar la primera clave. El índice definitivo se crea con los ganadores compactos.
+- [#13](https://github.com/Hackerprod/Nexo/issues/13), [#29](https://github.com/Hackerprod/Nexo/issues/29), [#30](https://github.com/Hackerprod/Nexo/issues/30) y [#31](https://github.com/Hackerprod/Nexo/issues/31) afectan a la conservación de reservas con cortes, sustituciones y anexiones. `Detach` usa `Concat` con cadena vacía para independizar los campos manuales de los ganadores. Por [#44](https://github.com/Hackerprod/Nexo/issues/44) y [#53](https://github.com/Hackerprod/Nexo/issues/53) se observaron generaciones y capacidades fuera del código del paquete. El tamaño lógico tras un descarte no demuestra cuánta memoria se libera.
+- [#3](https://github.com/Hackerprod/Nexo/issues/3), [#6](https://github.com/Hackerprod/Nexo/issues/6) y [#11](https://github.com/Hackerprod/Nexo/issues/11) motivan la comprobación de la pila y el transporte exacto de flotantes y presupuestos. Para [#47](https://github.com/Hackerprod/Nexo/issues/47) se usó `match` para proyectar valores opcionales.
+- Se siguieron las alternativas de [#21](https://github.com/Hackerprod/Nexo/issues/21), [#22](https://github.com/Hackerprod/Nexo/issues/22), [#26](https://github.com/Hackerprod/Nexo/issues/26), [#32](https://github.com/Hackerprod/Nexo/issues/32) y [#52](https://github.com/Hackerprod/Nexo/issues/52). Se validaron los nombres de las pruebas libres, se indicó el archivo raíz al pasar argumentos y se comprobaron los bytes del transporte hexadecimal antes de que `ReadLine` pudiera normalizar terminadores y marcas iniciales.
+- Por [#45](https://github.com/Hackerprod/Nexo/issues/45) y [#46](https://github.com/Hackerprod/Nexo/issues/46), se comprobaron ruta, escritura y huella del bloqueo por separado. La ayuda global y la guía de la revisión fijada permitieron contrastar las opciones de la CLI ante [#51](https://github.com/Hackerprod/Nexo/issues/51).
+- [#55](https://github.com/Hackerprod/Nexo/issues/55) se abrió mientras se cerraba la etapa. En esta versión `String.IsBoundary` es privado. C reprodujo `NX-E1402` al comprobar `"á".IsBoundary(1)`. [TokenAt](declaration.n) valida el intervalo y usa `Peek` y `Continuation` de [textual.n](textual.n). El [lector de bloques](declaration/block.n) retrocede sobre bytes de continuación cuando limita un corte. Cascada conserva las posiciones del bloque y el comparador comprueba los límites con los bytes de la fuente. En una aplicación externa C verificó 18 posiciones en total. Recorrió desde −1 hasta un byte después del final en `A😀ñ` y en `A` seguido de NUL y `ñ`. También consultó el índice cero en la cadena vacía. Se aceptaron 0, 1, 5, 7 en el primer texto, 0, 1, 2, 4 en el segundo y 0 en la cadena vacía, en ambos modos. [El orquestador](https://github.com/Hackerprod/Nexo/issues/55#issuecomment-8143849255) comprobó además la combinación de emoji y NUL y que `SliceBytes(i,i).IsOk()` da `NX-E0412` bajo `no_alloc`.
+- [#56](https://github.com/Hackerprod/Nexo/issues/56) identifica la falta de una operación que cambie la clave y el valor sin alterar el orden de inserción. C repitió la prueba del orquestador con dos `Shared<I64>` iguales de generaciones distintas. Tras insertar 7, 8 y de nuevo 7 con otro respaldo, `Len` dio 2 y ambas consultas de 7 devolvieron 5. `TryEdit` sobre el primer respaldo y el segundo dio `false` y `true` antes de `Clear`, y `true` y `true` después. Coincidieron el intérprete, el binario y el C emitido con ASan y UBSan. El caso no usa `Remove`. La reconstrucción de `result.index` en [Select](cascade.n) recorre todos los ganadores una vez más para publicar solo sus claves. Poder reservar el mapa reduciría reconstrucciones por crecimiento y seguiría haciendo falta reemplazar las claves.

@@ -1,0 +1,353 @@
+// Un solo propietario cruza cada frontera. Las expectativas se reconstruyen
+// con sus propios bytes, sin almacenar cortes de los argumentos de Prepare.
+use ui.cascade;
+use ui.cascade.{Rule, Rules, Layer, Target, Winner, Winners};
+use ui.dom;
+use ui.selector;
+use ui.media;
+use ui.declaration;
+use ui.declaration.{Declaration, Block};
+use ui.variable;
+use ui.variable.{Scope, Channel};
+
+const mib: I64 = comptime 1048576;
+
+struct Case {
+    path: String;
+    n: I64;
+    shape: I64;
+    keep: I64;
+}
+
+struct Expected {
+    name: String;
+    value: String;
+    original: Option<String>;
+}
+
+struct Prepared {
+    rules: Rules;
+    alias: Option<String>;
+}
+
+enum Retained {
+    Nothing,
+    Selection(Winners),
+    Single(Winner),
+    Field(String),
+    Computed(Scope)
+}
+
+fn TextObserve(tag: view I64, s: view String) {
+    Print("S {tag} {s.ByteLen()}");
+}
+
+fn TextPhase(step: view I64) {
+    Print("P {step}");
+}
+
+fn RuleStorage(r: view Rules) {
+    // El observador del C mide capacidad e identidad de los compartidos.
+    Print("R");
+}
+
+fn SelectedStorage(w: view Winners) {
+    Print("W {cascade.CustomCount(w)}");
+}
+
+fn Visible(n: view I64) -> String {
+    if n < 20 {
+        return "a".Repeat(n);
+    }
+    let last = if n == 22 then "é" else if n == 23 then "雪" else "🙂";
+    return "{"a".Repeat(n - last.ByteLen())}{last}";
+}
+
+fn Example(c: view Case) -> Expected {
+    if c.path == "huge" or c.path == "huge-inline" {
+        return Expected("--{"j".Repeat(28)}", "A    B{"x".Repeat(30)}", Some("A/**/B{"x".Repeat(30)}"));
+    }
+    if c.path == "duplicates" or c.path == "ordinary" {
+        return Expected("--x", "B", None);
+    }
+    let name = if c.n < 3 then "--x" else "--{Visible(c.n - 2)}";
+    if c.path == "mask" or c.path == "inline-mask" {
+        return Expected(name, "A    B{Visible(c.n - 6)}", Some("A/**/B{Visible(c.n - 6)}"));
+    }
+    let alt = if c.path == "manual" or c.path == "invalid" then Some("b".Repeat(c.n)) else None;
+    return Expected(name, Visible(c.n), alt);
+}
+
+fn Made(value: view String, shape: view I64) -> Result<String, I64> {
+    let tail = "~".Repeat(mib);
+    let raw = if shape == 0 then "0{value}{tail}" else "{value}{tail}";
+    TextObserve(1, raw);
+    if shape == 0 {
+        return raw.SliceBytes(1, value.ByteLen() + 1);
+    }
+    let small = raw.Replace(tail, "");
+    AssertEq(small, value);
+    return Ok(if shape == 1 then small else small.SliceBytes(0, value.ByteLen())?);
+}
+
+fn Inspect(item: view Declaration, tag: view I64) {
+    TextObserve(tag, item.Name);
+    TextObserve(tag + 1, item.Value);
+    match item.OriginalValue {
+        Some(x) => {
+            TextObserve(tag + 2, x);
+        },
+        None => {}
+    }
+}
+
+fn Manual(c: view Case, e: view Expected) -> Result<Block, I64> {
+    var block = declaration.Parse("--x:old;--x:new;content:new").OrErr(1)?;
+    block.Items[0].Name = Made(e.name, c.shape)?;
+    block.Items[0].Value = "l".Repeat(65536);
+    block.Items[0].OriginalValue = Some("q".Repeat(65536));
+    for i in [1, 2] {
+        let name = if i == 1 then e.name else "content";
+        block.Items[i].Name = Made(name, c.shape)?;
+        block.Items[i].Value = Made(e.value, c.shape)?;
+        match e.original {
+            Some(original) => {
+                block.Items[i].OriginalValue = Some(Made(original, c.shape)?);
+            },
+            None => {}
+        }
+    }
+    if c.path == "invalid" {
+        block.Items[1].Custom = false;
+    }
+    return Ok(move block);
+}
+
+fn Large(c: view Case, e: view Expected) -> String {
+    let raw = e.original.Or(e.value);
+    let huge = c.path == "huge" or c.path == "huge-inline";
+    let losing = if huge then "l".Repeat(mib) else "old";
+    var s = "{e.name}:{losing};{e.name}:{raw};";
+    if huge {
+        let n = 16 * mib - s.ByteLen();
+        edit s.Append(" ".Repeat(n));
+    }
+    return s;
+}
+
+fn Attribute(c: view Case) -> Bool {
+    return c.path == "inline-mask" or c.path == "inline" or c.path == "huge-inline";
+}
+
+fn BlockOf(c: view Case, e: view Expected) -> Result<Block, I64> {
+    if c.path == "manual" or c.path == "absent" or c.path == "invalid" {
+        return Manual(c, e);
+    }
+    if c.path == "duplicates" or c.path == "ordinary" {
+        let item = if c.path == "duplicates" then "--x:a;" else "color:a;";
+        return declaration.Parse("{item.Repeat(c.n)}--x:B").OrErr(1);
+    }
+    if Attribute(c) or c.path == "limit" {
+        return declaration.Parse("{e.name}:fallback;{e.name}:fallback2").OrErr(1);
+    }
+    let raw = Large(c, e);
+    TextObserve(6, raw);
+    return declaration.Parse(raw).OrErr(1);
+}
+
+fn Build(c: view Case, e: view Expected) -> Result<Option<Prepared>, I64> {
+    let sel = selector.CompilePrelude("div,.a,div::before").Selectors.OrErr(1)?;
+    let report = media.Compile("(width:abcdefghijklmnopqrstuvwxyz),(min-width:1px)");
+    AssertEq(report.Diagnostics.Len(), 1);
+    TextObserve(5, report.Diagnostics[0].Message);
+    let old = declaration.Parse("{e.name}:{"z".Repeat(128)};content:old").OrErr(1)?;
+    let block = BlockOf(c, e)?;
+    Inspect(old.Items[0], 10);
+    Inspect(block.Items[0], 20);
+    Inspect(block.Items[block.Items.Len() - 1], 30);
+    if c.path == "manual" or c.path == "absent" or c.path == "invalid" {
+        Inspect(block.Items[1], 40);
+    }
+    let alias = if c.path == "manual" and c.shape == 2 and c.n == 25 then Some(block.Items[0].Name) else None;
+    let groups = [Rule(sel, move old, [report.Condition], Layer.Author, 1), Rule(sel, move block, [report.Condition], Layer.Author, 2)];
+    match cascade.Prepare(groups) {
+        Err(error) => {
+            AssertEq(c.path, "invalid");
+            AssertEq(error, cascade.Error.InvalidCustom(1, 1));
+            TextPhase(1);
+            return Ok(None);
+        },
+        Ok(rules) => {
+            AssertEq(c.path != "invalid", true);
+            RuleStorage(rules);
+            TextPhase(1);
+            return Ok(Some(Prepared(rules, alias)));
+        }
+    }
+}
+
+fn CheckWinner(actual: view Winner, c: view Case, e: view Expected, content: view Bool) {
+    AssertEq(actual.Item.Name, if content then "content" else e.name);
+    AssertEq(actual.Item.Value, e.value);
+    AssertEq(actual.Item.OriginalValue, e.original);
+    AssertEq(actual.Inline, Attribute(c));
+    AssertEq(actual.SourceOrder, if Attribute(c) then I32(2147483647) else I32(2));
+    AssertEq(actual.Item.Custom, not content);
+}
+
+fn Verify(w: view Winners, c: view Case, e: view Expected) -> Result<(), I64> {
+    AssertEq(cascade.CustomCount(w), 1);
+    CheckWinner(cascade.Custom(w, e.name).OrErr(1)?, c, e, false);
+    CheckWinner(cascade.CustomAt(w, 0).OrErr(1)?, c, e, false);
+    if c.keep == 3 {
+        CheckWinner(cascade.Content(w).OrErr(1)?, c, e, true);
+    } else {
+        AssertEq(cascade.Content(w).IsNone(), true);
+    }
+    return Ok(());
+}
+
+fn Query(c: view Case, e: view Expected) -> Result<Option<Winners>, I64> {
+    let saved = Build(c, e)?;
+    TextPhase(2);
+    if c.path == "invalid" {
+        AssertEq(saved.IsNone(), true);
+        return Ok(None);
+    }
+    let r = saved.OrErr(1)?;
+    match r.alias {
+        Some(name) => {
+            AssertEq(name, e.name);
+            TextObserve(7, name);
+        },
+        None => {}
+    }
+    var d = dom.NewDocument();
+    let node = dom.CreateElement(edit d, "div");
+    let target = if c.keep == 3 then Target.Before else Target.Host;
+    let env = media.DefaultEnvironment();
+    if c.path == "limit" {
+        let invalid = "x".Repeat(16 * mib + 1);
+        TextObserve(6, invalid);
+        dom.SetAttribute(edit d, node, "style", invalid).OrErr(1)?;
+        match cascade.Select(d, node, target, r.rules, env) {
+            Err(error) => {
+                AssertEq(error, declaration.Error.SourceTooLong);
+                return Ok(None);
+            },
+            Ok(_) => {
+                return Err(2);
+            }
+        }
+    }
+    if Attribute(c) {
+        let raw = Large(c, e);
+        TextObserve(6, raw);
+        dom.SetAttribute(edit d, node, "style", raw).OrErr(1)?;
+    }
+    let w = cascade.Select(d, node, target, r.rules, env).OrErr(1)?.OrErr(1)?;
+    SelectedStorage(w);
+    Verify(w, c, e)?;
+    dom.SetAttribute(edit d, node, "style", "--x:changed").OrErr(1)?;
+    dom.ReplaceHtml(edit d, "<p></p>");
+    Verify(w, c, e)?;
+    return Ok(Some(w));
+}
+
+fn Field(w: view Winner, keep: view I64) -> Result<String, I64> {
+    if keep == 4 {
+        return Ok(w.Item.Name);
+    }
+    return if keep == 5 then Ok(w.Item.Value) else w.Item.OriginalValue.OrErr(1);
+}
+
+fn Narrow(c: view Case, e: view Expected) -> Result<Retained, I64> {
+    let found = Query(c, e)?;
+    TextPhase(3);
+    if c.path == "invalid" or c.path == "limit" {
+        AssertEq(found.IsNone(), true);
+        return Ok(Retained.Nothing);
+    }
+    let w = found.OrErr(1)?;
+    Verify(w, c, e)?;
+    if c.keep == 1 {
+        return Ok(Retained.Selection(w));
+    }
+    if c.keep == 7 {
+        return Ok(Retained.Computed(cascade.Compute(variable.Empty(), w, variable.Defaults()).OrErr(1)?));
+    }
+    let winner = if c.keep == 3 then cascade.Content(w).OrErr(1)? else cascade.CustomAt(w, 0).OrErr(1)?;
+    if c.keep == 2 or c.keep == 3 {
+        return Ok(Retained.Single(winner));
+    }
+    return Ok(Retained.Field(Field(winner, c.keep)?));
+}
+
+fn Again(c: view Case, e: view Expected) -> Result<(), I64> {
+    let saved = Narrow(c, e)?;
+    TextPhase(4);
+    match saved {
+        Retained.Nothing => {
+            AssertEq(c.path == "invalid" or c.path == "limit", true);
+        },
+        Retained.Selection(w) => {
+            Verify(w, c, e)?;
+            Inspect(cascade.CustomAt(w, 0).OrErr(1)?.Item, 110);
+        },
+        Retained.Single(w) => {
+            CheckWinner(w, c, e, c.keep == 3);
+            Inspect(w.Item, 110);
+        },
+        Retained.Field(x) => {
+            let expected = if c.keep == 4 then e.name else if c.keep == 5 then e.value else e.original.OrErr(1)?;
+            AssertEq(x, expected);
+            TextObserve(110, x);
+        },
+        Retained.Computed(scope) => {
+            AssertEq(variable.LocalCount(scope), 1);
+            let a = variable.Local(scope, e.name, Channel.Normal).OrErr(1)?;
+            let b = variable.Local(scope, e.name, Channel.Backdrop).OrErr(1)?;
+            AssertEq(a.Value, e.value);
+            AssertEq(b.Value, e.original.Or(e.value));
+            TextObserve(110, a.Value);
+            TextObserve(111, b.Value);
+        }
+    }
+    return Ok(());
+}
+
+fn Run(path: view String, n: view I64, shape: view I64, keep: view I64) -> Result<(), I64> {
+    Print("T {path} {n} {shape} {keep}");
+    let c = Case(path, n, shape, keep);
+    Again(c, Example(c))?;
+    TextPhase(5);
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    for n in [0, 1, 22, 23, 24, 25, 4096] {
+        for shape in 0..<3 {
+            for keep in 1..=7 {
+                Run("manual", n, shape, keep)?;
+                if keep != 6 {
+                    Run("absent", n, shape, keep)?;
+                }
+            }
+        }
+        for path in ["parsed", "inline", "mask", "inline-mask"] {
+            if n >= 22 or (path != "mask" and path != "inline-mask") {
+                Run(path, n, 0, 7)?;
+            }
+        }
+    }
+    for n in [0, 100, 10000] {
+        Run("duplicates", n, 0, 1)?;
+        Run("ordinary", n, 0, 1)?;
+    }
+    Run("invalid", 25, 1, 0)?;
+    Run("limit", 25, 1, 0)?;
+    Run("huge", 36, 0, 7)?;
+    Run("huge-inline", 36, 0, 7)?;
+    Print("FIN");
+    return Ok(());
+}

@@ -1,0 +1,322 @@
+// Solo se expanden recetas cerradas del catálogo. Los tamaños de prueba
+// no forman parte de los límites públicos de ui.cascade.
+use ui.cascade;
+use ui.cascade.{Rule, Layer, Target, Winners, Winner};
+use ui.dom;
+use ui.declaration;
+use ui.media;
+use ui.selector;
+use ui.variable;
+use super.codec.Encode;
+use super.cascadechecks.Same;
+
+fn Group(selectors: view String, body: view String, order: view I32) -> Result<Rule, I64> {
+    let list = selector.CompilePrelude(selectors).Selectors.OrErr(1)?;
+    let block = declaration.Parse(body).OrErr(1)?;
+    return Ok(Rule(list, move block, [], Layer.Author, order));
+}
+
+fn Single(result: view Winners, name: view String, expected: view String) -> Result<Winner, I64> {
+    AssertEq(cascade.CustomCount(result), 1);
+    let w = cascade.Custom(result, name).OrErr(1)?;
+    AssertEq(Same(w, cascade.CustomAt(result, 0).OrErr(1)?), true);
+    AssertEq(w.Item.Name, name);
+    AssertEq(w.Item.Value, expected);
+    AssertEq(w.Item.Custom and cascade.Content(result).IsNone(), true);
+    return Ok(w);
+}
+
+fn Groups(n: view I64) -> Result<String, I64> {
+    let d = dom.ParseHtml("<p id='id' class='a a'></p>");
+    let node = dom.ElementById(d, "id").OrErr(1)?;
+    let print = media.Compile("print").Condition;
+    let plain = Group("p", "--x:0", 0)?;
+    let classed = Group(".a", "--x:0", 0)?;
+    let edge = Group(".a.a", "--x:0!important", 0)?;
+    var groups: List<Rule> = [];
+    for i in 0..<n {
+        let extreme = i == 0 or i == n - 1;
+        var group = if extreme then edge else if i % 2 == 1 then plain else classed;
+        group.SourceOrder = if i == n - 1 then I32(2147483646) else I32(i);
+        group.Block.Items[0].Value = "{i}";
+        group.Block.Items[0].End += "{i}".ByteLen() - 1;
+        if not extreme and i % 3 == 0 {
+            edit group.Conditions.Push(print);
+        }
+        edit groups.Push(move group);
+    }
+    for pass in 0..<2 {
+        let rules = cascade.Prepare(groups).OrErr(1)?;
+        let result = cascade.Select(d, node, Target.Host, rules, media.DefaultEnvironment()).OrErr(1)?.OrErr(1)?;
+        let w = Single(result, "--x", "{n - 1}")?;
+        AssertEq(w.SourceOrder, I32(2147483646));
+        AssertEq(w.Specificity == selector.Specificity(0, 2, 0) and not w.Inline and w.Item.Important, true);
+        if pass == 0 {
+            for i in 0..<(n / 2) {
+                Swap(edit groups, i, n - i - 1);
+            }
+        }
+    }
+    return Ok("{n} {n - 1} 2147483646");
+}
+
+fn Names(n: view I64, big: view I64) -> Result<String, I64> {
+    let longName = "--{"j".Repeat(1048574)}";
+    var body = "";
+    for text in ["old", "second", "A/**/B"] {
+        for i in 0..<n {
+            let name = if i == big then longName else "--k{i}";
+            edit body.Append(name);
+            edit body.Append(":{text};");
+        }
+    }
+    let rules = cascade.Prepare([Group("p", body, 1)?]).OrErr(1)?;
+    var d = dom.NewDocument();
+    let node = dom.CreateElement(edit d, "p");
+    let result = cascade.Select(d, node, Target.Host, rules, media.DefaultEnvironment()).OrErr(1)?.OrErr(1)?;
+    AssertEq(cascade.CustomCount(result), n);
+    for i in 0..<n {
+        let name = if i == big then longName else "--k{i}";
+        let w = cascade.Custom(result, name).OrErr(1)?;
+        AssertEq(Same(w, cascade.CustomAt(result, i).OrErr(1)?), true);
+        AssertEq(w.ItemIndex, 2 * n + i);
+        AssertEq(w.Item.Segment, w.ItemIndex);
+        AssertEq(w.Item.Name, name);
+        AssertEq(w.Item.OriginalValue, Some("A/**/B"));
+        AssertEq(w.Item.Value, "A    B");
+    }
+    return Ok("{n} {big} {cascade.Custom(result, longName).OrErr(1)?.ItemIndex}");
+}
+
+fn Branches(n: view I64) -> Result<String, I64> {
+    let g = Group("{"p,".Repeat(n - 1)}p", "--x:a;".Repeat(n), 1)?;
+    AssertEq(selector.Count(g.Selectors), n);
+    AssertEq(g.Block.Items.Len(), n);
+    let rules = cascade.Prepare([move g]).OrErr(1)?;
+    var d = dom.NewDocument();
+    let node = dom.CreateElement(edit d, "p");
+    let result = cascade.Select(d, node, Target.Host, rules, media.DefaultEnvironment()).OrErr(1)?.OrErr(1)?;
+    let w = Single(result, "--x", "a")?;
+    AssertEq(w.ItemIndex, n - 1);
+    return Ok("{n} {w.ItemIndex}");
+}
+
+fn Conditions(op: view String, n: view I64) -> Result<String, I64> {
+    var g = Group("p", "--x:a", 1)?;
+    let condition = media.Compile("(min-width:400px)").Condition;
+    for i in 1..<n {
+        edit g.Conditions.Push(condition);
+    }
+    let last = if op == "true" then "(min-width:700px)" else if op == "false" then "print" else "(width:50%)";
+    edit g.Conditions.Push(media.Compile(last).Condition);
+    let rules = cascade.Prepare([g]).OrErr(1)?;
+    var d = dom.NewDocument();
+    let node = dom.CreateElement(edit d, "p");
+    var env = media.DefaultEnvironment();
+    var answers = "";
+    for width in [320, 600, 800, 320] {
+        env.ViewportWidth = F32(width);
+        var truth = media.Truth.True;
+        for term in g.Conditions {
+            truth = media.And(truth, media.Evaluate(term, env));
+        }
+        let result = cascade.Select(d, node, Target.Host, rules, env).OrErr(1)?.OrErr(1)?;
+        if truth == media.Truth.True {
+            let _winner = Single(result, "--x", "a")?;
+        } else {
+            AssertEq(cascade.CustomCount(result), 0);
+        }
+        edit answers.Append(if truth == media.Truth.True then "T" else if truth == media.Truth.False then "F" else "U");
+    }
+    return Ok("{n} {answers}");
+}
+
+fn Chain(n: view I64) -> Result<String, I64> {
+    var d = dom.NewDocument();
+    let first = dom.CreateElement(edit d, "p");
+    var nodes = [first];
+    for i in 1..<n {
+        let node = dom.CreateElement(edit d, "i");
+        dom.AppendChild(edit d, nodes[i - 1], node).OrErr(1)?;
+        edit nodes.Push(node);
+    }
+    let brother = dom.CreateElement(edit d, "i");
+    dom.AppendChild(edit d, first, brother).OrErr(1)?;
+    let rules = cascade.Prepare([Group("p", "--far:old", 1)?]).OrErr(1)?;
+    var sibling = variable.Empty();
+    let env = media.DefaultEnvironment();
+    let limits = variable.Defaults();
+    var result = "{n}";
+    for expected in ["old", "new"] {
+        if expected == "new" {
+            dom.SetAttribute(edit d, first, "style", "--far:new").OrErr(1)?;
+        }
+        var parent = variable.Empty();
+        for i in 0..<n {
+            let w = cascade.Select(d, nodes[i], Target.Host, rules, env).OrErr(1)?.OrErr(1)?;
+            AssertEq(cascade.CustomCount(w), if i == 0 then 1 else 0);
+            parent = cascade.Compute(parent, w, limits).OrErr(1)?;
+            AssertEq(variable.LocalCount(parent), if i == 0 then 1 else 0);
+            if i == 0 and expected == "old" {
+                let b = cascade.Select(d, brother, Target.Host, rules, env).OrErr(1)?.OrErr(1)?;
+                sibling = cascade.Compute(parent, b, limits).OrErr(1)?;
+            }
+        }
+        for channel in [variable.Channel.Normal, variable.Channel.Backdrop] {
+            let far = variable.Lookup(parent, "--far", channel).OrErr(1)?;
+            let retained = variable.Lookup(sibling, "--far", channel).OrErr(1)?;
+            let consumer = variable.Resolve(parent, "var(--far)", channel, limits);
+            AssertEq(far.Value, expected);
+            AssertEq(consumer.Value, expected);
+            AssertEq(retained.Value, "old");
+            AssertEq(far.Status == variable.Status.Valid and consumer.Status == variable.Status.Valid, true);
+            edit result.Append(" {Encode(far.Value)} {far.Remaining} {consumer.Remaining} {retained.Remaining}");
+        }
+    }
+    return Ok(result);
+}
+
+fn Expansion(d: view dom.Document, node: view dom.Node, count: view I64, value: view String, alt: view Option<String>) -> Result<(), I64> {
+    let block = declaration.Inline(d, node).OrErr(1)?.OrErr(1)?;
+    AssertEq(block.ByteCount, if count == 1 then 16777216 else 196614);
+    AssertEq(block.SegmentCount, count);
+    AssertEq(block.Items.Len(), count);
+    AssertEq(block.Items[0].Name, "--x");
+    AssertEq(block.Items[0].Value == value and block.Items[0].OriginalValue == alt, true);
+    for i in 1..<count {
+        AssertEq(block.Items[i].Name, "box");
+        AssertEq(block.Items[i].Value, "b");
+        AssertEq(block.Items[i].Custom, false);
+        AssertEq(block.Items[i].Segment, i);
+    }
+    return Ok(());
+}
+
+fn Failed(d: edit dom.Document, node: view dom.Node, rules: view cascade.Rules, error: view declaration.Error, op: view String, n: view I64) -> Result<String, I64> {
+    let bytes = op == "both" or (op == "bytes" and n == 16777217);
+    AssertEq(bytes or (op == "segments" and n == 65537), true);
+    AssertEq(error, if bytes then declaration.Error.SourceTooLong else declaration.Error.TooManyDeclarations);
+    let env = media.DefaultEnvironment();
+    let pseudo = cascade.Select(d, node, Target.Before, rules, env).OrErr(1)?.OrErr(1)?;
+    AssertEq(cascade.Content(pseudo).OrErr(1)?.Item.Value, "'yes'");
+    AssertEq(cascade.CustomCount(pseudo), 1);
+    AssertEq(cascade.Custom(pseudo, "--pseudo").OrErr(1)?.Item.Value, "yes");
+    dom.SetAttribute(edit d, node, "style", "--x:fixed").OrErr(1)?;
+    let fixed = cascade.Select(d, node, Target.Host, rules, env).OrErr(1)?.OrErr(1)?;
+    let _w = Single(fixed, "--x", "fixed")?;
+    let state = if bytes then "SourceTooLong" else "TooManyDeclarations";
+    return Ok("{n} {state} 0 1 fixed");
+}
+
+fn Attribute(op: view String, n: view I64) -> Result<String, I64> {
+    var body = "";
+    var count = 1;
+    var index = 0;
+    var begin = 0;
+    var end = 5;
+    var name = "--x";
+    var value = "a";
+    var original: Option<String> = None;
+    var d = dom.NewDocument();
+    let node = dom.CreateElement(edit d, "p");
+    let env = media.DefaultEnvironment();
+    var rules = cascade.Prepare([Group("p", "--x:old", 1)?, Group("[style]::before", "--pseudo:yes;content:'yes'", 2)?]).OrErr(1)?;
+    if op == "bytes" and n >= 16777215 and n <= 16777217 {
+        body = "--x:a;{" ".Repeat(n - 6)}";
+    } else if (op == "segments" and n >= 65535 and n <= 65537) or (op == "both" and n == 16777217) {
+        count = if op == "both" then 65537 else n;
+        body = "--x:a;".Repeat(count);
+        if op == "both" {
+            let tail = n - body.ByteLen();
+            edit body.Append(" ".Repeat(tail));
+        }
+        index = count - 1;
+        begin = index * 6;
+        end = begin + 5;
+    } else if op == "expanded-bytes" and n == 16777216 {
+        let tail = "b".Repeat(16777206);
+        value = "A    B{tail}";
+        original = Some("A/**/B{tail}");
+        body = "--x:A/**/B{tail}";
+        end = n;
+    } else if op == "expanded-box" and n == 32768 {
+        value = "A";
+        body = "--x:A;{"box:b;".Repeat(n)}";
+        count = n + 1;
+    } else if op == "nul" and n == 1 {
+        let nul: Bytes = [0];
+        body = "--x:a;{nul.ToText()?}--x:ignored";
+    } else if op == "retained" and n == 16777216 {
+        name = "--{"j".Repeat(28)}";
+        value = "A    B{"x".Repeat(30)}";
+        let raw = "A/**/B{"x".Repeat(30)}";
+        original = Some(raw);
+        body = "{name}:{"l".Repeat(1048576)};";
+        begin = body.ByteLen();
+        edit body.Append("{name}:{raw}");
+        end = body.ByteLen();
+        edit body.Append(";{" ".Repeat(n - end - 1)}");
+        index = 1;
+        count = 2;
+        let sheet = cascade.Prepare([Group("p", body, 1)?]).OrErr(1)?;
+        let result = cascade.Select(d, node, Target.Host, sheet, env).OrErr(1)?.OrErr(1)?;
+        let selected = Single(result, name, value)?;
+        AssertEq(not selected.Inline and selected.ItemIndex == 1 and selected.Item.OriginalValue == original, true);
+        rules = cascade.Prepare([]).OrErr(1)?;
+    } else {
+        return Err(1);
+    }
+    dom.SetAttribute(edit d, node, "style", body).OrErr(1)?;
+    if op == "nul" {
+        AssertEq(dom.Attribute(d, node, "style").OrErr(1)?.Value, "--x:a;");
+    }
+    if op == "expanded-bytes" or op == "expanded-box" {
+        Expansion(d, node, count, value, original)?;
+    }
+    match cascade.Select(d, node, Target.Host, rules, env) {
+        Err(error) => {
+            return Failed(edit d, node, rules, error, op, n);
+        },
+        Ok(found) => {
+            let result = found.OrErr(1)?;
+            let w = Single(result, name, value)?;
+            let item = w.Item;
+            AssertEq(w.ItemIndex == index and item.Segment == index and item.Begin == begin and item.Colon == begin + name.ByteLen() and item.End == end, true);
+            AssertEq(w.Inline and w.Layer == Layer.Author and w.Specificity == selector.Specificity(1, 0, 0) and w.SourceOrder == 2147483647, true);
+            AssertEq(item.OriginalValue == original and not item.Important and not item.HasVariable and item.ValidPending, true);
+            if op == "retained" {
+                let scope = cascade.Compute(variable.Empty(), result, variable.Defaults()).OrErr(1)?;
+                AssertEq(variable.Local(scope, name, variable.Channel.Normal).OrErr(1)?.Value, value);
+                AssertEq(variable.Local(scope, name, variable.Channel.Backdrop).OrErr(1)?.Value, original.OrErr(1)?);
+            }
+            let alt = match item.OriginalValue {
+                Some(raw) => {
+                    value: "{raw.ByteLen()}";
+                },
+                None => {
+                    value: "-";
+                }
+            };
+            return Ok("{n} ok {count} {index} {begin} {item.Colon} {end} {item.Value.ByteLen()} {alt}");
+        }
+    }
+}
+
+pub fn Load(op: view String, n: view I64) -> Result<String, I64> with no_io {
+    if op == "groups" and (n == 10000 or n == 20000) {
+        return Groups(n);
+    }
+    if (op == "cross" and n == 32) or (op == "branches" and n == 10000) {
+        return Branches(n);
+    }
+    if (op == "first" or op == "last") and n == 5000 {
+        return Names(n, if op == "first" then 0 else n - 1);
+    }
+    if (op == "true" or op == "false" or op == "unknown") and n == 10000 {
+        return Conditions(op, n);
+    }
+    if op == "chain" and n == 10000 {
+        return Chain(n);
+    }
+    return Attribute(op, n);
+}
