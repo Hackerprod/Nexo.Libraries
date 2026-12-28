@@ -206,13 +206,14 @@
     "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 6: `f64_bits`, `f64_of_bits`, `list_append`, `list_room`, `math_sqrt`, `u64_high`"
   },
   "M6": {
-    "estado": "verificado",
+    "estado": "distribución y exactitud verificadas, rendimiento provisional",
     "pruebas": [
       "valores.TestNormaExtrema",
       "valores.TestManoDerecha",
       "valores.TestFijos2",
       "valores.TestFijos3",
       "valores.TestFijos4",
+      "valores.TestFronteraDeNorma",
       "espacio.TestGiros",
       "espacio.TestTransformaciones",
       "espacio.TestCamara",
@@ -229,6 +230,10 @@
       "sistemas.TestRechazos",
       "sistemas.TestDeterminanteEscalado",
       "sistemas.TestDivisiones",
+      "sistemas.TestAjusteEscalado",
+      "sistemas.TestEscalasIndependientes",
+      "sistemas.TestColumnaMaxima",
+      "sistemas.TestEmpateDelDeterminante",
       "calculo.TestReducciones",
       "calculo.TestProbabilidades",
       "calculo.TestBiseccion",
@@ -262,7 +267,15 @@
     ],
     "salida_aislada": "Nexo.Math 0.1.0",
     "confianza": "El programa no tiene módulos de confianza ni librerías de C.\n\nDe la biblioteca, lo que puede llegar a usar:\n  Memoria, 6: `f64_bits`, `f64_of_bits`, `list_append`, `list_room`, `math_sqrt`, `u64_high`",
-    "corpus": 1140,
-    "series": 20
+    "corpus": 1777,
+    "series": {
+      "controles": 20,
+      "completas": 18,
+      "verificadas": 8,
+      "inconclusas": 10,
+      "pendientes": 2
+    },
+    "paquete": "sha256:e4ec742e8c4fc1cbc798cb0b606b60c5d748cb58d860e9cc8ba46bebbcdfe6bd",
+    "ampliado": 3000
   }
 }

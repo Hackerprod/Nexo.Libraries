@@ -271,6 +271,61 @@ fn Fixed4(a: view Slice<F64>, b: view Slice<F64>, x: view Slice<F64>, y: view Sl
     Vector((left * right).ToArray());
 }
 
+fn EmitFit(result: view Result<factor.Fit, nm.Error>) {
+    match result {
+        Ok(fit) => {
+            Print("Fit");
+            Vector(fit.Solution);
+            Emit(fit.ResidualNorm);
+        },
+        Err(error) => {
+            Print(error);
+        }
+    }
+}
+
+fn ExtremeQr(a: view dense.MatrixView, b: view Slice<F64>) {
+    match factor.Qr(a) {
+        Ok(qr) => {
+            Print(qr.Rank());
+            for j in 0..<a.Cols() {
+                Print(qr.Column(j).Or(-1));
+            }
+            Matrix(test.Value(qr.Orthogonal()).AsView());
+            Matrix(qr.Upper().AsView());
+            EmitFit(qr.LeastSquares(b));
+        },
+        Err(error) => {
+            Print(error);
+        }
+    }
+    EmitFit(factor.LeastSquares(a, b));
+}
+
+fn ExtremeNorm(x: view Slice<F64>) {
+    if Len(x) == 2 {
+        Emit(Vec2(x[0], x[1]).Norm());
+    } else if Len(x) == 3 {
+        Emit(Vec3(x[0], x[1], x[2]).Norm());
+    } else {
+        Emit(Vec4(x[0], x[1], x[2], x[3]).Norm());
+    }
+    Emit(numeric.Norm(x));
+    ExtremeQr(test.Value(dense.Borrow(Len(x), 1, x)), x);
+}
+
+fn Determinant(a: view dense.MatrixView) {
+    let lu = test.Value(factor.Lu(a));
+    match lu.Determinant() {
+        Ok(value) => {
+            Emit(value);
+        },
+        Err(error) => {
+            Print(error);
+        }
+    }
+}
+
 fn Main() {
     let bytes = test.Value(fs.ReadBytes(test.Value(cli.Require(0))));
     var input = Input(move bytes, 0);
@@ -315,6 +370,15 @@ fn Main() {
             Rotation(edit input.Values(7));
         } else if op == 16 {
             Root((edit input.Values(1))[0]);
+        } else if op == 18 {
+            let a = edit input.Values(m * n);
+            let b = edit input.Values(m);
+            ExtremeQr(test.Value(dense.Borrow(m, n, a)), b);
+        } else if op == 19 {
+            let a = edit input.Values(n * n);
+            Determinant(test.Value(dense.Borrow(n, n, a)));
+        } else if op == 20 {
+            ExtremeNorm(edit input.Values(m));
         } else {
             Fail("operación desconocida");
         }

@@ -1,0 +1,100 @@
+// Producto de la diagonal de U. Los pivotes ya son finitos y distintos de cero.
+use std.math;
+use super.{Matrix, Split};
+
+const mask: U64 = comptime U64(134217727);
+
+// Entero positivo en base 2^27. Cada mantisa tiene 53 bits, su producto por un
+// dígito se procesa en dos partes para que ningún intermedio exceda 55 bits.
+fn Multiply(digits: edit List<U64>, factor: view U64) {
+    let hi = factor.ShiftRight(27);
+    let lo = factor.BitAnd(mask);
+    var carry = U64(0);
+    for i in 0..<Len(digits) {
+        let digit = digits[i];
+        let value = digit * lo + carry;
+        digits[i] = value.BitAnd(mask);
+        carry = digit * hi + value.ShiftRight(27);
+    }
+    while carry > 0 {
+        edit digits.Push(carry.BitAnd(mask));
+        carry = carry.ShiftRight(27);
+    }
+}
+
+fn Bit(digits: view Slice<U64>, index: view I64) -> U64 {
+    if index < 0 {
+        return U64(0);
+    }
+    return digits[index / 27].ShiftRight(index % 27).BitAnd(1);
+}
+
+// Un único redondeo al par del producto exacto de los pivotes almacenados.
+// Los bits de guarda se examinan antes de reducir a la malla subnormal.
+fn AtBoundary(w: view Matrix) -> F64 {
+    var exponent = 0;
+    var digits: List<U64> = [1];
+    edit digits.Reserve(2 * w.rows);
+    for i in 0..<w.rows {
+        let x = Split(math.Abs(w.data[i * w.cols + i]));
+        exponent += x.exponent;
+        if x.value != 1.0 {
+            Multiply(edit digits, 4503599627370496 + math.Bits(x.value).BitAnd(4503599627370495));
+            exponent -= 52;
+        }
+    }
+    var top = 27 * Len(digits) - 1;
+    while Bit(digits, top) == 0 {
+        top -= 1;
+    }
+    let power = top + exponent;
+    if power < -1075 or power > 1023 {
+        return 0.0;
+    }
+    let normal = power >= -1022;
+    let bottom = if normal then top - 52 else -1074 - exponent;
+    var word = U64(0);
+    for i in 0..<top - bottom + 1 {
+        word = word.ShiftLeft(1) + Bit(digits, top - i);
+    }
+    if Bit(digits, bottom - 1) != 0 {
+        var sticky = word.BitAnd(1);
+        for i in 0..<bottom - 1 {
+            if Bit(digits, i) != 0 {
+                sticky = U64(1);
+                break;
+            }
+        }
+        word += sticky;
+    }
+    if normal {
+        word += U64(power + 1022).ShiftLeft(52);
+    }
+    return math.FromBits(word);
+}
+
+// Guarda el producto con signo. En una LU válida cero señala pérdida de rango
+// de representación. La consulta posterior del determinante no necesita memoria.
+pub fn Diagonal(w: view Matrix) -> F64 with no_block, no_suspend, no_io {
+    var exponent = 0;
+    var value = 1.0;
+    for i in 0..<w.rows {
+        let x = Split(w.data[i * w.cols + i]);
+        exponent += x.exponent;
+        value *= x.value;
+        if math.Abs(value) >= 2.0 {
+            value *= 0.5;
+            exponent += 1;
+        }
+    }
+    // n²*8 cabe en I64. Con n<2^30, los n-1 productos normalizados tienen
+    // error relativo acumulado inferior a 2^-22. Basta un exponente de margen.
+    if exponent < -1076 or exponent > 1024 {
+        return 0.0;
+    }
+    if exponent <= -1022 or exponent >= 1023 {
+        let exact = AtBoundary(w);
+        return if value < 0.0 then -exact else exact;
+    }
+    return value * math.FromBits(U64(exponent + 1023).ShiftLeft(52));
+}

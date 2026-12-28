@@ -38,3 +38,29 @@ El programa genera el conjunto completo y el subconjunto pequeño antes de llama
 - `scipy.linalg` contrasta sistemas y ajustes, `scipy.spatial.transform.Rotation` los giros, `scipy.special` las probabilidades y `scipy.integrate` la integración. Se comprueban rangos, permutaciones, reconstrucciones, ortogonalidad, residuos, soluciones y determinantes. Para valores no finitos se exige la clase o signo esperado y en controles ordinarios se rechaza cualquier NaN.
 
 El informe `exactitud.json` incluye el peor caso por métrica, los límites y las huellas. Los archivos de referencia están en [resultados](resultados/). El detalle de los criterios está en [la propuesta](../../docs/math/propuesta.md) y el resumen de la entrega en [la verificación](../../docs/math/verificacion.md).
+
+## Regresiones en los límites de representación
+
+El [oráculo de fronteras](fronteras.py) genera 637 casos fijos del corpus principal. También permite repetir las 3.000 comprobaciones complementarias, con 1.000 entradas por familia y `random.Random(20261230)`. El [informe ampliado](resultados/ampliado.json) corresponde al `exactitud.json` de esta segunda orden.
+
+```sh
+"$OUT/venv/bin/python" pruebas/math/verificar.py "$OUT/ampliado" --ampliado
+```
+
+Cada ejecución escribe primero el manifiesto con todas las entradas identificadas, los errores tipados esperados y las referencias numéricas por bits. En ambas se contrastan las salidas del subconjunto pequeño en el intérprete, la compilación optimizada y la de depuración. La compilación optimizada procesa además el conjunto entero.
+
+| Código | Datos y criterio |
+|---|---|
+| 18 · D1 | A de una o dos columnas seguida de b. Se calcula el ajuste analítico sobre fracciones exactas, incluida la proyección del residuo. Se comprueban rango, permutación, Q, R, solución y residuo. Las dos interfaces de ajuste deben coincidir por bits. Para los casos axiales, k=1, se exigen además los bits exactos del oráculo. |
+| 19 · D2 | Matriz diagonal con posibles cambios de signo y permutaciones de filas. Se cuenta la paridad de las inversiones y se convierte a F64 el producto racional una sola vez. El resultado debe coincidir por bits o dar `OutOfRange` cuando redondee a cero o infinito. |
+| 20 · D3 | Vector de dos a cuatro elementos. Se verifican la norma fija y la dinámica, QR de la columna y el ajuste tomando esa columna como segundo miembro. La raíz de la suma de cuadrados se aproxima en decimal y se decide el redondeo comparando cuadrados de puntos medios racionales. En el máximo, sus empates y el desbordamiento se exige coincidencia por bits. |
+
+Sea s=2⁻¹⁰⁷⁴, ε=2⁻⁵² y t=128mε. En estas matrices pequeñas la ortogonalidad de Q admite t en norma infinito. La reconstrucción de la matriz permutada admite t·‖A‖∞ + ns/2, incluida la cuantización de R al extraerla. Cada componente de solución admite el mayor entre dos pasos subnormales y t por la magnitud de referencia. Una componente no nula debe conservarse. La norma del residuo admite 2t·(‖A‖F·‖x‖₂ + ‖b‖₂) + s/2. Las cotas del grupo ordinario permanecen independientes.
+
+## Reproducción en una copia independiente
+
+Con las dependencias del [banco](../../benchmarks/math/README.md) disponibles, una orden crea un árbol sin resultados previos y ejecuta distribución, ambos corpus y el banco con `--solo-validar`. Comprueba 25 [huellas de datos y resultados](resultados/reproducción.json). En el mismo entorno de compilación se puede añadir `--binarios` para verificar también los tres comparadores y el C emitido.
+
+```sh
+"$OUT/venv/bin/python" pruebas/math/reproducir.py "$OUT/repeticion" --binarios
+```

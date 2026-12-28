@@ -198,3 +198,87 @@ fn TestDivisiones() {
     let impossible = test.Value(dense.FromRows(2, 2, [1.0, huge, huge, 1.0]));
     AssertEq(test.Error(factor.Cholesky(impossible.AsView())), Error.OutOfRange);
 }
+
+fn TestAjusteEscalado() {
+    let s = math.FromBits(1);
+    for h in [s, 3.0 * s, math.FromBits(4503599627370496), 1.0, math.Pow(2.0, 1000.0)] {
+        let a = test.Value(dense.FromRows(2, 1, [h, h]));
+        let b = [0.0, 2.0 * h];
+        let qr = test.Value(factor.Qr(a.AsView()));
+        AssertEq(qr.Rank(), 1);
+        let q = test.Value(qr.Orthogonal());
+        let gram = test.Value(dense.Multiply(q.AsView().Transpose(), q.AsView()));
+        test.Near(Value(gram.AsView(), 0, 0), 1.0, 16.0 * epsilon);
+        let fit = test.Value(qr.LeastSquares(b));
+        let direct = test.Value(factor.LeastSquares(a.AsView(), b));
+        test.Near(fit.Solution[0], 1.0, 16.0 * epsilon);
+        test.Near(fit.ResidualNorm, h * math.Sqrt(2.0), 16.0 * epsilon * h);
+        AssertEq(direct.Solution, fit.Solution);
+        AssertEq(direct.ResidualNorm, fit.ResidualNorm);
+    }
+    let a = test.Value(dense.FromRows(3, 2, [s, 0.0, s, 2.0 * s, s, 4.0 * s]));
+    let qr = test.Value(factor.Qr(a.AsView()));
+    AssertEq(qr.Rank(), 2);
+    AssertEq(qr.Column(0), Some(1));
+    let fit = test.Value(qr.LeastSquares([s, 2.0 * s, 2.0 * s]));
+    test.Near(fit.Solution[0], 7.0 / 6.0, 32.0 * epsilon);
+    test.Near(fit.Solution[1], 0.25, 32.0 * epsilon);
+    AssertEq(fit.ResidualNorm, 0.0);
+}
+
+fn TestEscalasIndependientes() {
+    let s = math.FromBits(1);
+    let top = math.FromBits(9218868437227405311);
+    let a = test.Value(dense.FromRows(2, 1, [0.0, 1.0]));
+    let qr = test.Value(factor.Qr(a.AsView()));
+    for t in [s, -s] {
+        let first = test.Value(qr.LeastSquares([top, t]));
+        AssertEq(first.Solution[0], t);
+        AssertEq(first.ResidualNorm, top);
+        let second = test.Value(factor.LeastSquares(a.AsView(), [t, top]));
+        AssertEq(second.Solution[0], top);
+        AssertEq(second.ResidualNorm, s);
+    }
+    let diagonal = test.Value(dense.FromRows(2, 2, [s, 0.0, 0.0, top]));
+    let mixed = test.Value(factor.Qr(diagonal.AsView()));
+    AssertEq(mixed.Column(0), Some(1));
+    AssertEq(mixed.Rank(), 1);
+    AssertEq(test.Error(mixed.LeastSquares([s, top])), Error.RankDeficient(1));
+}
+
+fn TestColumnaMaxima() {
+    let x = math.FromBits(9216302312224011387);
+    let y = math.FromBits(9216157443250706045);
+    let top = math.FromBits(9218868437227405311);
+    let a = test.Value(dense.FromRows(2, 1, [x, y]));
+    let qr = test.Value(factor.Qr(a.AsView()));
+    AssertEq(qr.Rank(), 1);
+    let upper = qr.Upper();
+    AssertEq(math.Abs(Value(upper.AsView(), 0, 0)), top);
+    let fit = test.Value(qr.LeastSquares([x, y]));
+    test.Near(fit.Solution[0], 1.0, 16.0 * epsilon);
+    test.Check(fit.ResidualNorm <= 16.0 * epsilon * top);
+    for large in [math.FromBits(9216157443250706047), top] {
+        let out = test.Value(dense.FromRows(2, 1, [x, large]));
+        AssertEq(test.Error(factor.Qr(out.AsView())), Error.OutOfRange);
+        AssertEq(test.Error(factor.LeastSquares(out.AsView(), [x, y])), Error.OutOfRange);
+    }
+}
+
+fn TestEmpateDelDeterminante() {
+    let s = math.FromBits(1);
+    let a = math.FromBits(2188749418902061057);
+    let b = math.FromBits(2184245819274690559);
+    for sign in [1.0, -1.0] {
+        let diagonal = test.Value(dense.FromRows(2, 2, [a * sign, 0.0, 0.0, b]));
+        let swapped = test.Value(dense.FromRows(2, 2, [0.0, b, a * sign, 0.0]));
+        AssertEq(test.Value(test.Value(factor.Lu(diagonal.AsView())).Determinant()), s * sign);
+        AssertEq(test.Value(test.Value(factor.Lu(swapped.AsView())).Determinant()), -s * sign);
+        let small = math.FromBits(2188749418902061056);
+        for t in [b, math.FromBits(2184245819274690560)] {
+            let matrix = test.Value(dense.FromRows(2, 2, [small * sign, 0.0, 0.0, t]));
+            let lu = test.Value(factor.Lu(matrix.AsView()));
+            AssertEq(test.Error(lu.Determinant()), Error.OutOfRange);
+        }
+    }
+}

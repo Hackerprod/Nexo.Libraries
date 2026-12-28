@@ -1,17 +1,17 @@
 # Nexo.Math 0.1.0 · verificación
 
-La comprobación de la distribución se hizo con Nexo 0.9.0, revisión `b87b8031c08f1e1afec119aa438cf64d5ae7d989`. El bloqueo del consumidor identifica `nexomath` con SHA-256 `b48dc1ad1d6b2043ef5dbe1c4257630928972d2009a896dbf3c17f1fea91666e`. Los [pasos de reproducción](../../pruebas/math/README.md) y la [guía de consumo](../../Nexo.Math/README.md) acompañan los resultados.
+La comprobación de la distribución se hizo con Nexo 0.9.0, revisión `b87b8031c08f1e1afec119aa438cf64d5ae7d989`. El bloqueo del consumidor identifica `nexomath` con SHA-256 `e4ec742e8c4fc1cbc798cb0b606b60c5d748cb58d860e9cc8ba46bebbcdfe6bd`. Los [pasos de reproducción](../../pruebas/math/README.md) y la [guía de consumo](../../Nexo.Math/README.md) acompañan los resultados.
 
 ## Comprobaciones de distribución
 
 | Entrega | Estado y evidencia |
 |---|---|
-| M1 · paquete y reducciones | **Verificado**. Manifiesto sin dependencias externas, error común y tipos fijos de orden 2, 3 y 4. Las cinco primeras pruebas de [valores](../../pruebas/math/resultados/pruebas.txt) incluyen ceros con signo, magnitudes extremas y productos. `std.math` y `nexomath` conviven en el consumidor. |
+| M1 · paquete y reducciones | **Verificado**. Manifiesto sin dependencias externas, error común y tipos fijos de orden 2, 3 y 4. Las seis pruebas de [valores](../../pruebas/math/resultados/pruebas.txt) incluyen ceros con signo, magnitudes extremas y productos. `std.math` y `nexomath` conviven en el consumidor. |
 | M2 · geometría | **Verificado**. Pruebas de ejes, signo, orden de composición, bases degeneradas y profundidades 0 y 1. El [consumidor](../../ejemplos/math/espacio.n) comprueba el centro de cámara y 48 pasos de partículas contra sus soluciones analíticas. |
 | M3 · almacenamiento y productos | **Verificado**. Vistas y bloques, formas vacías hasta el máximo I64, errores sin escrituras, transpuestas, copia independiente, coeficientes, ruta contigua y resto de filas. Los [cuatro rechazos](../../pruebas/math/resultados/contratos.txt) tienen programas positivos independientes. |
 | M4 · álgebra lineal | **Verificado**. Intercambios, pivotes, Cholesky, QR, rango, inversa y sustitución extrema. El determinante diagonal de orden 128 da 1. Hay 120 contrastes externos por factorización, además de los casos mal condicionados y extremos. Los ejemplos resuelven dos cargas y ajustan una recta. |
 | M5 · cálculo y probabilidades | **Verificado**. Compensación, probabilidades, semisumas, bisección, Simpson y una [capa densa](../../ejemplos/math/calculo.n) con las tres clases esperadas. |
-| M6 · distribución y exactitud | **Verificado**. 26 pruebas de paquete, cinco ejemplos documentales, ocho pruebas de consumidor, seis de contratos y copia aislada. El banco de rendimiento tiene su [informe independiente](../../benchmarks/math/README.md). |
+| M6 · distribución y exactitud | **Verificado**. 31 pruebas de paquete, cinco ejemplos documentales, ocho pruebas de consumidor, seis de contratos y copia aislada. El banco de rendimiento tiene su [informe independiente](../../benchmarks/math/README.md). |
 
 El [registro por etapa](../../pruebas/math/resultados/etapas.json) conserva las pruebas de cada entrega. Las órdenes de `comprobar.py` vuelven a ejecutar todas las puertas de M1 a M5 en una sola revisión. Una copia con los dos proyectos conservó los bloqueos y produjo la misma salida con el intérprete, el ejecutable optimizado y el ejecutable de depuración.
 
@@ -21,7 +21,7 @@ El [registro por etapa](../../pruebas/math/resultados/etapas.json) conserva las 
 
 ## Exactitud
 
-El [informe numérico completo](../../pruebas/math/resultados/exactitud.json) registra 1.140 casos y una huella de entradas `4d588aa775510b17116d771416f4dfc740566d4968cf4d20a8685cdda34c3039`. El subconjunto de 75 casos obtuvo salidas idénticas en los tres modos, con SHA-256 `02961ae5cd0d54bed809896e0e648fa03ffe63c8d1eff1bc2319516698abdff5`.
+El [informe numérico completo](../../pruebas/math/resultados/exactitud.json) registra 1.777 casos y una huella de entradas `8d05ad5672801b5faa01d93e38d0fd850962803df19088130fb30989ffe53b72`. El subconjunto de 664 casos obtuvo salidas idénticas en los tres modos, con SHA-256 `3efaeee6aa26ae3daa0d2451c92faaa7dd3e08916a02a0614dc5616bd1676bee`.
 
 La tabla expresa el peor error como porcentaje de su límite en la sección 4 de la propuesta. El identificador parte de cero en el manifiesto reproducible. El límite se calcula con los operandos originales de cada caso.
 
@@ -36,22 +36,30 @@ La tabla expresa el peor error como porcentaje de su límite en la sección 4 de
 | Probabilidad softmax | 953 | 1,57 % |
 | Reconstrucción LU | 75 | 0,15 % |
 | Reconstrucción Cholesky | 217 | 0,70 % |
-| Reconstrucción QR | 185 | 0,52 % |
-| Ortogonalidad de Q | 227 | 1,16 % |
+| Reconstrucción QR | 227 | 0,40 % |
+| Ortogonalidad de Q | 227 | 1,08 % |
 | Inversa | 108 | 0,16 % |
 | Norma del residuo del ajuste | 152 | 0,78 % |
 | Simpson frente a SciPy | 1137 | 1,57 % |
 
 Los porcentajes se redondean hacia arriba a la centésima. En los casos ordinarios, la mayor condición observada fue inferior a 4. En `diag(1,2⁻⁴⁰)`, κ₂ = 2⁴⁰, pivotes 1 y 2⁻⁴⁰, rango 2 y residuo cero. Para `diag(1,ε)`, κ₂ = 2⁵², se obtuvo `SmallPivot(1)` y rango 1 con `RankDeficient(1)`. El caso escalar con cociente exacto 2⁻²⁰²³ devolvió `OutOfRange` en ambas interfaces de resolución, aunque su condición era 1. Las cotas ordinarias no sustituyen esos esperados específicos.
 
+## Revisión de D1–D3
+
+El [manifiesto](../../pruebas/math/resultados/manifiesto.json) añade 637 casos con esperados previos basados en fracciones. Los casos de la [primera revisión](validacion-implementacion.md) dieron los mismos resultados con `nexo run --no-hot`, `nexo build --no-hot` y `nexo build --debug --no-hot`.
+
+| Bloque | Corrección y evidencia |
+|---|---|
+| D1 · 158 ajustes | [QR](../../Nexo.Math/dense/factor.n) opera con escalas binarias independientes para cada columna y cada entrada de b. La mayor norma restante y el rango se comparan en la escala original. En el caso 1140, con s=2⁻¹⁰⁷⁴, se obtuvo rango 1, QᵀQ=0,9999999999999998 y solución 0,9999999999999999 en ambas interfaces. El residuo redondeó a s. Los otros casos incluyen permutaciones, columnas proporcionales y cambios de escala en la matriz o en b. |
+| D2 · 314 determinantes | El [producto de pivotes](../../Nexo.Math/dense/factor/product.n) conserva las mantisas enteras cuando la magnitud se aproxima al intervalo subnormal o al desbordamiento. El caso 1362 devolvió bits 1. La malla cubrió 44 magnitudes inferiores a s/2, diez empates y 260 superiores, además de ambos signos y permutaciones. Se comprobaron 184 resultados por bits y 130 errores `OutOfRange`. |
+| D3 · 165 normas | La [comparación del límite](../../Nexo.Math/limites.n) suma cuadrados en unidades s² y distingue el máximo M de infinito. El caso 1636 dio bits 9218868437227405311 y QR de rango 1. Los casos 1638 y 1640 añaden ceros hasta tres y cuatro dimensiones. Pasaron 93 normas finitas y 72 desbordamientos. Los casos 1674 y 1680 prueban los empates exactos superior e inferior de M. En 1681, al añadir un componente s al segundo vector, la norma redondea a M. |
+
+El [muestreo ampliado](../../pruebas/math/resultados/ampliado.json) añade 3.000 casos reproducibles con semilla 20261230. Los 1.597 pequeños coincidieron en los tres modos. Las 1.000 diagonales se comprobaron frente al producto racional y se obtuvieron 683 resultados representables y 317 rechazos. En 1.000 vectores próximos al límite superior hubo 693 normas finitas y 307 infinitas. Los 1.000 ajustes de columnas pequeñas pasaron los controles de [reconstrucción, ortogonalidad, solución y residuo](../../pruebas/math/README.md).
+
 ## M6 · comparación en CPU
 
-**Verificado.** Los tres binarios pasaron el contraste de todas las componentes en 20 casos. La [auditoría de las series](../../benchmarks/math/resultados/auditoría.json) recalculó controles y estadísticos de 2.112 registros. Se emplearon 900 muestras para los cocientes, con 15 rondas de tres programas por caso. En la selección final la muestra mínima duró 106,77 ms y la MAD relativa más alta fue 4,75 % redondeada hacia arriba.
-
-El núcleo 4 produjo 15 series aceptadas. En cinco casos la dispersión persistió tras repetir la serie inicial. En un intervalo de unos 110 s de esa campaña, el contador `steal` de la CPU 4 en `/proc/stat` pasó de 2.399 a 3.579 ticks, sin saturación de la cuota del grupo de procesos. Esa espera de la máquina virtual puede contribuir a la variabilidad. Las cinco [series independientes de confirmación](../../benchmarks/math/resultados/confirmación/resumen.json) en el núcleo 3, con mayor duración objetivo, pasaron el límite del 5 %. Cada cociente procede de un único intento completo.
-
-Los [resultados y diagnósticos](../../benchmarks/math/resultados/informe.md) incluyen las 13 series con algún cociente superior a 2. En este equipo los tiempos de Nexo para la multiplicación fija 4×4 fueron similares a Eigen, y la normalización de probabilidades tardó alrededor de la mitad que ambos comparadores. El mayor cociente se observó en el producto rectangular con salida nueva, 4,989 frente a nalgebra. El efecto de la vectorización es medible en los tres programas. No se aisló la contribución individual de comprobaciones, disposición y operaciones del compilador a cada diferencia.
+**Corte provisional antes del cambio de estructura.** Los tres binarios pasaron el contraste de todas las componentes de los 20 casos. Se detuvo la [campaña](../../benchmarks/math/previo/README.md) después de 18 casos cronometrados. Las mediciones se conservan por separado del [primer informe](../../benchmarks/math/resultados/informe.md), que corresponde a la implementación anterior a D1–D3. Falta cronometrar la distribución definitiva. La selección de ISA de la CLI se sigue en [Nexo#42](https://github.com/Hackerprod/Nexo/issues/42).
 
 ### Segunda ejecución
 
-En un árbol limpio se regeneraron los datos, se recompilaron los tres comparadores y se ejecutó el corpus completo. Las [20 huellas coincidentes](../../pruebas/math/resultados/reproducción.json) incluyen las 13 entradas binarias del banco, su índice y su validación completa, los dos corpus binarios, su manifiesto, las salidas del corpus grande y el informe de exactitud. Esta repetición comprueba entradas y veredictos. Los tiempos dependen de la máquina y la carga.
+En un árbol limpio se regeneraron los datos, se recompilaron los tres comparadores y se ejecutaron ambos corpus completos. Las [29 huellas coincidentes](../../pruebas/math/resultados/reproducción.json) incluyen las 13 entradas binarias del banco, su índice y su validación, cinco archivos de cada corpus, los tres ejecutables del banco y el C emitido por Nexo. La repetición comprueba entradas, programas y veredictos. Los tiempos dependen de la máquina y la carga.

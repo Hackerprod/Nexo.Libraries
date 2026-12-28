@@ -1,13 +1,14 @@
 {
   "estado": "verificado",
+  "nexomath_lock": "sha256:e4ec742e8c4fc1cbc798cb0b606b60c5d748cb58d860e9cc8ba46bebbcdfe6bd",
   "numpy": "2.3.5",
   "scipy": "1.17.0",
   "semilla_sistemas": 20261228,
   "semilla_vectores": 20261229,
-  "sha256": "4d588aa775510b17116d771416f4dfc740566d4968cf4d20a8685cdda34c3039",
-  "pequeños": "4c29d8581b17cf43e25a556b08d3b1f32a30fbea37a4cf4701960054ae28293f",
-  "casos": 1140,
-  "casos_pequeños": 75,
+  "sha256": "8d05ad5672801b5faa01d93e38d0fd850962803df19088130fb30989ffe53b72",
+  "pequeños": "e842fb4a752971fe9ee2a30aaa90678a632020cc9b837c3cc09d050b247b9e4d",
+  "casos": 1777,
+  "casos_pequeños": 664,
   "familias": {
     "LU": 120,
     "Cholesky": 120,
@@ -25,14 +26,38 @@
     "IEEE especiales": 6,
     "semisuma": 9,
     "Simpson": 20,
-    "rechazos": 1
+    "rechazos": 1,
+    "D1 ajuste extremo": 158,
+    "D2 determinante extremo": 314,
+    "D3 norma extrema": 165
+  },
+  "fronteras": {
+    "D1 ajustes": {
+      "Fit": 136,
+      "Error.RankDeficient(1)": 18,
+      "Error.OutOfRange": 3,
+      "Error.RankDeficient(0)": 1
+    },
+    "D2 respecto a s/2": {
+      "menor": 44,
+      "mayor": 260,
+      "igual": 10
+    },
+    "D2 resultados": {
+      "OutOfRange": 130,
+      "bits": 184
+    },
+    "D3 normas": {
+      "finita": 93,
+      "infinito": 72
+    }
   },
   "salidas_pequeñas": {
-    "intérprete": "02961ae5cd0d54bed809896e0e648fa03ffe63c8d1eff1bc2319516698abdff5",
-    "normal": "02961ae5cd0d54bed809896e0e648fa03ffe63c8d1eff1bc2319516698abdff5",
-    "debug": "02961ae5cd0d54bed809896e0e648fa03ffe63c8d1eff1bc2319516698abdff5"
+    "intérprete": "3efaeee6aa26ae3daa0d2451c92faaa7dd3e08916a02a0614dc5616bd1676bee",
+    "normal": "3efaeee6aa26ae3daa0d2451c92faaa7dd3e08916a02a0614dc5616bd1676bee",
+    "debug": "3efaeee6aa26ae3daa0d2451c92faaa7dd3e08916a02a0614dc5616bd1676bee"
   },
-  "salida": "084ca8e18767f9bb51cf03788bbee74e7e39863a4b369655a632537c301db178",
+  "salida": "65dd3039df5cd6c523043cac09a2bc6bc71676969feb94b89ca0dce4773b5920",
   "peores": {
     "LU condición": {
       "caso": 84,
@@ -107,33 +132,33 @@
       "límite": "1000.0"
     },
     "QR reconstrucción": {
-      "caso": 185,
-      "fracción": 0.005162012483681462,
-      "error": "9.4315001094398207004e-18",
-      "límite": "1.8270975010725720722e-15"
+      "caso": 227,
+      "fracción": 0.003966658683454222,
+      "error": "3.2179120479369771601e-15",
+      "límite": "8.112399640936018841e-13"
     },
     "QR ortogonalidad": {
       "caso": 227,
-      "fracción": 0.011577017605304718,
-      "error": "1.3161545217945692932e-15",
+      "fracción": 0.010700233280658722,
+      "error": "1.2164756845616832293e-15",
       "límite": "1.1368683772161603e-13"
     },
     "ajuste Aᵀr": {
-      "caso": 254,
-      "fracción": 0.0009250955117603684,
-      "error": "1.4114931445874390192e-11",
-      "límite": "1.5257809887127247872e-08"
+      "caso": 257,
+      "fracción": 0.0009345974799052836,
+      "error": "5.770978486752120773e-11",
+      "límite": "6.174827785044935587e-08"
     },
     "ajuste norma del residuo": {
       "caso": 152,
       "fracción": 0.007785048828129908,
       "error": "9.0961433611892986184e-14",
-      "límite": "1.1684118573954193783e-11"
+      "límite": "1.1684118573954193472e-11"
     },
     "QR solución frente a SciPy": {
       "caso": 152,
-      "fracción": 0.007088095317406691,
-      "error": "1.360023205165816762e-15",
+      "fracción": 0.006943440310929003,
+      "error": "1.3322676295501878485e-15",
       "límite": "1.9187428276054928161e-13"
     },
     "Dot": {
@@ -249,6 +274,36 @@
       "fracción": 0.015624991926805632,
       "error": "2.2204449019803904347e-16",
       "límite": "1.4210854715202004e-14"
+    },
+    "QR extremo ortogonalidad": {
+      "caso": 1637,
+      "fracción": 0.008464813232421875,
+      "error": "4.811689241490668678e-16",
+      "límite": "5.684341886080802e-14"
+    },
+    "QR extremo reconstrucción": {
+      "caso": 1178,
+      "fracción": 0.7655107085234817,
+      "error": "3.7821254262203910505e-324",
+      "límite": "4.940656458634472469e-324"
+    },
+    "QR extremo solución": {
+      "caso": 1169,
+      "fracción": 0.011160714285714284,
+      "error": "1.1102230246251565404e-15",
+      "límite": "9.947598300641403233e-14"
+    },
+    "QR extremo residuo": {
+      "caso": 1699,
+      "fracción": 0.0017089843750000002,
+      "error": "6.985441083371519341e+292",
+      "límite": "4.087480953927105422e+295"
+    },
+    "D3 norma relativa": {
+      "caso": 1612,
+      "fracción": 0.031250000000000014,
+      "error": "1.1102230246251570335e-16",
+      "límite": "3.552713678800501e-15"
     }
   },
   "mal_condicionados": [

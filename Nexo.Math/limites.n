@@ -1,0 +1,72 @@
+// Acumulación exacta de cuadrados junto al límite superior de F64.
+use std.core;
+use std.math;
+
+const mask: U64 = comptime U64(134217727);
+
+// Dígitos en base 2^27, de menor a mayor. 158 dígitos bastan para sumar hasta
+// 2^63 cuadrados de menos de 2^2098 unidades s=2^-1074 cada operando.
+fn AddDigit(sum: edit Slice<U64>, index: view I64, value: view U64) {
+    var i = index;
+    var carry = value;
+    while carry > 0 {
+        carry += sum[i];
+        sum[i] = carry.BitAnd(mask);
+        carry = carry.ShiftRight(27);
+        i += 1;
+    }
+}
+
+// (mantisa * 2^offset)^2. Tanto las entradas como los puntos medios usan a
+// lo sumo 54 bits. Separar en dos dígitos permite multiplicar sin desbordar.
+fn Square(sum: edit Slice<U64>, mantissa: view U64, offset: view I64) {
+    let at = (2 * offset) / 27;
+    let shift = (2 * offset) % 27;
+    let lo = mantissa.BitAnd(mask);
+    let hi = mantissa.ShiftRight(27);
+    let terms: Array<U64, length: 3> = [lo * lo, (lo * hi) * 2, hi * hi];
+    for k in 0..<3 {
+        AddDigit(edit sum, at + k, terms[k].BitAnd(mask).ShiftLeft(shift));
+        AddDigit(edit sum, at + k + 1, terms[k].ShiftRight(27).ShiftLeft(shift));
+    }
+}
+
+// El umbral entre M y +infinito es (2^54-1)*2^970. Comparar los cuadrados
+// con unidades s² evita depender del redondeo de sqrt o del escalado final.
+fn Compare(sum: view Slice<U64>, midpoint: view U64) -> I64 {
+    var limit: Array<U64, length: 158> = core.FillArray(U64(0));
+    Square(edit limit, midpoint, 2044);
+    for step in 0..<158 {
+        let i = 157 - step;
+        if sum[i] != limit[i] {
+            return if sum[i] > limit[i] then 1 else -1;
+        }
+    }
+    return 0;
+}
+
+// Prueba la frontera de infinito por suma exacta si la estimación alcanza M/2.
+pub fn UpperLength(values: view Slice<F64>, start: view I64, stride: view I64, count: view I64, estimate: view F64) -> F64 with no_alloc, no_block, no_suspend, no_io {
+    let maximum = math.FromBits(9218868437227405311);
+    if estimate < maximum * 0.5 {
+        return estimate;
+    }
+    var sum: Array<U64, length: 158> = core.FillArray(U64(0));
+    for i in 0..<count {
+        let bits = math.Bits(values[start + i * stride]).BitAnd(9223372036854775807);
+        let biased = I64(bits.ShiftRight(52));
+        if biased == 0 {
+            Square(edit sum, bits, 0);
+        } else {
+            Square(edit sum, 4503599627370496 + bits.BitAnd(4503599627370495), biased - 1);
+        }
+    }
+    if Compare(sum, 18014398509481983) >= 0 {
+        return math.FromBits(9218868437227405312);
+    }
+    if Compare(sum, 18014398509481981) > 0 {
+        return maximum;
+    }
+    // El punto medio inferior pertenece al vecino par de M.
+    return if estimate >= maximum then math.FromBits(9218868437227405310) else estimate;
+}

@@ -1,6 +1,6 @@
 # Selección de ISA en la CLI de Nexo 0.9.0
 
-Esta prueba independiente usa solo [base.n](base.n) y la biblioteca estándar. Comprueba si la interfaz permite pedir una ISA y qué cambia en un bucle al compilar el mismo C con otra opción. Los comparadores de bibliotecas se midieron con la configuración común del [banco principal](../README.md).
+La limitación se sigue en [Nexo#42](https://github.com/Hackerprod/Nexo/issues/42). Esta prueba independiente usa solo [base.n](base.n) y la biblioteca estándar. Comprueba si la interfaz permite pedir una ISA y qué cambia en un bucle al compilar el mismo C con otra opción. Los comparadores de bibliotecas se midieron con la configuración común del [banco principal](../README.md).
 
 ## Reproducción mínima
 

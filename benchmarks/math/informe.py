@@ -110,6 +110,7 @@ def report(root, out):
         path.write_text((root/fname).read_text())
 
     lines = ["# Nexo.Math 0.1.0 · medición de CPU", "",
+             f"Paquete `nexomath` fijado por [el entorno](entorno.json) con SHA-256 `{environment['nexomath_lock']}`.", "",
              f"Se verificaron {len(selected)} casos en {environment['cpu']}. La [auditoría](auditoría.json) "
              f"recalculó los estadísticos y las sumas de control de los {count} registros, incluidos "
              "calentamientos, calibraciones, comprobaciones de crecimiento y repeticiones.", "",
@@ -132,7 +133,7 @@ def report(root, out):
     lines += ["", "En los cocientes de sistemas se mide la llamada pública completa, con estas garantías y costes.", "",
               "| Control | Nexo.Math | Eigen 3.4.0 | nalgebra 0.34.1 |",
               "|---|---|---|---|",
-              "| LU | Forma cuadrada, finitud, umbral de pivote y copia interna. | PartialPivLU propietario. Presupone invertibilidad. | Copia con clone y LU parcial. Comprueba Option al resolver. |",
+              "| LU | Forma cuadrada, finitud, umbral de pivote, copia interna y producto escalado de la diagonal de U. | PartialPivLU propietario. Presupone invertibilidad. | Copia con clone y LU parcial. Comprueba Option al resolver. |",
               "| SPD | Ambos triángulos, simetría exacta, positividad y copia interna. | LLT inferior propietario con info(). | Copia con clone, triángulo inferior y Cholesky::new con Option. |",
               "| 16 | Factor prestado, longitud y finitud de cada vector y control de los cocientes. | Factor prestado, solve materializado en un VectorXd por carga. | Factor prestado, LU::solve con Option y DVector por carga. |",
               "| fila | Forma y finitud, máximo, exponenciales, suma de Neumaier y normalización. | Mismos controles, expresión por fila y suma de Neumaier. | Mismos controles y suma de Neumaier por fila. |",

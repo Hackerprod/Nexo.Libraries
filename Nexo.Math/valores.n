@@ -1,6 +1,6 @@
 use std.math;
 use std.test;
-use package.{Error, epsilon};
+use package.{Error, epsilon, numeric};
 use package.fixed.{Vec2, Vec3, Vec4, FromRows2, FromRows3, FromRows4, Identity2, Identity3, Identity4};
 
 fn TestNormaExtrema() {
@@ -122,4 +122,21 @@ fn TestFijos4() {
         test.Check(a.Get(i, 0).IsNone());
         test.Check(a.Get(0, i).IsNone());
     }
+}
+
+fn TestFronteraDeNorma() {
+    let x = math.FromBits(9216302312224011387);
+    let top = math.FromBits(9218868437227405311);
+    let infinity = math.FromBits(9218868437227405312);
+    for i in 0..<3 {
+        let y = math.FromBits(9216157443250706045 + U64(i));
+        let expected = if i < 2 then top else infinity;
+        AssertEq(Vec2(x, y).Norm(), expected);
+        AssertEq(Vec3(x, y, 0.0).Norm(), expected);
+        AssertEq(Vec4(x, y, 0.0, 0.0).Norm(), expected);
+        AssertEq(numeric.Norm([x, y]), expected);
+        AssertEq(numeric.Norm([-y, 0.0, -x, 0.0]), expected);
+    }
+    AssertEq(Vec2(top, top).Norm(), infinity);
+    AssertEq(numeric.Norm([top, math.FromBits(1)]), top);
 }

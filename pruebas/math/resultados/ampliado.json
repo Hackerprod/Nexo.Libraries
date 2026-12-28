@@ -1,0 +1,123 @@
+{
+  "estado": "verificado",
+  "nexomath_lock": "sha256:e4ec742e8c4fc1cbc798cb0b606b60c5d748cb58d860e9cc8ba46bebbcdfe6bd",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "semilla_fronteras": 20261230,
+  "sha256": "60400232fef27c4b20d0b623bdc4fce9d3775f0b76a1153b2695680105042143",
+  "pequeños": "38aa81a2952cbb142542813d476d730b14fdab57b2fb6b37df491d9b9d5726c9",
+  "casos": 3000,
+  "casos_pequeños": 1597,
+  "familias": {
+    "D2 determinante extremo": 1000,
+    "D3 norma extrema": 1000,
+    "D1 ajuste extremo": 1000
+  },
+  "fronteras": {
+    "D1 ajustes": {
+      "Fit": 1000
+    },
+    "D2 respecto a s/2": {
+      "mayor": 827,
+      "menor": 173
+    },
+    "D2 resultados": {
+      "OutOfRange": 317,
+      "bits": 683
+    },
+    "D3 normas": {
+      "finita": 693,
+      "infinito": 307
+    }
+  },
+  "salidas_pequeñas": {
+    "intérprete": "32b598e3616079fc5d282ba5927c5acbee564b93087223674dcd11e6264c7be0",
+    "normal": "32b598e3616079fc5d282ba5927c5acbee564b93087223674dcd11e6264c7be0",
+    "debug": "32b598e3616079fc5d282ba5927c5acbee564b93087223674dcd11e6264c7be0"
+  },
+  "salida": "39837ef6181a4df94a1fedcbcd81806cc1c209488b9a3b7d7c347435108f25ba",
+  "peores": {
+    "D3 norma relativa": {
+      "caso": 1014,
+      "fracción": 0.06250000000000001,
+      "error": "2.220446049250313574e-16",
+      "límite": "3.552713678800501e-15"
+    },
+    "QR extremo ortogonalidad": {
+      "caso": 2214,
+      "fracción": 0.009401321411132812,
+      "error": "5.344032508181051355e-16",
+      "límite": "5.684341886080802e-14"
+    },
+    "QR extremo reconstrucción": {
+      "caso": 2333,
+      "fracción": 0.9260349857524228,
+      "error": "2.2876103665492849083e-324",
+      "límite": "2.4703282292197132235e-324"
+    },
+    "QR extremo solución": {
+      "caso": 2419,
+      "fracción": 0.3322185516357422,
+      "error": "3.6754453647258600313e-17",
+      "límite": "1.10633357066578457946e-16"
+    },
+    "QR extremo residuo": {
+      "caso": 2856,
+      "fracción": 0.003516888447856486,
+      "error": "4.940656458412465442e-324",
+      "límite": "1.404837410019005351e-321"
+    }
+  },
+  "mal_condicionados": [],
+  "órdenes": [
+    [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    [
+      "nexo",
+      "check"
+    ],
+    [
+      "nexo",
+      "fmt",
+      ".",
+      "--check"
+    ],
+    [
+      "nexo",
+      "run",
+      "--no-hot",
+      ".",
+      "$OUT/pequeños.bin"
+    ],
+    [
+      "nexo",
+      "build",
+      "--no-hot",
+      "-o",
+      "$OUT/normal"
+    ],
+    [
+      "$OUT/normal",
+      "$OUT/pequeños.bin"
+    ],
+    [
+      "nexo",
+      "build",
+      "--no-hot",
+      "--debug",
+      "-o",
+      "$OUT/debug"
+    ],
+    [
+      "$OUT/debug",
+      "$OUT/pequeños.bin"
+    ],
+    [
+      "$OUT/normal",
+      "$OUT/corpus.bin"
+    ]
+  ]
+}

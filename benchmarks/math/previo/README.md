@@ -1,0 +1,5 @@
+# Campaña provisional tras D1–D3
+
+Se ejecutó `python benchmarks/math/ejecutar.py "$OUT" --cpu 4 --alterno 3` antes de reorganizar la distribución. El [entorno](entorno.json) identifica el paquete `e4ec742e8c4fc1cbc798cb0b606b60c5d748cb58d860e9cc8ba46bebbcdfe6bd`. La [validación de resultados](validación.json) cubre los tres programas y los 20 casos sobre las [entradas](entradas.json) compartidas. Se conservaron [disposición](disposición.json), [controles](controles.txt) y [costes](costes.txt).
+
+La campaña se interrumpió deliberadamente tras la segunda serie de LU-16-128 para evitar mediciones adicionales en rutas que iban a cambiar. El [resumen](resumen.json) abarca 18 casos. Pasaron ocho y diez quedaron inconclusos por dispersión. Las [1.805 muestras](muestras.csv) incluyen 30 series completas de 45 mediciones, sus controles, calibraciones y calentamientos, incluido el primer calentamiento de SPD-1-128. Faltaron las series de SPD-1-128 e IA, la confirmación en otra CPU y los diagnósticos. Estos tiempos corresponden exclusivamente a este corte.

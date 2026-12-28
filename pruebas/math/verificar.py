@@ -11,6 +11,7 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+import tomllib
 from fractions import Fraction
 from decimal import Decimal, localcontext
 from dataclasses import dataclass
@@ -25,6 +26,8 @@ import scipy.linalg as la
 import scipy.special
 import scipy.integrate
 from scipy.spatial.transform import Rotation
+
+import fronteras
 
 HERE = Path(__file__).resolve().parent
 PROGRAM = HERE / "corpus"
@@ -47,7 +50,7 @@ class Case:
     k: int
     inputs: tuple
     group: str = "ordinario"
-    expected: str = ""
+    expected: str | dict = ""
     small: bool = False
 
     def pack(self):
@@ -222,7 +225,8 @@ class Verdict:
 
 NAMES.update({7: "vectores", 8: "productos", 9: "probabilidades", 10: "dimensión fija",
               11: "extremos finitos", 12: "semisuma", 13: "Simpson", 14: "rechazos",
-              15: "geometría", 16: "bisección", 17: "IEEE especiales"})
+              15: "geometría", 16: "bisección", 17: "IEEE especiales",
+              18: "D1 ajuste extremo", 19: "D2 determinante extremo", 20: "D3 norma extrema"})
 
 
 def corpus():
@@ -290,6 +294,7 @@ def corpus():
             for limits in ([0., high], [high, 0.]):
                 yield Case(13, degree, panels, 0, (limits,), small=panels == 16 and limits[0] == 0)
     yield Case(14, 0, 0, 0, (), "extremos", "errores tipados y centinela 17", True)
+    yield from fronteras.cases(Case)
 
 
 def bits(x):
@@ -523,6 +528,8 @@ def check_case(verdict, c, reader):
         check(low <= ref <= high and 0 < iterations <= 80, "intervalo de bisección")
         ieee(result, float((exact(low)+exact(high))/2), "semisuma de la raíz")
         close(verdict, "raíz positiva", result, ref)
+    elif op in (18, 19, 20):
+        fronteras.validate(c, reader, verdict)
 
 
 INVALID = ["InvalidShape", "SizeOverflow", "SizeOverflow", "LengthMismatch", "LengthMismatch",
@@ -541,7 +548,7 @@ def prior(case):
             return "+inf"
         return str(stable_norm(values))
 
-    if case.group != "extremos":
+    if case.group != "extremos" or case.op in (18, 19, 20):
         return case.expected
     if case.op == 6:
         return ["Error.OutOfRange", "Error.OutOfRange", "2251799813685248", "0"]
@@ -570,7 +577,7 @@ def prior(case):
     raise RuntimeError(f"falta referencia previa para {case.op}")
 
 
-def inputs(cases, target):
+def inputs(cases, target, seeds):
     blob = bytearray()
     catalog = []
     for i, case in enumerate(cases):
@@ -582,7 +589,7 @@ def inputs(cases, target):
     (target / "corpus.bin").write_bytes(blob)
     small = b"".join(c.pack() for c in cases if c.small)
     (target / "pequeños.bin").write_bytes(small)
-    manifest = dict(semilla_sistemas=SEED, semilla_vectores=SEED+1, sha256=digest(blob), pequeños=digest(small), casos=catalog)
+    manifest = dict(**seeds, sha256=digest(blob), pequeños=digest(small), casos=catalog)
     save(target / "manifiesto.json", manifest)
     return manifest
 
@@ -600,12 +607,17 @@ def compare(cases, path):
     return verdict
 
 
-def run(target):
+def run(target, extended=False):
     check((np.__version__, scipy.__version__) == ("2.3.5", "1.17.0"), "versiones incorrectas")
     check(np.finfo(LD).nmant >= 63, "se necesita longdouble con al menos 64 bits significativos")
-    cases = list(corpus())
+    if extended:
+        cases = list(fronteras.sample(Case))
+        seeds = dict(semilla_fronteras=fronteras.SAMPLE_SEED)
+    else:
+        cases = list(corpus())
+        seeds = dict(semilla_sistemas=SEED, semilla_vectores=SEED+1)
     small = [c for c in cases if c.small]
-    manifest = inputs(cases, target)
+    manifest = inputs(cases, target, seeds)
     actions = []
 
     def execute(*cmd, output=None):
@@ -634,10 +646,11 @@ def run(target):
               f"palabras distintas en {mode}")
     execute(target / "normal", target / "corpus.bin", output="resultados.txt")
     result = compare(cases, target / "resultados.txt")
-    report = dict(estado="verificado", numpy=np.__version__, scipy=scipy.__version__,
-                  semilla_sistemas=SEED, semilla_vectores=SEED+1, sha256=manifest["sha256"], pequeños=manifest["pequeños"],
+    lock = tomllib.loads((PROGRAM/"nexo.lock").read_text())["package"][0]["checksum"]
+    report = dict(estado="verificado", nexomath_lock=lock, numpy=np.__version__, scipy=scipy.__version__,
+                  **seeds, sha256=manifest["sha256"], pequeños=manifest["pequeños"],
                   casos=len(cases), casos_pequeños=len(small),
-                  familias=Counter(NAMES[c.op] for c in cases),
+                  familias=Counter(NAMES[c.op] for c in cases), fronteras=fronteras.summary(cases),
                   salidas_pequeñas={"intérprete": digest((target / "intérprete.txt").read_bytes()), **hashes},
                   salida=digest((target / "resultados.txt").read_bytes()),
                   peores=result.worst, mal_condicionados=result.extremes, órdenes=actions)
@@ -650,6 +663,8 @@ def run(target):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directorio", type=Path, help="directorio para entradas, ejecutables y resultados")
-    target = parser.parse_args().directorio.resolve()
+    parser.add_argument("--ampliado", action="store_true", help="muestreo adicional de las fronteras D1–D3")
+    options = parser.parse_args()
+    target = options.directorio.resolve()
     target.mkdir(parents=True, exist_ok=True)
-    run(target)
+    run(target, options.ampliado)

@@ -1,11 +1,13 @@
 // Geometría, álgebra lineal y cálculo en precisión doble. Todos los índices parten de cero.
 
 use std.math;
+use package.limites.UpperLength;
 
 pub mod fixed;
 pub mod geometry;
 pub mod dense;
 pub mod numeric;
+mod limites;
 mod valores;
 mod espacio;
 mod matrices;
@@ -88,7 +90,7 @@ fn Length(x: view Slice<F64>) -> F64 {
     if scale == 0.0 or not Finite(scale) {
         return scale;
     }
-    return scale * ScaledLength(x, scale);
+    return UpperLength(x, 0, 1, Len(x), scale * ScaledLength(x, scale));
 }
 
 fn Unit(x: edit Slice<F64>) -> Result<(), Error> {

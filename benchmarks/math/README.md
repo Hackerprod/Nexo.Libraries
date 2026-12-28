@@ -1,6 +1,6 @@
 # Banco de rendimiento de Nexo.Math
 
-El [informe de la ejecución](resultados/informe.md) muestra las medianas, la dispersión, los costes de memoria y los cocientes. Los tres programas consumen el mismo banco. Las herramientas de este directorio son externas a la biblioteca.
+El [informe de la primera ejecución](resultados/informe.md) corresponde al paquete anterior a D1–D3. La [campaña provisional](previo/README.md) consta por separado. Queda pendiente la medición de la distribución definitiva. Los tres programas consumen el mismo banco. Las herramientas de este directorio son externas a la biblioteca.
 
 ## Ejecutar
 
@@ -37,7 +37,7 @@ El manifiesto identifica cada entrada por SHA-256, dimensiones, semilla, orden y
 | M4-MM y M4-MV | 8.192 productos de matrices 4×4 o matriz por vector homogéneo. |
 | MV | Matriz 256×384 por vector, con salida preparada. |
 | MM | Producto completo de 32, 128 o 256 por lado, o 63×97 por 97×31. Las variantes de reuso y salida nueva tienen los mismos datos. |
-| LU-1 y LU-16 | Órdenes 64 y 128. Se suma 1 más la norma 1 de cada fila a su diagonal y se generan 16 cargas. LU-1 toma la primera. LU-16 hace 16 llamadas independientes con el mismo factor preparado. |
+| LU-1 y LU-16 | Órdenes 64 y 128. Se suma 1 más la norma 1 de cada fila a su diagonal y se generan 16 cargas. LU-1 toma la primera. La factorización de Nexo prepara también el producto escalado de la diagonal de U. LU-16 hace 16 llamadas independientes con el mismo factor preparado. |
 | SPD-1 | Órdenes 64 y 128. Se genera D, se forma DᵀD + nI una vez y se añade un segundo miembro. |
 | IA | 256 filas de 128, con sesgo +1000 en las pares y −1000 en las impares. Forma y finitud, máximo, exponenciales, suma compensada y normalización en el intervalo. |
 
@@ -63,4 +63,4 @@ Todo cociente mayor que 2 activa un ensayo dirigido en los tres programas. Se gu
 
 Las [muestras auxiliares](resultados/diagnóstico/muestras.csv) alternan el binario original y el de control. La ronda 0 es el calentamiento. Se conservan los siete pares siguientes y se compara el cociente de las medianas. Estas variantes sirven para estudiar un mecanismo sobre el mismo dato. Las cifras principales proceden siempre de la compilación optimizada con las opciones comunes.
 
-Una [prueba independiente de selección de ISA](isa/README.md) usa exclusivamente la biblioteca estándar. Documenta las opciones aceptadas por la CLI de Nexo y examina el código que GCC genera para una actualización de vector.
+Una [prueba independiente de selección de ISA](isa/README.md) usa exclusivamente la biblioteca estándar. Documenta la limitación [Nexo#42](https://github.com/Hackerprod/Nexo/issues/42) en las opciones aceptadas por la CLI de Nexo y examina el código que GCC genera para una actualización de vector.
