@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # Integración del motor completo. Independiente del consumidor y su compilación.
 set -euo pipefail
-export LC_ALL=C
-cd "$(dirname "$0")/.."
-ref=$(cd "${AETHER:-../AetherUI}" && pwd)
+export LC_ALL=C PYTHONDONTWRITEBYTECODE=1
+scripts=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit "$?"
+ref=$(python3 -B "$scripts/ui_paths.py" aether) || exit "$?"
+rev=$(python3 -B "$scripts/ui_paths.py" verify "$ref") || exit "$?"
+CDPATH= cd -- "$scripts/.."
+echo "AetherUI $rev"
 native=$ref/native
 build=$(mktemp -d "${TMPDIR:-$PWD}/.parity.XXXXXX")
 trap 'rm -rf "$build"' EXIT
-rev=$(git -C "$ref" rev-parse HEAD)
-echo "AetherUI $rev"
-test "$rev" = 8e40bce9006dee8a6cf98426c47b456ecbc02c25
-test -z "$(git -C "$ref" status --porcelain)"
 export CXX=${CXX:-g++}
 cmake -S "$native" -B "$build" -G 'Unix Makefiles' -DCMAKE_BUILD_TYPE= \
     -DBUILD_TESTING=ON -DAETHERUI_BUILD_TESTS=ON -DCMAKE_CXX_FLAGS=-UNDEBUG
@@ -58,4 +57,4 @@ cat "$build/CMakeFiles/aether_core.dir/flags.make"
 ldd "$build/audit"
 python3 -B scripts/variable_events.py | "$build/audit" | tee "$build/audit.log"
 grep -Fqx 'PASS auditoría 14 casos, 28 ámbitos, 21 valores, 5 backdrop, 4 distintos' "$build/audit.log"
-test -z "$(git -C "$ref" status --porcelain)"
+python3 -B "$scripts/ui_paths.py" verify "$ref" >/dev/null

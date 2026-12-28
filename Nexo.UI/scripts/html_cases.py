@@ -2,7 +2,7 @@
 import argparse
 import random
 import re
-from pathlib import Path
+from ui_paths import aether_path
 
 
 def hex_text(value):
@@ -252,9 +252,10 @@ def stress(aether):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--aether", type=Path, default=Path("../AetherUI"))
+    parser.add_argument("--aether")
     parser.add_argument("--stress", action="store_true")
     args = parser.parse_args()
+    args.aether = aether_path(args.aether, "native/src/abi/aether_abi.h")
     documents()
     references(args.aether)
     boundaries()

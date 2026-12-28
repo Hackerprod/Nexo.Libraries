@@ -1,9 +1,9 @@
 """Catálogo determinista de fuentes, versiones y operaciones de ui.variable."""
 import argparse
-from pathlib import Path
 import re
 from itertools import permutations, product
 import random
+from ui_paths import aether_path
 from variable_events import events
 
 DEFAULT = (32, 65536, 1048576)
@@ -629,8 +629,9 @@ def large():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--stress", action="store_true")
-    parser.add_argument("--aether", default="../AetherUI", type=Path)
+    parser.add_argument("--aether")
     args = parser.parse_args()
+    args.aether = aether_path(args.aether, "native/tests/test_inherited_custom_properties.cpp")
     control()
     boundaries()
     identity()

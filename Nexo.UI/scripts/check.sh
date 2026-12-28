@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export LC_ALL=C PYTHONDONTWRITEBYTECODE=1
-cd "$(dirname "$0")/.."
 if (( $# > 1 )) || [[ $# == 1 && $1 != --stress && $1 != --both ]]; then
     echo "Uso: bash scripts/check.sh [--stress | --both]" >&2
     exit 2
 fi
-ref=${AETHER:-../AetherUI}
+scripts=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit "$?"
+ref=$(python3 -B "$scripts/ui_paths.py" aether) || exit "$?"
+rev=$(python3 -B "$scripts/ui_paths.py" verify "$ref") || exit "$?"
+CDPATH= cd -- "$scripts/.."
+echo "AetherUI $rev"
 native="$ref/native"
 build=$(mktemp -d "${TMPDIR:-$PWD}/.parity.XXXXXX")
 trap 'rm -rf "$build"' EXIT
-echo "AetherUI $(git -C "$ref" rev-parse HEAD)"
 nexo version
 nexo check
 nexo test --timeout 240 --json > "$build/tests.json" || { cat "$build/tests.json"; exit 1; }
@@ -310,3 +312,4 @@ case ${1:-} in
     --stress) run_series ampliada --stress ;;
     *) run_series habitual ;;
 esac
+python3 -B "$scripts/ui_paths.py" verify "$ref" >/dev/null

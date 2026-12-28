@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -10,14 +11,17 @@ import platform
 import shutil
 import statistics
 import subprocess
+import tarfile
 
 from text_counts import COLUMNS, instrument_counts
 from text_loads import generate, loads, reference
 from text_process import control, execute
 from text_summary import report
+from ui_paths import LocalHistory, aether_path
 
 ROOT = Path(__file__).resolve().parents[1]
 REV = "9f4922c6aee82333dde27c1e95512641d2f77a2a"
+BASE_TREE = "3a47f2829a7ada91fc202fc86a4c47508dbb0455"
 NEXO = "bb3e94db8b8981eeef0fff01ae9955a7809aa6b7c4833d7ef89063f0e392a0fd"
 ALLOCATOR = {"MALLOC_MMAP_THRESHOLD_": "4096", "MALLOC_TRIM_THRESHOLD_": "8192", "MALLOC_ARENA_MAX": "1"}
 VERSIONS = ("base", "candidate", "material")
@@ -37,6 +41,35 @@ def digest(path):
     return checksum.hexdigest()
 
 
+def prepare_base(dest, source=ROOT):
+    """Extrae en una carpeta vacía la etapa 10, publicada antes del traslado."""
+    history = LocalHistory(source, REV, BASE_TREE)
+    check(not any(dest.iterdir()), f"El destino debe estar vacío ({dest})")
+    expected = history.read("ls-tree", "-rz", "--name-only", "--full-tree", REV).split(b"\0")
+    names = {os.fsdecode(name) for name in expected if name}
+    archive = history.read("archive", "--format=tar", REV)
+    try:
+        with tarfile.open(fileobj=BytesIO(archive), mode="r:") as tar:
+            files = [entry for entry in tar if not entry.isdir()]
+            check(len(files) == len(names) == 117 and {f.name for f in files} == names
+                  and all(f.isfile() for f in files), f"{history.required} Tar incompleto o alterado.")
+            for entry in files:
+                path = dest / entry.name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                data = tar.extractfile(entry).read()
+                check(data == history.read("cat-file", "blob", f"{REV}:{entry.name}"),
+                      f"{history.required} Revisar {entry.name}.")
+                path.write_bytes(data)
+                if entry.mode & 0o100:
+                    path.chmod(path.stat().st_mode | 0o100)
+    except tarfile.TarError as exc:
+        raise ValueError(f"{history.required} Tar vacío o inválido.") from exc
+    for name in ("ui.n", "nexo.toml", "tests/nexo.lock"):
+        data = (dest / name).read_bytes()
+        check(data and data == history.read("cat-file", "blob", f"{REV}:{name}"),
+              f"{history.required} Revisar {name}.")
+
+
 def build(root, aether):
     root.mkdir(parents=True)
     subprocess.run([os.environ.get("CXX", "g++"), "-std=c++20", "-O2", ROOT / "tests/textmeasure.cpp",
@@ -47,8 +80,7 @@ def build(root, aether):
         ui = root / (version + "-ui")
         ui.mkdir()
         if version == "base":
-            archive = subprocess.check_output(["git", "archive", REV], cwd=ROOT)
-            subprocess.run(["tar", "xf", "-"], input=archive, cwd=ui, check=True)
+            prepare_base(ui)
         else:
             for src in [ROOT / "nexo.toml", *ROOT.rglob("*.n")]:
                 path = src.relative_to(ROOT)
@@ -317,7 +349,7 @@ def main():
     parser.add_argument("--only", nargs="+", help="cargas para repetir de forma aislada")
     args = parser.parse_args()
     root = args.dest.resolve()
-    aether = Path(os.environ.get("AETHER", ROOT.parent/"AetherUI")).resolve()
+    aether = aether_path()
     os.environ.update(ALLOCATOR, LC_ALL="C")
     os.sched_setaffinity(0, {args.cpu})
     check(digest(shutil.which("nexo")) == NEXO, "Revisar la versión del compilador")

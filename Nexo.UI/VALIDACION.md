@@ -346,7 +346,9 @@ El plan de D quedó fijado antes de la confirmación con SHA-256 `539955ce343f7f
 | `run-folded` | 0,897971 | 0,903767 | 0,897183 | 1,035305 |
 | `run-markup` | 0,988202 | 0,977885 | 1,001049 | 1,057778 |
 
-D y coordinación recalcularon las decisiones por separado. Entre las 601 080 390 asignaciones posibles, el menor numerador de `p₊(1)` fue 86 848 145 y el mayor de `p₋(h)` fue 21 991 353. Las 18 medianas de `q` por orden quedaron por debajo de `h²`. Se observaron 4 118 identificadores distintos en las fases temporales, sin períodos de cuota limitada. Se conservaron incluso los dos tiempos de referencia de `build split-1024-23` con razones de tiempo real sobre CPU de 1,648 y 1,550. Los controles detectaron 24 adulteraciones. La limitación simulada dejó pendiente la decisión. Las nueve comparaciones se resolvieron sin exceso a la resolución indicada. Pueden quedar diferencias menores o efectos dependientes del orden.\n\nEl desglose de lector y extracción cubrió 22 cargas, cuatro variantes y tres modos. Al repetir los contadores sobre el paquete definitivo, D obtuvo 564 trazas con saldo final nulo y comprobó los doce contadores originales en 2 256 fases. En las copias históricas volvió a comprobar las 23 rutas en nueve combinaciones y las cinco variantes de publicación. Estos diagnósticos explican el trabajo de los lectores sin sustituir las series cronometradas. La matriz y las pausas de memoria se ejecutaron con recursos compartidos y sus duraciones quedaron excluidas de la decisión. D verificó además 3 158 entradas propias en ambos modos y revisiones, 30 pruebas internas y 99 funciones sin reservas.
+D y coordinación recalcularon las decisiones por separado. Entre las 601 080 390 asignaciones posibles, el menor numerador de `p₊(1)` fue 86 848 145 y el mayor de `p₋(h)` fue 21 991 353. Las 18 medianas de `q` por orden quedaron por debajo de `h²`. Se observaron 4 118 identificadores distintos en las fases temporales, sin períodos de cuota limitada. Se conservaron incluso los dos tiempos de referencia de `build split-1024-23` con razones de tiempo real sobre CPU de 1,648 y 1,550. Los controles detectaron 24 adulteraciones. La limitación simulada dejó pendiente la decisión. Las nueve comparaciones se resolvieron sin exceso a la resolución indicada. Pueden quedar diferencias menores o efectos dependientes del orden.
+
+El desglose de lector y extracción cubrió 22 cargas, cuatro variantes y tres modos. Al repetir los contadores sobre el paquete definitivo, D obtuvo 564 trazas con saldo final nulo y comprobó los doce contadores originales en 2 256 fases. En las copias históricas volvió a comprobar las 23 rutas en nueve combinaciones y las cinco variantes de publicación. Estos diagnósticos explican el trabajo de los lectores sin sustituir las series cronometradas. La matriz y las pausas de memoria se ejecutaron con recursos compartidos y sus duraciones quedaron excluidas de la decisión. D verificó además 3 158 entradas propias en ambos modos y revisiones, 30 pruebas internas y 99 funciones sin reservas.
 
 En otro ensayo de coordinación, 858 de 2 808 resultados mantenían vivos 642 búferes de al menos 128 KiB en la base. Esos búferes sumaban 119 638 341 bytes de capacidad. Ninguno de ese tamaño quedó en la candidata. Sus 1 944 búferes distintos sumaron 151 632 bytes, con un máximo de 256, tanto con contadores ordinarios como con `NX_ATOMIC`. Son medidas de los resultados vivos de esta muestra. Las altas manuales que reciben un valor íntegro aún pueden compartir el almacenamiento elegido por la aplicación. Los ensayos adicionales de lectores, declaraciones, variables y su interacción dieron 5 035 016 filas coincidentes por modalidad en ejecución directa, en el binario habitual y en el binario con ASan y UBSan.
 
@@ -1421,3 +1423,88 @@ También se copió el paquete a una carpeta temporal con solo `ui.n`, `css.n`, `
 ### Corrección tras la revisión de D
 
 La primera revisión detectó que `Vmin` y `Vmax` conservaban el signo del ancho cuando las dimensiones eran ceros de signo opuesto. La referencia probada conserva el signo de la altura. C cambió el orden de los argumentos de `Min` y `Max` y mantuvo el uso de la otra dimensión cuando una es NaN. Las filas 8 387 a 8 390 cubren las dos unidades en ambos órdenes y dan −0, −0, +0, +0. Los resultados y la huella de arriba corresponden a la repetición completa tras la corrección.
+
+## Traslado a Nexo.Libraries
+
+La biblioteca se mantiene en `Nexo.UI/` de [Nexo.Libraries](https://github.com/Hackerprod/Nexo.Libraries). El cambio de ubicación conserva el paquete `ui` 0.1.0, sus fuentes, licencia, manifiestos, planes y el árbol completo de pruebas `5bdefe3e1fecd6515e794dda0788ee5d270c3ecf`. La adaptación se limita a la documentación, la localización de repositorios y las comprobaciones de las herramientas. El [registro original](https://github.com/Hackerprod/Nexo.UI/blob/a8621d3bf7a26624045753806fdb4ac20e64d8d2/VALIDACION.md) y su [dictamen de D](https://github.com/Hackerprod/Nexo.UI/blob/a8621d3bf7a26624045753806fdb4ac20e64d8d2/VALIDACION.md#validación-independiente-de-d) documentan el ajuste anterior. En el texto histórico de este archivo solo se convirtió en dos saltos de línea el separador literal anterior a «El desglose de lector y extracción».
+
+### Procedencia y corte
+
+La ficha del 28 de diciembre de 2026 a las 04:23:14 UTC tiene SHA-256 `bc6be1f665865b14647998aa02cae61377023a3526d299f570793dffab4d31c5` y el plan de traslado A4 validado por B, `f3068fce93b19fa7a15d8e5647eb46229428bdc359d5868a79b3985e229e7ce6`.
+
+| Referencia | Commit | Árbol |
+| --- | --- | --- |
+| `B0`, [etapa 10](https://github.com/Hackerprod/Nexo.UI/commit/9f4922c6aee82333dde27c1e95512641d2f77a2a) | `9f4922c6aee82333dde27c1e95512641d2f77a2a` | `3a47f2829a7ada91fc202fc86a4c47508dbb0455` |
+| `U`, [ajuste publicado](https://github.com/Hackerprod/Nexo.UI/commit/a8621d3bf7a26624045753806fdb4ac20e64d8d2) | `a8621d3bf7a26624045753806fdb4ac20e64d8d2` | `dcfceb8ebf6b2a9190c25fc5780d452699724976` |
+| `L`, [base de Libraries](https://github.com/Hackerprod/Nexo.Libraries/commit/e1a2b367f65dfb5b8f75496da84ade35df9c33a9) | `e1a2b367f65dfb5b8f75496da84ade35df9c33a9` | `9399fb03aadfb721520881c9538c2b6a71b59078` |
+| `I`, importación con padres `L` y `U` en ese orden | `27eb5dc63bf1c5a103727e3eeaa1fc520bfbf985` | `d4f94908f92f5be59cec66a7b8db41a1c95705ed` |
+
+`I:Nexo.UI` es idéntico al árbol de `U`, con 142 archivos y tres ejecutables. El segundo padre conserva los 13 commits de la [historia original de main](https://github.com/Hackerprod/Nexo.UI/commits/main/). El [borrador de coincidencias](https://github.com/Hackerprod/Nexo.UI/commit/f0d5ec54eea2a62f08ca2d7b0b50b1749dfd2fbe) y su [antecesor divergente](https://github.com/Hackerprod/Nexo.UI/commit/6bb4a67f6f2d98d61b4410dc4c8a184670c71ee3) siguen en origen. Se mantiene el [plan de texto de U](https://github.com/Hackerprod/Nexo.UI/blob/a8621d3bf7a26624045753806fdb4ac20e64d8d2/docs/etapas/10-retencion-texto-plan.md), SHA-256 `7917e31dca4a6f3a6534122e33eeaaef08e6f4bb97614752c31162ad67093c5f`.
+
+### Lecturas históricas desde Libraries
+
+[Reproducir la comparación extensa de U](https://github.com/Hackerprod/Nexo.UI/blob/a8621d3bf7a26624045753806fdb4ac20e64d8d2/VALIDACION.md#reproducir-la-comparación-extensa) conserva las órdenes del repositorio autónomo. En Libraries, `git archive` ejecutado desde `Nexo.UI/` restringe la extracción al prefijo actual. Para `B0` devuelve cero y puede entregar un tar sin archivos. Este bloque de Bash parte del paquete, consulta únicamente objetos locales desde la raíz Git y deja en un directorio temporal nuevo los 117 archivos de `B0`. Requiere un clon completo, Git compatible con `--no-lazy-fetch` y un `TMPDIR` absoluto externo si se personaliza.
+
+```bash
+(
+  set -euo pipefail
+  export GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=''
+  B0=9f4922c6aee82333dde27c1e95512641d2f77a2a
+  U=a8621d3bf7a26624045753806fdb4ac20e64d8d2
+  git --no-lazy-fetch --version >/dev/null || {
+    echo "Se requiere Git compatible con --no-lazy-fetch para $B0" >&2
+    exit 1
+  }
+  TOP=$(git --no-lazy-fetch -C "$PWD" rev-parse --show-toplevel) || exit "$?"
+  local_git=(git --no-lazy-fetch -C "$TOP")
+  superficial=$("${local_git[@]}" rev-parse --is-shallow-repository) || exit "$?"
+  test "$superficial" = false
+  claves=$("${local_git[@]}" config --list --name-only) || exit "$?"
+  while IFS= read -r clave
+  do
+    if [[ $clave == extensions.partialclone || $clave == remote.*.promisor ||
+          $clave == remote.*.partialclonefilter ]]
+    then
+      echo "La base histórica $B0 requiere un clon completo" >&2
+      exit 1
+    fi
+  done <<< "$claves"
+  "${local_git[@]}" cat-file -e "$B0^{commit}"
+  arbol=$("${local_git[@]}" rev-parse --verify "$B0^{tree}") || exit "$?"
+  test "$arbol" = 3a47f2829a7ada91fc202fc86a4c47508dbb0455
+  DEST=$(mktemp -d) || exit "$?"
+  git --no-lazy-fetch -C "$TOP" archive --format=tar "$B0" | tar -xf - -C "$DEST"
+  test -s "$DEST/ui.n"
+  test -s "$DEST/nexo.toml"
+  test -s "$DEST/tests/nexo.lock"
+  "${local_git[@]}" cat-file blob "$B0:tests/nexo.lock" | cmp - "$DEST/tests/nexo.lock"
+  archivos=$(find "$DEST" -type f | wc -l) || exit "$?"
+  test "$archivos" -eq 117
+  printf 'Etapa 10 en %s\n' "$DEST"
+
+  # Comparar las formas de acceso en una carpeta aparte.
+  cd "$TOP"
+  ejemplos=$(mktemp -d) || exit "$?"
+  git --no-lazy-fetch show "$U:ui.n" > "$ejemplos/ui-original.n"
+  git --no-lazy-fetch archive --format=tar "$U" > "$ejemplos/original.tar"
+  git --no-lazy-fetch show HEAD:Nexo.UI/ui.n > "$ejemplos/ui-actual.n"
+  git --no-lazy-fetch archive --format=tar HEAD:Nexo.UI > "$ejemplos/paquete.tar"
+  git --no-lazy-fetch archive --format=tar HEAD -- Nexo.UI/ > "$ejemplos/con-prefijo.tar"
+  printf 'Ejemplos de archivos y paquetes en %s\n' "$ejemplos"
+)
+```
+
+Las revisiones autónomas `U` y `B0` tienen `ui.n` en la raíz. Para consultar sus cambios usar `git --no-lazy-fetch log "$U" -- ui.n` en el mismo entorno. Las revisiones posteriores a la importación usan `Nexo.UI/ui.n`. En `paquete.tar` el archivo queda en la raíz y en `con-prefijo.tar` conserva la carpeta. Las demás órdenes `scripts/...` se ejecutan desde el paquete con las [rutas externas actuales](README.md#verificación).
+
+Para auditar los sorteos y las muestras anteriores, usar por separado las [herramientas originales de U](https://github.com/Hackerprod/Nexo.UI/tree/a8621d3bf7a26624045753806fdb4ac20e64d8d2/scripts). `text_confirm.py` incluye en su inventario el SHA-256 de [text_measure.py de U](https://github.com/Hackerprod/Nexo.UI/blob/a8621d3bf7a26624045753806fdb4ac20e64d8d2/scripts/text_measure.py), `3e3f1b86ff143bb97264f7c7a0274c9a8d36fcb224493d02284994a0b83142f1`. La adaptación de rutas cambia esa huella. Conservar los sellos originales y las muestras de cada revisión por separado.
+
+### Comprobaciones locales de C
+
+C usó Nexo 0.9.0 de la [revisión fijada](https://github.com/Hackerprod/Nexo/blob/b87b8031c08f1e1afec119aa438cf64d5ae7d989/compilador/GUIA.md) `b87b8031c08f1e1afec119aa438cf64d5ae7d989`, ejecutable SHA-256 `bb3e94db8b8981eeef0fff01ae9955a7809aa6b7c4833d7ef89063f0e392a0fd`, AetherUI `8e40bce9006dee8a6cf98426c47b456ecbc02c25`, Git 2.56.1 y Python 3.12.14. `bash scripts/upstream.sh` confirmó la misma revisión en `origin/main` del clon de seguimiento independiente.
+
+- `python3 -B Nexo.UI/scripts/test_ui_paths.py` desde Libraries y `python3 -B scripts/test_ui_paths.py` desde UI contrastaron las 117 rutas, bytes y bits de ejecución con las entradas y blobs de `B0`. El bloqueo de aquella revisión conserva la huella de paquete `23f692d4cbfc8612532ed0727667b2c1736c3af2ff5d33117c7775616be13555`. Se rechazaron el tar vacío, la omisión del bloqueo, el objeto ausente, los repositorios parciales y superficiales y Git sin el modificador exigido. `GIT_TRACE` registró el intento de `fetch` del control contra un remoto temporal local vacío. Las consultas protegidas de extracción y contraste no iniciaron transportes.
+- En copias desechables, C probó los tres scripts de Bash y los generadores HTML y de variables con rutas predeterminadas, absolutas, relativas, con espacios y desde una carpeta ajena. Los generadores conservaron sus salidas en las cinco disposiciones. Se rechazaron rutas erróneas, un seguimiento ligado al original y cambios locales en AetherUI. Con el SHA correcto y un índice ilegible, ambos arneses propagaron el error 128 antes de compilar. El control común también rechazó el fallo al simularlo solo en la segunda consulta de estado.
+- En una copia de preparación, `nexo lock --check`, `nexo fmt . --check`, `nexo check`, `nexo test --timeout 240 --json`, los análisis `--costs` y `--trust` y `scripts/internal.py` verificaron 30 pruebas, 99 funciones sin reservas ni E/S y 17 símbolos de la biblioteca estándar. `python3 -B scripts/examples.py` verificó los diez ejemplos y sus salidas en los dos modos, un rechazo `NX-E0201` y cinco `NX-E1308`. El [bloqueo interno](tests/nexo.lock) conservó `path = ".."` y SHA-256 de archivo `717a2d51ad9cb8c96f61fb5079d948cdc71966f9968480efd027782b8bb25dc3`.
+- El [primer ejemplo](README.md#uso-local) se ejecutó desde una aplicación hermana. `nexo lock --check` devolvió 1 primero por falta de archivo y luego por cambio de ruta, sin escribir. Tras apartar la copia temporal de `U`, la dependencia pasó de `../Nexo.UI` a `../Nexo.Libraries/Nexo.UI`. Después de cada `nexo lock` sin avisos, la relectura confirmó formato 1, un solo paquete `ui` 0.1.0, la ruta esperada y `checksum = "sha256:8b888fc1622bd97fa9a4e12977bb0f1b3ac19c325aa7d2031b610e9a48f28f09"`. Solo cambió la línea de ruta y `nexo lock --check` devolvió 0. Así se controlan los límites de [#45](https://github.com/Hackerprod/Nexo/issues/45) y [#46](https://github.com/Hackerprod/Nexo/issues/46). Tras `nexo check` y `nexo doc ui.declaration.Inline`, `nexo run --no-hot` y el ejecutable de `nexo build --no-hot -o demo` imprimieron `20.0 8.0 160.0 64.0` más LF. Una huella alterada en otra copia provocó el rechazo por cambio de código sin escritura.
+
+La validación de la punta exacta comprende también `bash Nexo.UI/scripts/check.sh` desde Libraries para la serie habitual y `bash scripts/check-variable-runtime.sh` desde UI para las ocho pruebas nativas y los 14 escenarios del motor. El registro externo vincula la revisión final, su árbol, los resultados de integración y el dictamen independiente. El traslado excluye la serie ampliada y las campañas de rendimiento. Las cifras y los dictámenes anteriores conservan su alcance original.
