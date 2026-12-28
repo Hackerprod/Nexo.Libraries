@@ -1,0 +1,216 @@
+case,op,pattern,bytes,expected_a,expected_b,expected_c,input_sha256,table_sha256,output_sha256,overflow,engines
+compile.errors,compile, [5][0-9]{2} | [4][0-9]{2} ,27,1,0,5,2dde2bac66b11e53af49a6e55a3c918dcb31fc03ce636696f9a14ce727cc081e,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.bots,compile,(?i)bot|crawler|scanner|spider|indexing|crawl|robot|spider,58,1,0,5,62de99157ee98d14bda503b22c622d771a2087383a99440e6c4e716a85f4e27e,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.suspicious,compile,(?i)etc/passwd|wp-admin|\.\./,29,1,0,8,bcba92e160d00d6da420eead4995a4effe0eaa65e18ac2bf74d5bcc00ca9e1c7,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.ips,compile,\d+\.\d+\.\d+\.35,17,1,0,12,d49b5daa63f30a308b2eb2729ef5b05af471333bbd58f8807d5385ef70fc8249,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.api_calls,compile,"/api/[^ "" ]+",12,1,0,9,f35a18f02d41c3139ef9807aca2db42630eeee924340336adbe5f940750e94a9,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.post_requests,compile,POST [^ ]* HTTP,15,1,0,11,3132bbc6fabd6ae11b0e11d90f897d1333e12c141430063a82a6b912eb920045,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.auth_attempts,compile,(?i)/login|/signin,18,1,0,6,5c4340009cdedd5600a832aa083f25f7056f052c823c187f0770aa6e8f883fa4,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.methods,compile,(?i)get|post|put,16,1,0,3,14e30cd163c732912e048c4c837e15c4e90c062ebb795ab947d57706e2d10dd8,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.emails,compile,"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}",46,1,0,13,08168cd80dfd534ab0f10af10f1303fe00af2d43ab5c1432360d137f8197e17a,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.passwords,compile,"password=[^&\s""]+",17,1,0,10,1b88069e2e1398eaaec4563bfe74b2dd3272e10a581f2f0f7dc43e42dcf554b3,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.tokens,compile,"token=[^&\s""]+|api[_-]?key=[^&\s""]+",35,1,0,9,e9cd9b568057831349d767844428527c6d72cb99579077ddcfa64ada4a1f943a,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.sessions,compile,"session[_-]?id=[^&\s""]+",23,1,0,14,d7fcdba3231c6dd45c93afa7b382d2ae34b698d673cc6e51b0a83264eca02591,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.peak_hours,compile,\[\d+/\w+/\d+:1[3-7]:\d+:\d+ [+\-]\d+\],39,1,0,27,d0f312e9c3f172165190ddb1bf8e310cf2a9df3f729d6044b630b8ba8f52f76b,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.template,compile,{{(.*?)}},9,2,0,11,9f9135c0bb6581594e47473624cf2ab767ccfc483bd8ec285430d1c400d63ff3,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.class256,compile,[ĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſƀƁƂƃƄƅƆƇƈƉƊƋƌƍƎƏƐƑƒƓƔƕƖƗƘƙƚƛƜƝƞƟƠơƢƣƤƥƦƧƨƩƪƫƬƭƮƯưƱƲƳƴƵƶƷƸƹƺƻƼƽƾƿǀǁǂǃǄǅǆǇǈǉǊǋǌǍǎǏǐǑǒǓǔǕǖǗǘǙǚǛǜǝǞǟǠǡǢǣǤǥǦǧǨǩǪǫǬǭǮǯǰǱǲǳǴǵǶǷǸǹǺǻǼǽǾǿ],514,1,1,3,b91ae7879bd02dafb574e3d8ba38a0f800263e9c2cd7020fb4558b081899a595,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.alt8,compile,v0000|v0001|v0002|v0003|v0004|v0005|v0006|v0007,47,1,0,5,cb380071ee97ce762a228f28c64c388d029b26819ebfc91cd22c305c32fd687e,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.alt64,compile,v0000|v0001|v0002|v0003|v0004|v0005|v0006|v0007|v0008|v0009|v0010|v0011|v0012|v0013|v0014|v0015|v0016|v0017|v0018|v0019|v0020|v0021|v0022|v0023|v0024|v0025|v0026|v0027|v0028|v0029|v0030|v0031|v0032|v0033|v0034|v0035|v0036|v0037|v0038|v0039|v0040|v0041|v0042|v0043|v0044|v0045|v0046|v0047|v0048|v0049|v0050|v0051|v0052|v0053|v0054|v0055|v0056|v0057|v0058|v0059|v0060|v0061|v0062|v0063,383,1,0,5,464a95d7fae8c2e860c622546222ea75d379108e81d1bc31ea37eb92c826596e,,,0,nexo general re2 pcre2 pcre2-jit python
+compile.alt512,compile,v0000|v0001|v0002|v0003|v0004|v0005|v0006|v0007|v0008|v0009|v0010|v0011|v0012|v0013|v0014|v0015|v0016|v0017|v0018|v0019|v0020|v0021|v0022|v0023|v0024|v0025|v0026|v0027|v0028|v0029|v0030|v0031|v0032|v0033|v0034|v0035|v0036|v0037|v0038|v0039|v0040|v0041|v0042|v0043|v0044|v0045|v0046|v0047|v0048|v0049|v0050|v0051|v0052|v0053|v0054|v0055|v0056|v0057|v0058|v0059|v0060|v0061|v0062|v0063|v0064|v0065|v0066|v0067|v0068|v0069|v0070|v0071|v0072|v0073|v0074|v0075|v0076|v0077|v0078|v0079|v0080|v0081|v0082|v0083|v0084|v0085|v0086|v0087|v0088|v0089|v0090|v0091|v0092|v0093|v0094|v0095|v0096|v0097|v0098|v0099|v0100|v0101|v0102|v0103|v0104|v0105|v0106|v0107|v0108|v0109|v0110|v0111|v0112|v0113|v0114|v0115|v0116|v0117|v0118|v0119|v0120|v0121|v0122|v0123|v0124|v0125|v0126|v0127|v0128|v0129|v0130|v0131|v0132|v0133|v0134|v0135|v0136|v0137|v0138|v0139|v0140|v0141|v0142|v0143|v0144|v0145|v0146|v0147|v0148|v0149|v0150|v0151|v0152|v0153|v0154|v0155|v0156|v0157|v0158|v0159|v0160|v0161|v0162|v0163|v0164|v0165|v0166|v0167|v0168|v0169|v0170|v0171|v0172|v0173|v0174|v0175|v0176|v0177|v0178|v0179|v0180|v0181|v0182|v0183|v0184|v0185|v0186|v0187|v0188|v0189|v0190|v0191|v0192|v0193|v0194|v0195|v0196|v0197|v0198|v0199|v0200|v0201|v0202|v0203|v0204|v0205|v0206|v0207|v0208|v0209|v0210|v0211|v0212|v0213|v0214|v0215|v0216|v0217|v0218|v0219|v0220|v0221|v0222|v0223|v0224|v0225|v0226|v0227|v0228|v0229|v0230|v0231|v0232|v0233|v0234|v0235|v0236|v0237|v0238|v0239|v0240|v0241|v0242|v0243|v0244|v0245|v0246|v0247|v0248|v0249|v0250|v0251|v0252|v0253|v0254|v0255|v0256|v0257|v0258|v0259|v0260|v0261|v0262|v0263|v0264|v0265|v0266|v0267|v0268|v0269|v0270|v0271|v0272|v0273|v0274|v0275|v0276|v0277|v0278|v0279|v0280|v0281|v0282|v0283|v0284|v0285|v0286|v0287|v0288|v0289|v0290|v0291|v0292|v0293|v0294|v0295|v0296|v0297|v0298|v0299|v0300|v0301|v0302|v0303|v0304|v0305|v0306|v0307|v0308|v0309|v0310|v0311|v0312|v0313|v0314|v0315|v0316|v0317|v0318|v0319|v0320|v0321|v0322|v0323|v0324|v0325|v0326|v0327|v0328|v0329|v0330|v0331|v0332|v0333|v0334|v0335|v0336|v0337|v0338|v0339|v0340|v0341|v0342|v0343|v0344|v0345|v0346|v0347|v0348|v0349|v0350|v0351|v0352|v0353|v0354|v0355|v0356|v0357|v0358|v0359|v0360|v0361|v0362|v0363|v0364|v0365|v0366|v0367|v0368|v0369|v0370|v0371|v0372|v0373|v0374|v0375|v0376|v0377|v0378|v0379|v0380|v0381|v0382|v0383|v0384|v0385|v0386|v0387|v0388|v0389|v0390|v0391|v0392|v0393|v0394|v0395|v0396|v0397|v0398|v0399|v0400|v0401|v0402|v0403|v0404|v0405|v0406|v0407|v0408|v0409|v0410|v0411|v0412|v0413|v0414|v0415|v0416|v0417|v0418|v0419|v0420|v0421|v0422|v0423|v0424|v0425|v0426|v0427|v0428|v0429|v0430|v0431|v0432|v0433|v0434|v0435|v0436|v0437|v0438|v0439|v0440|v0441|v0442|v0443|v0444|v0445|v0446|v0447|v0448|v0449|v0450|v0451|v0452|v0453|v0454|v0455|v0456|v0457|v0458|v0459|v0460|v0461|v0462|v0463|v0464|v0465|v0466|v0467|v0468|v0469|v0470|v0471|v0472|v0473|v0474|v0475|v0476|v0477|v0478|v0479|v0480|v0481|v0482|v0483|v0484|v0485|v0486|v0487|v0488|v0489|v0490|v0491|v0492|v0493|v0494|v0495|v0496|v0497|v0498|v0499|v0500|v0501|v0502|v0503|v0504|v0505|v0506|v0507|v0508|v0509|v0510|v0511,3071,1,0,5,a2ede24aaf3bb7c80addee33a6f3ffadb5e3dc9540aaa8655342fefe61134d14,,,0,nexo general re2 pcre2 pcre2-jit python
+exists.begin.4096,exists,abc[0-9]+,4096,1,0,0,11b55ae943da3acf406e509e684e03ce2b707a5a27a1b24856daf270bfcd6648,,,0,nexo general re2 pcre2 pcre2-jit python
+find.begin.4096,find,abc[0-9]+,4096,0,6,0,11b55ae943da3acf406e509e684e03ce2b707a5a27a1b24856daf270bfcd6648,,,0,nexo general re2 pcre2 pcre2-jit python
+exists.end.4096,exists,abc[0-9]+,4096,1,0,0,6f682641965f3201fa03018240df29702bfb6dbe54c04c2f09da82b4a682f621,,,0,nexo general re2 pcre2 pcre2-jit python
+find.end.4096,find,abc[0-9]+,4096,4090,4096,0,6f682641965f3201fa03018240df29702bfb6dbe54c04c2f09da82b4a682f621,,,0,nexo general re2 pcre2 pcre2-jit python
+exists.missing.4096,exists,abc[0-9]+,4096,0,0,0,a2e659dacb4691e887ac0139f8893d04764ee197d70fb73d3190d56113d18e3e,,,0,nexo general re2 pcre2 pcre2-jit python
+find.missing.4096,find,abc[0-9]+,4096,-1,-1,0,a2e659dacb4691e887ac0139f8893d04764ee197d70fb73d3190d56113d18e3e,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.plain.4096,validate,\A,4096,1,0,0,a2e659dacb4691e887ac0139f8893d04764ee197d70fb73d3190d56113d18e3e,,,0,pcre2
+exists.begin.65536,exists,abc[0-9]+,65536,1,0,0,882460f912bae7c9de74ff4e8e13a7bb40061a9031f3f9de82a950c5937ce8f4,,,0,nexo general re2 pcre2 pcre2-jit python
+find.begin.65536,find,abc[0-9]+,65536,0,6,0,882460f912bae7c9de74ff4e8e13a7bb40061a9031f3f9de82a950c5937ce8f4,,,0,nexo general re2 pcre2 pcre2-jit python
+exists.end.65536,exists,abc[0-9]+,65536,1,0,0,19f575460191d538c971fbdf652c00bdee635ee0e12ec86a034ef7eedba6e473,,,0,nexo general re2 pcre2 pcre2-jit python
+find.end.65536,find,abc[0-9]+,65536,65530,65536,0,19f575460191d538c971fbdf652c00bdee635ee0e12ec86a034ef7eedba6e473,,,0,nexo general re2 pcre2 pcre2-jit python
+exists.missing.65536,exists,abc[0-9]+,65536,0,0,0,1f8745f0d2d1387ec1af2211a3cf417b2e9e885e853472649c1d979d0e9370e3,,,0,nexo general re2 pcre2 pcre2-jit python
+find.missing.65536,find,abc[0-9]+,65536,-1,-1,0,1f8745f0d2d1387ec1af2211a3cf417b2e9e885e853472649c1d979d0e9370e3,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.plain.65536,validate,\A,65536,1,0,0,1f8745f0d2d1387ec1af2211a3cf417b2e9e885e853472649c1d979d0e9370e3,,,0,pcre2
+exists.begin.1048576,exists,abc[0-9]+,1048576,1,0,0,92bf776dc9882fb690c184d540db6538daa32cffa44d48609fb761adc367ddaf,,,0,nexo general re2 pcre2 pcre2-jit python
+find.begin.1048576,find,abc[0-9]+,1048576,0,6,0,92bf776dc9882fb690c184d540db6538daa32cffa44d48609fb761adc367ddaf,,,0,nexo general re2 pcre2 pcre2-jit python
+exists.end.1048576,exists,abc[0-9]+,1048576,1,0,0,18ea693bc667b36151d0c65d46ad2786f7292b39fc8e549d297ec2368cae12c5,,,0,nexo general re2 pcre2 pcre2-jit python
+find.end.1048576,find,abc[0-9]+,1048576,1048570,1048576,0,18ea693bc667b36151d0c65d46ad2786f7292b39fc8e549d297ec2368cae12c5,,,0,nexo general re2 pcre2 pcre2-jit python
+exists.missing.1048576,exists,abc[0-9]+,1048576,0,0,0,8f990ba0b577b51cf009ea049368c16bbda1b21e1b93be07a824758bb253c39b,,,0,nexo general re2 pcre2 pcre2-jit python
+find.missing.1048576,find,abc[0-9]+,1048576,-1,-1,0,8f990ba0b577b51cf009ea049368c16bbda1b21e1b93be07a824758bb253c39b,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.plain.1048576,validate,\A,1048576,1,0,0,8f990ba0b577b51cf009ea049368c16bbda1b21e1b93be07a824758bb253c39b,,,0,pcre2
+exists.begin.8388608,exists,abc[0-9]+,8388608,1,0,0,810289fee2fd70aeafc62dc93250652036b3f26dd06ca735db389f3cabc2aeb6,,,0,nexo general re2 pcre2 pcre2-jit python
+find.begin.8388608,find,abc[0-9]+,8388608,0,6,0,810289fee2fd70aeafc62dc93250652036b3f26dd06ca735db389f3cabc2aeb6,,,0,nexo general re2 pcre2 pcre2-jit python
+exists.end.8388608,exists,abc[0-9]+,8388608,1,0,0,fead5b02c0a80787e1611f9329ee1b1e5e74196211a3f074a15a093d8ff158b8,,,0,nexo general re2 pcre2 pcre2-jit python
+find.end.8388608,find,abc[0-9]+,8388608,8388602,8388608,0,fead5b02c0a80787e1611f9329ee1b1e5e74196211a3f074a15a093d8ff158b8,,,0,nexo general re2 pcre2 pcre2-jit python
+exists.missing.8388608,exists,abc[0-9]+,8388608,0,0,0,0c77bc0a0795a93612d45256897456d0fcb24f151c44c150d07ecd03f4ef5168,,,0,nexo general re2 pcre2 pcre2-jit python
+find.missing.8388608,find,abc[0-9]+,8388608,-1,-1,0,0c77bc0a0795a93612d45256897456d0fcb24f151c44c150d07ecd03f4ef5168,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.plain.8388608,validate,\A,8388608,1,0,0,0c77bc0a0795a93612d45256897456d0fcb24f151c44c150d07ecd03f4ef5168,,,0,pcre2
+count.letters.4096,count,[A-Za-z]+,4096,512,0,0,094ac03b3da89d93d01da417f943fd488ba9758b6f99159c9182aa6afd1c9b5d,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.letters.4096,ranges,[A-Za-z]+,4096,1046528,1048064,512,094ac03b3da89d93d01da417f943fd488ba9758b6f99159c9182aa6afd1c9b5d,,,0,nexo general re2 pcre2 pcre2-jit python
+list.letters.4096,list,[A-Za-z]+,4096,1046528,1048064,512,094ac03b3da89d93d01da417f943fd488ba9758b6f99159c9182aa6afd1c9b5d,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.ascii.4096,validate,\A,4096,1,0,0,094ac03b3da89d93d01da417f943fd488ba9758b6f99159c9182aa6afd1c9b5d,,,0,pcre2
+count.dot.4096,count,.,4092,2046,0,0,a2fb04f458e7665995d47aa7e3c6f85b0497a8042a72ddd69a1439fc6654febc,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.dot.4096,ranges,.,4092,4183729,4187821,2046,a2fb04f458e7665995d47aa7e3c6f85b0497a8042a72ddd69a1439fc6654febc,,,0,nexo general re2 pcre2 pcre2-jit python
+list.dot.4096,list,.,4092,4183729,4187821,2046,a2fb04f458e7665995d47aa7e3c6f85b0497a8042a72ddd69a1439fc6654febc,,,0,nexo general re2 pcre2 pcre2-jit python
+count.words.4096,count,[^ ]+,4092,1023,0,0,a2fb04f458e7665995d47aa7e3c6f85b0497a8042a72ddd69a1439fc6654febc,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.words.4096,ranges,[^ ]+,4092,2090330,2093399,1023,a2fb04f458e7665995d47aa7e3c6f85b0497a8042a72ddd69a1439fc6654febc,,,0,nexo general re2 pcre2 pcre2-jit python
+list.words.4096,list,[^ ]+,4092,2090330,2093399,1023,a2fb04f458e7665995d47aa7e3c6f85b0497a8042a72ddd69a1439fc6654febc,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.utf8.4096,validate,\A,4092,1,0,0,a2fb04f458e7665995d47aa7e3c6f85b0497a8042a72ddd69a1439fc6654febc,,,0,pcre2
+captures.pairs.4096,captures,([A-Za-z]+)=([0-9]+),4092,4181342,4187480,2046,d627be667155c257f3e6d4d71cd63cdeaea7e445b328ca9fea35f6a36257c2cd,,,0,nexo general re2 pcre2 pcre2-jit python
+literal.pairs.4096,literal,([A-Za-z]+)=([0-9]+),4092,2046,0,0,d627be667155c257f3e6d4d71cd63cdeaea7e445b328ca9fea35f6a36257c2cd,,56cf7bcd0f791293d56668f69bc708b9db48883a295f7ff7ab976afafc2af8fc,0,nexo general re2 pcre2 pcre2-jit python
+format.pairs.4096,format,([A-Za-z]+)=([0-9]+),4092,4092,0,0,d627be667155c257f3e6d4d71cd63cdeaea7e445b328ca9fea35f6a36257c2cd,,da6df4f39ac559e99a9a3897d42e5b78275ee864bceac10ba096fe7262bb52b1,0,nexo general re2 pcre2 pcre2-jit python
+constant.pairs.4096,constant,([A-Za-z]+)=([0-9]+),4092,2046,0,0,d627be667155c257f3e6d4d71cd63cdeaea7e445b328ca9fea35f6a36257c2cd,,56cf7bcd0f791293d56668f69bc708b9db48883a295f7ff7ab976afafc2af8fc,0,nexo general re2 pcre2 pcre2-jit python
+map.pairs.4096,map,([A-Za-z]+)=([0-9]+),4092,4774,0,0,d627be667155c257f3e6d4d71cd63cdeaea7e445b328ca9fea35f6a36257c2cd,ecacc2d8cfa35b77b6f12435303f6c5b7814522262310670ad9b848c0043459c,bf7e18d591d719ba9f257f3d64a6a99d7125b233fd36f7f65029c28e75a74f39,0,nexo general re2 pcre2 pcre2-jit python
+validate.pairs.4096,validate,\A,4092,1,0,0,d627be667155c257f3e6d4d71cd63cdeaea7e445b328ca9fea35f6a36257c2cd,,,0,pcre2
+count.letters.65536,count,[A-Za-z]+,65536,8192,0,0,0ea1de2d1589cf4f5131e37f656ee8a40d230155466a885be797975e0646babf,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.letters.65536,ranges,[A-Za-z]+,65536,268402688,268427264,8192,0ea1de2d1589cf4f5131e37f656ee8a40d230155466a885be797975e0646babf,,,0,nexo general re2 pcre2 pcre2-jit python
+list.letters.65536,list,[A-Za-z]+,65536,268402688,268427264,8192,0ea1de2d1589cf4f5131e37f656ee8a40d230155466a885be797975e0646babf,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.ascii.65536,validate,\A,65536,1,0,0,0ea1de2d1589cf4f5131e37f656ee8a40d230155466a885be797975e0646babf,,,0,pcre2
+count.dot.65536,count,.,65532,32766,0,0,d3f500dd6da62a3ab6ff7793f51ec447f2a211dbfea516307da0818052fa8108,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.dot.65536,ranges,.,65532,1073572529,1073638061,32766,d3f500dd6da62a3ab6ff7793f51ec447f2a211dbfea516307da0818052fa8108,,,0,nexo general re2 pcre2 pcre2-jit python
+list.dot.65536,list,.,65532,1073572529,1073638061,32766,d3f500dd6da62a3ab6ff7793f51ec447f2a211dbfea516307da0818052fa8108,,,0,nexo general re2 pcre2 pcre2-jit python
+count.words.65536,count,[^ ]+,65532,16383,0,0,d3f500dd6da62a3ab6ff7793f51ec447f2a211dbfea516307da0818052fa8108,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.words.65536,ranges,[^ ]+,65532,536761690,536810839,16383,d3f500dd6da62a3ab6ff7793f51ec447f2a211dbfea516307da0818052fa8108,,,0,nexo general re2 pcre2 pcre2-jit python
+list.words.65536,list,[^ ]+,65532,536761690,536810839,16383,d3f500dd6da62a3ab6ff7793f51ec447f2a211dbfea516307da0818052fa8108,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.utf8.65536,validate,\A,65532,1,0,0,d3f500dd6da62a3ab6ff7793f51ec447f2a211dbfea516307da0818052fa8108,,,0,pcre2
+captures.pairs.65536,captures,([A-Za-z]+)=([0-9]+),65532,1073534302,1073632600,32766,fb2914810202836dd494a09115f6f1c49647e856b051a16f6535a4fe08cba580,,,0,nexo general re2 pcre2 pcre2-jit python
+literal.pairs.65536,literal,([A-Za-z]+)=([0-9]+),65532,32766,0,0,fb2914810202836dd494a09115f6f1c49647e856b051a16f6535a4fe08cba580,,0b8bc97b790d7facf2efa83d189de145db97a2ae94a057d2e9704c9d22a08902,0,nexo general re2 pcre2 pcre2-jit python
+format.pairs.65536,format,([A-Za-z]+)=([0-9]+),65532,65532,0,0,fb2914810202836dd494a09115f6f1c49647e856b051a16f6535a4fe08cba580,,c212ca746683d0cbae9c82ef9c9eb2144bcec3e11fa95afd67759a5bf14cd3a1,0,nexo general re2 pcre2 pcre2-jit python
+constant.pairs.65536,constant,([A-Za-z]+)=([0-9]+),65532,32766,0,0,fb2914810202836dd494a09115f6f1c49647e856b051a16f6535a4fe08cba580,,0b8bc97b790d7facf2efa83d189de145db97a2ae94a057d2e9704c9d22a08902,0,nexo general re2 pcre2 pcre2-jit python
+map.pairs.65536,map,([A-Za-z]+)=([0-9]+),65532,76454,0,0,fb2914810202836dd494a09115f6f1c49647e856b051a16f6535a4fe08cba580,ecacc2d8cfa35b77b6f12435303f6c5b7814522262310670ad9b848c0043459c,48fc4249c6ab2929eab0543b3c5816c82d5f7d4872e95b7b9b5be896f40d46a2,0,nexo general re2 pcre2 pcre2-jit python
+validate.pairs.65536,validate,\A,65532,1,0,0,fb2914810202836dd494a09115f6f1c49647e856b051a16f6535a4fe08cba580,,,0,pcre2
+count.letters.1048576,count,[A-Za-z]+,1048576,131072,0,0,b89f942f48429de73ffe57c4d8391cc4e21bb5def4c433b67f340b6004381dc1,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.letters.1048576,ranges,[A-Za-z]+,1048576,68718952448,68719345664,131072,b89f942f48429de73ffe57c4d8391cc4e21bb5def4c433b67f340b6004381dc1,,,0,nexo general re2 pcre2 pcre2-jit python
+list.letters.1048576,list,[A-Za-z]+,1048576,68718952448,68719345664,131072,b89f942f48429de73ffe57c4d8391cc4e21bb5def4c433b67f340b6004381dc1,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.ascii.1048576,validate,\A,1048576,1,0,0,b89f942f48429de73ffe57c4d8391cc4e21bb5def4c433b67f340b6004381dc1,,,0,pcre2
+count.dot.1048576,count,.,1048572,524286,0,0,cf342ed764c582a4a8819391d18dda067253b34830192960bd2a8fec272bcb9e,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.dot.1048576,ranges,.,1048572,274875198129,274876246701,524286,cf342ed764c582a4a8819391d18dda067253b34830192960bd2a8fec272bcb9e,,,0,nexo general re2 pcre2 pcre2-jit python
+list.dot.1048576,list,.,1048572,274875198129,274876246701,524286,cf342ed764c582a4a8819391d18dda067253b34830192960bd2a8fec272bcb9e,,,0,nexo general re2 pcre2 pcre2-jit python
+count.words.1048576,count,[^ ]+,1048572,262143,0,0,cf342ed764c582a4a8819391d18dda067253b34830192960bd2a8fec272bcb9e,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.words.1048576,ranges,[^ ]+,1048572,137437205850,137437992279,262143,cf342ed764c582a4a8819391d18dda067253b34830192960bd2a8fec272bcb9e,,,0,nexo general re2 pcre2 pcre2-jit python
+list.words.1048576,list,[^ ]+,1048572,137437205850,137437992279,262143,cf342ed764c582a4a8819391d18dda067253b34830192960bd2a8fec272bcb9e,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.utf8.1048576,validate,\A,1048572,1,0,0,cf342ed764c582a4a8819391d18dda067253b34830192960bd2a8fec272bcb9e,,,0,pcre2
+captures.pairs.1048576,captures,([A-Za-z]+)=([0-9]+),1048572,274874586462,274876159320,524286,e439e6a4a1e6fa1dd59608fd81c0c2cc5b0592cd3d3669126c0d4f21d9f313b8,,,0,nexo general re2 pcre2 pcre2-jit python
+literal.pairs.1048576,literal,([A-Za-z]+)=([0-9]+),1048572,524286,0,0,e439e6a4a1e6fa1dd59608fd81c0c2cc5b0592cd3d3669126c0d4f21d9f313b8,,23c26d00756e8a778cb248dcb2fabd2082c4844c7fcdc6719502361b0734af45,0,nexo general re2 pcre2 pcre2-jit python
+format.pairs.1048576,format,([A-Za-z]+)=([0-9]+),1048572,1048572,0,0,e439e6a4a1e6fa1dd59608fd81c0c2cc5b0592cd3d3669126c0d4f21d9f313b8,,65f0eec62550c04c723ceb43fa2afdb853807f3f5bdd3d4c0d55e8ffa41b0036,0,nexo general re2 pcre2 pcre2-jit python
+constant.pairs.1048576,constant,([A-Za-z]+)=([0-9]+),1048572,524286,0,0,e439e6a4a1e6fa1dd59608fd81c0c2cc5b0592cd3d3669126c0d4f21d9f313b8,,23c26d00756e8a778cb248dcb2fabd2082c4844c7fcdc6719502361b0734af45,0,nexo general re2 pcre2 pcre2-jit python
+map.pairs.1048576,map,([A-Za-z]+)=([0-9]+),1048572,1223334,0,0,e439e6a4a1e6fa1dd59608fd81c0c2cc5b0592cd3d3669126c0d4f21d9f313b8,ecacc2d8cfa35b77b6f12435303f6c5b7814522262310670ad9b848c0043459c,73944b190cb0cb974abe35f9a1f456f7861da62e642a830284cbd9e7204d9110,0,nexo general re2 pcre2 pcre2-jit python
+validate.pairs.1048576,validate,\A,1048572,1,0,0,e439e6a4a1e6fa1dd59608fd81c0c2cc5b0592cd3d3669126c0d4f21d9f313b8,,,0,pcre2
+count.letters.8388608,count,[A-Za-z]+,8388608,1048576,0,0,c38911e527898d175749870bcca6b2ac6a93919eb8e55f3236af81079b3c7d87,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.letters.8388608,ranges,[A-Za-z]+,8388608,4398042316800,4398045462528,1048576,c38911e527898d175749870bcca6b2ac6a93919eb8e55f3236af81079b3c7d87,,,1,nexo general re2 pcre2 pcre2-jit python
+validate.ascii.8388608,validate,\A,8388608,1,0,0,c38911e527898d175749870bcca6b2ac6a93919eb8e55f3236af81079b3c7d87,,,0,pcre2
+count.dot.8388608,count,.,8388600,4194300,0,0,79b1fb2d60f298fea99efbf85a8bdbdbcf713276203d6a496c1efc3530850aa0,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.dot.8388608,ranges,.,8388600,17592147596650,17592155985250,4194300,79b1fb2d60f298fea99efbf85a8bdbdbcf713276203d6a496c1efc3530850aa0,,,1,nexo general re2 pcre2 pcre2-jit python
+count.words.8388608,count,[^ ]+,8388600,2097150,0,0,79b1fb2d60f298fea99efbf85a8bdbdbcf713276203d6a496c1efc3530850aa0,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.words.8388608,ranges,[^ ]+,8388600,8796070652600,8796076944050,2097150,79b1fb2d60f298fea99efbf85a8bdbdbcf713276203d6a496c1efc3530850aa0,,,1,nexo general re2 pcre2 pcre2-jit python
+validate.utf8.8388608,validate,\A,8388600,1,0,0,79b1fb2d60f298fea99efbf85a8bdbdbcf713276203d6a496c1efc3530850aa0,,,0,pcre2
+captures.pairs.8388608,captures,([A-Za-z]+)=([0-9]+),8388606,17592167869102,17592180452011,4194303,e275143c8d9b71b03fd0e2417bcef2346141672ea7ce67475925225f60b99f4e,,,0,nexo general re2 pcre2 pcre2-jit python
+literal.pairs.8388608,literal,([A-Za-z]+)=([0-9]+),8388606,4194303,0,0,e275143c8d9b71b03fd0e2417bcef2346141672ea7ce67475925225f60b99f4e,,74c3028c93c9890a4d82957683ab6302f7d05782dba1fe38334ebaa3388464c0,0,nexo general re2 pcre2 pcre2-jit python
+format.pairs.8388608,format,([A-Za-z]+)=([0-9]+),8388606,8388606,0,0,e275143c8d9b71b03fd0e2417bcef2346141672ea7ce67475925225f60b99f4e,,b906757d141e316e6ec181264b3430632e44b9a74b1966895d14a0d4558c3b2b,0,nexo general re2 pcre2 pcre2-jit python
+constant.pairs.8388608,constant,([A-Za-z]+)=([0-9]+),8388606,4194303,0,0,e275143c8d9b71b03fd0e2417bcef2346141672ea7ce67475925225f60b99f4e,,74c3028c93c9890a4d82957683ab6302f7d05782dba1fe38334ebaa3388464c0,0,nexo general re2 pcre2 pcre2-jit python
+map.pairs.8388608,map,([A-Za-z]+)=([0-9]+),8388606,9786707,0,0,e275143c8d9b71b03fd0e2417bcef2346141672ea7ce67475925225f60b99f4e,ecacc2d8cfa35b77b6f12435303f6c5b7814522262310670ad9b848c0043459c,29c3516ea361af5bb069cc7bb3c74307f82c1af676f59314eaa9e7bcc94e5e10,0,nexo general re2 pcre2 pcre2-jit python
+validate.pairs.8388608,validate,\A,8388606,1,0,0,e275143c8d9b71b03fd0e2417bcef2346141672ea7ce67475925225f60b99f4e,,,0,pcre2
+count.log.errors,count, [5][0-9]{2} | [4][0-9]{2} ,7152839,33089,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.errors,ranges, [5][0-9]{2} | [4][0-9]{2} ,7152839,118323663078,118323828523,33089,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.errors,list, [5][0-9]{2} | [4][0-9]{2} ,7152839,118323663078,118323828523,33089,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.bots,count,(?i)bot|crawler|scanner|spider|indexing|crawl|robot|spider,7152839,26000,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.bots,ranges,(?i)bot|crawler|scanner|spider|indexing|crawl|robot|spider,7152839,92974848684,92974978684,26000,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.bots,list,(?i)bot|crawler|scanner|spider|indexing|crawl|robot|spider,7152839,92974848684,92974978684,26000,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.suspicious,count,(?i)etc/passwd|wp-admin|\.\./,7152839,11885,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.suspicious,ranges,(?i)etc/passwd|wp-admin|\.\./,7152839,42496887866,42496994832,11885,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.suspicious,list,(?i)etc/passwd|wp-admin|\.\./,7152839,42496887866,42496994832,11885,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.ips,count,\d+\.\d+\.\d+\.35,7152839,204,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.ips,ranges,\d+\.\d+\.\d+\.35,7152839,727126403,727128851,204,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.ips,list,\d+\.\d+\.\d+\.35,7152839,727126403,727128851,204,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.api_calls,count,"/api/[^ "" ]+",7152839,12876,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.api_calls,ranges,"/api/[^ "" ]+",7152839,46042400153,46042778507,12876,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.api_calls,list,"/api/[^ "" ]+",7152839,46042400153,46042778507,12876,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.post_requests,count,POST [^ ]* HTTP,7152839,13000,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.post_requests,ranges,POST [^ ]* HTTP,7152839,46484573951,46485126997,13000,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.post_requests,list,POST [^ ]* HTTP,7152839,46484573951,46485126997,13000,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.auth_attempts,count,(?i)/login|/signin,7152839,17334,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.auth_attempts,ranges,(?i)/login|/signin,7152839,61982935609,61983039613,17334,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.auth_attempts,list,(?i)/login|/signin,7152839,61982935609,61983039613,17334,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.methods,count,(?i)get|post|put,7152839,39000,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.methods,ranges,(?i)get|post|put,7152839,139453780055,139453910055,39000,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.methods,list,(?i)get|post|put,7152839,139453780055,139453910055,39000,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.emails,count,"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}",7152839,17334,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.emails,ranges,"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}",7152839,61983160951,61983477730,17334,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.emails,list,"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}",7152839,61983160951,61983477730,17334,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.passwords,count,"password=[^&\s""]+",7152839,17334,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.passwords,ranges,"password=[^&\s""]+",7152839,61983495064,61983822190,17334,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.passwords,list,"password=[^&\s""]+",7152839,61983495064,61983822190,17334,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.tokens,count,"token=[^&\s""]+|api[_-]?key=[^&\s""]+",7152839,6933,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.tokens,ranges,"token=[^&\s""]+|api[_-]?key=[^&\s""]+",7152839,24790409945,24790659539,6933,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.tokens,list,"token=[^&\s""]+|api[_-]?key=[^&\s""]+",7152839,24790409945,24790659539,6933,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.sessions,count,"session[_-]?id=[^&\s""]+",7152839,3962,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.sessions,ranges,"session[_-]?id=[^&\s""]+",7152839,14168020382,14168113703,3962,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.sessions,list,"session[_-]?id=[^&\s""]+",7152839,14168020382,14168113703,3962,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+count.log.peak_hours,count,\[\d+/\w+/\d+:1[3-7]:\d+:\d+ [+\-]\d+\],7152839,4335,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+ranges.log.peak_hours,ranges,\[\d+/\w+/\d+:1[3-7]:\d+:\d+ [+\-]\d+\],7152839,15498291491,15498411471,4335,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+list.log.peak_hours,list,\[\d+/\w+/\d+:1[3-7]:\d+:\d+ [+\-]\d+\],7152839,15498291491,15498411471,4335,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,nexo general re2 pcre2 pcre2-jit python
+validate.log,validate,\A,7152839,1,0,0,138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67,,,0,pcre2
+captures.template,captures,{{(.*?)}},6011872,897707839300,897712772654,300002,b8c5d847fca3966e4489b949eebc53e5c72cf7ce349acd2c912d1b0aa6997d61,,,0,nexo general re2 pcre2 pcre2-jit python
+literal.template,literal,{{(.*?)}},6011872,3545195,0,0,b8c5d847fca3966e4489b949eebc53e5c72cf7ce349acd2c912d1b0aa6997d61,,e5f5cc8880c9e826958d92d8e67d2af8f988fe9501f75599230eca7e6ab413d5,0,nexo general re2 pcre2 pcre2-jit python
+constant.template,constant,{{(.*?)}},6011872,3545195,0,0,b8c5d847fca3966e4489b949eebc53e5c72cf7ce349acd2c912d1b0aa6997d61,,e5f5cc8880c9e826958d92d8e67d2af8f988fe9501f75599230eca7e6ab413d5,0,nexo general re2 pcre2 pcre2-jit python
+map.template,map,{{(.*?)}},6011872,4199375,0,0,b8c5d847fca3966e4489b949eebc53e5c72cf7ce349acd2c912d1b0aa6997d61,6fc6e07eb19fdf9535bd21edfc9bedea28b7b45272248844dc8e93f5be8a1341,c018229b55e96cb0923e17a502bf365c02d1e751dd4fc60f08466c000ffa0c89,0,nexo general re2 pcre2 pcre2-jit python
+validate.template,validate,\A,6011872,1,0,0,b8c5d847fca3966e4489b949eebc53e5c72cf7ce349acd2c912d1b0aa6997d61,,,0,pcre2
+adverse.nested.12,exists,^(a+)+$,13,0,0,0,6a3fc4f7e674130151af248ff6aea8669170486c996e396f1894014e4a5e3c19,,,0,nexo general re2 pcre2 pcre2-jit python
+adverse.alt.12,exists,^(a|aa)+$,13,0,0,0,6a3fc4f7e674130151af248ff6aea8669170486c996e396f1894014e4a5e3c19,,,0,nexo general re2 pcre2 pcre2-jit python
+adverse.empty.12,exists,^(a?)*b$,13,0,0,0,6a3fc4f7e674130151af248ff6aea8669170486c996e396f1894014e4a5e3c19,,,0,nexo general re2 pcre2 pcre2-jit python
+adverse.suffix.12,exists,(a+)+b,13,0,0,0,6a3fc4f7e674130151af248ff6aea8669170486c996e396f1894014e4a5e3c19,,,0,nexo general re2 pcre2 pcre2-jit python
+adverse.nested.1024,exists,^(a+)+$,1025,0,0,0,5706d5cf330cff12e75d8670cf9e070a3851650b319e02b5e89f1d33c9b5c8ec,,,0,nexo general re2
+adverse.alt.1024,exists,^(a|aa)+$,1025,0,0,0,5706d5cf330cff12e75d8670cf9e070a3851650b319e02b5e89f1d33c9b5c8ec,,,0,nexo general re2
+adverse.empty.1024,exists,^(a?)*b$,1025,0,0,0,5706d5cf330cff12e75d8670cf9e070a3851650b319e02b5e89f1d33c9b5c8ec,,,0,nexo general re2
+adverse.suffix.1024,exists,(a+)+b,1025,0,0,0,5706d5cf330cff12e75d8670cf9e070a3851650b319e02b5e89f1d33c9b5c8ec,,,0,nexo general re2
+quadratic.1024,limit,.*[^A-Z]|[A-Z],1024,-1,100000,0,6ab72eeb9e77b07540897e0c8d6d23ec8eef0f8c3a47e1b3f4e93443d9536bed,,,0,nexo general
+adverse.nested.2048,exists,^(a+)+$,2049,0,0,0,a0ee1823a73a8e67f121d7b1893b7f742e3b456a3de1c35baf13645330ab0725,,,0,nexo general re2
+adverse.alt.2048,exists,^(a|aa)+$,2049,0,0,0,a0ee1823a73a8e67f121d7b1893b7f742e3b456a3de1c35baf13645330ab0725,,,0,nexo general re2
+adverse.empty.2048,exists,^(a?)*b$,2049,0,0,0,a0ee1823a73a8e67f121d7b1893b7f742e3b456a3de1c35baf13645330ab0725,,,0,nexo general re2
+adverse.suffix.2048,exists,(a+)+b,2049,0,0,0,a0ee1823a73a8e67f121d7b1893b7f742e3b456a3de1c35baf13645330ab0725,,,0,nexo general re2
+quadratic.2048,limit,.*[^A-Z]|[A-Z],2048,-1,100000,0,3a34c8dc4aec1554c04e0d0e61179d08362b329029db4632f5f086c37be74caa,,,0,nexo general
+adverse.nested.4096,exists,^(a+)+$,4097,0,0,0,2d17672e03f76c30c7101c85a302c4312f145c66302650151585f937f40c4c03,,,0,nexo general re2
+adverse.alt.4096,exists,^(a|aa)+$,4097,0,0,0,2d17672e03f76c30c7101c85a302c4312f145c66302650151585f937f40c4c03,,,0,nexo general re2
+adverse.empty.4096,exists,^(a?)*b$,4097,0,0,0,2d17672e03f76c30c7101c85a302c4312f145c66302650151585f937f40c4c03,,,0,nexo general re2
+adverse.suffix.4096,exists,(a+)+b,4097,0,0,0,2d17672e03f76c30c7101c85a302c4312f145c66302650151585f937f40c4c03,,,0,nexo general re2
+quadratic.4096,limit,.*[^A-Z]|[A-Z],4096,-1,100000,0,6896d9ea3f73a4434f5832bc65714e7d066f177373f36f34dc8a6f735daa41b1,,,0,nexo general
+adverse.nested.8192,exists,^(a+)+$,8193,0,0,0,85f5556212c317f8495333370ca33dcb2b2d54909a229051987de2cbc5e203fb,,,0,nexo general re2
+adverse.alt.8192,exists,^(a|aa)+$,8193,0,0,0,85f5556212c317f8495333370ca33dcb2b2d54909a229051987de2cbc5e203fb,,,0,nexo general re2
+adverse.empty.8192,exists,^(a?)*b$,8193,0,0,0,85f5556212c317f8495333370ca33dcb2b2d54909a229051987de2cbc5e203fb,,,0,nexo general re2
+adverse.suffix.8192,exists,(a+)+b,8193,0,0,0,85f5556212c317f8495333370ca33dcb2b2d54909a229051987de2cbc5e203fb,,,0,nexo general re2
+quadratic.8192,limit,.*[^A-Z]|[A-Z],8192,-1,100000,0,f8ca02c69621dd84cd1212ebfd7d6cdc9ba6ad658854f29567723531912d1a35,,,0,nexo general
+adverse.nested.16384,exists,^(a+)+$,16385,0,0,0,775e0d141d1482ee6a0c24724998c9820687f216bc42ec95842d47fbec67b740,,,0,nexo general re2
+adverse.alt.16384,exists,^(a|aa)+$,16385,0,0,0,775e0d141d1482ee6a0c24724998c9820687f216bc42ec95842d47fbec67b740,,,0,nexo general re2
+adverse.empty.16384,exists,^(a?)*b$,16385,0,0,0,775e0d141d1482ee6a0c24724998c9820687f216bc42ec95842d47fbec67b740,,,0,nexo general re2
+adverse.suffix.16384,exists,(a+)+b,16385,0,0,0,775e0d141d1482ee6a0c24724998c9820687f216bc42ec95842d47fbec67b740,,,0,nexo general re2
+quadratic.16384,limit,.*[^A-Z]|[A-Z],16384,-1,100000,0,1bd4db450abc8914c2fac721cace2704ff4c16028e6d07293154dad289835694,,,0,nexo general
+adverse.nested.32768,exists,^(a+)+$,32769,0,0,0,cae35437b68ebb3b84abd3576ff4f748a09746b02fc0fa11ab3c6855efb2b262,,,0,nexo general re2
+adverse.alt.32768,exists,^(a|aa)+$,32769,0,0,0,cae35437b68ebb3b84abd3576ff4f748a09746b02fc0fa11ab3c6855efb2b262,,,0,nexo general re2
+adverse.empty.32768,exists,^(a?)*b$,32769,0,0,0,cae35437b68ebb3b84abd3576ff4f748a09746b02fc0fa11ab3c6855efb2b262,,,0,nexo general re2
+adverse.suffix.32768,exists,(a+)+b,32769,0,0,0,cae35437b68ebb3b84abd3576ff4f748a09746b02fc0fa11ab3c6855efb2b262,,,0,nexo general re2
+quadratic.32768,limit,.*[^A-Z]|[A-Z],32768,-1,100000,0,5ff074ddad88b7fcb4339cb7a3e68341061792869e43673b2de8525a75476bd8,,,0,nexo general
+adverse.nested.65536,exists,^(a+)+$,65537,0,0,0,bf5e2a33860f1701363f696d60ead0b4874f57fc3a092c03242ef43c5cbd5b2b,,,0,nexo general re2
+adverse.alt.65536,exists,^(a|aa)+$,65537,0,0,0,bf5e2a33860f1701363f696d60ead0b4874f57fc3a092c03242ef43c5cbd5b2b,,,0,nexo general re2
+adverse.empty.65536,exists,^(a?)*b$,65537,0,0,0,bf5e2a33860f1701363f696d60ead0b4874f57fc3a092c03242ef43c5cbd5b2b,,,0,nexo general re2
+adverse.suffix.65536,exists,(a+)+b,65537,0,0,0,bf5e2a33860f1701363f696d60ead0b4874f57fc3a092c03242ef43c5cbd5b2b,,,0,nexo general re2
+quadratic.65536,limit,.*[^A-Z]|[A-Z],65536,-1,100000,0,156c38442089c1323d3e3ba549a6ac24341c47e8b6367bec4740c9b8c865826e,,,0,nexo general
+adverse.nested.131072,exists,^(a+)+$,131073,0,0,0,ebb09f504eaecd0762efbb8152011619b885264e629ba8c5480326f46182531d,,,0,nexo general re2
+adverse.alt.131072,exists,^(a|aa)+$,131073,0,0,0,ebb09f504eaecd0762efbb8152011619b885264e629ba8c5480326f46182531d,,,0,nexo general re2
+adverse.empty.131072,exists,^(a?)*b$,131073,0,0,0,ebb09f504eaecd0762efbb8152011619b885264e629ba8c5480326f46182531d,,,0,nexo general re2
+adverse.suffix.131072,exists,(a+)+b,131073,0,0,0,ebb09f504eaecd0762efbb8152011619b885264e629ba8c5480326f46182531d,,,0,nexo general re2
+quadratic.131072,limit,.*[^A-Z]|[A-Z],131072,-1,100000,0,02c9a68f567b8ec215d893cde67ae2da41ba3c9b838d0ba4d3d04ab3cdc58da6,,,0,nexo general
+adverse.nested.262144,exists,^(a+)+$,262145,0,0,0,9c444e05ca3394ab531dcc52ad79b8c819952c462aea7fcd40190a90bc01e0c6,,,0,nexo general re2
+adverse.alt.262144,exists,^(a|aa)+$,262145,0,0,0,9c444e05ca3394ab531dcc52ad79b8c819952c462aea7fcd40190a90bc01e0c6,,,0,nexo general re2
+adverse.empty.262144,exists,^(a?)*b$,262145,0,0,0,9c444e05ca3394ab531dcc52ad79b8c819952c462aea7fcd40190a90bc01e0c6,,,0,nexo general re2
+adverse.suffix.262144,exists,(a+)+b,262145,0,0,0,9c444e05ca3394ab531dcc52ad79b8c819952c462aea7fcd40190a90bc01e0c6,,,0,nexo general re2
+quadratic.262144,limit,.*[^A-Z]|[A-Z],262144,-1,100000,0,97a2fc5541dcc9c06b99b2a84c34961fa0c3af20dba3968df2f96a56c6bc00c9,,,0,nexo general
+adverse.nested.524288,exists,^(a+)+$,524289,0,0,0,0de01196736215494b601fe527f4253c07af9164392e04423d18e5abac03a1c8,,,0,nexo general re2
+adverse.alt.524288,exists,^(a|aa)+$,524289,0,0,0,0de01196736215494b601fe527f4253c07af9164392e04423d18e5abac03a1c8,,,0,nexo general re2
+adverse.empty.524288,exists,^(a?)*b$,524289,0,0,0,0de01196736215494b601fe527f4253c07af9164392e04423d18e5abac03a1c8,,,0,nexo general re2
+adverse.suffix.524288,exists,(a+)+b,524289,0,0,0,0de01196736215494b601fe527f4253c07af9164392e04423d18e5abac03a1c8,,,0,nexo general re2
+quadratic.524288,limit,.*[^A-Z]|[A-Z],524288,-1,100000,0,5f7a26e1d78cd171b1aab0208da133e996c75285b94aa8ef06c6578ea0b26903,,,0,nexo general
+adverse.nested.1048576,exists,^(a+)+$,1048577,0,0,0,202a75b39635f74a6458fab0959197758f53d343ae6131a36c143318258e82f9,,,0,nexo general re2
+adverse.alt.1048576,exists,^(a|aa)+$,1048577,0,0,0,202a75b39635f74a6458fab0959197758f53d343ae6131a36c143318258e82f9,,,0,nexo general re2
+adverse.empty.1048576,exists,^(a?)*b$,1048577,0,0,0,202a75b39635f74a6458fab0959197758f53d343ae6131a36c143318258e82f9,,,0,nexo general re2
+adverse.suffix.1048576,exists,(a+)+b,1048577,0,0,0,202a75b39635f74a6458fab0959197758f53d343ae6131a36c143318258e82f9,,,0,nexo general re2
+quadratic.1048576,limit,.*[^A-Z]|[A-Z],1048576,-1,100000,0,4e29ad18ab9f42d7c233500771a39d7c852b200baf328fd00fbbe3fecea1eb56,,,0,nexo general

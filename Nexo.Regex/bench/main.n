@@ -1,0 +1,158 @@
+// Adaptación de LangArena 644f217. Ver LICENSE-LangArena.
+// En las vueltas solo se cuentan coincidencias o se construye la salida.
+use regex;
+use std.cli;
+use std.fs;
+use std.time;
+use std.map;
+use std.test;
+
+fn Hex(n: view I64) -> String {
+    let alphabet = "0123456789abcdef";
+    var x = n;
+    var digits = "";
+    while x > 0 {
+        let k = x % 16;
+        digits = "{alphabet.SliceBytes(k, k + 1).Or("")}{digits}";
+        x = x / 16;
+    }
+    return if n == 0 then "0" else digits;
+}
+
+fn MakeLog(lines: view I64) -> String {
+    let methods = ["GET", "POST", "PUT", "DELETE"];
+    let paths = ["/index.html", "/api/users", "/admin", "/images/logo.png", "/etc/passwd", "/wp-admin/setup.php"];
+    let statuses = [200, 201, 301, 302, 400, 401, 403, 404, 500, 502, 503];
+    let agents = ["Mozilla/5.0", "Googlebot/2.1", "curl/7.68.0", "scanner/2.0"];
+    let users = ["john", "jane", "alex", "sarah", "mike", "anna", "david", "elena"];
+    let domains = ["example.com", "gmail.com", "yahoo.com", "hotmail.com", "company.org", "mail.ru"];
+    var out = "";
+    for i in 0..<lines {
+        let domain = domains[i % domains.Len()];
+        var path = paths[i % paths.Len()];
+        if i % 3 == 0 {
+            path = "/login?email={users[i % users.Len()]}{i % 100}@{domain}&password=secret{i % 10000}";
+        } else if i % 5 == 0 {
+            path = "/api/data?token={"abcdef123456".Repeat(i % 3 + 1)}";
+        } else if i % 7 == 0 {
+            path = "/user/profile?session_id=sess_{Hex(i * 12345)}";
+        }
+        edit out.Append("192.168.1.{i % 255 + 1} - - [{i % 31}/Oct/2023:{i % 60}:55:36 +0000] ");
+        edit out.Append("\"{methods[i % 4]} {path} HTTP/1.1\" {statuses[i % statuses.Len()]} 2326 ");
+        edit out.Append("\"http://{domain}\" \"{agents[i % 4]}\"\n");
+    }
+    return move out;
+}
+
+fn MakeTemplate(rows: view I64, vars: edit Map<String, String>) -> String {
+    let first = ["John", "Jane", "Bob", "Alice", "Charlie", "Diana", "Sarah", "Mike"];
+    let last = ["Smith", "Johnson", "Brown", "Taylor", "Wilson", "Davis", "Miller", "Jones"];
+    let cities = ["New York", "Los Angeles", "Chicago", "Houston", "Phoenix", "San Francisco"];
+    var out = "<html><body><h1>{{{{TITLE}}}}</h1><p>";
+    edit out.Append("Lorem {{ipsum}} dolor {{sit}} amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore {{et}} dolore magna aliqua. </p><table>");
+    edit vars.Set("TITLE", "Template title");
+    for i in 0..<rows {
+        if i % 3 == 0 {
+            edit out.Append("<!-- {{comment}} -->");
+        }
+        edit out.Append("<tr><td>{{{{ FIRST_NAME{i} }}}}</td><td>{{{{LAST_NAME{i}}}}}</td><td>{{{{  CITY{i}  }}}}</td>");
+        edit out.Append("<td>{{balance: {i % 100}}}</td></tr>\n");
+        edit vars.Set("FIRST_NAME{i}", first[i % first.Len()]);
+        edit vars.Set("LAST_NAME{i}", last[i % last.Len()]);
+        edit vars.Set("CITY{i}", cities[i % cities.Len()]);
+    }
+    edit out.Append("</table></body></html>");
+    return move out;
+}
+
+fn Djb2(s: view String) -> I64 {
+    var h = 5381;
+    for i in 0..<s.ByteLen() {
+        h = (33 * h + I64(s.ByteAt(i))) % 4294967296;
+    }
+    return h;
+}
+
+fn Logs(large: view Bool, base: view String) -> Result<(), regex.Error> {
+    let warm = if large then 2 else 1;
+    let runs = if large then 10 else 2;
+    let doc = MakeLog(if large then 52000 else 10);
+    let pats = test.Value(fs.ReadLines("bench/patterns.tsv"));
+    AssertEq(pats.Len(), 14);
+    var programs: List<regex.Regex> = [];
+    for i in 0..<13 {
+        let r = regex.Compile(pats[i].Split("\t")[0])?;
+        edit programs.Push(move r);
+    }
+    var counts: List<I64> = [];
+    edit counts.Reserve(13 * (warm + runs));
+    var sum = 0;
+    var start = 0;
+    for i in 0..<warm + runs {
+        if i == warm {
+            start = time.Ticks();
+        }
+        for j in 0..<13 {
+            let n = programs[j].Count(doc)?;
+            edit counts.Push(n);
+            sum = (sum + n) % 4294967296;
+        }
+    }
+    let ns = time.Ticks() - start;
+    Print("{ns} {sum} {doc.ByteLen()} {counts}");
+    if not base.IsEmpty() {
+        test.Value(fs.WriteText("{base}.log", doc));
+    }
+    return Ok(());
+}
+
+fn Render(r: view regex.Regex, doc: view String, vars: view Map<String, String>) -> Result<String, regex.Error> {
+    return r.ReplaceWith(doc, fn(s: view String, c: view regex.Captures) -> String {
+        let span = c.Group(1).Or(regex.Span(0, 0));
+        let key = s.SliceBytes(span.Start, span.End).Or("").Trim();
+        return vars.Get(key).Or("");
+    });
+}
+
+fn Templates(large: view Bool, base: view String) -> Result<(), regex.Error> {
+    let warm = if large then 10 else 1;
+    let runs = if large then 50 else 2;
+    var vars = map.New<String, String>();
+    let doc = MakeTemplate(if large then 50000 else 12, edit vars);
+    let r = regex.Compile("{{{{(.*?)}}}}")?;
+    var lengths: List<I64> = [];
+    edit lengths.Reserve(warm + runs);
+    var rendered = "";
+    var sum = 0;
+    var start = 0;
+    for i in 0..<warm + runs {
+        if i == warm {
+            start = time.Ticks();
+        }
+        rendered = Render(r, doc, vars)?;
+        edit lengths.Push(rendered.ByteLen());
+        sum = (sum + rendered.ByteLen()) % 4294967296;
+    }
+    let ns = time.Ticks() - start;
+    let hash = Djb2(rendered);
+    let n = r.Count(doc)?;
+    Print("{ns} {(sum + hash) % 4294967296} {doc.ByteLen()} {hash} {n} {lengths}");
+    if not base.IsEmpty() {
+        test.Value(fs.WriteText("{base}.tpl", doc));
+        test.Value(fs.WriteText("{base}.out", rendered));
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), regex.Error> {
+    let large = cli.Get(0).Or("test") == "run";
+    let which = cli.Get(1).Or("both");
+    let base = cli.Get(2).Or("");
+    if which != "template" {
+        Logs(large, base)?;
+    }
+    if which != "log" {
+        Templates(large, base)?;
+    }
+    return Ok(());
+}

@@ -1,0 +1,469 @@
+// Contrato del consumidor. Las pruebas grandes están en stress.n.
+use regex;
+use regex.Code;
+use regex.Span;
+use std.test;
+use std.text;
+
+fn Pattern(s: view String) -> regex.Regex {
+    return test.Value(regex.Compile(s));
+}
+
+fn Failure<T>(result: move Result<T, regex.Error>) -> regex.Error {
+    match move result {
+        Ok(_) => {
+            Fail("Se esperaba un error controlado");
+        },
+        Err(move err) => {
+            return move err;
+        }
+    }
+}
+
+fn Group(re: view regex.Regex, s: view String, index: view I64) -> Option<Span> {
+    match test.Value(re.Captures(s)) {
+        Some(c) => {
+            return c.Group(index);
+        },
+        None => {
+            Fail("No hubo coincidencia");
+        }
+    }
+}
+
+fn TestPriority() -> Result<(), regex.Error> {
+    AssertEq(Pattern("ab|a").Find("ab")?, Some(Span(0, 2)));
+    AssertEq(Pattern("ab|a").Find("ac")?, Some(Span(0, 1)));
+    AssertEq(Pattern("a|ab").Find("ab")?, Some(Span(0, 1)));
+    AssertEq(Pattern("a|aa").FullMatch("aa")?, true);
+    AssertEq(Pattern("a|aa").Find("aa")?, Some(Span(0, 1)));
+    AssertEq(Pattern("a+?a").Find("aaa")?, Some(Span(0, 2)));
+    AssertEq(Pattern("a+a").Find("aaa")?, Some(Span(0, 3)));
+    AssertEq(Pattern("a{{2,4}}?").Find("aaaa")?, Some(Span(0, 2)));
+    AssertEq(Pattern("a{{2,4}}").Find("aaaaa")?, Some(Span(0, 4)));
+    AssertEq(Pattern("a{{0,}}").Find("bbb")?, Some(Span(0, 0)));
+    AssertEq(Pattern("a{{,3}}").FullMatch("a{{,3}}")?, true);
+    AssertEq(Pattern("|abc").Find("abc")?, Some(Span(0, 0)));
+    AssertEq(Pattern("abc|").Find("abc")?, Some(Span(0, 3)));
+    let r = Pattern("(a|aa)b");
+    AssertEq(Group(r, "xaab", 0), Some(Span(1, 4)));
+    AssertEq(Group(r, "xaab", 1), Some(Span(1, 3)));
+    return Ok(());
+}
+
+fn TestAssertions() -> Result<(), regex.Error> {
+    AssertEq(Pattern("^$").FullMatch("")?, true);
+    AssertEq(Pattern("a$").IsMatch("a\n")?, false);
+    AssertEq(Pattern("(?m)a$").IsMatch("a\n")?, true);
+    AssertEq(Pattern("(?m)a$").IsMatch("a\r\n")?, false);
+    AssertEq(Pattern("(?m)^a\\r$").Find("z\na\r\n")?, Some(Span(2, 4)));
+    AssertEq(Pattern("(?m)\\Aa").Find("\na", 1)?, None);
+    AssertEq(Pattern("(?m)a\\z").Find("xa", 1)?, Some(Span(1, 2)));
+    AssertEq(Pattern("(?m)a\\z").Find("xa\n", 1)?, None);
+    AssertEq(Pattern("\\ba").Find("ña", 2)?, Some(Span(2, 3)));
+    AssertEq(Pattern("\\ba").Find("ba", 1)?, None);
+    AssertEq(Pattern("\\Ba").Find("ba", 1)?, Some(Span(1, 2)));
+    AssertEq(Pattern("\\B").IsMatch("")?, true);
+    AssertEq(Pattern(".").Count("\n")?, 0);
+    AssertEq(Pattern("(?s).").FullMatch("\n")?, true);
+    AssertEq(Pattern("(?m)^").FindAll("x\n")?, [Span(0, 0), Span(2, 2)]);
+    return Ok(());
+}
+
+fn TestCaptures() {
+    let optional = Pattern("(a)?(b*)");
+    AssertEq(Group(optional, "", 1), None);
+    AssertEq(Group(optional, "", 2), Some(Span(0, 0)));
+    AssertEq(Group(optional, "", -1), None);
+    AssertEq(Group(optional, "", 9223372036854775807), None);
+    AssertEq(Group(Pattern("(a?){{1,}}"), "a", 1), Some(Span(0, 1)));
+    AssertEq(Group(Pattern("(a?)+"), "a", 1), Some(Span(0, 1)));
+    AssertEq(Group(Pattern("(a?)*"), "", 1), Some(Span(0, 0)));
+    AssertEq(Group(Pattern("(a?)*?"), "", 1), None);
+    let last = Pattern("(a(b)?)+");
+    AssertEq(Group(last, "aba", 1), Some(Span(2, 3)));
+    AssertEq(Group(last, "aba", 2), Some(Span(1, 2)));
+    let named = Pattern("(?P<first>a){{0}}(?P<_b2>b)");
+    AssertEq(named.GroupIndex("first"), Some(1));
+    AssertEq(named.GroupIndex("_b2"), Some(2));
+    AssertEq(named.GroupIndex("none"), None);
+    AssertEq(named.GroupIndex(""), None);
+    AssertEq(named.CaptureCount(), 2);
+    AssertEq(Group(named, "b", 1), None);
+    AssertEq(Group(named, "b", 2), Some(Span(0, 1)));
+}
+
+fn TestEmptyIteration() -> Result<(), regex.Error> {
+    let empty = Pattern("");
+    AssertEq(empty.FindAll("")?, [Span(0, 0)]);
+    AssertEq(empty.FindAll("ñ🙂")?, [Span(0, 0), Span(2, 2), Span(6, 6)]);
+    AssertEq(empty.ReplaceLiteral("ñ🙂", "-")?, "-ñ-🙂-");
+    AssertEq(empty.ReplaceLiteral("ñ🙂", "-", 1)?, "-ñ🙂");
+    AssertEq(Pattern("a*").FindAll("ab")?, [Span(0, 1), Span(2, 2)]);
+    AssertEq(Pattern("a*").ReplaceLiteral("ab", "!")?, "!b!");
+    AssertEq(Pattern("(?:)*").Count("🙂")?, 2);
+    AssertEq(Pattern("(?:a?)*").FindAll("aa")?, [Span(0, 2)]);
+    AssertEq(Pattern("(?:a?|b)*?").Count("ab")?, 3);
+    AssertEq(Pattern("()|a").Count("a")?, 2);
+    return Ok(());
+}
+
+fn TestUnicode() -> Result<(), regex.Error> {
+    let sample = test.Value(text.FromScalars([241, 28450, 128578, 769, 0, 1114111]));
+    let each = Pattern("(?s).");
+    let spans = each.FindAll(sample)?;
+    AssertEq(spans, [Span(0, 2), Span(2, 5), Span(5, 9), Span(9, 11), Span(11, 12), Span(12, 16)]);
+    let alpha = Pattern("\\p{{Alphabetic}}");
+    let rest = Pattern("[\\P{{Alphabetic}}]");
+    for x in spans {
+        let part = test.Value(sample.SliceBytes(x.Start, x.End));
+        let yes = text.IsLetter(part.Scalars()[0]);
+        AssertEq(alpha.FullMatch(part)?, yes);
+        AssertEq(rest.FullMatch(part)?, not yes);
+    }
+    AssertEq(Pattern("ñ漢🙂\\x{{301}}\\x00\\x{{10FFFF}}").FullMatch(sample)?, true);
+    AssertEq(Pattern("\\xFF").FullMatch("ÿ")?, true);
+    AssertEq(Pattern("[^ñ]").Count(sample)?, 5);
+    AssertEq(Pattern("[漢-語ñ-øé-ÿ京🙂]").Count("a漢京ñÿ🙂")?, 5);
+    AssertEq(Pattern("[\\W\\d]+").FullMatch("ñ99🙂")?, true);
+    AssertEq(Pattern("[\\w_\\-\\]]+").FullMatch("-_A]")?, true);
+    AssertEq(Pattern("\\s").IsMatch(test.Value(text.FromScalars([11])))?, false);
+    AssertEq(Pattern("\\n\\r\\t\\f\\v\\a").FullMatch(test.Value(text.FromScalars([10, 13, 9, 12, 11, 7])))?, true);
+    AssertEq(Pattern("é").IsMatch("é")?, false);
+    AssertEq(Pattern(".").Count("👍🏽")?, 2);
+    return Ok(());
+}
+
+fn TestFlags() -> Result<(), regex.Error> {
+    AssertEq(Pattern("(?i)[^a]").IsMatch("A")?, false);
+    AssertEq(Pattern("(?i)ñ").IsMatch("Ñ")?, false);
+    AssertEq(Pattern("(?i:a)b").FullMatch("Ab")?, true);
+    AssertEq(Pattern("(?i:a)b").FullMatch("AB")?, false);
+    AssertEq(Pattern("(?i)a|b").FullMatch("B")?, true);
+    AssertEq(Pattern("a(?i)b|c").FullMatch("C")?, true);
+    AssertEq(Pattern("(?i)(?-i:a)b").FullMatch("aB")?, true);
+    AssertEq(Pattern("(?i)(?-i:a)b").FullMatch("AB")?, false);
+    var o = regex.DefaultOptions();
+    o.IgnoreCase = true;
+    o.Multiline = true;
+    o.DotAll = true;
+    let r = regex.CompileWith("^abc.$", o)?;
+    AssertEq(r.Find("x\nABC\n")?, Some(Span(2, 6)));
+    AssertEq((regex.CompileWith("(?im-s:^abc.$)", o)?).IsMatch("x\nABC\n")?, false);
+    return Ok(());
+}
+
+fn TestReplace() -> Result<(), regex.Error> {
+    let r = Pattern("(?P<key>a)(b)?");
+    AssertEq(r.Replace("ab a", "$$-$0-$1-$2")?, "$-ab-a-b $-a-a-");
+    AssertEq(r.Replace("ab", "${{1}}2-${{key}}-${{0}}")?, "a2-a-ab");
+    AssertEq(r.Replace("a", "\\$0")?, "\\a");
+    AssertEq(r.ReplaceLiteral("ab a", "$1\\", 1)?, "$1\\ a");
+    AssertEq(r.ReplaceLiteral("ab a", "X", 0)?, "ab a");
+    AssertEq(r.Replace("ab a", "longer", -1)?, "longer longer");
+    AssertEq(r.Replace("ab a", "")?, " ");
+    AssertEq(r.ReplaceWith("ab a", fn(s: view String, c: view regex.Captures) -> String {
+        return "$1";
+    }, 1)?, "$1 a");
+    AssertEq(r.ReplaceWith("ab a", fn(s: view String, c: view regex.Captures) -> String {
+        return "";
+    })?, " ");
+    for bad in ["$", "${{", "${{}}", "$00", "$01", "$name", "${{0", "${{1x}}"] {
+        AssertEq(Failure(r.Replace("x", bad, 0)).Code, Code.BadTemplate);
+    }
+    for unknown in ["$12", "${{absent}}", "$3", "$999999999999999999999999999"] {
+        AssertEq(Failure(r.Replace("x", unknown)).Code, Code.UnknownGroup);
+    }
+    let many = Pattern("(a)".Repeat(32));
+    AssertEq(many.Replace("a".Repeat(32), "$32${{1}}2")?, "aa2");
+    return Ok(());
+}
+
+fn TestErrors() {
+    for p in ["[", ")", "ñ("] {
+        AssertEq(Failure(regex.Compile(p)).Code, Code.Syntax);
+    }
+    AssertEq(Failure(regex.Compile("ñ(")).Offset, Some(2));
+    for p in ["[z-a]", "[]", "[^]", "[\\d-a]", "[a-\\w]"] {
+        AssertEq(Failure(regex.Compile(p)).Code, Code.BadRange);
+    }
+    for p in ["a{{3,2}}", "a**", "*", "{{2}}", "a{{3,x}}", "^*", "\\B?"] {
+        AssertEq(Failure(regex.Compile(p)).Code, Code.BadRepeat);
+    }
+    for p in ["\\", "\\q", "\\x", "\\x{{D800}}", "\\x{{110000}}", "\\x{{1234567}}", "[\\b]"] {
+        AssertEq(Failure(regex.Compile(p)).Code, Code.BadEscape);
+    }
+    for p in ["(?=a)", "(?!b)", "(?<=a)", "(?<!b)", "(?>a)", "(?R)", "\\1", "\\C", "(?g)", "a++", "\\p{{L}}", "[a&&b]", "[a--b]", "[a[b]]", "[a~~b]", "[[:alpha:]]"] {
+        AssertEq(Failure(regex.Compile(p)).Code, Code.Unsupported);
+    }
+    for p in ["(?P<>a)", "(?P<0>a)", "(?P<ñ>a)", "(?ii)", "(?i-i)", "(?-)", "(?P<{"x".Repeat(65)}>a)"] {
+        AssertEq(Failure(regex.Compile(p)).Code, Code.BadGroup);
+    }
+    AssertEq(Failure(regex.Compile("(?P<x>a)(?P<x>b)")).Code, Code.DuplicateName);
+    AssertEq(Failure(regex.Compile("a{{1001}}")).Code, Code.RepeatLimit);
+    AssertEq(Failure(regex.Compile("a{{{"9".Repeat(4096)}}}")).Code, Code.RepeatLimit);
+    AssertEq(Failure(regex.Compile("(a{{1000}}){{1000}}")).Code, Code.ProgramLimit);
+    AssertEq(Failure(regex.Compile("(?:".Repeat(3000))).Code, Code.NestingLimit);
+    let r = Pattern("a");
+    for from in [-1, 1, 3, 9223372036854775807] {
+        AssertEq(Failure(r.Find("ñ", from)).Code, Code.BadOffset);
+        AssertEq(Failure(r.Captures("ñ", from)).Code, Code.BadOffset);
+    }
+    AssertEq(Failure(r.FindAll("", -2)).Code, Code.BadLimit);
+    AssertEq(Failure(r.Replace("", "", -2)).Code, Code.BadLimit);
+    AssertEq(Failure(r.ReplaceLiteral("", "", -2)).Code, Code.BadLimit);
+    AssertEq(Failure(r.ReplaceWith("", fn(s: view String, c: view regex.Captures) -> String {
+        return s;
+    }, -2)).Code, Code.BadLimit);
+}
+
+fn TestEscape() -> Result<(), regex.Error> {
+    for original in ["", ".*", "foo?^$|()[]{{3}}\\/", "ñ漢🙂", "\\x41\n\\"] {
+        let p = regex.Escape(original)?;
+        AssertEq(Pattern(p).FullMatch(original)?, true);
+    }
+    return Ok(());
+}
+
+fn Threshold<T>(result: move Result<T, regex.Error>, ok: view Bool, code: view Code, max: view I64) {
+    if ok {
+        AssertEq(result.IsOk(), true);
+    } else {
+        let err = Failure(move result);
+        AssertEq(err.Code, code);
+        AssertEq(err.Limit, Some(max));
+        AssertEq(err.Detail.IsEmpty(), false);
+    }
+}
+
+fn TestCompileBudgets() {
+    for n in 2..=4 {
+        let ok = n <= 3;
+        var o = regex.DefaultOptions();
+        o.MaxPatternBytes = 3;
+        Threshold(regex.CompileWith("x".Repeat(n), o), ok, Code.PatternLimit, 3);
+        o = regex.DefaultOptions();
+        o.MaxNesting = 3;
+        let nested = "(?:".Repeat(n).Concat(")".Repeat(n));
+        Threshold(regex.CompileWith(nested, o), ok, Code.NestingLimit, 3);
+        o = regex.DefaultOptions();
+        o.MaxCaptures = 3;
+        Threshold(regex.CompileWith("(a)".Repeat(n), o), ok, Code.CaptureLimit, 3);
+        o = regex.DefaultOptions();
+        o.MaxRepeat = 3;
+        Threshold(regex.CompileWith("a{{{n}}}", o), ok, Code.RepeatLimit, 3);
+        o = regex.DefaultOptions();
+        o.MaxRanges = 3;
+        Threshold(regex.CompileWith("[a]".Repeat(n), o), ok, Code.ClassLimit, 3);
+        o = regex.DefaultOptions();
+        o.MaxProgram = 3;
+        Threshold(regex.CompileWith("a".Repeat(n - 1), o), ok, Code.ProgramLimit, 3);
+    }
+    AssertEq(regex.Compile("(?P<{"x".Repeat(64)}>a)").IsOk(), true);
+    AssertEq(regex.Compile("(?:(a{{1000}}){{1000}}){{0}}").IsOk(), true);
+    AssertEq(regex.Compile("a{{1000}}").IsOk(), true);
+    AssertEq(regex.Compile("(a)".Repeat(32)).IsOk(), true);
+    AssertEq(Failure(regex.Compile("(a)".Repeat(33))).Code, Code.CaptureLimit);
+}
+
+fn TestSearchBudgets() -> Result<(), regex.Error> {
+    for n in 2..=4 {
+        let ok = n <= 3;
+        let s = "a".Repeat(n);
+        var o = regex.DefaultOptions();
+        o.MaxInputBytes = 3;
+        let input = regex.CompileWith(".", o)?;
+        Threshold(input.IsMatch(s), ok, Code.InputLimit, 3);
+        Threshold(input.FindAll(s, 0), ok, Code.InputLimit, 3);
+        o = regex.DefaultOptions();
+        o.MaxTemplateBytes = 3;
+        let plan = regex.CompileWith("x", o)?;
+        Threshold(plan.Replace("y", s, 0), ok, Code.TemplateLimit, 3);
+        AssertEq(plan.ReplaceLiteral("x", s)?, s);
+        o = regex.DefaultOptions();
+        o.MaxResults = 3;
+        let many = regex.CompileWith(".", o)?;
+        Threshold(many.FindAll(s), ok, Code.ResultLimit, 3);
+        AssertEq(many.Count(s)?, n);
+        AssertEq(many.FindAll(s, 0)?.Len(), 0);
+        AssertEq(many.FindAll(s, 1)?.Len(), 1);
+        AssertEq(many.ReplaceWith(s, fn(doc: view String, c: view regex.Captures) -> String {
+            return "b";
+        })?, "b".Repeat(n));
+        o = regex.DefaultOptions();
+        o.MaxOutputBytes = 3;
+        let out = regex.CompileWith("x", o)?;
+        Threshold(out.ReplaceLiteral("x", s), ok, Code.OutputLimit, 3);
+        Threshold(out.Replace(s, "", 0), ok, Code.OutputLimit, 3);
+        Threshold(out.Replace("x".Concat(s), "", 1), ok, Code.OutputLimit, 3);
+    }
+    for n in 3..=5 {
+        var o = regex.DefaultOptions();
+        o.MaxWork = n;
+        let r = regex.CompileWith("a", o)?;
+        Threshold(r.Find("a"), n >= 4, Code.WorkLimit, n);
+        Threshold(r.Replace("a", "x", 1), n >= 5, Code.WorkLimit, n);
+        AssertEq(r.Find("")?, None);
+    }
+    return Ok(());
+}
+
+fn TestWorkspace() -> Result<(), regex.Error> {
+    // Dos instrucciones, sin grupos. Cuatro con un grupo.
+    for i in -1..=1 {
+        var o = regex.DefaultOptions();
+        o.MaxWorkspaceBytes = 208 + i;
+        let r = regex.CompileWith("a", o)?;
+        Threshold(r.Count("a"), i >= 0, Code.WorkspaceLimit, o.MaxWorkspaceBytes);
+        o.MaxWorkspaceBytes = 480 + i;
+        let c = regex.CompileWith("(a)", o)?;
+        Threshold(c.Captures("a"), i >= 0, Code.WorkspaceLimit, o.MaxWorkspaceBytes);
+        AssertEq(c.Count("aaaa")?, 4);
+    }
+    return Ok(());
+}
+
+fn TestInvalidOptions() {
+    let d = regex.DefaultOptions();
+    let max = [d.MaxPatternBytes, d.MaxTemplateBytes, d.MaxNesting, d.MaxCaptures, d.MaxRepeat, d.MaxRanges, d.MaxProgram, d.MaxInputBytes, d.MaxOutputBytes, d.MaxWorkspaceBytes, d.MaxWork, d.MaxResults];
+    for key in 0..<max.Len() {
+        for value in [0, -1, max[key] + 1, 9223372036854775807] {
+            var o = d;
+            if key == 0 {
+                o.MaxPatternBytes = value;
+            }
+            if key == 1 {
+                o.MaxTemplateBytes = value;
+            }
+            if key == 2 {
+                o.MaxNesting = value;
+            }
+            if key == 3 {
+                o.MaxCaptures = value;
+            }
+            if key == 4 {
+                o.MaxRepeat = value;
+            }
+            if key == 5 {
+                o.MaxRanges = value;
+            }
+            if key == 6 {
+                o.MaxProgram = value;
+            }
+            if key == 7 {
+                o.MaxInputBytes = value;
+            }
+            if key == 8 {
+                o.MaxOutputBytes = value;
+            }
+            if key == 9 {
+                o.MaxWorkspaceBytes = value;
+            }
+            if key == 10 {
+                o.MaxWork = value;
+            }
+            if key == 11 {
+                o.MaxResults = value;
+            }
+            let err = Failure(regex.CompileWith("[", o));
+            AssertEq(err.Code, Code.BadOptions);
+            AssertEq(err.Source, regex.Source.Options);
+            AssertEq(err.Limit, Some(max[key]));
+        }
+    }
+}
+
+fn TestReuse() -> Result<(), regex.Error> {
+    var o = regex.DefaultOptions();
+    o.MaxWork = 500;
+    let re = regex.CompileWith(".*[^A-Z]|[A-Z]", o)?;
+    let data = "A".Repeat(60);
+    let a = Failure(re.Count(data));
+    let b = Failure(re.Count(data));
+    AssertEq(a, b);
+    AssertEq(a.Source, regex.Source.Execution);
+    AssertEq(a.Code, Code.WorkLimit);
+    AssertEq(re.Count("XX")?, 2);
+    AssertEq(re.Find("")?, None);
+    AssertEq(re.Find("A")?, Some(Span(0, 1)));
+    AssertEq(re.IsMatch("ø")?, true);
+    AssertEq(re.FindAll("ab")?, [Span(0, 2)]);
+    AssertEq(re.Replace("XY", "$0")?, "XY");
+    return Ok(());
+}
+
+fn UnsupportedAt(pattern: view String, offset: view I64) {
+    let err = Failure(regex.Compile(pattern));
+    AssertEq(err.Source, regex.Source.Pattern);
+    AssertEq(err.Code, Code.Unsupported);
+    AssertEq(err.Offset, Some(offset));
+}
+
+fn TestClassOperators() -> Result<(), regex.Error> {
+    UnsupportedAt("[a||b]", 2);
+    UnsupportedAt("[a-z||A-Z]", 4);
+    UnsupportedAt("[a-z--b]", 4);
+    UnsupportedAt("[ñ||漢]", 3);
+    for symbol in ["|", "&", "~", "-"] {
+        let op = symbol.Repeat(2);
+        for prefix in ["[", "[^", "[a", "[a-z", "[^a-z", "[ñ", "[漢-龍", "[\\d", "ñ[", "(?i)[a-z"] {
+            UnsupportedAt("{prefix}{op}b]", prefix.ByteLen());
+            UnsupportedAt("{prefix}{op}]", prefix.ByteLen());
+        }
+        AssertEq(Pattern("[a\\{symbol}\\{symbol}b]").FullMatch(symbol)?, true);
+        AssertEq(Pattern("[{symbol}\\{symbol}]").FullMatch(symbol)?, true);
+        AssertEq(Pattern("[\\{symbol}{symbol}]").FullMatch(symbol)?, true);
+        if symbol != "-" {
+            AssertEq(Pattern("[a{symbol}b]").FullMatch(symbol)?, true);
+            UnsupportedAt("[!-{op}]", 3);
+        }
+    }
+    AssertEq(Pattern("[-a]").FullMatch("-")?, true);
+    AssertEq(Pattern("[a-z-]").FullMatch("-")?, true);
+    AssertEq(Failure(regex.Compile("[a-z-b]")).Code, Code.BadRange);
+    AssertEq(Pattern("[a\\|\\|b]").FullMatch("|")?, true);
+    AssertEq(Pattern("[a|b]").FullMatch("|")?, true);
+    AssertEq(Pattern("a||b").Find("b")?, Some(Span(0, 0)));
+    return Ok(());
+}
+
+fn TestNonBoundaryUtf8() -> Result<(), regex.Error> {
+    let re = Pattern("\\B");
+    for scalar in ["ñ", "漢", "🙂"] {
+        let doc = "a".Concat(scalar);
+        let end = doc.ByteLen();
+        AssertEq(re.Find(doc)?, Some(Span(end, end)));
+        AssertEq(re.FindAll(doc)?, [Span(end, end)]);
+        AssertEq(re.Find(doc.Concat("b"))?, None);
+        AssertEq(re.ReplaceLiteral(doc, "_")?, doc.Concat("_"));
+    }
+    return Ok(());
+}
+
+fn TestPrefixes() -> Result<(), regex.Error> {
+    // Dos ramas posibles deben conservar su orden. También al plegar.
+    AssertEq(Pattern("ab|ac|d").Find("...ac")?, Some(Span(3, 5)));
+    AssertEq(Pattern("(?i)aa|BB|b").Find("...bb")?, Some(Span(3, 5)));
+    AssertEq(Pattern("a|bc").FullMatch("bc")?, true);
+    AssertEq(Group(Pattern("a(x)|b(y)"), "zby", 2), Some(Span(2, 3)));
+    AssertEq(Pattern("^x|b").Find("axb")?, Some(Span(2, 3)));
+    AssertEq(Pattern("ñ|x").Find("año")?, Some(Span(1, 3)));
+    AssertEq(Pattern("(?s).|x").Find("\nx")?, Some(Span(0, 1)));
+    // La clase y el delimitador han de ser disjuntos, y el salto ha
+    // de retroceder al principio de la racha si encuentra otro escalar.
+    AssertEq(Pattern("[a-z]+@").Find("aa!bc@")?, Some(Span(3, 6)));
+    AssertEq(Pattern("[a-z]+@[a-z]+").Find("ñfoo@a")?, Some(Span(2, 7)));
+    AssertEq(Pattern("[^ ]+ ").Find("a🙂 ")?, Some(Span(0, 6)));
+    AssertEq(Pattern("[a-z]+x").Find("abxx")?, Some(Span(0, 4)));
+    AssertEq(Pattern("[a-z]+?b").Find("abb")?, Some(Span(0, 2)));
+    AssertEq(Pattern("abc").Find("ññabc", 2)?, Some(Span(4, 7)));
+    let nul = test.Value(text.FromScalars([120, 0, 120]));
+    AssertEq(Pattern("\\x00x").Find(nul)?, Some(Span(1, 3)));
+    var o = regex.DefaultOptions();
+    o.MaxWork = 3;
+    let sparse = regex.CompileWith("az", o)?;
+    AssertEq(Failure(sparse.Find("xxxxxxxx", 2)).Code, Code.WorkLimit);
+    AssertEq(Failure(sparse.Find("🙂🙂az")).Code, Code.WorkLimit);
+    AssertEq(Failure((regex.CompileWith("[ab]+@", o)?).Find("aaab!")).Code, Code.WorkLimit);
+    return Ok(());
+}

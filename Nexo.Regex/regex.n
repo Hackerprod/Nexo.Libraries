@@ -1,0 +1,298 @@
+// Expresiones regulares UTF-8 con prioridad de izquierda a derecha.
+
+mod engine;
+use engine.vm;
+use engine.template;
+
+// Intervalo semiabierto de bytes de una cadena UTF-8.
+@derive(Format, PartialEq)
+pub struct Span {
+    pub Start: I64;
+    pub End: I64;
+}
+
+// Diagnósticos estables para decidir sin interpretar el mensaje.
+@derive(Format, PartialEq)
+pub enum Code {
+    Syntax,
+    BadEscape,
+    BadRange,
+    BadRepeat,
+    BadGroup,
+    DuplicateName,
+    Unsupported,
+    BadOffset,
+    BadLimit,
+    BadOptions,
+    BadTemplate,
+    UnknownGroup,
+    PatternLimit,
+    NestingLimit,
+    CaptureLimit,
+    RepeatLimit,
+    ClassLimit,
+    ProgramLimit,
+    InputLimit,
+    TemplateLimit,
+    WorkspaceLimit,
+    WorkLimit,
+    ResultLimit,
+    OutputLimit
+}
+
+@derive(Format, PartialEq)
+pub enum Source {
+    Pattern,
+    Template,
+    Text,
+    Options,
+    Execution
+}
+
+// Offset es una posición en bytes en el origen correspondiente.
+// Limit es el máximo configurado para el recurso identificado por Code.
+@derive(Format, PartialEq)
+pub struct Error {
+    pub Code: Code;
+    pub Source: Source;
+    pub Offset: Option<I64>;
+    pub Detail: String;
+    pub Limit: Option<I64>;
+}
+
+// Límites inclusivos que se pueden reducir con CompileWith.
+pub struct Options {
+    pub IgnoreCase: Bool;
+    pub Multiline: Bool;
+    pub DotAll: Bool;
+    pub MaxPatternBytes: I64;
+    pub MaxNesting: I64;
+    pub MaxCaptures: I64;
+    pub MaxRepeat: I64;
+    pub MaxRanges: I64;
+    pub MaxProgram: I64;
+    pub MaxInputBytes: I64;
+    pub MaxTemplateBytes: I64;
+    pub MaxWorkspaceBytes: I64;
+    pub MaxWork: I64;
+    pub MaxResults: I64;
+    pub MaxOutputBytes: I64;
+}
+
+// Valores predeterminados y máximos de esta versión. Todos los indicadores empiezan desactivados.
+pub fn DefaultOptions() -> Options with no_alloc, no_io, no_block, no_suspend {
+    return Options(false, false, false, 65536, 128, 32, 1000, 8192, 16384, 67108864, 65536, 33554432, 1000000000, 1000000, 67108864);
+}
+
+// Posiciones independientes del documento de origen.
+pub struct Captures {
+    slots: List<I64>;
+}
+
+extend Captures {
+    // El grupo 0 es la coincidencia entera. Un grupo ausente o desconocido da None.
+    pub fn Group(self: view, i: view I64) -> Option<Span> with no_alloc, no_io, no_block, no_suspend {
+        if i < 0 or i >= self.slots.Len() / 2 or self.slots[2 * i] < 0 {
+            return None;
+        }
+        return Some(Span(self.slots[2 * i], self.slots[2 * i + 1]));
+    }
+}
+
+// Programa compilado inmutable, reutilizable entre búsquedas.
+pub struct Regex {
+    program: engine.Program;
+}
+
+// Compila un patrón sin delimitadores externos con los límites predeterminados.
+pub fn Compile(pattern: view String) -> Result<Regex, Error> with no_io, no_block, no_suspend {
+    return CompileWith(pattern, DefaultOptions());
+}
+
+// Valida las opciones antes de analizar el patrón. Cada búsqueda usa un presupuesto nuevo.
+pub fn CompileWith(pattern: view String, options: view Options) -> Result<Regex, Error> with no_io, no_block, no_suspend {
+    let program = engine.Build(pattern, options)?;
+    return Ok(Regex(move program));
+}
+
+// Cita los metacaracteres de un patrón y comprueba el tamaño ya escapado.
+pub fn Escape(text: view String) -> Result<String, Error> with no_io, no_block, no_suspend {
+    let max = DefaultOptions().MaxPatternBytes;
+    if text.ByteLen() > max {
+        return Err(engine.Exceeded(Code.PatternLimit, Source.Text, max, max));
+    }
+    var out = "";
+    var start = 0;
+    var size = text.ByteLen();
+    for pos in 0..<text.ByteLen() {
+        let b = I64(text.ByteAt(pos));
+        // Dólar, paréntesis, cuantificadores, punto, barras, corchetes, acento circunflejo y llaves.
+        if b == 36 or (b >= 40 and b <= 43) or (b >= 45 and b <= 47) or b == 63 or (b >= 91 and b <= 94) or (b >= 123 and b <= 125) {
+            if size == max {
+                return Err(engine.Exceeded(Code.PatternLimit, Source.Text, pos, max));
+            }
+            size += 1;
+            edit out.Append(text.SliceBytes(start, pos).Or(""));
+            edit out.Append("\\");
+            start = pos;
+        }
+    }
+    if start == 0 and size == text.ByteLen() {
+        return Ok(text);
+    }
+    edit out.Append(text.SliceBytes(start, text.ByteLen()).Or(""));
+    return Ok(move out);
+}
+
+fn Exists(p: view engine.Program, s: view String, full: view Bool) -> Result<Bool, Error> {
+    var w = vm.Prepare(p, s, 0, false)?;
+    var slots: List<I64> = [];
+    let state = vm.Search(p, s, edit w, edit slots, full, true);
+    if state < 0 {
+        return Err(vm.Exhausted(p, w));
+    }
+    return Ok(state == 1);
+}
+
+fn Tally(p: view engine.Program, s: view String, w: edit vm.Work, slots: edit List<I64>) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    var count = 0;
+    while true {
+        let state = vm.Next(p, s, edit w, edit slots);
+        if state < 0 {
+            return -1;
+        }
+        if state == 0 {
+            return count;
+        }
+        count += 1;
+    }
+}
+
+extend Regex {
+    // Indica si hay alguna coincidencia, sin registrar grupos.
+    pub fn IsMatch(self: view, s: view String) -> Result<Bool, Error> with no_io, no_block, no_suspend {
+        return Exists(self.program, s, false);
+    }
+
+    // Exige que un camino viable abarque todo el documento.
+    pub fn FullMatch(self: view, s: view String) -> Result<Bool, Error> with no_io, no_block, no_suspend {
+        return Exists(self.program, s, true);
+    }
+
+    // Primer rango desde la frontera from, sin recortar el contexto.
+    pub fn Find(self: view, s: view String, from: view I64 = 0) -> Result<Option<Span>, Error> with no_io, no_block, no_suspend {
+        var w = vm.Prepare(self.program, s, from, false)?;
+        var slots: List<I64> = [];
+        let state = vm.Search(self.program, s, edit w, edit slots, false, false);
+        if state < 0 {
+            return Err(vm.Exhausted(self.program, w));
+        }
+        if state == 0 {
+            return Ok(None);
+        }
+        return Ok(Some(w.Hit));
+    }
+
+    // Recuento global sin guardar rangos ni capturas.
+    pub fn Count(self: view, s: view String) -> Result<I64, Error> with no_io, no_block, no_suspend {
+        var w = vm.Prepare(self.program, s, 0, false)?;
+        var slots: List<I64> = [];
+        let count = Tally(self.program, s, edit w, edit slots);
+        if count < 0 {
+            return Err(vm.Exhausted(self.program, w));
+        }
+        return Ok(count);
+    }
+
+    // Rangos no solapados. Con -1 devuelve todos o un error de límite.
+    pub fn FindAll(self: view, s: view String, limit: view I64 = -1) -> Result<List<Span>, Error> with no_io, no_block, no_suspend {
+        template.Validate(self.program, s, limit)?;
+        var spans: List<Span> = [];
+        if limit == 0 {
+            return Ok(move spans);
+        }
+        var w = vm.Prepare(self.program, s, 0, false)?;
+        var slots: List<I64> = [];
+        while spans.Len() != limit {
+            let state = vm.Next(self.program, s, edit w, edit slots);
+            if state < 0 {
+                return Err(vm.Exhausted(self.program, w));
+            }
+            if state == 0 {
+                break;
+            }
+            if spans.Len() == self.program.Config.MaxResults {
+                return Err(engine.Exceeded(Code.ResultLimit, Source.Execution, w.Hit.Start, self.program.Config.MaxResults));
+            }
+            edit spans.Push(w.Hit);
+        }
+        return Ok(move spans);
+    }
+
+    // Número de grupos definidos, excluida la coincidencia entera.
+    pub fn CaptureCount(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.program.Names.Len();
+    }
+
+    // Índice del grupo con ese nombre, o None.
+    pub fn GroupIndex(self: view, name: view String) -> Option<I64> with no_alloc, no_io, no_block, no_suspend {
+        return engine.FindName(self.program.Names, name);
+    }
+
+    // Capturas de la primera coincidencia a partir de from.
+    pub fn Captures(self: view, s: view String, from: view I64 = 0) -> Result<Option<Captures>, Error> with no_io, no_block, no_suspend {
+        var w = vm.Prepare(self.program, s, from, true)?;
+        var slots = vm.Slots(self.program);
+        let state = vm.Search(self.program, s, edit w, edit slots, false, false);
+        if state < 0 {
+            return Err(vm.Exhausted(self.program, w));
+        }
+        if state == 0 {
+            return Ok(None);
+        }
+        return Ok(Some(Captures(move slots)));
+    }
+
+    // Interpreta una sola vez la plantilla con referencias de grupo.
+    pub fn Replace(self: view, s: view String, template: view String, limit: view I64 = -1) -> Result<String, Error> with no_io, no_block, no_suspend {
+        return engine.template.Apply(self.program, s, template, limit, false);
+    }
+
+    // Inserta text literalmente, incluidos dólares y barras inversas.
+    pub fn ReplaceLiteral(self: view, s: view String, text: view String, limit: view I64 = -1) -> Result<String, Error> with no_io, no_block, no_suspend {
+        return template.Apply(self.program, s, text, limit, true);
+    }
+
+    // Invoca f una vez por coincidencia elegida e inserta su retorno literal.
+    pub fn ReplaceWith<F: Call(view String, view Captures) -> String with {create(unrestricted), copy(unrestricted), call(no_io, no_block, no_suspend), drop(unrestricted)}>(self: view, s: view String, f: view F, limit: view I64 = -1) -> Result<String, Error> with no_io, no_block, no_suspend {
+        template.Validate(self.program, s, limit)?;
+        if limit == 0 {
+            return template.Original(self.program, s);
+        }
+        var w = vm.Prepare(self.program, s, 0, true)?;
+        var c = Captures(vm.Slots(self.program));
+        let max = self.program.Config.MaxOutputBytes;
+        var copied = 0;
+        var count = 0;
+        var out = "";
+        while count != limit {
+            let state = vm.Next(self.program, s, edit w, edit c.slots);
+            if state < 0 {
+                return Err(vm.Exhausted(self.program, w));
+            }
+            if state == 0 {
+                break;
+            }
+            template.Append(edit out, s, copied, w.Hit.Start, max)?;
+            let value = f(s, c);
+            template.Append(edit out, value, 0, value.ByteLen(), max)?;
+            copied = w.Hit.End;
+            count += 1;
+        }
+        if count == 0 {
+            return template.Original(self.program, s);
+        }
+        template.Append(edit out, s, copied, s.ByteLen(), max)?;
+        return Ok(move out);
+    }
+}

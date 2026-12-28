@@ -1,0 +1,37 @@
+// Consumo desde otro paquete. Los resultados se comprueban en ambos modos.
+use std.map;
+
+fn Main() -> Result<(), regex.Error> {
+    let r = regex.Compile("{{{{(.*?)}}}}")?;
+    var table = map.New<String, String>();
+    edit table.Set("name", "$1");
+    let doc = "hola {{{{ name }}}}{{{{ausente}}}}";
+    let rendered = r.ReplaceWith(doc, fn(s: view String, c: view regex.Captures) -> String {
+        let key = c.Group(1).Or(regex.Span(0, 0));
+        return table.Get(s.SliceBytes(key.Start, key.End).Or("").Trim()).Or("");
+    })?;
+    AssertEq(rendered, "hola $1");
+    let opts = regex.DefaultOptions();
+    let key = regex.CompileWith("(?P<key>[a-z]+)", opts)?;
+    AssertEq(key.IsMatch("ñok")?, true);
+    AssertEq(key.FullMatch("ñok")?, false);
+    AssertEq(key.Find("ñok", from: 2)?, Some(regex.Span(2, 4)));
+    AssertEq(key.CaptureCount(), 1);
+    AssertEq(key.GroupIndex("key"), Some(1));
+    match key.Captures("ñok")? {
+        None => {
+            Fail("Falta una coincidencia");
+        },
+        Some(c) => {
+            AssertEq(c.Group(1), Some(regex.Span(2, 4)));
+        }
+    }
+    AssertEq(key.Count("a b")?, 2);
+    AssertEq(key.FindAll("a b", limit: 1)?, [regex.Span(0, 1)]);
+    AssertEq(key.Replace("abc", "<${{key}}>")?, "<abc>");
+    AssertEq(key.ReplaceLiteral("abc", "$1")?, "$1");
+    let quoted = regex.Compile(regex.Escape(".*")?)?;
+    AssertEq(quoted.FullMatch(".*")?, true);
+    Print(rendered);
+    return Ok(());
+}

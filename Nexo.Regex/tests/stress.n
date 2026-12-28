@@ -1,0 +1,106 @@
+// Pruebas de aceptación del binario optimizado que recorren documentos
+// de varios MiB. Solo se usa la API del consumidor.
+use regex;
+use std.test;
+
+fn Expect<T>(result: move Result<T, regex.Error>, code: view regex.Code) {
+    match move result {
+        Ok(_) => {
+            Fail("El límite no se aplicó");
+        },
+        Err(err) => {
+            AssertEq(err.Code, code);
+            AssertEq(err.Limit.IsSome(), true);
+        }
+    }
+}
+
+fn Sum(pattern: view String, block: view String, expected: view I64, starts: view I64, ends: view I64) -> Result<(), regex.Error> {
+    let s = block.Repeat(8388608 / block.ByteLen());
+    let re = regex.Compile(pattern)?;
+    AssertEq(re.Count(s)?, expected);
+    Expect(re.FindAll(s), regex.Code.ResultLimit);
+    var pos = 0;
+    var n = 0;
+    var a = 0;
+    var b = 0;
+    while true {
+        match re.Find(s, pos)? {
+            None => {
+                break;
+            },
+            Some(hit) => {
+                AssertEq(hit.End > hit.Start and hit.Start >= pos, true);
+                a += hit.Start;
+                b += hit.End;
+                pos = hit.End;
+                n += 1;
+            }
+        }
+    }
+    AssertEq(n, expected);
+    AssertEq(a, starts);
+    AssertEq(b, ends);
+    Print("rangos {pattern} {s.ByteLen()} {n} {a} {b} ResultLimit");
+    return Ok(());
+}
+
+fn LargeInputs() -> Result<(), regex.Error> {
+    let input = "a".Repeat(1048576).Concat("!");
+    for pattern in ["^(a+)+$", "^(a|aa)+$", "^(a?)*b$"] {
+        let re = regex.Compile(pattern)?;
+        AssertEq(re.IsMatch(input)?, false);
+        AssertEq(re.Find(input)?, None);
+        AssertEq(re.Captures(input)?.IsNone(), true);
+        Print("rechazo {pattern} {input.ByteLen()}");
+    }
+    let empty = regex.Compile("")?;
+    let million = "a".Repeat(1000000);
+    AssertEq(empty.Count(million)?, 1000001);
+    AssertEq(empty.FindAll(million, 1000000)?.Len(), 1000000);
+    Expect(empty.FindAll(million), regex.Code.ResultLimit);
+    Print("vacíos 1000001 ResultLimit");
+    let re = regex.Compile("(a+)")?;
+    let whole = "a".Repeat(1048576);
+    Expect(re.Replace(whole, "$1".Repeat(65)), regex.Code.OutputLimit);
+    AssertEq(re.Replace(whole, "$1".Repeat(64))?.ByteLen(), 67108864);
+    AssertEq(re.Replace("a", "$1")?, "a");
+    Print("salida 67108864 OutputLimit");
+    for n in 65535..=65537 {
+        let text = "b".Repeat(n);
+        AssertEq(regex.Escape(text).IsOk(), n <= 65536);
+        let raw = ".".Repeat(n / 2).Concat("b".Repeat(n % 2));
+        AssertEq(regex.Escape(raw).IsOk(), n <= 65536);
+        AssertEq(re.Replace("z", text, 0).IsOk(), n <= 65536);
+    }
+    return Ok(());
+}
+
+fn Compilation() -> Result<(), regex.Error> {
+    Expect(regex.Compile("(?:".Repeat(20000)), regex.Code.NestingLimit);
+    Expect(regex.Compile("a{{{"9".Repeat(60000)}}}"), regex.Code.RepeatLimit);
+    Expect(regex.Compile("a".Repeat(65537)), regex.Code.PatternLimit);
+    Expect(regex.Compile("a".Repeat(65536)), regex.Code.ProgramLimit);
+    Expect(regex.Compile("|".Repeat(65536)), regex.Code.ProgramLimit);
+    Expect(regex.Compile("[a]".Repeat(8193)), regex.Code.ClassLimit);
+    let long = regex.Compile("a".Repeat(16383))?;
+    AssertEq(long.FullMatch("a".Repeat(16383))?, true);
+    Expect(regex.Compile("a".Repeat(16384)), regex.Code.ProgramLimit);
+    let alt = regex.Compile("|".Repeat(8191))?;
+    AssertEq(alt.FullMatch("")?, true);
+    let groups = regex.Compile("()".Repeat(32).Concat("a".Repeat(16287)))?;
+    Expect(groups.Captures("a".Repeat(16287)), regex.Code.WorkLimit);
+    let anchored = regex.Compile("^".Concat("()".Repeat(32)).Concat("a".Repeat(16286)))?;
+    AssertEq(anchored.Captures("a".Repeat(16286))?.IsSome(), true);
+    Print("programa 16384 grupos 32");
+    return Ok(());
+}
+
+fn Main() -> Result<(), regex.Error> {
+    Compilation()?;
+    LargeInputs()?;
+    Sum("[A-Za-z]+", "abc 123 ", 1048576, 4398042316800, 4398045462528)?;
+    Sum(".", "ñ 漢 🙂 ", 4194300, 17592147596650, 17592155985250)?;
+    Sum("[^ ]+", "ñ 漢 🙂 ", 2097150, 8796070652600, 8796076944050)?;
+    return Ok(());
+}

@@ -1,0 +1,174 @@
+// Construcción de Thompson en postorden sin pila nativa.
+// Antes de parchear, una salida encadena la siguiente pendiente o -1.
+// El par 2*i y 2*i+1 designa las dos salidas de la instrucción i.
+use super.Inst;
+use super.parser;
+
+struct Frag {
+    start: I64;
+    first: I64;
+    last: I64;
+}
+
+struct Task {
+    index: I64;
+    finish: Bool;
+}
+
+fn Append(code: edit List<Inst>, op: view I64, arg: view I64) -> Frag {
+    let pc = code.Len();
+    edit code.Push(Inst(op, arg, -1, -1));
+    return Frag(pc, pc * 2, pc * 2);
+}
+
+fn Link(code: edit List<Inst>, slot: view I64, target: view I64) -> I64 {
+    let pc = slot / 2;
+    if slot % 2 == 0 {
+        let old = code[pc].Next;
+        code[pc].Next = target;
+        return old;
+    }
+    let old = code[pc].Other;
+    code[pc].Other = target;
+    return old;
+}
+
+fn Patch(code: edit List<Inst>, f: view Frag, pc: view I64) {
+    var slot = f.first;
+    while slot >= 0 {
+        slot = Link(edit code, slot, pc);
+    }
+}
+
+fn Seq(code: edit List<Inst>, a: view Frag, b: view Frag) -> Frag {
+    Patch(edit code, a, b.start);
+    return Frag(a.start, b.first, b.last);
+}
+
+fn Alt(code: edit List<Inst>, a: view Frag, b: view Frag) -> Frag {
+    let pc = code.Len();
+    edit code.Push(Inst(super.Split, 0, a.start, b.start));
+    Drop(Link(edit code, a.last, b.first));
+    return Frag(pc, a.first, b.last);
+}
+
+fn Choice(code: edit List<Inst>, body: view Frag, lazy: view Bool) -> Frag {
+    let pc = code.Len();
+    let next = if lazy then -1 else body.start;
+    let other = if lazy then body.start else -1;
+    edit code.Push(Inst(super.Split, 0, next, other));
+    let slot = 2 * pc + (if lazy then 0 else 1);
+    return Frag(pc, slot, slot);
+}
+
+fn Maybe(code: edit List<Inst>, body: view Frag, lazy: view Bool) -> Frag {
+    let branch = Choice(edit code, body, lazy);
+    Drop(Link(edit code, body.last, branch.first));
+    return Frag(branch.start, body.first, branch.last);
+}
+
+fn Take(parts: edit List<Frag>) -> Frag {
+    return (edit parts.Pop()).Or(Frag(-1, -1, -1));
+}
+
+fn Copies(node: view parser.Node) -> I64 {
+    return if node.Max >= 0 then node.Max else if node.Min > 0 then node.Min else 1;
+}
+
+fn Repeated(code: edit List<Inst>, parts: edit List<Frag>, node: view parser.Node, nullable: view Bool) -> Frag {
+    let body = Take(edit parts);
+    var tail = body;
+    if node.Max < 0 {
+        let loop = Choice(edit code, body, node.Lazy);
+        Patch(edit code, body, loop.start);
+        tail = Frag(body.start, loop.first, loop.last);
+        if node.Min == 0 {
+            // Para un cuerpo anulable el camino de la primera participación
+            // debe preceder a la salida vacía de una estrella codiciosa.
+            if nullable {
+                return Maybe(edit code, tail, node.Lazy);
+            }
+            return loop;
+        }
+    } else if node.Max > node.Min {
+        tail = Maybe(edit code, tail, node.Lazy);
+    }
+    var i = Copies(node) - 1;
+    while i > 0 {
+        i -= 1;
+        let head = Take(edit parts);
+        tail = Seq(edit code, head, tail);
+        if i >= node.Min {
+            tail = Maybe(edit code, tail, node.Lazy);
+        }
+    }
+    return tail;
+}
+
+fn Finish(code: edit List<Inst>, parts: edit List<Frag>, node: view parser.Node, nullable: view Bool) -> Frag {
+    if node.Op == parser.Repeat {
+        return Repeated(edit code, edit parts, node, nullable);
+    }
+    let right = Take(edit parts);
+    if node.Op == parser.Group {
+        let begin = Append(edit code, super.Save, node.Arg * 2);
+        let end = Append(edit code, super.Save, node.Arg * 2 + 1);
+        let group = Seq(edit code, begin, right);
+        return Seq(edit code, group, end);
+    }
+    let left = Take(edit parts);
+    if node.Op == super.Split {
+        return Alt(edit code, left, right);
+    }
+    return Seq(edit code, left, right);
+}
+
+pub fn Emit(tree: view parser.Tree, code: edit List<Inst>) -> I64 with no_io, no_block, no_suspend {
+    let root = tree.Nodes[tree.Root];
+    edit code.Reserve(root.Cost + 1);
+    var tasks = [Task(tree.Root, false)];
+    var parts: List<Frag> = [];
+    while not tasks.IsEmpty() {
+        let task = (edit tasks.Pop()).Or(Task(0, false));
+        let node = tree.Nodes[task.index];
+        if node.Left < 0 {
+            let part = Append(edit code, node.Op, node.Arg);
+            edit parts.Push(part);
+        } else if task.finish {
+            let part = Finish(edit code, edit parts, node, tree.Nodes[node.Left].Width == 0);
+            edit parts.Push(part);
+        } else {
+            edit tasks.Push(Task(task.index, true));
+            if node.Right >= 0 {
+                edit tasks.Push(Task(node.Right, false));
+            }
+            let n = if node.Op == parser.Repeat then Copies(node) else 1;
+            for i in 0..<n {
+                edit tasks.Push(Task(node.Left, false));
+            }
+        }
+    }
+    let expr = Take(edit parts);
+    let accept = Append(edit code, super.Accept, 0);
+    Patch(edit code, expr, accept.start);
+    return expr.start;
+}
+
+fn TestProgram() -> Result<(), package.Error> {
+    for p in ["", "(?:)*", "(a?)*?", "(a?){{1,}}", "(x|y){{2,4}}", "a|b|c|", "([abc]){{100}}", "x{{0}}"] {
+        let t = parser.Parse(p, package.DefaultOptions())?;
+        var code: List<Inst> = [];
+        let entry = Emit(t, edit code);
+        AssertEq(code.Len(), t.Nodes[t.Root].Cost + 1);
+        AssertEq(entry >= 0 and entry < code.Len(), true);
+        for op in code {
+            if op.Op != super.Accept {
+                AssertEq(op.Next >= 0 and op.Next < code.Len(), true);
+            }
+            if op.Op == super.Split {
+                AssertEq(op.Other >= 0 and op.Other < code.Len(), true);
+            }
+        }
+    }
+    return Ok(());
+}

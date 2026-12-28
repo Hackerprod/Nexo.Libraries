@@ -1,0 +1,189 @@
+// Plan de sustitución. Cada pieza es un tramo literal de la plantilla o
+// un índice resuelto. Las barras inversas no reciben trato especial.
+use package.Code;
+use package.Source;
+use package.Error;
+use super.Program;
+use super.utf;
+use super.vm;
+
+struct Part {
+    begin: I64;
+    end: I64;
+    group: I64;
+}
+
+fn Invalid(code: view Code, pos: view I64) -> Error {
+    let detail = if code == Code.UnknownGroup then "La referencia no identifica un grupo" else "Referencia de plantilla mal formada";
+    return Error(code, Source.Template, Some(pos), detail, None);
+}
+
+fn Reference(s: view String, pos: edit I64, names: view List<String>, at: view I64) -> Result<I64, Error> {
+    let braces = utf.Byte(s, pos) == 123;
+    if braces {
+        pos += 1;
+    }
+    let begin = pos;
+    let first = utf.Byte(s, pos);
+    var index = -1;
+    if utf.Digit(first) {
+        index = 0;
+        while utf.Digit(utf.Byte(s, pos)) {
+            if index <= 32 {
+                index = index * 10 + utf.Byte(s, pos) - 48;
+            }
+            pos += 1;
+        }
+        if first == 48 and pos > begin + 1 {
+            return Err(Invalid(Code.BadTemplate, at));
+        }
+    } else if braces and utf.Word(first) {
+        while utf.Word(utf.Byte(s, pos)) {
+            pos += 1;
+        }
+        if pos > begin + 64 {
+            return Err(Invalid(Code.BadTemplate, at));
+        }
+        let name = s.SliceBytes(begin, pos).Or("");
+        index = super.FindName(names, name).Or(-1);
+    } else {
+        return Err(Invalid(Code.BadTemplate, at));
+    }
+    if braces {
+        if utf.Byte(s, pos) != 125 {
+            return Err(Invalid(Code.BadTemplate, at));
+        }
+        pos += 1;
+    }
+    if index < 0 or index > names.Len() {
+        return Err(Invalid(Code.UnknownGroup, at));
+    }
+    return Ok(index);
+}
+
+fn Plan(p: view Program, s: view String) -> Result<List<Part>, Error> {
+    let max = p.Config.MaxTemplateBytes;
+    if s.ByteLen() > max {
+        return Err(super.Exceeded(Code.TemplateLimit, Source.Template, max, max));
+    }
+    var parts: List<Part> = [];
+    var pos = 0;
+    var begin = 0;
+    while pos < s.ByteLen() {
+        if utf.Byte(s, pos) != 36 {
+            pos += 1;
+            continue;
+        }
+        let at = pos;
+        if begin < at {
+            edit parts.Push(Part(begin, at, -1));
+        }
+        pos += 1;
+        if utf.Byte(s, pos) == 36 {
+            edit parts.Push(Part(at, pos, -1));
+            pos += 1;
+        } else {
+            let group = Reference(s, edit pos, p.Names, at)?;
+            edit parts.Push(Part(at, pos, group));
+        }
+        begin = pos;
+    }
+    if begin < pos {
+        edit parts.Push(Part(begin, pos, -1));
+    }
+    return Ok(move parts);
+}
+
+pub fn Append(out: edit String, s: view String, start: view I64, end: view I64, max: view I64) -> Result<(), Error> with no_io, no_block, no_suspend {
+    if end - start > max - out.ByteLen() {
+        return Err(super.Exceeded(Code.OutputLimit, Source.Execution, out.ByteLen(), max));
+    }
+    if end > start {
+        if start == 0 and end == s.ByteLen() {
+            edit out.Append(s);
+        } else {
+            edit out.Append(s.SliceBytes(start, end).Or(""));
+        }
+    }
+    return Ok(());
+}
+
+pub fn Validate(p: view Program, s: view String, limit: view I64) -> Result<(), Error> with no_io, no_block, no_suspend {
+    if limit < -1 {
+        return Err(Error(Code.BadLimit, Source.Options, None, "El límite debe ser -1 o no negativo", None));
+    }
+    if s.ByteLen() > p.Config.MaxInputBytes {
+        return Err(super.Exceeded(Code.InputLimit, Source.Text, p.Config.MaxInputBytes, p.Config.MaxInputBytes));
+    }
+    return Ok(());
+}
+
+pub fn Original(p: view Program, s: view String) -> Result<String, Error> with no_io, no_block, no_suspend {
+    if s.ByteLen() > p.Config.MaxOutputBytes {
+        return Err(super.Exceeded(Code.OutputLimit, Source.Execution, 0, p.Config.MaxOutputBytes));
+    }
+    return Ok(s);
+}
+
+pub fn Apply(p: view Program, s: view String, template: view String, limit: view I64, literal: view Bool) -> Result<String, Error> with no_io, no_block, no_suspend {
+    Validate(p, s, limit)?;
+    var plan: List<Part> = [];
+    var groups = false;
+    if not literal {
+        plan = Plan(p, template)?;
+        for part in plan {
+            if part.group > 0 {
+                groups = true;
+            }
+        }
+    }
+    if limit == 0 {
+        return Original(p, s);
+    }
+    let max = p.Config.MaxOutputBytes;
+    var w = vm.Prepare(p, s, 0, groups)?;
+    var slots: List<I64> = [];
+    if groups {
+        slots = vm.Slots(p);
+    }
+    var copied = 0;
+    var count = 0;
+    var out = "";
+    while count != limit {
+        let state = vm.Next(p, s, edit w, edit slots);
+        if state < 0 {
+            return Err(vm.Exhausted(p, w));
+        }
+        if state == 0 {
+            break;
+        }
+        Append(edit out, s, copied, w.Hit.Start, max)?;
+        if literal {
+            Append(edit out, template, 0, template.ByteLen(), max)?;
+        } else {
+            for part in plan {
+                if w.Left == 0 {
+                    return Err(vm.Exhausted(p, w));
+                }
+                w.Left -= 1;
+                if part.group < 0 {
+                    Append(edit out, template, part.begin, part.end, max)?;
+                } else if part.group == 0 {
+                    Append(edit out, s, w.Hit.Start, w.Hit.End, max)?;
+                } else {
+                    let index = part.group * 2;
+                    if slots[index] >= 0 {
+                        Append(edit out, s, slots[index], slots[index + 1], max)?;
+                    }
+                }
+            }
+        }
+        count += 1;
+        copied = w.Hit.End;
+    }
+    if count == 0 {
+        return Original(p, s);
+    }
+    Append(edit out, s, copied, s.ByteLen(), max)?;
+    return Ok(move out);
+}

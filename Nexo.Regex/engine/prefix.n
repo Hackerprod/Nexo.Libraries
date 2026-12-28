@@ -1,0 +1,133 @@
+// Conjunto conservador de comienzos ASCII. Las aserciones no consumen
+// bytes y una concatenación alcanza la derecha solo si la izquierda se
+// puede recorrer sin consumo. Ningún byte no ASCII se descarta aquí.
+use super.classes;
+use super.parser;
+use super.Inst;
+use std.core;
+use std.text;
+
+pub struct Filter {
+    pub Enabled: Bool;
+    pub Bits: classes.Mask;
+    pub Simple: I64;
+    pub Single: I64;
+    pub Probe: String;
+    pub Stop: I64;
+    pub Dispatch: List<I64>;
+}
+
+fn Direct(code: view List<Inst>, start: view I64) -> I64 {
+    let head = code[start];
+    if head.Op > super.Dot {
+        return 0;
+    }
+    let tail = code[head.Next];
+    if tail.Op == super.Accept {
+        return 1;
+    }
+    if tail.Op == super.Split and tail.Next == start and code[tail.Other].Op == super.Accept {
+        return 2;
+    }
+    return 0;
+}
+
+// Para alternativas cuyo primer paso es literal, a menudo solo una
+// rama puede consumir el byte actual. Cuando hay dos, volver al comienzo
+// original para que decida la prioridad de la máquina.
+fn Branch(entries: edit List<I64>, at: view I64, pc: view I64, root: view I64) {
+    entries[at] = if entries[at] < 0 then pc else root;
+}
+
+fn Routes(code: view List<Inst>, root: view I64) -> List<I64> {
+    var entries = core.FillList(-1, 128);
+    var pending = [root];
+    var seen = core.FillList(false, code.Len());
+    while not pending.IsEmpty() {
+        let pc = (edit pending.Pop()).Or(0);
+        if seen[pc] {
+            continue;
+        }
+        seen[pc] = true;
+        let inst = code[pc];
+        if inst.Op == super.Split {
+            edit pending.Push(inst.Next);
+            edit pending.Push(inst.Other);
+        } else if inst.Op == super.Rune and inst.Arg < 128 {
+            Branch(edit entries, inst.Arg, pc, root);
+        } else if inst.Op == super.Fold {
+            Branch(edit entries, inst.Arg, pc, root);
+            Branch(edit entries, inst.Arg - 32, pc, root);
+        } else {
+            return [];
+        }
+    }
+    return move entries;
+}
+
+// En C+L, si L es un literal ajeno a C, todos los inicios de la misma
+// racha de C necesitan que su primer byte exterior sea L.
+fn Delimiter(t: view parser.Tree, code: view List<Inst>, start: view I64) -> I64 {
+    let first = code[start];
+    if first.Op != super.ClassOp {
+        return -1;
+    }
+    let branch = code[first.Next];
+    if branch.Op != super.Split or branch.Next != start {
+        return -1;
+    }
+    let next = code[branch.Other];
+    if next.Op != super.Rune or next.Arg >= 128 or classes.Has(t.Classes[first.Arg].Bits, next.Arg) {
+        return -1;
+    }
+    return next.Arg;
+}
+
+pub fn Build(t: view parser.Tree, code: view List<Inst>, start: view I64) -> Filter with no_io, no_block, no_suspend {
+    var bits = classes.Empty();
+    if not super.Optimize or t.Nodes[t.Root].Width == 0 {
+        return Filter(false, bits, 0, -1, "", -1, []);
+    }
+    let simple = Direct(code, start);
+    var single = -1;
+    var pending = [t.Root];
+    while not pending.IsEmpty() {
+        let index = (edit pending.Pop()).Or(0);
+        let a = t.Nodes[index];
+        if a.Op == super.Rune or a.Op == super.Fold {
+            if a.Op != super.Rune or a.Arg >= 128 or (single != -1 and single != a.Arg) {
+                single = -2;
+            } else {
+                single = a.Arg;
+            }
+            if a.Arg < 128 {
+                classes.Include(edit bits, a.Arg);
+            }
+            if a.Op == super.Fold {
+                classes.Include(edit bits, a.Arg - 32);
+            }
+        } else if a.Op == super.ClassOp {
+            single = -2;
+            let mask = t.Classes[a.Arg].Bits;
+            bits.Low = bits.Low.BitOr(mask.Low);
+            bits.High = bits.High.BitOr(mask.High);
+        } else if a.Op == super.Dot {
+            return Filter(false, bits, simple, -1, "", -1, []);
+        } else if a.Left >= 0 {
+            edit pending.Push(a.Left);
+            if a.Right >= 0 and (a.Op == super.Split or t.Nodes[a.Left].Width == 0) {
+                edit pending.Push(a.Right);
+            }
+        }
+    }
+    var probe = "";
+    if single >= 0 {
+        probe = text.FromScalars([single]).Or("");
+    }
+    var routes: List<I64> = [];
+    if t.Nodes[t.Root].Op == super.Split {
+        routes = Routes(code, start);
+    }
+    let stop = Delimiter(t, code, start);
+    return Filter(true, bits, simple, single, move probe, stop, move routes);
+}
