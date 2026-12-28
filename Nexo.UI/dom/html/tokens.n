@@ -1,0 +1,235 @@
+// Avances sobre el prefijo ya normalizado. Los intervalos de texto
+// resultantes empiezan y terminan en fronteras UTF-8.
+use package.dom.names;
+
+pub fn Letter(b: view U8) -> Bool with no_alloc, no_io {
+    let lower = names.Lower(b);
+    return lower >= 97 and lower <= 122;
+}
+
+pub fn NameByte(b: view U8) -> Bool with no_alloc, no_io {
+    return Letter(b) or (b >= 48 and b <= 57) or b == 45 or b == 95 or b == 58 or b == 46;
+}
+
+pub fn Boundary(b: view U8) -> Bool with no_alloc, no_io {
+    return b == 62 or b == 47 or names.Space(b);
+}
+
+// VT también separa nombres, pero no separa valores sin comillas.
+pub fn SkipSpace(s: view String, at: edit I64, limit: view I64) with no_alloc, no_io {
+    while at < limit and (names.Space(s.ByteAt(at)) or s.ByteAt(at) == 11) {
+        at += 1;
+    }
+}
+
+pub fn Starts(s: view String, at: view I64, limit: view I64, text: view String) -> Bool with no_alloc, no_io {
+    return limit - at >= text.ByteLen() and names.EqualAt(s, at, text, text.ByteLen());
+}
+
+pub fn SkipTag(s: view String, at: edit I64, limit: view I64) with no_alloc, no_io {
+    while at < limit {
+        at += 1;
+        if s.ByteAt(at - 1) == 62 {
+            return;
+        }
+    }
+}
+
+pub fn SkipInstruction(s: view String, at: edit I64, limit: view I64) with no_alloc, no_io {
+    while at < limit {
+        if Starts(s, at, limit, "?>") {
+            at += 2;
+            return;
+        }
+        at += 1;
+    }
+}
+
+@derive(PartialEq)
+enum Comment {
+    Start,
+    StartDash,
+    Data,
+    EndDash,
+    End,
+    EndBang
+}
+
+fn Pending(state: view Comment) -> I64 with no_alloc, no_io {
+    return match state {
+        Comment.Start or Comment.Data => {
+            value: 0;
+        },
+        Comment.StartDash or Comment.EndDash => {
+            value: 1;
+        },
+        Comment.End => {
+            value: 2;
+        },
+        Comment.EndBang => {
+            value: 3;
+        }
+    };
+}
+
+// Devolver el fin del contenido y dejar el cursor después del comentario.
+// Tanto en EOF como ante un cierre se excluye el sufijo aún pendiente.
+pub fn CommentEnd(s: view String, at: edit I64, limit: view I64) -> I64 with no_alloc, no_io {
+    var state = Comment.Start;
+    while at < limit {
+        let b = s.ByteAt(at);
+        if b == 62 and state != Comment.Data and state != Comment.EndDash {
+            at += 1;
+            return at - 1 - Pending(state);
+        }
+        if b == 45 {
+            state = match state {
+                Comment.Start => {
+                    value: Comment.StartDash;
+                },
+                Comment.StartDash or Comment.EndDash or Comment.End => {
+                    value: Comment.End;
+                },
+                Comment.Data or Comment.EndBang => {
+                    value: Comment.EndDash;
+                }
+            };
+        } else if b == 33 and state == Comment.End {
+            state = Comment.EndBang;
+        } else {
+            state = Comment.Data;
+        }
+        at += 1;
+    }
+    return at - Pending(state);
+}
+
+@derive(PartialEq)
+enum Suffix {
+    BeforeName,
+    Name,
+    AfterName,
+    BeforeValue,
+    SingleQuoted,
+    DoubleQuoted,
+    Unquoted,
+    AfterQuoted,
+    SelfClosing
+}
+
+// El nombre del cierre ya se reconoció. Solo BeforeValue abre comillas.
+// Los continue sin avance vuelven a procesar el byte en el nuevo estado.
+pub fn EndTagSuffix(s: view String, at: edit I64, limit: view I64) -> Bool with no_alloc, no_io {
+    var state = Suffix.BeforeName;
+    while at < limit {
+        let b = s.ByteAt(at);
+        if b == 62 and state != Suffix.SingleQuoted and state != Suffix.DoubleQuoted {
+            at += 1;
+            return true;
+        }
+        let space = names.Space(b);
+        match state {
+            Suffix.BeforeName => {
+                if not space {
+                    state = if b == 47 then Suffix.SelfClosing else Suffix.Name;
+                }
+            },
+            Suffix.Name => {
+                if space or b == 47 {
+                    state = Suffix.AfterName;
+                    continue;
+                }
+                if b == 61 {
+                    state = Suffix.BeforeValue;
+                }
+            },
+            Suffix.AfterName => {
+                if b == 47 {
+                    state = Suffix.SelfClosing;
+                } else if b == 61 {
+                    state = Suffix.BeforeValue;
+                } else if not space {
+                    state = Suffix.BeforeName;
+                    continue;
+                }
+            },
+            Suffix.BeforeValue => {
+                if b == 39 {
+                    state = Suffix.SingleQuoted;
+                } else if b == 34 {
+                    state = Suffix.DoubleQuoted;
+                } else if not space {
+                    state = Suffix.Unquoted;
+                }
+            },
+            Suffix.SingleQuoted => {
+                if b == 39 {
+                    state = Suffix.AfterQuoted;
+                }
+            },
+            Suffix.DoubleQuoted => {
+                if b == 34 {
+                    state = Suffix.AfterQuoted;
+                }
+            },
+            Suffix.Unquoted => {
+                if space {
+                    state = Suffix.BeforeName;
+                }
+            },
+            Suffix.AfterQuoted => {
+                if b == 47 {
+                    state = Suffix.SelfClosing;
+                } else {
+                    state = Suffix.BeforeName;
+                    if not space {
+                        continue;
+                    }
+                }
+            },
+            Suffix.SelfClosing => {
+                state = Suffix.BeforeName;
+                continue;
+            }
+        }
+        at += 1;
+    }
+    return false;
+}
+
+fn Matches(s: view String, start: view I64, name: view String) -> Bool with no_alloc, no_io {
+    for i in 0..<name.ByteLen() {
+        if names.Lower(s.ByteAt(start + i)) != name.ByteAt(i) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Un candidato sin delimitador, también en EOF, pertenece al contenido.
+// Al rechazarlo avanzar solo un byte para admitir solapamientos.
+pub fn SpecialEnd(s: view String, start: view I64, limit: view I64, name: view String) -> I64 with no_alloc, no_io {
+    let width = name.ByteLen() + 2;
+    var i = start;
+    while limit - i > width {
+        if s.ByteAt(i) == 60 and s.ByteAt(i + 1) == 47 and Boundary(s.ByteAt(i + width)) and Matches(s, i + 2, name) {
+            return i;
+        }
+        i += 1;
+    }
+    return limit;
+}
+
+fn TestTokenLimits() {
+    var at = 0;
+    AssertEq(CommentEnd("a---!>", edit at, 5), 2);
+    AssertEq(at, 5);
+    at = 0;
+    AssertEq(EndTagSuffix(" x='>'>", edit at, 6), false);
+    AssertEq(at, 6);
+    at = 0;
+    AssertEq(EndTagSuffix(" x='>'>", edit at, 7), true);
+    AssertEq(at, 7);
+    AssertEq(SpecialEnd("<</TiTLE>", 0, 8, "title"), 8);
+    AssertEq(SpecialEnd("<</TiTLE>", 0, 9, "title"), 1);
+}

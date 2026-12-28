@@ -1,0 +1,96 @@
+// Diagnóstico aislado. Se conserva el controlador original de 188 cargas.
+// Cada comprobación, incluida la lectura de metadatos, sigue a la segunda marca.
+use std.cli;
+use std.text;
+use std.time;
+use ui.dom;
+use ui.selector;
+use ui.declaration;
+
+const nul: String = comptime text.FromBytes([0]).Or("");
+
+fn Measure(name: view String, op: view String, s: view String, expected: view String, count: view I64, repeats: view I64) -> Result<(), I64> {
+    var ticks = 0;
+    for i in 0..<repeats {
+        if op == "source" {
+            let start = time.Ticks();
+            let sel = selector.Compile(s);
+            ticks += time.Ticks() - start;
+            let info = selector.Info(sel.OrErr(1)?);
+            AssertEq(info.Source.OrErr(1)?.Value, expected);
+            AssertEq(info.Anchor.TypeName.OrErr(1)?.Value, "p");
+        } else if op == "list" {
+            let start = time.Ticks();
+            let report = selector.CompileList(s);
+            ticks += time.Ticks() - start;
+            let roots = report.Selectors.OrErr(1)?;
+            AssertEq(report.Discarded, false);
+            AssertEq(selector.Count(roots), 1);
+            let info = selector.Info(selector.At(roots, 0).OrErr(1)?);
+            AssertEq(info.Source.IsNone(), true);
+            AssertEq(info.Anchor.TypeName.OrErr(1)?.Value, "p");
+        } else if op == "token" {
+            let start = time.Ticks();
+            let item = declaration.TokenAt(s, 0);
+            ticks += time.Ticks() - start;
+            let token = item.OrErr(1)?;
+            AssertEq(token.Kind, declaration.Kind.Ident);
+            AssertEq(token.Begin, 0);
+            AssertEq(token.End, expected.ByteLen());
+        } else if op == "strip" {
+            let start = time.Ticks();
+            let stripped = declaration.StripImportant(s);
+            ticks += time.Ticks() - start;
+            AssertEq(stripped.Value, expected);
+            AssertEq(stripped.Important, false);
+        } else if op == "split" {
+            let start = time.Ticks();
+            let parts = declaration.Split(s, declaration.Delimiter.Comma);
+            ticks += time.Ticks() - start;
+            let values = parts.OrErr(1)?;
+            AssertEq(values.Len(), count);
+            for value in values {
+                AssertEq(value, expected);
+            }
+        } else {
+            AssertEq(op, "html");
+            let start = time.Ticks();
+            let doc = dom.ParseHtml(s);
+            ticks += time.Ticks() - start;
+            let n = dom.DocumentElement(doc).OrErr(1)?;
+            AssertEq(dom.TextContent(doc, n).OrErr(1)?.Value, expected);
+        }
+    }
+    Print("F {name} {s.ByteLen()} {expected.ByteLen()} {count} {repeats} {ticks}");
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    let mode = cli.Get(0).OrErr(1)?;
+    let small = if mode == "build" then 32768 else if mode == "run" then 256 else 1;
+    let large = if mode == "build" then 32 else 1;
+    let plain = "x".Repeat(262144);
+    let full = "p/*{"x".Repeat(262139)}*/";
+    for op in ["source", "list"] {
+        Measure("{op}-256k", op, full, full, 1, large)?;
+        Measure("{op}-short", op, "p", "p", 1, small)?;
+        for size in [1, 2, 4] {
+            let source = "p{nul}{"~".Repeat(size * 1048576)}";
+            Measure("{op}-nul-{size}", op, source, "p", 1, small)?;
+        }
+    }
+    for op in ["token", "strip", "split"] {
+        Measure("{op}-256k", op, plain, plain, 1, large)?;
+    }
+    for width in [23, 24] {
+        let item = "v".Repeat(width);
+        let source = "{item},".Repeat(1023).Concat(item);
+        Measure("split-1024-{width}", "split", source, item, 1024, large)?;
+    }
+    Measure("html-256k", "html", plain, plain, 1, large)?;
+    let prefix = "x".Repeat(262142);
+    Measure("normalized-256k", "html", "{prefix}\r\n", "{prefix}\n", 1, large)?;
+    let before = "x".Repeat(262138);
+    Measure("entities-256k", "html", "{before}&amp;x", "{before}&x", 1, large)?;
+    return Ok(());
+}

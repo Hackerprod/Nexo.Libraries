@@ -1,0 +1,104 @@
+use super.codec.Bits;
+use super.codec.Decode;
+use super.codec.HexByte;
+use std.console;
+use ui.css;
+use ui.css.Color;
+
+fn Channels(c: view ui.Rgba) -> String {
+    return "{Bits(c.R)} {Bits(c.G)} {Bits(c.B)} {Bits(c.A)}";
+}
+
+fn Describe(c: view Option<ui.Rgba>) -> String {
+    return match c {
+        Some(value) => {
+            value: "ok concrete {Channels(value)}";
+        },
+        None => {
+            value: "err";
+        }
+    };
+}
+
+fn StyleColor(source: view String) -> String {
+    match css.ParseColor(source) {
+        Some(color) => {
+            let kind = match color {
+                Color.CurrentColor => {
+                    value: "current";
+                },
+                Color.Concrete(value) => {
+                    value: "concrete {Channels(value)}";
+                }
+            };
+            let a = css.ResolveColor(color, ui.RgbaFromBytes(18, 52, 86, 128));
+            let b = css.ResolveColor(color, ui.RgbaFromBytes(254, 67, 118, 0));
+            return "ok {kind} {Channels(a)} {Channels(b)}";
+        },
+        None => {
+            return "err";
+        }
+    }
+}
+
+fn Execute(op: view String, source: view String) -> Result<String, I64> {
+    match op {
+        "bytes" => {
+            if source.ByteLen() != 9 or source.ByteAt(0) != 35 {
+                return Err(1);
+            }
+            let color = ui.RgbaFromBytes(HexByte(source, 1)?, HexByte(source, 3)?, HexByte(source, 5)?, HexByte(source, 7)?);
+            return Ok(Describe(Some(color)));
+        },
+        "rgba" => {
+            return Ok(Describe(css.ParseRgba(source)));
+        },
+        "strict" => {
+            return Ok(Describe(css.ParseLegacyRgbaStrict(source)));
+        },
+        "color" => {
+            return Ok(StyleColor(source));
+        },
+        _ => {
+            return Err(1);
+        }
+    }
+}
+
+// A ambos lados del byte 127 y justo sobre él. La fracción completa
+// representa un empate de F64 que exigiría volver a consultar todas las cifras.
+fn StrictLimit() {
+    let fraction = "1.00000000000000011102230246251565404236316680908203125{"0".Repeat(1048576)}";
+    for spaces in 119..=121 {
+        let source = "rgba({" ".Repeat(spaces)}{fraction},2,3,1)";
+        AssertEq(css.ParseLegacyRgbaStrict(source).IsNone(), true);
+    }
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    StrictLimit();
+    let signed = ui.Rgba(F32(-0.0), F32(1), F32(0), F32(-0.0));
+    let other = ui.RgbaFromBytes(18, 52, 86, 128);
+    AssertEq(Channels(css.ResolveColor(Color.CurrentColor, signed)), Channels(signed));
+    AssertEq(Channels(css.ResolveColor(Color.Concrete(signed), other)), Channels(signed));
+    var count = 0;
+    while true {
+        match console.ReadLine()? {
+            Some(line) => {
+                if line == "@dom" {
+                    return if count > 0 then Ok(()) else Err(1);
+                }
+                let fields = line.Words();
+                if fields.Len() != 3 {
+                    return Err(1);
+                }
+                let result = Execute(fields[1], Decode(fields[2])?)?;
+                Print("{fields[0]} {fields[1]} {result}");
+                count += 1;
+            },
+            None => {
+                return Err(1);
+            }
+        }
+    }
+}

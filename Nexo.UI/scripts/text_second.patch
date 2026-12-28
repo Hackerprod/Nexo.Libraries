@@ -1,0 +1,55 @@
+--- a/compact.n
++++ b/compact.n
+@@ -4,2 +3,0 @@
+-pub const ShortBytes: I64 = comptime 23;
+-
+@@ -7 +5 @@
+-    return s.ByteLen() > ShortBytes;
++    return s.ByteLen() > 23;
+--- a/declaration/components.n
++++ b/declaration/components.n
+@@ -34,10 +33,0 @@
+-// El lector ya comprobó el identificador. Solo los escapes requieren
+-// decodificación y EscapeTail solo describe el final del token.
+-fn DecodeToken(token: view String, detached: edit Bool) -> Option<String> with no_io {
+-    if token.IndexOf("\\").IsSome() {
+-        return textual.Identifier(token, edit detached);
+-    }
+-    detached = false;
+-    return Some(token);
+-}
+-
+@@ -52 +42 @@
+-        return DecodeToken(s, edit detached);
++        return textual.Identifier(s, edit detached);
+@@ -54 +44 @@
+-    return DecodeToken(s.SliceBytes(name.Begin, name.End).Or(""), edit detached);
++    return textual.Identifier(s.SliceBytes(name.Begin, name.End).Or(""), edit detached);
+@@ -97 +86,0 @@
+-    var firstLong = -1;
+@@ -103,3 +91,0 @@
+-            if firstLong < 0 and item.Token.Begin - start > compact.ShortBytes {
+-                firstLong = result.Len();
+-            }
+@@ -111,6 +97,6 @@
+-        return Some(["".Concat(s)]);
+-    }
+-    // Todos son cortes estrictos. Separar los largos tras validar el
+-    // último componente. El campo final se prepara antes de insertarlo.
+-    if firstLong >= 0 {
+-        for i in firstLong..<result.Len() {
++        edit result.Push("".Concat(s));
++    } else {
++        edit result.Push(s.SliceBytes(start, s.ByteLen()).Or(""));
++        // Hasta aquí todos son cortes estrictos. Separarlos solo cuando
++        // se ha validado el último componente.
++        for i in 0..<result.Len() {
+@@ -122 +107,0 @@
+-    edit result.Push(compact.Part(s.SliceBytes(start, s.ByteLen()).Or("")));
+--- a/dom/html/entities.n
++++ b/dom/html/entities.n
+@@ -119,3 +119 @@
+-        // Solo la entrada completa admite una búsqueda sin cota derecha.
+-        // En particular no recorrer la cola ignorada tras el primer NUL.
+-        var i = if start == 0 and end == s.ByteLen() then s.IndexOf("&").Or(end) else start;
++        var i = start;

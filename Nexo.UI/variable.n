@@ -1,0 +1,332 @@
+// Propiedades personalizadas tras seleccionar un ganador por nombre.
+// Un ámbito conserva solo terminales. Las fuentes pertenecen al elemento
+// actual y cada raíz se calcula de nuevo con un presupuesto independiente.
+mod output;
+mod engine;
+use package.declaration;
+use package.textual.Lower;
+use std.map;
+use std.persistent.PersistentMap;
+
+pub struct Limits {
+    pub MaxDepth: I32;
+    pub MaxExpansionBytes: I32;
+    pub Work: U64;
+}
+
+@derive(PartialEq, Format)
+pub enum Channel {
+    Normal,
+    Backdrop
+}
+
+@derive(PartialEq, Format)
+pub enum Status {
+    Valid,
+    Invalid,
+    WorkExhausted
+}
+
+@derive(PartialEq, Format)
+pub struct Resolution {
+    pub Status: Status;
+    pub Value: String;
+    pub Remaining: U64;
+}
+
+pub struct Source {
+    pub Name: String;
+    pub Value: String;
+    pub Initial: Bool;
+    pub OriginalValue: Option<String>;
+}
+
+@derive(PartialEq, Format)
+pub enum Error {
+    DuplicateName(String),
+    InvalidName(String)
+}
+
+// Los cuatro índices reutilizan el hash. La igualdad compara también todos
+// los bytes, incluidos los NUL de una fuente explícita.
+@derive(PartialEq)
+struct Key {
+    hash: U64;
+    name: String;
+}
+
+impl Hash for Key {
+    fn Hash(self: view) -> U64 with no_alloc, no_io, no_block {
+        return self.hash;
+    }
+}
+
+fn Canonical(name: view String) -> Key {
+    return Key(HashOf(name), name);
+}
+
+struct Input {
+    key: Key;
+    value: String;
+    initial: Bool;
+    original: Option<String>;
+}
+
+pub struct Sources {
+    items: List<Input>;
+    position: Map<Key, I64>;
+    separate: Bool;
+}
+
+struct Entry {
+    level: I64;
+    result: Resolution;
+}
+
+pub struct Scope {
+    level: I64;
+    count: I64;
+    normal: PersistentMap<Key, Entry>;
+    backdrop: Option<PersistentMap<Key, Entry>>;
+}
+
+pub fn Defaults() -> Limits with no_alloc, no_io {
+    return Limits(32, 65536, 1048576);
+}
+
+pub fn Empty() -> Scope with no_io {
+    return Scope(0, 0, PersistentMap<Key, Entry>.New(), None);
+}
+
+fn Blank() -> Sources {
+    return Sources([], map.New<Key, I64>(), false);
+}
+
+fn Space(c: view U8) -> Bool {
+    return c == 32 or c == 9 or c == 10 or c == 13;
+}
+
+fn Word(value: view String, begin: view I64, end: view I64, word: view String) -> Bool {
+    if end - begin != word.ByteLen() {
+        return false;
+    }
+    for i in 0..<word.ByteLen() {
+        if Lower(I64(value.ByteAt(begin + i))) != I64(word.ByteAt(i)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// #29. Append a un texto vacío puede compartir toda la reserva de un
+// Replace muy grande. Con el literal vacío como primer argumento, Concat
+// copia solo los bytes útiles tanto de una porción como de un texto entero.
+fn CompactName(name: view String) -> String {
+    return "".Concat(name);
+}
+
+fn Add(s: edit Sources, name: view String, value: view String, original: view Option<String>, explicit: view Option<Bool>) -> Result<(), Error> {
+    // Una sola copia para el índice, la lista densa y ambas vistas.
+    let compact = CompactName(name);
+    let key = Canonical(compact);
+    if s.position.Has(key) {
+        return Err(Error.DuplicateName(compact));
+    }
+    var initial = explicit.Or(false);
+    if explicit.IsNone() {
+        var begin = 0;
+        var end = value.ByteLen();
+        while begin < end and Space(value.ByteAt(begin)) {
+            begin += 1;
+        }
+        while end > begin and Space(value.ByteAt(end - 1)) {
+            end -= 1;
+        }
+        if Word(value, begin, end, "inherit") or Word(value, begin, end, "unset") {
+            // Sigue contando para detectar duplicados. No oculta al padre.
+            edit s.position.Set(key, -1);
+            return Ok(());
+        }
+        initial = Word(value, begin, end, "initial") or Word(value, begin, end, "revert");
+    }
+    if not initial and original.IsSome() {
+        s.separate = true;
+    }
+    let position = s.items.Len();
+    edit s.position.Set(key, position);
+    edit s.items.Push(Input(key, value, initial, original));
+    return Ok(());
+}
+
+pub fn Collect(items: view List<declaration.Declaration>) -> Result<Sources, Error> with no_io {
+    var sources = Blank();
+    for item in items {
+        if item.Custom {
+            if item.Name.ByteLen() <= 2 or not item.Name.StartsWith("--") {
+                return Err(Error.InvalidName(CompactName(item.Name)));
+            }
+            Add(edit sources, item.Name, item.Value, item.OriginalValue, None)?;
+        }
+    }
+    return Ok(move sources);
+}
+
+pub fn Prepare(inputs: view List<Source>) -> Result<Sources, Error> with no_io {
+    var sources = Blank();
+    for item in inputs {
+        Add(edit sources, item.Name, item.Value, item.OriginalValue, Some(item.Initial))?;
+    }
+    return Ok(move sources);
+}
+
+fn Table(scope: view Scope, channel: view Channel) -> PersistentMap<Key, Entry> {
+    if channel == Channel.Backdrop {
+        match scope.backdrop {
+            Some(table) => {
+                return table;
+            },
+            None => {}
+        }
+    }
+    return scope.normal;
+}
+
+fn Publish(parent: view Scope, sources: view Sources, channel: view Channel, limits: view Limits, level: view I64) -> PersistentMap<Key, Entry> {
+    var table = Table(parent, channel);
+    for at in 0..<sources.items.Len() {
+        let result = engine.Named(parent, sources, at, channel, limits);
+        edit table.Set(sources.items[at].key, Entry(level, move result));
+    }
+    return move table;
+}
+
+fn NextLevel(level: view I64) -> Option<I64> {
+    return if level < 9223372036854775807 then Some(level + 1) else None;
+}
+
+// Precondición del dominio del DOM. Incluso un nivel vacío incrementa D.
+pub fn Compute(parent: view Scope, sources: view Sources, limits: view Limits) -> Scope with no_io {
+    let next = NextLevel(parent.level);
+    AssertEq(next.IsSome(), true);
+    let level = next.Or(0);
+    let normal = Publish(parent, sources, Channel.Normal, limits, level);
+    var backdrop: Option<PersistentMap<Key, Entry>> = None;
+    if parent.backdrop.IsSome() or sources.separate {
+        backdrop = Some(Publish(parent, sources, Channel.Backdrop, limits, level));
+    }
+    return Scope(level, sources.items.Len(), move normal, move backdrop);
+}
+
+pub fn Root(parent: view Scope, sources: view Sources, name: view String, channel: view Channel, limits: view Limits) -> Option<Resolution> with no_io {
+    let at = sources.position.Get(Canonical(name))?;
+    if at < 0 {
+        return None;
+    }
+    return Some(engine.Named(parent, sources, at, channel, limits));
+}
+
+pub fn LocalCount(scope: view Scope) -> I64 with no_alloc, no_io {
+    return scope.count;
+}
+
+pub fn Local(scope: view Scope, name: view String, channel: view Channel) -> Option<Resolution> with no_io {
+    let entry = Table(scope, channel).Get(Canonical(name))?;
+    return if entry.level == scope.level then Some(entry.result) else None;
+}
+
+pub fn Lookup(scope: view Scope, name: view String, channel: view Channel) -> Option<Resolution> with no_io {
+    let entry = Table(scope, channel).Get(Canonical(name))?;
+    return Some(entry.result);
+}
+
+pub fn Resolve(scope: view Scope, source: view String, channel: view Channel, limits: view Limits) -> Resolution with no_io {
+    return engine.Consumer(scope, source, channel, limits);
+}
+
+fn TestChannels() -> Result<(), I64> {
+    let limits = Defaults();
+    let parent = Empty();
+    let same = Prepare([Source("--base", "x", false, None), Source("--i", "q", true, Some("y"))]).OrErr(1)?;
+    let shared = Compute(parent, same, limits);
+    AssertEq(shared.backdrop.IsNone(), true);
+    let redundant = Prepare([Source("--base", "x", false, Some("x"))]).OrErr(1)?;
+    AssertEq(Compute(shared, redundant, limits).backdrop.IsSome(), true);
+    let parsed = declaration.Parse("--base:inherit/**/;--foo:/**/unset;--i:initial/**/").OrErr(2)?;
+    let omitted = Collect(parsed.Items).OrErr(3)?;
+    AssertEq(omitted.items.Len(), 1);
+    AssertEq(omitted.position.Len(), 3);
+    AssertEq(omitted.position.Get(Canonical("--base")), Some(-1));
+    let child = Compute(shared, omitted, limits);
+    AssertEq(child.backdrop.IsNone(), true);
+    AssertEq(Local(child, "--base", Channel.Normal), None);
+    AssertEq(Lookup(child, "--base", Channel.Normal), Local(shared, "--base", Channel.Normal));
+    let different = Prepare([Source("--z", "A", false, Some("B"))]).OrErr(4)?;
+    let split = Compute(child, different, limits);
+    let next = Compute(split, Blank(), limits);
+    AssertEq(next.backdrop.IsSome(), true);
+    AssertEq(Resolve(next, "var(--z)", Channel.Normal, limits).Value, "A");
+    AssertEq(Resolve(next, "var(--z)", Channel.Backdrop, limits).Value, "B");
+    AssertEq(next.level, 4);
+    AssertEq(next.count, 0);
+    return Ok(());
+}
+
+fn TestPrivateTerminal() {
+    var scope = Empty();
+    scope.level = 1;
+    scope.count = 1;
+    let text = "var(--missing,ok)";
+    edit scope.normal.Set(Canonical("--x"), Entry(1, Resolution(Status.Valid, text, 0)));
+    let literal = Resolve(scope, "var(--x)", Channel.Normal, Defaults());
+    AssertEq(literal.Status, Status.Valid);
+    AssertEq(literal.Value, text);
+    AssertEq(Resolve(scope, text, Channel.Normal, Defaults()).Value, "ok");
+}
+
+fn TestLevels() {
+    let max = 9223372036854775807;
+    AssertEq(NextLevel(max - 1), Some(max));
+    AssertEq(NextLevel(max), None);
+    var scope = Empty();
+    scope.level = max;
+    let result = Resolution(Status.Valid, "old", 5);
+    edit scope.normal.Set(Canonical("--x"), Entry(1, result));
+    AssertEq(Lookup(scope, "--x", Channel.Normal), Some(result));
+    AssertEq(Local(scope, "--x", Channel.Normal), None);
+    let limits = Limits(1, 65536, 18446744073709551615);
+    AssertEq(Resolve(scope, "var(--x,ok)", Channel.Normal, limits).Status, Status.WorkExhausted);
+}
+
+fn TestKeyIndexes() {
+    var sources = Blank();
+    var scope = Empty();
+    var active = map.New<Key, I64>();
+    for i in 0..<64 {
+        let key = Key(17, "--collision{i}");
+        AssertEq(HashOf(key), U64(17));
+        edit sources.position.Set(key, i);
+        edit sources.items.Push(Input(key, "{i}", false, None));
+        edit scope.normal.Set(key, Entry(1, Resolution(Status.Valid, "{i}", U64(i))));
+        edit active.Set(key, i);
+    }
+    AssertEq(scope.normal.Len(), 64);
+    AssertEq(sources.position.Len(), 64);
+    for i in 0..<64 {
+        let key = Key(17, "--collision{i}");
+        AssertEq(sources.position.Get(key), Some(i));
+        AssertEq(sources.items[i].key == key, true);
+        AssertEq(active.Get(key), Some(i));
+        match scope.normal.Get(key) {
+            Some(entry) => {
+                AssertEq(entry.result.Value, "{i}");
+            },
+            None => {
+                Fail("Colisión sin resolver");
+            }
+        }
+        edit active.Set(key, -1);
+        edit active.Set(key, i);
+    }
+    AssertEq(active.Len(), 64);
+    AssertEq(HashOf(Key(19, "x".Repeat(1048576))), U64(19));
+}

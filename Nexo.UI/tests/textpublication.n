@@ -1,0 +1,236 @@
+// Cada tanda conserva el primer resultado del lector. La extracción,
+// la validación y la liberación tienen intervalos propios.
+use std.cli;
+use std.fs;
+use std.parse;
+use std.time;
+use ui.dom;
+use ui.declaration;
+
+struct Job {
+    name: String;
+    op: String;
+    file: String;
+    count: I64;
+    material: Bool;
+    verify: Bool;
+}
+
+struct Totals {
+    read: I64;
+    extract: I64;
+    validate: I64;
+    release: I64;
+}
+
+fn TextMark(phase: view I64, trace: view Bool) {
+    if trace {
+        Print("{phase}");
+    }
+}
+
+fn Parts(j: view Job, s: view String, totals: edit Totals) -> List<String> {
+    let start = time.Ticks();
+    let result = declaration.Split(s, declaration.Delimiter.Comma);
+    var parts = (move result).Or([]);
+    if j.material {
+        for i in 0..<parts.Len() {
+            if parts.Len() == 1 or parts[i].ByteLen() > 23 {
+                parts[i] = "".Concat(parts[i]);
+            }
+        }
+    }
+    totals.read += time.Ticks() - start;
+    return move parts;
+}
+
+fn Pieces(j: view Job, parts: view List<String>, totals: edit Totals) -> List<String> {
+    let start = time.Ticks();
+    var out: List<String> = [];
+    for i in 0..<parts.Len() {
+        edit out.Push(parts[i]);
+    }
+    totals.extract += time.Ticks() - start;
+    let after = time.Ticks();
+    AssertEq(out.Len() == 0, j.op == "late");
+    if j.verify and j.op != "late" {
+        let single = j.name == "split-256k";
+        let expected = if single then "x".Repeat(262144) else "v".Repeat(if j.name.EndsWith("-24") then 24 else 23);
+        AssertEq(out.Len(), if single then 1 else 1024);
+        for value in out {
+            AssertEq(value, expected);
+        }
+    }
+    totals.validate += time.Ticks() - after;
+    return move out;
+}
+
+fn Parse(s: view String, totals: edit Totals) -> Result<declaration.Block, declaration.Error> {
+    let start = time.Ticks();
+    let result = declaration.Parse(s);
+    totals.read += time.Ticks() - start;
+    return move result;
+}
+
+fn Rows(j: view Job, b: view declaration.Block, totals: edit Totals) -> List<String> {
+    let start = time.Ticks();
+    var out: List<String> = [];
+    for i in 0..<b.Items.Len() {
+        edit out.Push(b.Items[i].Name);
+        edit out.Push(b.Items[i].Value);
+    }
+    totals.extract += time.Ticks() - start;
+    let after = time.Ticks();
+    AssertEq(b.Items.Len(), 1024);
+    AssertEq(b.SegmentCount, 1024);
+    AssertEq(b.EmptyCount + b.MalformedCount, 0);
+    AssertEq(b.LexicalError, false);
+    if j.verify {
+        let folded = j.op == "folded";
+        let key = if folded then "a".Repeat(24) else "x".Repeat(23);
+        let value = if folded then "x" else "v".Repeat(23);
+        let width = key.ByteLen() + value.ByteLen() + 2;
+        AssertEq(b.ByteCount, width * 1024);
+        for i in 0..<b.Items.Len() {
+            let row = b.Items[i];
+            AssertEq(row.Name, key);
+            AssertEq(row.Value, value);
+            AssertEq(row.OriginalValue, None);
+            AssertEq(row.Custom or row.Important or row.HasVariable, false);
+            AssertEq(row.ValidPending, true);
+            AssertEq(row.Segment, i);
+            AssertEq(row.Begin, width * i);
+            AssertEq(row.Colon, width * i + key.ByteLen());
+            AssertEq(row.End, width * (i + 1) - 1);
+        }
+    }
+    totals.validate += time.Ticks() - after;
+    return move out;
+}
+
+fn Html(s: view String, totals: edit Totals) -> dom.Document {
+    let start = time.Ticks();
+    let d = dom.ParseHtml(s);
+    totals.read += time.Ticks() - start;
+    return move d;
+}
+
+fn Text(j: view Job, d: view dom.Document, totals: edit Totals) -> Result<List<String>, I64> {
+    let start = time.Ticks();
+    let node = dom.DocumentElement(d).OrErr(1)?;
+    let out = [dom.TextContent(d, node).OrErr(1)?.Value];
+    totals.extract += time.Ticks() - start;
+    let after = time.Ticks();
+    AssertEq(dom.ChildCount(d, dom.Root(d)), 1);
+    AssertEq(dom.NodeKind(d, node) == Some(dom.Kind.Text), true);
+    if j.verify {
+        AssertEq(out[0], "x".Repeat(262138).Concat("&x"));
+    }
+    totals.validate += time.Ticks() - after;
+    return Ok(move out);
+}
+
+fn Same(out: view List<String>, other: move List<String>, totals: edit Totals) {
+    let start = time.Ticks();
+    AssertEq(out, other);
+    totals.validate += time.Ticks() - start;
+    let last = time.Ticks();
+    Drop(other);
+    totals.release += time.Ticks() - last;
+}
+
+fn Keep(j: view Job, s: view String, totals: edit Totals) -> Result<List<String>, I64> {
+    TextMark(1, false);
+    if j.op == "split" or j.op == "late" {
+        let first = Parts(j, s, edit totals);
+        TextMark(2, false);
+        let out = Pieces(j, first, edit totals);
+        TextMark(3, false);
+        for i in 1..<j.count {
+            let next = Parts(j, s, edit totals);
+            Same(out, Pieces(j, next, edit totals), edit totals);
+            let last = time.Ticks();
+            Drop(next);
+            totals.release += time.Ticks() - last;
+        }
+        let last = time.Ticks();
+        Drop(first);
+        totals.release += time.Ticks() - last;
+        return Ok(move out);
+    }
+    if j.op == "entities" {
+        let first = Html(s, edit totals);
+        TextMark(2, false);
+        let out = Text(j, first, edit totals)?;
+        TextMark(3, false);
+        for i in 1..<j.count {
+            let next = Html(s, edit totals);
+            Same(out, Text(j, next, edit totals)?, edit totals);
+            let last = time.Ticks();
+            Drop(next);
+            totals.release += time.Ticks() - last;
+        }
+        let last = time.Ticks();
+        Drop(first);
+        totals.release += time.Ticks() - last;
+        return Ok(move out);
+    }
+    AssertEq(j.op == "folded" or j.name == "block-1024-23", true);
+    let first = Parse(s, edit totals).OrErr(1)?;
+    TextMark(2, false);
+    let out = Rows(j, first, edit totals);
+    TextMark(3, false);
+    for i in 1..<j.count {
+        let next = Parse(s, edit totals).OrErr(1)?;
+        Same(out, Rows(j, next, edit totals), edit totals);
+        let last = time.Ticks();
+        Drop(next);
+        totals.release += time.Ticks() - last;
+    }
+    let last = time.Ticks();
+    Drop(first);
+    totals.release += time.Ticks() - last;
+    return Ok(move out);
+}
+
+fn Sample(j: view Job) -> Result<(), I64> {
+    var totals = Totals(0, 0, 0, 0);
+    TextMark(0, false);
+    let before = time.Ticks();
+    let s = fs.ReadText("../inputs/{j.file}")?;
+    let prep = time.Ticks() - before;
+    if j.verify and (j.op == "split" or j.op == "late") {
+        // Esta lectura de presencia no forma parte de ninguna tanda.
+        AssertEq(declaration.Split(s, declaration.Delimiter.Comma).IsNone(), j.op == "late");
+    }
+    let out = Keep(j, s, edit totals)?;
+    Drop(s);
+    TextMark(4, false);
+    let check = time.Ticks();
+    let count = out.Len();
+    var size = 0;
+    var fingerprint: U64 = 0;
+    for value in out {
+        size += value.ByteLen();
+        fingerprint = fingerprint.WrappingMul(131).WrappingAdd(HashOf(value));
+    }
+    totals.validate += time.Ticks() - check;
+    let last = time.Ticks();
+    Drop(out);
+    totals.release += time.Ticks() - last;
+    TextMark(5, false);
+    Print("R {j.name} {j.count} {count} {size} {fingerprint} {prep} {totals.read} {totals.extract} {totals.validate} {totals.release}");
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    let args = cli.Args();
+    for line in fs.ReadText(args[0])?.Lines() {
+        if not line.IsEmpty() {
+            let f = line.Split(" ");
+            AssertEq(f.Len(), 7);
+            Sample(Job(f[0], f[1], f[2], parse.I64(f[5])?, args[1] == "material" and f[6] == "1", args[2] == "verify"))?;
+        }
+    }
+    return Ok(());
+}

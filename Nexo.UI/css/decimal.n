@@ -1,0 +1,162 @@
+// Los límites de las cifras permiten decidir empates con la escritura
+// original sin guardar una segunda copia del texto.
+use super.maxF32;
+use std.math;
+
+pub struct Number {
+    pub Start: I64;
+    pub Point: I64;
+    pub Mantissa: I64;
+    pub End: I64;
+    pub Value: F64;
+}
+
+const base: I64 = comptime 1000000000;
+const minNormalBits: U64 = comptime U64(1).ShiftLeft(52);
+
+// Numerador decimal de m / 2^k = (m * 5^k) / 10^k. Con bloques de nueve
+// cifras, 5^12 mantiene el acarreo por debajo de la base y el producto en I64.
+fn Numerator(m: view I64, k: view I64) -> String {
+    var blocks = [m % base];
+    if m >= base {
+        edit blocks.Push(m / base);
+    }
+    // Si k < 0 el umbral es entero. Multiplicar por 2^(-k) en ese caso.
+    let radix = if k < 0 then 2 else 5;
+    var left = if k < 0 then -k else k;
+    while left > 0 {
+        let step = math.Min(left, 12);
+        var factor = 1;
+        for i in 0..<step {
+            factor *= radix;
+        }
+        var carry = 0;
+        for edit block in blocks {
+            let product = block * factor + carry;
+            block = product % base;
+            carry = product / base;
+        }
+        if carry > 0 {
+            edit blocks.Push(carry);
+        }
+        left -= step;
+    }
+    var index = blocks.Len() - 1;
+    var result = "{blocks[index]}";
+    while index > 0 {
+        index -= 1;
+        let padded = "{blocks[index] + base}";
+        edit result.Append(padded.SliceBytes(1, 10).Or(""));
+    }
+    return move result;
+}
+
+// El umbral en torno al mínimo normal es (2^54 - 1) / 2^1076.
+const thresholdDigits: String = comptime Numerator(18014398509481983, 1076);
+
+// Exponente ya delimitado por el lector. No truncar a un límite decimal fijo,
+// pues una mantisa larga puede compensarlo.
+fn Exponent(source: view String, start: view I64, end: view I64) -> I64 {
+    if start == end {
+        return 0;
+    }
+    var i = start + 1;
+    let sign = source.ByteAt(i);
+    if sign == 43 or sign == 45 {
+        i += 1;
+    }
+    var power = 0;
+    while i < end {
+        power = power.SaturatingMul(10).SaturatingAdd(I64(source.ByteAt(i)) - 48);
+        i += 1;
+    }
+    return if sign == 45 then -power else power;
+}
+
+// Compara primero la posición de la primera cifra no nula. Si coincide,
+// compara las cifras, incluidos los restos arbitrariamente lejos del punto.
+fn Compare(source: view String, number: view Number, digits: view String, k: view I64) -> I64 {
+    let point = number.Point;
+    let mantissa = number.Mantissa;
+    var first = number.Start;
+    while first < mantissa and (first == point or source.ByteAt(first) == 48) {
+        first += 1;
+    }
+    let position = if first < point then point - first else point - first + 1;
+    let order = position.SaturatingAdd(Exponent(source, mantissa, number.End));
+    let expected = digits.ByteLen() - math.Max(k, 0);
+    if order != expected {
+        return if order < expected then -1 else 1;
+    }
+    var j = 0;
+    for i in first..<mantissa {
+        if i == point {
+            continue;
+        }
+        let digit = if j < digits.ByteLen() then digits.ByteAt(j) else U8(48);
+        if source.ByteAt(i) != digit {
+            return I64(source.ByteAt(i)) - I64(digit);
+        }
+        j += 1;
+    }
+    while j < digits.ByteLen() {
+        if digits.ByteAt(j) != 48 {
+            return -1;
+        }
+        j += 1;
+    }
+    return 0;
+}
+
+// Las longitudes rechazan ERANGE de strtod_l. En glibc hay que distinguir
+// los subnormales exactos y comprobar el redondeo al menor normal.
+pub fn Accepted(source: view String, number: view Number) -> Bool with no_io {
+    let bits = math.Bits(number.Value).BitAnd(9223372036854775807);
+    if bits > minNormalBits {
+        return true;
+    }
+    if bits == 0 {
+        for i in number.Start..<number.Mantissa {
+            if i != number.Point and source.ByteAt(i) != 48 {
+                return false;
+            }
+        }
+        return true;
+    }
+    if bits == minNormalBits {
+        return Compare(source, number, thresholdDigits, 1076) >= 0;
+    }
+    return Compare(source, number, Numerator(I64(bits), 1074), 1074) == 0;
+}
+
+// Un F64 intermedio solo puede cambiar el redondeo directo a F32 si cae
+// justo a mitad de camino. Medimos en medias unidades del último bit de
+// F32. Para subnormales la media unidad queda fija en 2^-150.
+pub fn Channel(source: view String, number: view Number) -> Option<F32> with no_io {
+    let x = if number.Value < 0.0 then -number.Value else number.Value;
+    let exponent = I64(math.Bits(x).BitAnd(9223372036854775807).ShiftRight(52)) - 1023;
+    if exponent > 127 {
+        return None;
+    }
+    if exponent < -150 {
+        return Some(F32(0));
+    }
+    let k = 24 - math.Max(exponent, -126);
+    let half = math.FromBits(U64(1023 - k).ShiftLeft(52));
+    let scaled = x / half;
+    let m = I64(scaled);
+    var rounded = x;
+    if m % 2 == 1 and scaled == F64(m) {
+        let side = Compare(source, number, Numerator(m, k), k);
+        // Si el texto también empata, elegir la mantisa par.
+        let up = side > 0 or (side == 0 and m % 4 == 3);
+        rounded = F64(if up then m + 1 else m - 1) * half;
+    } else if x > maxF32 and scaled < 33554431.0 {
+        // Último intervalo finito, hasta (2^25 - 1) * 2^103 sin incluirlo.
+        rounded = maxF32;
+    }
+    if rounded > maxF32 {
+        return None;
+    }
+    return Some(F32(if number.Value < 0.0 then -rounded else rounded));
+}

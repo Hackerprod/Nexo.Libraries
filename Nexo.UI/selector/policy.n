@@ -1,0 +1,48 @@
+// Tablas exactas de attribute_value_policy.h y selector_parser.cpp
+// en AetherUI 8e40bce9. Se consultan tras decodificar y plegar A–Z.
+const insensitive: List<String> = comptime "accept-charset accept align alink axis bgcolor charset checked clear codetype color compact declare defer dir direction disabled enctype face frame hreflang http-equiv lang language link media method multiple nohref noresize noshade nowrap readonly rel rev rules scope scrolling selected shape target text type valign valuetype vlink".Words();
+
+const classes: List<String> = comptime "focus-visible valid last-of-type only-of-type link visited any-link target target-current placeholder-shown default indeterminate required optional in-range out-of-range user-valid user-invalid autofill -webkit-autofill fullscreen -webkit-full-screen -webkit-full-screen-ancestor -webkit-full-page-media -webkit-drag modal open popover-open host defined scope current past future paused playing muted seeking buffering stalled picture-in-picture volume-locked xr-overlay active-view-transition".Words();
+
+const classFunctions: List<String> = comptime "host host-context lang dir state -webkit-any active-view-transition-type".Words();
+
+const elements: List<String> = comptime "first-line placeholder selection file-selector-button marker backdrop target-text spelling-error grammar-error scroll-marker scroll-marker-group details-content checkmark picker-icon column view-transition".Words();
+
+const elementFunctions: List<String> = comptime "part slotted highlight scroll-button picker view-transition-group view-transition-image-pair view-transition-old view-transition-new".Words();
+
+const actions: List<String> = comptime "hover active focus focus-within focus-visible enabled disabled checked horizontal vertical decrement increment start end double-button single-button no-button corner-present window-inactive".Words();
+
+pub fn Insensitive(name: view String) -> Bool with no_alloc, no_io {
+    return insensitive.Contains(name);
+}
+
+pub fn OmitClass(name: view String, body: view Bool) -> Bool with no_alloc, no_io {
+    return if body then classFunctions.Contains(name) else classes.Contains(name);
+}
+
+pub fn UserAction(name: view String) -> Bool with no_alloc, no_io {
+    return actions.Contains(name);
+}
+
+@derive(PartialEq)
+pub enum Seal {
+    Open,
+    Closed,
+    UserAction
+}
+
+pub fn OmittedElement(name: view String, body: view Bool) -> Option<Seal> with no_alloc, no_io {
+    if name == "cue" {
+        return Some(Seal.Closed);
+    }
+    if not body and name.ByteLen() > 8 and name.StartsWith("-webkit-") {
+        return Some(Seal.UserAction);
+    }
+    if body and elementFunctions.Contains(name) {
+        return Some(if name == "part" then Seal.UserAction else Seal.Closed);
+    }
+    if not body and elements.Contains(name) {
+        return Some(if name == "file-selector-button" then Seal.UserAction else Seal.Closed);
+    }
+    return None;
+}

@@ -1,0 +1,282 @@
+// Proyección pública en el mismo preorden que el adaptador nativo. El
+// índice de cada rama pertenece a su lista, nunca al almacén de ui.
+use super.codec.{Decode, Encode};
+use super.domcases.Text;
+use std.console;
+use std.map;
+use ui.selector;
+use ui.selector.{CaseMode, Combinator, Operator, Pseudo, PseudoElement, Qualifier, Selector, SelectorList, Step};
+
+fn Flag(value: view Bool) -> String {
+    return if value then "1" else "0";
+}
+
+fn Element(value: view PseudoElement) -> I64 {
+    return match value {
+        PseudoElement.Ordinary => {
+            value: 0;
+        },
+        PseudoElement.Before => {
+            value: 1;
+        },
+        PseudoElement.After => {
+            value: 2;
+        },
+        PseudoElement.FirstLetter => {
+            value: 3;
+        },
+        PseudoElement.WebkitScrollbar => {
+            value: 4;
+        }
+    };
+}
+
+fn Orientation(value: view Qualifier) -> I64 {
+    return match value {
+        Qualifier.Plain => {
+            value: 0;
+        },
+        Qualifier.Vertical => {
+            value: 1;
+        },
+        Qualifier.Horizontal => {
+            value: 2;
+        }
+    };
+}
+
+fn Relation(value: view Combinator) -> I64 {
+    return match value {
+        Combinator.End => {
+            value: 0;
+        },
+        Combinator.Descendant => {
+            value: 1;
+        },
+        Combinator.Child => {
+            value: 2;
+        },
+        Combinator.AdjacentSibling => {
+            value: 3;
+        },
+        Combinator.GeneralSibling => {
+            value: 4;
+        }
+    };
+}
+
+fn Op(value: view Operator) -> I64 {
+    return match value {
+        Operator.Exists => {
+            value: 0;
+        },
+        Operator.Equals => {
+            value: 1;
+        },
+        Operator.Includes => {
+            value: 2;
+        },
+        Operator.DashMatch => {
+            value: 3;
+        },
+        Operator.Prefix => {
+            value: 4;
+        },
+        Operator.Suffix => {
+            value: 5;
+        },
+        Operator.Contains => {
+            value: 6;
+        }
+    };
+}
+
+fn Mode(value: view CaseMode) -> I64 {
+    return match value {
+        CaseMode.DefaultHtml => {
+            value: 0;
+        },
+        CaseMode.AsciiInsensitive => {
+            value: 1;
+        },
+        CaseMode.Sensitive => {
+            value: 2;
+        }
+    };
+}
+
+struct Visit {
+    current: Selector;
+    index: I64;
+    order: I64;
+}
+
+fn Queue(group: view SelectorList, pending: edit List<Visit>) -> Result<(), I64> {
+    let count = selector.Count(group);
+    AssertEq(selector.At(group, -1).IsNone(), true);
+    AssertEq(selector.At(group, count).IsNone(), true);
+    for i in 0..<count {
+        let s = selector.At(group, i).OrErr(1)?;
+        let previous = selector.At(group, if i == 0 then i else i - 1).OrErr(1)?;
+        let order = selector.Compare(selector.Info(s).Specificity, selector.Info(previous).Specificity);
+        edit pending.Push(Visit(s, i, order));
+    }
+    return Ok(());
+}
+
+fn Argument(index: view I64, kind: view I64, group: view SelectorList, pending: edit List<Visit>) -> Result<(), I64> {
+    Print("P {index} {kind} - - - {selector.Count(group)}");
+    return Queue(group, edit pending);
+}
+
+fn WritePseudo(index: view I64, pseudo: view Pseudo, pending: edit List<Visit>) -> Result<(), I64> {
+    match pseudo {
+        Pseudo.Required(bit) => {
+            Print("P {index} 0 {bit} - - -");
+        },
+        Pseudo.Forbidden(bit) => {
+            Print("P {index} 1 {bit} - - -");
+        },
+        Pseudo.Root => {
+            Print("P {index} 2 - - - -");
+        },
+        Pseudo.Empty => {
+            Print("P {index} 3 - - - -");
+        },
+        Pseudo.FirstChild => {
+            Print("P {index} 4 - - - -");
+        },
+        Pseudo.FirstOfType => {
+            Print("P {index} 5 - - - -");
+        },
+        Pseudo.LastChild => {
+            Print("P {index} 6 - - - -");
+        },
+        Pseudo.OnlyChild => {
+            Print("P {index} 7 - - - -");
+        },
+        Pseudo.NthChild(a, b) => {
+            Print("P {index} 8 - {a} {b} -");
+        },
+        Pseudo.Is(group) => {
+            return Argument(index, 9, group, edit pending);
+        },
+        Pseudo.Where(group) => {
+            return Argument(index, 10, group, edit pending);
+        },
+        Pseudo.Not(group) => {
+            return Argument(index, 11, group, edit pending);
+        },
+        Pseudo.Has(group) => {
+            return Argument(index, 12, group, edit pending);
+        }
+    }
+    return Ok(());
+}
+
+fn WriteStep(step: view Step, index: view I64, pending: edit List<Visit>) -> Result<(), I64> {
+    let ids = selector.IdCount(step);
+    let classes = selector.ClassCount(step);
+    let attrs = selector.AttributeCount(step);
+    let pseudos = selector.PseudoCount(step);
+    let relation = Relation(selector.Relation(step));
+    var out = "T {index} {relation} {Text(selector.TypeName(step))} {ids} {classes} {attrs} {pseudos}";
+    for i in 0..<ids {
+        let id = selector.IdAt(step, i).OrErr(1)?;
+        edit out.Append(" {Encode(id.Value)}");
+    }
+    for i in 0..<classes {
+        let name = selector.ClassAt(step, i).OrErr(1)?;
+        edit out.Append(" {Encode(name.Value)}");
+    }
+    Print(out);
+    for i in 0..<attrs {
+        let a = selector.AttributeAt(step, i).OrErr(1)?;
+        let insensitive = Flag(a.HtmlDefaultAsciiInsensitive);
+        Print("A {i} {Encode(a.Name.Value)} {Op(a.Operator)} {Text(a.Value)} {Mode(a.CaseMode)} {insensitive}");
+    }
+    for i in 0..<pseudos {
+        WritePseudo(i, selector.PseudoAt(step, i).OrErr(1)?, edit pending)?;
+    }
+    return Ok(());
+}
+
+fn Tree(pending: edit List<Visit>) -> Result<(), I64> {
+    edit pending.Reverse();
+    while not pending.IsEmpty() {
+        let visit = (edit pending.Pop()).OrErr(1)?;
+        let s = visit.current;
+        let steps = selector.StepCount(s);
+        let m = selector.Info(s);
+        let a = m.Anchor;
+        let spec = m.Specificity;
+        var out = "S {visit.index} {steps} {Text(m.Source)} {spec.Ids} {spec.Classes} {spec.Types} {m.Dependencies}";
+        edit out.Append(" {Text(a.Id)} {Text(a.ClassName)} {Text(a.TypeName)} {Element(m.Element)} {Orientation(m.Qualifier)}");
+        Print("{out} {Flag(selector.IsUniversal(a))} {visit.order}");
+        let base = pending.Len();
+        for i in 0..<steps {
+            WriteStep(selector.StepAt(s, i).OrErr(1)?, i, edit pending)?;
+        }
+        let end = pending.Len();
+        edit pending[base..<end].Reverse();
+    }
+    return Ok(());
+}
+
+fn WriteList(id: view String, op: view String, result: view Option<SelectorList>, discarded: view String, supported: view String) -> Result<(), I64> {
+    match result {
+        Some(group) => {
+            Print("{id} {op} 1 {discarded} {supported} {selector.Count(group)}");
+            var pending: List<Visit> = [];
+            Queue(group, edit pending)?;
+            Tree(edit pending)?;
+        },
+        None => {
+            Print("{id} {op} 0 {discarded} {supported} 0");
+        }
+    }
+    return Ok(());
+}
+
+fn Case(id: view String, source: view String) -> Result<(), I64> {
+    match selector.Compile(source) {
+        Some(s) => {
+            Print("{id} single 1 - - 1");
+            var pending = [Visit(s, 0, selector.Compare(selector.Info(s).Specificity, selector.Info(s).Specificity))];
+            Tree(edit pending)?;
+        },
+        None => {
+            Print("{id} single 0 - - 0");
+        }
+    }
+    let list = selector.CompileList(source);
+    WriteList(id, "list", list.Selectors, Flag(list.Discarded), "-")?;
+    let prelude = selector.CompilePrelude(source);
+    WriteList(id, "prelude", prelude.Selectors, Flag(prelude.Discarded), "-")?;
+    let strict = selector.CompileStrictProfile(source);
+    let supported = selector.ProfileSupported(source);
+    AssertEq(strict.IsSome(), supported);
+    return WriteList(id, "strict", strict, "-", Flag(supported));
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    var seen = map.New<String, Bool>();
+    while true {
+        match console.ReadLine()? {
+            Some(line) => {
+                if line == "@matches" {
+                    return if seen.IsEmpty() then Err(1) else Ok(());
+                }
+                let fields = line.Split(" ");
+                if fields.Len() != 2 or fields[0].IsEmpty() or fields[1].IsEmpty() or seen.Has(fields[0]) {
+                    return Err(1);
+                }
+                edit seen.Set(fields[0], true);
+                Case(fields[0], Decode(fields[1])?)?;
+            },
+            None => {
+                return Err(1);
+            }
+        }
+    }
+}

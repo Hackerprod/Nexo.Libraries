@@ -1,0 +1,280 @@
+// Flexbox en el eje principal. Las medidas ya resueltas se refieren a la caja de borde.
+use super.maxF32;
+use std.core;
+use std.math;
+
+pub enum Basis {
+    Auto(specified: Option<F32>, content: F32),
+    Content(content: F32),
+    Length(resolved: Option<F32>, content: F32)
+}
+
+pub struct Minimum {
+    pub Scroll: Bool;
+    pub Content: F32;
+    pub Specified: Option<F32>;
+    pub Transferred: Option<F32>;
+    pub Maximum: Option<F32>;
+}
+
+pub struct Item {
+    pub Basis: Basis;
+    pub Min: Option<F32>;
+    pub AutoMin: Minimum;
+    pub Max: Option<F32>;
+    pub Margins: F32;
+    pub Grow: F32;
+    pub Shrink: F32;
+    pub Decoration: F32;
+}
+
+pub enum Error {
+    NonFiniteHypothetical
+}
+
+pub struct ItemResult {
+    pub Base: F32;
+    pub Hypothetical: F32;
+    pub Target: F32;
+    pub Frozen: Bool;
+    pub InnerBase: F32;
+}
+
+pub struct Line {
+    pub Start: I64;
+    pub End: I64;
+    pub HypotheticalOuter: F32;
+}
+
+pub struct Resolution {
+    pub Items: List<ItemResult>;
+    pub Lines: List<Line>;
+}
+
+pub fn NewItem(basis: view Basis) -> Item with no_io {
+    let automatic = Minimum(false, F32(0), None, None, None);
+    return Item(basis, None, automatic, None, F32(0), F32(0), F32(1), F32(0));
+}
+
+fn Finite(x: view F32) -> Bool with no_io {
+    return F64(x) >= -maxF32 and F64(x) <= maxF32;
+}
+
+fn NonNegative(x: view F32) -> F32 with no_io {
+    return if Finite(x) then math.Max(F32(0), x) else F32(0);
+}
+
+// Una longitud indefinida se entrega como None aunque exista un valor provisional.
+pub fn BaseSize(basis: view Basis) -> F32 with no_io {
+    return match basis {
+        Basis.Auto(size, content) or Basis.Length(size, content) => {
+            let x = size.Or(content);
+            value: NonNegative(if Finite(x) then x else content);
+        },
+        Basis.Content(content) => {
+            value: NonNegative(content);
+        }
+    };
+}
+
+fn Cap(size: view F32, suggestion: view Option<F32>) -> F32 with no_io {
+    let limit = suggestion.Or(size);
+    return if Finite(limit) then math.Min(size, NonNegative(limit)) else size;
+}
+
+pub fn AutomaticMinimum(minimum: view Minimum) -> F32 with no_io {
+    if minimum.Scroll {
+        return F32(0);
+    }
+    let specified = Cap(NonNegative(minimum.Content), minimum.Specified);
+    let transferred = Cap(specified, minimum.Transferred);
+    return Cap(transferred, minimum.Maximum);
+}
+
+// En los límites opcionales, el NaN de la referencia significa ausencia.
+fn ValidLimit(limit: view Option<F32>) -> Bool with no_io {
+    let x = limit.Or(F32(0));
+    return Finite(x) or x != x;
+}
+
+fn Clamp(size: view F64, item: view Item) -> F64 with no_io {
+    let min = item.Min.Or(F32(0));
+    let requested = if item.Min != None and Finite(min) then NonNegative(min) else AutomaticMinimum(item.AutoMin);
+    let floor = F64(math.Max(requested, NonNegative(item.Decoration)));
+    let result = math.Max(math.Max(0.0, size), floor);
+    let max = item.Max.Or(F32(0));
+    if item.Max != None and Finite(max) {
+        return math.Min(result, math.Max(floor, F64(max)));
+    }
+    return result;
+}
+
+pub fn HypotheticalSize(base: view F32, item: view Item) -> Result<F32, Error> with no_io {
+    let required = Finite(base) and Finite(item.Decoration) and Finite(item.AutoMin.Content);
+    let limits = ValidLimit(item.Min) and ValidLimit(item.Max);
+    let suggestions = ValidLimit(item.AutoMin.Specified) and ValidLimit(item.AutoMin.Transferred) and ValidLimit(item.AutoMin.Maximum);
+    if not (required and limits and suggestions) {
+        return Err(Error.NonFiniteHypothetical);
+    }
+    return Ok(F32(Clamp(F64(base), item)));
+}
+
+// El salto de línea es la única comparación que admite tolerancia.
+const epsilon: F32 = comptime F32(0.0001);
+
+fn FormLines(items: view List<Item>, results: view List<ItemResult>, available: view F32, gap: view F32, wrap: view Bool) -> List<Line> with no_io {
+    var lines: List<Line> = [];
+    var start = 0;
+    var sum = F32(0);
+    for i in 0..<items.Len() {
+        let margins = items[i].Margins;
+        let outer = results[i].Hypothetical + (if Finite(margins) then margins else F32(0));
+        if i > start {
+            let separated = sum + gap;
+            if wrap and separated + outer > available + epsilon {
+                edit lines.Push(Line(start, i, sum));
+                start = i;
+                sum = F32(0);
+            } else {
+                sum = separated;
+            }
+        }
+        sum += outer;
+    }
+    if start < items.Len() {
+        edit lines.Push(Line(start, items.Len(), sum));
+    }
+    return move lines;
+}
+
+fn FreeSpace(items: view List<Item>, results: view List<ItemResult>, line: view Line, available: view F32, gap: view F32) -> F64 with no_io {
+    var space = F64(available) - F64(gap) * F64(line.End - line.Start - 1);
+    for i in line.Start..<line.End {
+        space -= F64(if results[i].Frozen then results[i].Target else results[i].Base);
+        if Finite(items[i].Margins) {
+            space -= F64(items[i].Margins);
+        }
+    }
+    return space;
+}
+
+fn Factor(item: view Item, grow: view Bool) -> F64 with no_io {
+    return F64(if grow then item.Grow else item.Shrink);
+}
+
+fn Weight(factor: view F64, inner: view F32, grow: view Bool) -> F64 with no_io {
+    return if grow then factor else factor * F64(inner);
+}
+
+fn Magnitude(x: view F64) -> F64 with no_io {
+    return if x == 0.0 then 0.0 else if x < 0.0 then -x else x;
+}
+
+fn FreezeAll(results: edit List<ItemResult>, line: view Line) with no_io {
+    for i in line.Start..<line.End {
+        results[i].Frozen = true;
+    }
+}
+
+fn ResolveLine(items: view List<Item>, results: edit List<ItemResult>, line: view Line, available: view F32, gap: view F32, violations: edit List<F64>) with no_io {
+    let grow = line.HypotheticalOuter < available;
+    for i in line.Start..<line.End {
+        let base = results[i].Base;
+        let size = results[i].Hypothetical;
+        let exceeds = if grow then base > size else base < size;
+        if Factor(items[i], grow) <= 0.0 or exceeds {
+            results[i].Target = size;
+            results[i].Frozen = true;
+        }
+    }
+
+    // El presupuesto parcial siempre parte del espacio tras la congelación inicial.
+    let initial = FreeSpace(items, results, line, available, gap);
+    var remaining = initial;
+    while true {
+        var active = 0;
+        var factors = 0.0;
+        var weights = 0.0;
+        for i in line.Start..<line.End {
+            if not results[i].Frozen {
+                active += 1;
+                let factor = Factor(items[i], grow);
+                factors += factor;
+                weights += Weight(factor, results[i].InnerBase, grow);
+            }
+        }
+        if active == 0 {
+            return;
+        }
+        if factors < 1.0 {
+            let partial = initial * factors;
+            if Magnitude(partial) < Magnitude(remaining) {
+                remaining = partial;
+            }
+        }
+
+        var total = 0.0;
+        for i in line.Start..<line.End {
+            if results[i].Frozen {
+                continue;
+            }
+            let weight = Weight(Factor(items[i], grow), results[i].InnerBase, grow);
+            let share = if weights > 0.0 then weight / weights else 0.0;
+            let base = F64(results[i].Base);
+            let candidate = if grow then base + remaining * share else base - Magnitude(remaining) * share;
+            let clamped = Clamp(candidate, items[i]);
+            // Redondear el objetivo a F32 no constituye una infracción.
+            let violation = clamped - candidate;
+            violations[i - line.Start] = violation;
+            total += violation;
+            results[i].Target = F32(clamped);
+        }
+
+        if total == 0.0 {
+            FreezeAll(edit results, line);
+            return;
+        }
+        var changed = false;
+        for i in line.Start..<line.End {
+            if not results[i].Frozen {
+                let violation = violations[i - line.Start];
+                if (total > 0.0 and violation > 0.0) or (total < 0.0 and violation < 0.0) {
+                    results[i].Frozen = true;
+                    changed = true;
+                }
+            }
+        }
+        if not changed {
+            FreezeAll(edit results, line);
+            return;
+        }
+        remaining = FreeSpace(items, results, line, available, gap);
+    }
+}
+
+// Las líneas cubren intervalos Start..<End en el orden de entrada.
+pub fn Resolve(items: view List<Item>, available: view Option<F32>, gap: view F32, wrap: view Bool) -> Result<Resolution, Error> with no_io {
+    var results: List<ItemResult> = [];
+    edit results.Reserve(items.Len());
+    for item in items {
+        let base = BaseSize(item.Basis);
+        let size = HypotheticalSize(base, item)?;
+        let inner = base - NonNegative(item.Decoration);
+        edit results.Push(ItemResult(base, size, base, false, inner));
+    }
+    let space = available.Or(F32(0));
+    let definite = available != None and Finite(space);
+    let separator = math.Max(F32(0), gap);
+    let lines = FormLines(items, results, space, separator, wrap and definite);
+    if definite and not lines.IsEmpty() {
+        var longest = 0;
+        for line in lines {
+            longest = math.Max(longest, line.End - line.Start);
+        }
+        var violations = core.FillList(0.0, longest);
+        for line in lines {
+            ResolveLine(items, edit results, line, space, separator, edit violations);
+        }
+    }
+    return Ok(Resolution(move results, move lines));
+}

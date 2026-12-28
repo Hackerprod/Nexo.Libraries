@@ -1,0 +1,65 @@
+use super.maxF32;
+use super.css;
+use super.Insets;
+use std.math;
+
+pub struct Edges {
+    pub Left: css.Length;
+    pub Top: css.Length;
+    pub Right: css.Length;
+    pub Bottom: css.Length;
+}
+
+pub struct BorderVisibility {
+    pub Left: Bool;
+    pub Top: Bool;
+    pub Right: Bool;
+    pub Bottom: Bool;
+}
+
+fn Edge(x: view css.Length, c: view css.Context, signed: view Bool) -> F32 with no_io {
+    let v = css.Resolve(x, c).Or(F32(0));
+    return if signed then v else math.Max(F32(0), v);
+}
+
+pub fn Resolve(edges: view Edges, c: view css.Context, signed: view Bool) -> Insets with no_io {
+    return Insets(Edge(edges.Left, c, signed), Edge(edges.Top, c, signed), Edge(edges.Right, c, signed), Edge(edges.Bottom, c, signed));
+}
+
+// none y hidden no reservan espacio.
+pub fn Border(edges: view Edges, c: view css.Context, visible: view BorderVisibility) -> Insets with no_io {
+    let t = Resolve(edges, c, false);
+    return Insets(if visible.Left then t.Left else F32(0), if visible.Top then t.Top else F32(0), if visible.Right then t.Right else F32(0), if visible.Bottom then t.Bottom else F32(0));
+}
+
+pub fn HasBeforeDecoration(padding: view Insets, border: view Insets) -> Bool with no_io {
+    return padding.Top > F32(0) or border.Top > F32(0);
+}
+
+pub fn HasAfterDecoration(padding: view Insets, border: view Insets) -> Bool with no_io {
+    return padding.Bottom > F32(0) or border.Bottom > F32(0);
+}
+
+pub fn Collapse(a: view F32, b: view F32) -> F32 with no_io {
+    return math.Max(math.Max(F32(0), a), b) + math.Min(math.Min(F32(0), a), b);
+}
+
+pub fn NextBlockY(end: view F32, bottom: view F32, top: view F32) -> F32 with no_io {
+    return end - bottom + Collapse(bottom, top) - top;
+}
+
+pub struct Margins {
+    pub Before: F32;
+    pub After: F32;
+}
+
+pub fn AutoMargins(available: view F32, used: view F32, before: view Option<F32>, after: view Option<F32>) -> Margins with no_io {
+    let a = before.Or(F32(0));
+    let b = after.Or(F32(0));
+    let free = available - used - a - b;
+    if not (free > F32(0) and F64(free) <= maxF32) {
+        return Margins(a, b);
+    }
+    let share = if before == None and after == None then free / F32(2) else free;
+    return Margins(before.Or(share), after.Or(share));
+}

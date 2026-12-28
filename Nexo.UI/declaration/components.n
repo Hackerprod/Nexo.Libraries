@@ -1,0 +1,198 @@
+use super.{Token, Kind, Component, Priority, Delimiter};
+use package.textual;
+use package.compact;
+use package.lexer.Next;
+
+pub fn Close(c: view U8) -> U8 with no_alloc, no_io {
+    return if c == 40 then 41 else if c == 91 then 93 else 125;
+}
+
+// Un cierre incompatible deja la pila intacta para la recuperación por
+// segmentos. Los cursores estrictos abortan al recibir false.
+pub fn Balance(stack: edit Bytes, t: view Token) -> Bool with no_io {
+    if t.Kind == Kind.Open or t.Kind == Kind.Function {
+        edit stack.Push(Close(t.Delimiter));
+    } else if t.Kind == Kind.Close {
+        if stack.IsEmpty() or stack[stack.Len() - 1] != t.Delimiter {
+            return false;
+        }
+        edit stack.Pop();
+    }
+    return true;
+}
+
+fn Significant(s: view String, at: edit I64, component: view Bool, space: edit Bool) -> Token {
+    var t = Next(s, at, component);
+    while t.Kind == Kind.Whitespace or t.Kind == Kind.Comment {
+        space = space or t.Kind == Kind.Whitespace;
+        t = Next(s, t.End, component);
+    }
+    at = t.End;
+    return t;
+}
+
+// El lector ya comprobó el identificador. Solo los escapes requieren
+// decodificación y EscapeTail solo describe el final del token.
+fn DecodeToken(token: view String, detached: edit Bool) -> Option<String> with no_io {
+    if token.IndexOf("\\").IsSome() {
+        return textual.Identifier(token, edit detached);
+    }
+    detached = false;
+    return Some(token);
+}
+
+pub fn Single(s: view String, detached: edit Bool) -> Option<String> with no_io {
+    var at = 0;
+    var space = false;
+    let name = Significant(s, edit at, true, edit space);
+    if name.Kind != Kind.Ident or Significant(s, edit at, true, edit space).Kind != Kind.End {
+        return None;
+    }
+    if name.Begin == 0 and name.End == s.ByteLen() {
+        return DecodeToken(s, edit detached);
+    }
+    return DecodeToken(s.SliceBytes(name.Begin, name.End).Or(""), edit detached);
+}
+
+// None indica error. Un token End distingue el fin normal del cursor.
+fn Advance(s: view String, at: edit I64, component: view Bool, stack: edit Bytes) -> Option<Component> {
+    var space = false;
+    let first = Significant(s, edit at, component, edit space);
+    if first.Kind == Kind.Error or not Balance(edit stack, first) {
+        return None;
+    }
+    while not stack.IsEmpty() {
+        let t = Next(s, at, component);
+        if t.Kind == Kind.Error or t.Kind == Kind.End or not Balance(edit stack, t) {
+            return None;
+        }
+        at = t.End;
+    }
+    return Some(Component(first, at, space));
+}
+
+pub fn All(s: view String) -> Option<List<Component>> with no_io {
+    var at = 0;
+    var stack: Bytes = [];
+    var result: List<Component> = [];
+    while at < s.ByteLen() {
+        let item = Advance(s, edit at, false, edit stack)?;
+        if item.Token.Kind != Kind.End {
+            edit result.Push(item);
+        }
+    }
+    return Some(move result);
+}
+
+fn IsDelimiter(item: view Component, delimiter: view Delimiter) -> Bool {
+    if delimiter == Delimiter.Comma {
+        return item.Token.Kind == Kind.Comma;
+    }
+    return item.Token.Kind == Kind.Other and item.Token.Delimiter == 47 and item.End == item.Token.Begin + 1;
+}
+
+pub fn Split(s: view String, delimiter: view Delimiter) -> Option<List<String>> with no_io {
+    var at = 0;
+    var start = 0;
+    var firstLong = -1;
+    var stack: Bytes = [];
+    var result: List<String> = [];
+    while at < s.ByteLen() {
+        let item = Advance(s, edit at, false, edit stack)?;
+        if IsDelimiter(item, delimiter) {
+            if firstLong < 0 and item.Token.Begin - start > compact.ShortBytes {
+                firstLong = result.Len();
+            }
+            edit result.Push(s.SliceBytes(start, item.Token.Begin).Or(""));
+            start = at;
+        }
+    }
+    if start == 0 {
+        return Some(["".Concat(s)]);
+    }
+    // Todos son cortes estrictos. Separar los largos tras validar el
+    // último componente. El campo final se prepara antes de insertarlo.
+    if firstLong >= 0 {
+        for i in firstLong..<result.Len() {
+            if compact.Long(result[i]) {
+                result[i] = "".Concat(result[i]);
+            }
+        }
+    }
+    edit result.Push(compact.Part(s.SliceBytes(start, s.ByteLen()).Or("")));
+    return Some(move result);
+}
+
+pub fn First(s: view String, delimiter: view Delimiter) -> Option<I64> with no_io {
+    var at = 0;
+    var stack: Bytes = [];
+    while at < s.ByteLen() {
+        let item = Advance(s, edit at, false, edit stack)?;
+        if IsDelimiter(item, delimiter) {
+            return Some(item.Token.Begin);
+        }
+    }
+    return None;
+}
+
+// Una letra de important puede ocupar hasta 9 bytes (barra, seis dígitos
+// y CRLF). No crear un texto proporcional a un identificador arbitrario.
+fn Important(s: view String, t: view Token) -> Bool {
+    if t.Kind != Kind.Ident or t.End - t.Begin > 81 {
+        return false;
+    }
+    var detached = false;
+    let name = textual.Identifier(s.SliceBytes(t.Begin, t.End).Or(""), edit detached).Or("");
+    return textual.Fold(name, edit detached) == "important";
+}
+
+pub fn Strip(s: view String) -> Priority with no_io {
+    var at = 0;
+    var first = -1;
+    var prefix = 0;
+    var beforeBang = 0;
+    var last = Next("", 0, true);
+    var previous = last;
+    var stack: Bytes = [];
+    while at < s.ByteLen() {
+        match Advance(s, edit at, true, edit stack) {
+            None => {
+                return Priority(s, false);
+            },
+            Some(item) => {
+                if item.Token.Kind == Kind.End {
+                    break;
+                }
+                if first < 0 {
+                    first = item.Token.Begin;
+                }
+                beforeBang = prefix;
+                prefix = last.End;
+                previous = last;
+                last = item.Token;
+                last.End = item.End;
+            }
+        }
+    }
+    let important = previous.Kind == Kind.Other and previous.Delimiter == 33 and Important(s, last);
+    let end = if important then beforeBang else last.End;
+    if first < 0 or end <= first {
+        return Priority("", important);
+    }
+    if first == 0 and end == s.ByteLen() {
+        return Priority(s, important);
+    }
+    return Priority(s.SliceBytes(first, end).Or(""), important);
+}
+
+fn TestOuterComponents() {
+    AssertEq(All("f([x]) !important").Or([]).Len(), 3);
+    AssertEq(All("f([x))").IsNone(), true);
+    AssertEq(First("a,f(", Delimiter.Comma), Some(1));
+    AssertEq(Split("a,f(", Delimiter.Comma).IsNone(), true);
+    AssertEq(Split("a, f(, ),", Delimiter.Comma).Or([]), ["a", " f(, )", ""]);
+    AssertEq(Strip(" fn(x) /**/ !\\69mportant").Value, "fn(x)");
+    AssertEq(Strip("!important").Value, "");
+    AssertEq(Strip("!important").Important, true);
+    AssertEq(Strip(" x[ !important ").Value, " x[ !important ");
+}

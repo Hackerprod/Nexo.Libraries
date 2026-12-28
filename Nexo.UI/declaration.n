@@ -1,0 +1,190 @@
+// Declaraciones antes del registro de propiedades. Los intervalos son bytes
+// UTF-8 y conservan las coordenadas de la entrada, incluso con comentarios.
+use package.textual;
+use package.compact;
+use package.lexer;
+mod components;
+mod pending;
+mod block;
+use package.dom;
+
+@derive(PartialEq, Format)
+pub enum Error {
+    SourceTooLong,
+    TooManyDeclarations
+}
+
+pub struct Priority {
+    pub Value: String;
+    pub Important: Bool;
+}
+
+pub struct Declaration {
+    pub Name: String;
+    pub Value: String;
+    pub OriginalValue: Option<String>;
+    pub Important: Bool;
+    pub Custom: Bool;
+    pub HasVariable: Bool;
+    pub ValidPending: Bool;
+    pub Segment: I64;
+    pub Begin: I64;
+    pub Colon: I64;
+    pub End: I64;
+}
+
+pub struct Block {
+    pub ByteCount: I64;
+    pub SegmentCount: I64;
+    pub MalformedCount: I64;
+    pub EmptyCount: I64;
+    pub LexicalError: Bool;
+    pub Items: List<Declaration>;
+}
+
+@derive(PartialEq, Format)
+pub enum Kind {
+    Other,
+    Whitespace,
+    Comment,
+    Ident,
+    Function,
+    Open,
+    Close,
+    Comma,
+    End,
+    Error
+}
+
+@derive(PartialEq, Format)
+pub enum Serialization {
+    Other,
+    Ident,
+    Function,
+    AtKeyword,
+    Hash,
+    Number,
+    Percentage,
+    Dimension,
+    Url,
+    BadUrl,
+    String,
+    BadString,
+    Delimiter,
+    OpenParenthesis,
+    Cdo,
+    Cdc,
+    Whitespace,
+    Comment,
+    End,
+    Error
+}
+
+@derive(PartialEq, Format)
+pub enum EscapeTail {
+    None,
+    Backslash,
+    Hex,
+    HexCr
+}
+
+@derive(PartialEq, Format)
+pub enum Delimiter {
+    Comma,
+    Slash
+}
+
+pub struct Token {
+    pub Kind: Kind;
+    pub Serialization: Serialization;
+    pub Begin: I64;
+    pub End: I64;
+    pub NumericEnd: I64;
+    pub Delimiter: U8;
+    pub IsVar: Bool;
+    pub Dashed: Bool;
+    pub EofRecoverable: Bool;
+    pub EscapeTail: EscapeTail;
+    pub StartsDoubleHyphen: Bool;
+    pub ExactDoubleHyphen: Bool;
+}
+
+pub struct Component {
+    pub Token: Token;
+    pub End: I64;
+    pub WhitespaceBefore: Bool;
+}
+
+// Solo estas dos entradas reproducen la terminación en el primer NUL del
+// compilador. El resto de los lectores recibe siempre el intervalo completo.
+pub fn Parse(source: view String) -> Result<Block, Error> with no_io {
+    return block.Read(source);
+}
+
+pub fn Inline(d: view dom.Document, n: view dom.Node) -> Result<Option<Block>, Error> with no_io {
+    match dom.Attribute(d, n, "style") {
+        None => {
+            return Ok(None);
+        },
+        Some(attribute) => {
+            let result = Parse(attribute.Value)?;
+            return Ok(Some(move result));
+        }
+    }
+}
+
+pub fn StripImportant(source: view String) -> Priority with no_io {
+    let priority = components.Strip(source);
+    return Priority(compact.Portion(priority.Value, source), priority.Important);
+}
+
+pub fn HasVariable(source: view String) -> Bool with no_alloc, no_io {
+    return pending.Has(source);
+}
+
+pub fn ValidPending(source: view String) -> Bool with no_io {
+    return pending.Valid(source);
+}
+
+pub fn DecodeIdentifier(source: view String) -> Option<String> with no_io {
+    var detached = false;
+    let name = textual.Identifier(source, edit detached)?;
+    return Some(if detached then name else "".Concat(name));
+}
+
+pub fn SingleIdentifier(source: view String) -> Option<String> with no_io {
+    var detached = false;
+    let decoded = components.Single(source, edit detached)?;
+    let name = textual.Fold(decoded, edit detached);
+    if detached {
+        return Some(name);
+    }
+    return Some(compact.Portion(name, source));
+}
+
+pub fn DecodeString(source: view String) -> Option<String> with no_io {
+    return textual.Quoted(source);
+}
+
+pub fn DecodeUrl(source: view String) -> Option<String> with no_io {
+    return textual.Url(source);
+}
+
+pub fn TokenAt(source: view String, at: view I64) -> Option<Token> with no_alloc, no_io {
+    if at < 0 or at > source.ByteLen() or textual.Continuation(textual.Peek(source, at)) {
+        return None;
+    }
+    return Some(lexer.Next(source, at, false));
+}
+
+pub fn Components(source: view String) -> Option<List<Component>> with no_io {
+    return components.All(source);
+}
+
+pub fn Split(source: view String, delimiter: view Delimiter) -> Option<List<String>> with no_io {
+    return components.Split(source, delimiter);
+}
+
+pub fn FirstDelimiter(source: view String, delimiter: view Delimiter) -> Option<I64> with no_io {
+    return components.First(source, delimiter);
+}

@@ -1,0 +1,330 @@
+// Lector común de declaraciones y sustituciones. El extremo derecho es
+// exclusivo, incluso para las anticipaciones de un nombre o alternativa.
+use package.declaration.{Token, Kind, Serialization, EscapeTail};
+use package.textual.{Budget, Reader, Free, ReadEscape, HasEscape, HasIdent, NextCode, Lower, Hex, Quote, Newline, White, BadUrl, Digit, Named};
+
+struct Name {
+    isVar: Bool;
+    url: Bool;
+    dashed: Bool;
+}
+
+fn ReadName<B: Reader>(s: view String, at: edit I64, end: view I64, b: edit B, tail: edit EscapeTail) -> Name {
+    var count = 0;
+    var dashed = true;
+    var isVar = true;
+    var url = true;
+    while at < end {
+        let code = NextCode(s, edit at, end, edit b, edit tail);
+        if code < 0 or b.Stopped() {
+            break;
+        }
+        if count < 2 and code != 45 {
+            dashed = false;
+        }
+        if count < 3 {
+            let c = Lower(code);
+            isVar = isVar and c == I64("var".ByteAt(count));
+            url = url and c == I64("url".ByteAt(count));
+        }
+        count += 1;
+    }
+    return Name(count == 3 and isVar, count == 3 and url, count > 2 and dashed);
+}
+
+fn NumberAt<B: Reader>(s: view String, first: view U8, start: view I64, end: view I64, b: edit B) -> Bool {
+    var at = start;
+    if not (edit b.Pay()) {
+        return false;
+    }
+    var c = first;
+    if c == 43 or c == 45 {
+        at += 1;
+        c = edit b.Current(s, at, end);
+    }
+    return Digit(c) or (c == 46 and Digit(edit b.Read(s, at, 1, end)));
+}
+
+fn Digits<B: Reader>(s: view String, at: edit I64, end: view I64, b: edit B) {
+    while Digit(edit b.Current(s, at, end)) {
+        at += 1;
+    }
+}
+
+fn Number<B: Reader>(s: view String, c: view U8, end: view I64, b: edit B, t: edit Token) {
+    var at = t.Begin;
+    if c == 43 or c == 45 {
+        at += 1;
+    }
+    Digits(s, edit at, end, edit b);
+    if (edit b.Current(s, at, end)) == 46 and Digit(edit b.Read(s, at, 1, end)) {
+        at += 1;
+        Digits(s, edit at, end, edit b);
+    }
+    // Se anticipa el signo del exponente antes de decidir si hay una E.
+    let e = edit b.Current(s, at, end);
+    let offset = if (edit b.Read(s, at, 1, end)) == 43 or (edit b.Read(s, at, 1, end)) == 45 then 2 else 1;
+    if (e == 101 or e == 69) and Digit(edit b.Read(s, at, offset, end)) {
+        at += offset;
+        Digits(s, edit at, end, edit b);
+    }
+    t.NumericEnd = at;
+    t.Kind = Kind.Other;
+    if HasIdent(s, at, end, edit b) {
+        ReadName(s, edit at, end, edit b, edit t.EscapeTail);
+        t.Serialization = Serialization.Dimension;
+    } else if (edit b.Current(s, at, end)) == 37 {
+        at += 1;
+        t.Serialization = Serialization.Percentage;
+    } else {
+        t.Serialization = Serialization.Number;
+    }
+    t.End = at;
+}
+
+fn Comment<B: Reader>(s: view String, end: view I64, b: edit B, t: edit Token) {
+    t.Serialization = Serialization.Comment;
+    var at = t.Begin + 2;
+    while at < end and not b.Stopped() {
+        if (edit b.Pay()) and s.ByteAt(at) == 42 and at + 1 < end and (edit b.Pay()) and s.ByteAt(at + 1) == 47 {
+            t.End = at + 2;
+            t.Kind = Kind.Comment;
+            return;
+        }
+        at += 1;
+    }
+    t.End = at;
+    t.Kind = Kind.Error;
+    t.EofRecoverable = true;
+}
+
+// La variante de componentes conserva la categoría inicial End en cadenas.
+fn Quoted<B: Reader>(s: view String, quote: view U8, component: view Bool, end: view I64, b: edit B, t: edit Token) {
+    if not component {
+        t.Serialization = Serialization.String;
+    }
+    var ignored = EscapeTail.None;
+    var at = t.Begin + 1;
+    while at < end and not b.Stopped() {
+        let c = edit b.Current(s, at, end);
+        at += 1;
+        if c == quote or Newline(c) {
+            t.End = at;
+            t.Kind = if c == quote then Kind.Other else Kind.Error;
+            return;
+        }
+        if c == 92 and at < end {
+            if Hex(edit b.Current(s, at, end)) >= 0 {
+                at -= 1;
+                ReadEscape(s, edit at, end, edit b, edit ignored);
+            } else {
+                let e = edit b.Current(s, at, end);
+                at += 1;
+                if e == 13 and (edit b.Current(s, at, end)) == 10 {
+                    at += 1;
+                }
+            }
+        }
+    }
+    t.End = at;
+    t.Kind = Kind.Error;
+    t.EofRecoverable = not component;
+}
+
+fn Url<B: Reader>(s: view String, start: view I64, end: view I64, b: edit B, t: edit Token) {
+    var at = start;
+    t.Serialization = Serialization.Url;
+    var trailing = false;
+    while at < end and not b.Stopped() {
+        let c = edit b.Current(s, at, end);
+        if c == 41 {
+            t.End = at + 1;
+            t.Kind = Kind.Other;
+            return;
+        }
+        if White(c) {
+            at += 1;
+            trailing = true;
+            continue;
+        }
+        if trailing or BadUrl(c) or (c == 92 and not HasEscape(s, at, end, edit b)) {
+            t.Serialization = Serialization.BadUrl;
+        }
+        if HasEscape(s, at, end, edit b) {
+            ReadEscape(s, edit at, end, edit b, edit t.EscapeTail);
+        } else {
+            at += 1;
+        }
+    }
+    t.End = at;
+    t.Kind = Kind.Error;
+    t.EofRecoverable = t.Serialization == Serialization.Url;
+}
+
+fn Identifier<B: Reader>(s: view String, end: view I64, b: edit B, t: edit Token) {
+    var at = t.Begin;
+    let name = ReadName(s, edit at, end, edit b, edit t.EscapeTail);
+    t.Dashed = name.dashed;
+    if (edit b.Current(s, at, end)) != 40 {
+        t.Kind = Kind.Ident;
+        t.Serialization = Serialization.Ident;
+        t.End = at;
+        return;
+    }
+    at += 1;
+    if name.url {
+        let look = edit b.Whites(s, at, end);
+        if not Quote(edit b.Current(s, look, end)) {
+            Url(s, look, end, edit b, edit t);
+            return;
+        }
+    }
+    t.Kind = Kind.Function;
+    t.Serialization = Serialization.Function;
+    t.IsVar = name.isVar;
+    t.Delimiter = 40;
+    t.End = at;
+}
+
+fn Punctuation(c: view U8, t: edit Token) {
+    t.End = t.Begin + 1;
+    t.Delimiter = c;
+    t.Serialization = Serialization.Other;
+    if c == 40 or c == 91 or c == 123 {
+        t.Kind = Kind.Open;
+        if c == 40 {
+            t.Serialization = Serialization.OpenParenthesis;
+        }
+    } else if c == 41 or c == 93 or c == 125 {
+        t.Kind = Kind.Close;
+    } else if c == 44 {
+        t.Kind = Kind.Comma;
+    } else {
+        t.Kind = Kind.Other;
+        t.Serialization = Serialization.Delimiter;
+    }
+}
+
+fn TokenIn<B: Reader>(s: view String, start: view I64, end: view I64, component: view Bool, b: edit B) -> Token {
+    var t = Token(Kind.End, Serialization.End, start, start, 0, 0, false, false, false, EscapeTail.None, false, false);
+    if start == end {
+        return t;
+    }
+    let c = edit b.Current(s, start, end);
+    if Quote(c) {
+        Quoted(s, c, component, end, edit b, edit t);
+        if component {
+            return t;
+        }
+    } else if White(c) {
+        t.End = edit b.Whites(s, start + 1, end);
+        t.Kind = Kind.Whitespace;
+        t.Serialization = Serialization.Whitespace;
+    } else if c == 47 and (edit b.Read(s, start, 1, end)) == 42 {
+        Comment(s, end, edit b, edit t);
+    } else if c == 45 and (edit b.Read(s, start, 1, end)) == 45 and (edit b.Read(s, start, 2, end)) == 62 {
+        t.End = start + 3;
+        t.Kind = Kind.Other;
+        t.Serialization = Serialization.Cdc;
+    } else if c == 60 and (edit b.Read(s, start, 1, end)) == 33 and (edit b.Read(s, start, 2, end)) == 45 and (edit b.Read(s, start, 3, end)) == 45 {
+        t.End = start + 4;
+        t.Kind = Kind.Other;
+        t.Serialization = Serialization.Cdo;
+    } else if NumberAt(s, c, start, end, edit b) {
+        Number(s, c, end, edit b, edit t);
+    } else if (c == 35 and (Named(edit b.Read(s, start, 1, end)) or HasEscape(s, start + 1, end, edit b))) or (c == 64 and HasIdent(s, start + 1, end, edit b)) {
+        var at = start + 1;
+        ReadName(s, edit at, end, edit b, edit t.EscapeTail);
+        t.Kind = Kind.Other;
+        t.Serialization = if c == 35 then Serialization.Hash else Serialization.AtKeyword;
+        t.End = at;
+    } else if HasIdent(s, start, end, edit b) {
+        Identifier(s, end, edit b, edit t);
+    } else {
+        Punctuation(c, edit t);
+    }
+    t.StartsDoubleHyphen = t.End - start >= 2 and (edit b.Pay()) and c == 45 and (edit b.Pay()) and s.ByteAt(start + 1) == 45;
+    t.ExactDoubleHyphen = t.StartsDoubleHyphen and t.End - start == 2 and t.Serialization == Serialization.Ident;
+    if b.Stopped() {
+        t.Kind = Kind.Error;
+        t.EofRecoverable = false;
+    }
+    if t.Kind == Kind.Error and not t.EofRecoverable {
+        t.Serialization = Serialization.Error;
+    }
+    return t;
+}
+
+pub fn Next(s: view String, start: view I64, component: view Bool) -> Token with no_alloc, no_io {
+    var b = Free();
+    return TokenIn(s, start, s.ByteLen(), component, edit b);
+}
+
+pub fn Counted(s: view String, start: view I64, end: view I64, b: edit Budget) -> Token with no_alloc, no_io {
+    return TokenIn(s, start, end, false, edit b);
+}
+
+fn TestLexicalTails() {
+    AssertEq(Next("x\\", 0, false).EscapeTail, EscapeTail.Backslash);
+    AssertEq(Next("a\\61", 0, false).EscapeTail, EscapeTail.Hex);
+    AssertEq(Next("a\\61\r", 0, false).EscapeTail, EscapeTail.HexCr);
+    AssertEq(Next("a\\61\r\n", 0, false).EscapeTail, EscapeTail.None);
+    AssertEq(Next("'\\61\r", 0, false).EscapeTail, EscapeTail.None);
+    AssertEq(Next("'\\61\r", 0, false).EofRecoverable, true);
+    AssertEq(Next("'\\61\r", 0, true).EofRecoverable, false);
+    AssertEq(Next("é+2.e3", 2, false).NumericEnd, 4);
+    AssertEq(Next("é-.2e-3px", 2, false).NumericEnd, 8);
+    AssertEq(Next("-->", 0, false).StartsDoubleHyphen, true);
+    AssertEq(Next("\\2d\\2d x", 0, false).Dashed, true);
+    AssertEq(Next("--", 0, false).ExactDoubleHyphen, true);
+    AssertEq(Next("url(x y)", 0, false).Serialization, Serialization.BadUrl);
+}
+
+fn SameToken(a: view Token, b: view Token) {
+    AssertEq(a.Kind, b.Kind);
+    AssertEq(a.Serialization, b.Serialization);
+    AssertEq(a.Begin, b.Begin);
+    AssertEq(a.End, b.End);
+    AssertEq(a.NumericEnd, b.NumericEnd);
+    AssertEq(a.Delimiter, b.Delimiter);
+    AssertEq(a.IsVar, b.IsVar);
+    AssertEq(a.Dashed, b.Dashed);
+    AssertEq(a.EofRecoverable, b.EofRecoverable);
+    AssertEq(a.EscapeTail, b.EscapeTail);
+    AssertEq(a.StartsDoubleHyphen, b.StartsDoubleHyphen);
+    AssertEq(a.ExactDoubleHyphen, b.ExactDoubleHyphen);
+}
+
+fn TestCountedIntervals() {
+    for fragment in ["", "--j", "--", "-->", "<!--", "-.4e-9px", "2E+x", "-1.5%", "@x", "#3", "var(--x)", "V\\41R(", "url( \"a\")", "url(a\\)x)", "url(a b)", "url(a\\\n", "é\\1f642 ", "🙂", "'\\31\r\n'", "'x\ny'", "a\\", "\\61\r\n", "x\\0000aa", "/*open", "/*a*/", " ", "()", "[]", "{{}}", ","] {
+        let text = "ñ{fragment}-->9";
+        for end in 2..=2 + fragment.ByteLen() {
+            match text.SliceBytes(0, end) {
+                Err(_) => {},
+                Ok(prefix) => {
+                    for start in 2..=end {
+                        if prefix.SliceBytes(start, end).IsErr() {
+                            continue;
+                        }
+                        let expected = Next(prefix, start, false);
+                        var b = Budget(65536, false);
+                        SameToken(expected, Counted(text, start, end, edit b));
+                        AssertEq(b.Exhausted, false);
+                        let cost = U64(65536) - b.Remaining;
+                        var exact = Budget(cost, false);
+                        SameToken(expected, Counted(text, start, end, edit exact));
+                        AssertEq(exact.Exhausted, false);
+                        AssertEq(exact.Remaining, U64(0));
+                        if cost > 0 {
+                            var short = Budget(cost - 1, false);
+                            let t = Counted(text, start, end, edit short);
+                            AssertEq(t.Kind, Kind.Error);
+                            AssertEq(t.EofRecoverable, false);
+                            AssertEq(short.Exhausted, true);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

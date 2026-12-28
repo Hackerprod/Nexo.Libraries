@@ -1,0 +1,61 @@
+use super.{Combinator, Metadata, Attribute};
+use std.shared.Shared;
+
+@derive(PartialEq)
+pub enum Logic {
+    Is,
+    Where,
+    Not,
+    Has
+}
+
+pub enum Term {
+    Required(U32),
+    Forbidden(U32),
+    Root,
+    Empty,
+    FirstChild,
+    FirstOfType,
+    LastChild,
+    OnlyChild,
+    NthChild(I64, I64),
+    Logical(Logic, I64)
+}
+
+pub struct Compound {
+    pub Relation: Combinator;
+    pub TypeName: Option<Shared<String>>;
+    pub Ids: List<Shared<String>>;
+    pub Classes: List<Shared<String>>;
+    pub Attributes: List<Attribute>;
+    pub Pseudos: List<Term>;
+}
+
+pub struct Record {
+    pub Info: Metadata;
+    pub Steps: List<Compound>;
+}
+
+pub struct Store {
+    pub Groups: List<List<I64>>;
+    pub Records: List<Record>;
+}
+
+@derive(PartialEq)
+pub enum Mode {
+    Single,
+    List,
+    Prelude,
+    Strict
+}
+
+// El permiso de omitir una rama y la prohibición de pseudo-elementos
+// viajan en sentidos independientes al entrar en un argumento lógico.
+pub struct Context {
+    pub Nested: Bool;
+    pub ForbidElements: Bool;
+    pub Omissions: Bool;
+    pub Relative: Bool;
+    pub Recover: Bool;
+    pub AllowEmpty: Bool;
+}

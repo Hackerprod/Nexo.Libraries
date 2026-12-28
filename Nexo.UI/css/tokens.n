@@ -1,0 +1,190 @@
+use super.Length;
+use super.Numeric;
+use super.NumericLiteral;
+use super.Component;
+use super.decimal;
+use std.parse;
+use std.text;
+
+pub fn Space(b: view U8) -> Bool with no_io {
+    return b == 32 or b == 9 or b == 10 or b == 13 or b == 12;
+}
+
+pub fn Lower(b: view U8) -> U8 with no_io {
+    return if b >= 65 and b <= 90 then b + 32 else b;
+}
+
+pub fn Letter(b: view U8) -> Bool with no_io {
+    let c = Lower(b);
+    return c >= 97 and c <= 122;
+}
+
+fn Digit(b: view U8) -> Bool {
+    return b >= 48 and b <= 57;
+}
+
+// Los comentarios separan tokens. Solo un blanco CSS exterior al comentario
+// cuenta a la izquierda o a la derecha de + y -.
+pub fn Skip(source: view String, at: edit I64, limit: view I64) -> Option<Bool> with no_io {
+    var space = false;
+    while at < limit {
+        if Space(source.ByteAt(at)) {
+            space = true;
+            at += 1;
+        } else if limit - at >= 2 and source.ByteAt(at) == 47 and source.ByteAt(at + 1) == 42 {
+            at += 2;
+            while limit - at >= 2 and (source.ByteAt(at) != 42 or source.ByteAt(at + 1) != 47) {
+                at += 1;
+            }
+            if limit - at < 2 {
+                return None;
+            }
+            at += 2;
+        } else {
+            break;
+        }
+    }
+    return Some(space);
+}
+
+// Compara en el intervalo de entrada, sin separar ni convertir el identificador.
+pub fn Equals(source: view String, start: view I64, end: view I64, expected: view String) -> Bool with no_io {
+    if end - start != expected.ByteLen() {
+        return false;
+    }
+    for i in 0..<expected.ByteLen() {
+        if Lower(source.ByteAt(start + i)) != expected.ByteAt(i) {
+            return false;
+        }
+    }
+    return true;
+}
+
+pub fn Unit(source: view String, start: view I64, end: view I64, x: view F32) -> Option<Length> with no_io {
+    if Equals(source, start, end, "px") {
+        return Some(Length.Px(x));
+    }
+    if Equals(source, start, end, "em") {
+        return Some(Length.Em(x));
+    }
+    if Equals(source, start, end, "rem") {
+        return Some(Length.Rem(x));
+    }
+    var at = start;
+    if end - start > 2 {
+        let prefix = Lower(source.ByteAt(start));
+        // d, s y l comparten la misma ventana.
+        if prefix == 100 or prefix == 115 or prefix == 108 {
+            at += 1;
+        }
+    }
+    if Equals(source, at, end, "vw") {
+        return Some(Length.Vw(x));
+    }
+    if Equals(source, at, end, "vh") {
+        return Some(Length.Vh(x));
+    }
+    if Equals(source, at, end, "vmin") {
+        return Some(Length.Vmin(x));
+    }
+    if Equals(source, at, end, "vmax") {
+        return Some(Length.Vmax(x));
+    }
+    return None;
+}
+
+fn Digits(source: view String, start: view I64, limit: view I64) -> I64 {
+    var at = start;
+    while at < limit and Digit(source.ByteAt(at)) {
+        at += 1;
+    }
+    return at;
+}
+
+fn AfterSign(source: view String, start: view I64, limit: view I64) -> I64 {
+    if start < limit and (source.ByteAt(start) == 43 or source.ByteAt(start) == 45) {
+        return start + 1;
+    }
+    return start;
+}
+
+fn Convert(source: view String, start: view I64, end: view I64, limit: view I64) -> Option<F64> {
+    // Se aplica el signo después de convertir la magnitud, incluso para -0.
+    if source.ByteAt(start) == 46 {
+        let fraction = source.SliceBytes(start, end).Value()?;
+        return parse.F64("0{fraction}").Value();
+    }
+    // NumberAt no recibe límite. Solo usarlo si el número acaba al final
+    // del texto o ante un byte que no pueda prolongarlo. Un punto o una e
+    // final podrían iniciar una fracción o exponente fuera del intervalo.
+    if end < source.ByteLen() and (end == limit or source.ByteAt(end) == 46 or Lower(source.ByteAt(end)) == 101) {
+        return parse.F64(source.SliceBytes(start, end).Value()?).Value();
+    }
+    let number = text.NumberAt(source, start).Value()?;
+    return if number.End == end then Some(number.Value) else None;
+}
+
+// El exponente solo se consume si está completo. Cada familia de valores
+// decide qué sufijos y qué redondeo admite.
+pub fn Number(source: view String, at: view I64, limit: view I64) -> Option<decimal.Number> with no_io {
+    let start = AfterSign(source, at, limit);
+    let point = Digits(source, start, limit);
+    var mantissa = point;
+    if limit - point >= 2 and source.ByteAt(point) == 46 and Digit(source.ByteAt(point + 1)) {
+        mantissa = Digits(source, point + 1, limit);
+    }
+    if start == mantissa {
+        return None;
+    }
+    var end = mantissa;
+    if end < limit and Lower(source.ByteAt(end)) == 101 {
+        let exponent = AfterSign(source, end + 1, limit);
+        let next = Digits(source, exponent, limit);
+        if next > exponent {
+            end = next;
+        }
+    }
+    let magnitude = Convert(source, start, end, limit)?;
+    let value = if source.ByteAt(at) == 45 then -magnitude else magnitude;
+    return Some(decimal.Number(start, point, mantissa, end, value));
+}
+
+pub fn Read(source: view String, at: edit I64, limit: view I64) -> Option<NumericLiteral> with no_io {
+    let number = Number(source, at, limit)?;
+    if not decimal.Accepted(source, number) {
+        return None;
+    }
+    let x = number.Value;
+    let end = number.End;
+    at = end;
+    if at < limit and source.ByteAt(at) == 37 {
+        at += 1;
+        return Some(NumericLiteral(Numeric.Dimension(Length.Percent(Component(x)?)), x));
+    }
+    while at < limit and Letter(source.ByteAt(at)) {
+        at += 1;
+    }
+    if at == end {
+        return Some(NumericLiteral(Numeric.Number(x), x));
+    }
+    let length = Unit(source, end, at, Component(x)?)?;
+    return Some(NumericLiteral(Numeric.Dimension(length), x));
+}
+
+// El lector debe entregar el entero dentro del intervalo aunque haya más
+// cifras tras el límite, incluso después de un punto o un signo de exponente.
+fn TestBoundedNumber() {
+    for suffix in ["", ".", "e", "E+", "e-"] {
+        let source = "1{suffix}5";
+        let limit = source.ByteLen() - 1;
+        match Number(source, 0, limit) {
+            Some(number) => {
+                AssertEq(number.End, 1);
+                AssertEq(number.Value, 1.0);
+            },
+            None => {
+                Fail("Se perdió el prefijo numérico de {source}");
+            }
+        }
+    }
+}

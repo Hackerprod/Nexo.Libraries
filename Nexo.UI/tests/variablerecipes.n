@@ -1,0 +1,134 @@
+// Recetas cerradas de la serie ampliada. Los tamaños se validan antes
+// de cualquier Repeat, generación de cadenas o reserva de listas.
+use ui.variable;
+use ui.variable.{Source, Sources};
+use ui.declaration;
+use std.text;
+
+pub struct Batch {
+    pub Inputs: Sources;
+    pub Names: List<String>;
+    pub Single: Bool;
+}
+
+fn Item(name: view String, value: view String) -> declaration.Declaration {
+    return declaration.Declaration(name, value, None, false, true, false, true, 0, 0, 0, 0);
+}
+
+fn Portion() -> Result<Batch, I64> {
+    let large = "--{"p".Repeat(16777214)}";
+    let key = large.SliceBytes(0, 24)?;
+    let block = declaration.Block(0, 1, 0, 0, false, [Item(key, "short")]);
+    let inputs = variable.Collect(block.Items).OrErr(1)?;
+    // La copia para identificar la consulta tampoco puede retener large.
+    return Ok(Batch(move inputs, ["--{"p".Repeat(22)}"], false));
+}
+
+fn Keys(route: view I64) -> Result<Batch, I64> {
+    var names: List<String> = [];
+    var items: List<declaration.Declaration> = [];
+    var entries: List<Source> = [];
+    let big = if route % 2 == 0 then 0 else 4095;
+    for i in 0..<4096 {
+        let name = if i == big then "--{"j".Repeat(1048574)}" else "--short{i}";
+        edit names.Push(name);
+        if route < 2 {
+            edit items.Push(Item(name, "x"));
+        } else {
+            edit entries.Push(Source(name, "x", false, None));
+        }
+    }
+    let inputs = if route < 2 then variable.Collect(items).OrErr(1)? else variable.Prepare(entries).OrErr(1)?;
+    return Ok(Batch(move inputs, move names, false));
+}
+
+pub fn Generate(kind: view String, n: view I64) -> Result<Batch, I64> with no_io {
+    var entries: List<Source> = [];
+    var names: List<String> = [];
+    if kind == "keys" and n >= 0 and n <= 3 {
+        return Keys(n);
+    } else if kind == "portion" and n == 24 {
+        return Portion();
+    } else if kind == "many" and n == 5000 {
+        for i in 0..<n {
+            let name = "--independent{i}";
+            edit names.Push(name);
+            edit entries.Push(Source(name, "x".Repeat(32), false, None));
+        }
+        edit names.Push("--over");
+        edit entries.Push(Source("--over", "x".Repeat(1048577), false, None));
+    } else if kind == "linear" and n == 10000 {
+        edit entries.Push(Source("--deep0", "end", false, None));
+        for i in 1..<n {
+            edit entries.Push(Source("--deep{i}", "var(--deep{i - 1})", false, None));
+        }
+    } else if kind == "repeat" and (n == 2048 or n == 4096 or n == 8192) {
+        for i in 0..<4095 {
+            edit entries.Push(Source("--k{i}", "var(--k{i + 1})", false, None));
+        }
+        edit entries.Push(Source("--k4095", "var(--empty)".Repeat(n), false, None));
+        edit entries.Push(Source("--empty", "", false, None));
+    } else if kind == "serial" and (n == 1 or n == 2) {
+        var value = "";
+        for i in 0..<4096 {
+            let key = "--s{n}-{i}";
+            edit entries.Push(Source(key, "", false, None));
+            edit value.Append("var({key})");
+        }
+        edit entries.Push(Source("--r{n}", move value, false, None));
+    } else {
+        return Err(1);
+    }
+    let inputs = variable.Prepare(entries).OrErr(1)?;
+    return Ok(Batch(move inputs, move names, kind != "many"));
+}
+
+pub fn Consumer(kind: view String, n: view I64) -> Result<String, I64> with no_io {
+    if (kind == "blocks" or kind == "broken") and n == 20000 {
+        let last = if kind == "blocks" then ")" else "]";
+        return Ok("{"(".Repeat(n)}{")".Repeat(n - 1)}{last}");
+    }
+    if kind == "fallback" and n == 10000 {
+        return Ok("{"var(--absent,".Repeat(n)}x{")".Repeat(n)}");
+    }
+    if kind == "early" and n == 16777216 {
+        let nul = text.FromBytes([0])?;
+        return Ok("ok{nul}{"x".Repeat(n)}");
+    }
+    if kind == "token" and n == 1048576 {
+        return Ok("a".Repeat(n));
+    }
+    if kind == "plain" and n == 200000 {
+        return Ok("var(--{"j".Repeat(n)},outer)");
+    }
+    if n == 45000 and (kind == "escape1" or kind == "escape3" or kind == "escape4") {
+        let part = if kind == "escape1" then "\\00006a" else if kind == "escape3" then "\\00fffd" else "\\01f642";
+        return Ok("var(--{part.Repeat(n)},outer)");
+    }
+    if n < 65535 or n > 65537 {
+        return Err(1);
+    }
+    match kind {
+        "ascii" => {
+            return Ok("x".Repeat(n));
+        },
+        "multibyte" => {
+            return Ok("{"🙂".Repeat(n / 4)}{"x".Repeat(n % 4)}");
+        },
+        "barrier" => {
+            return Ok("var(--a){"x".Repeat(n - 5)}");
+        },
+        "hex" => {
+            return Ok("{"x".Repeat(n - 4)}\\61");
+        },
+        "cr" => {
+            return Ok("{"x".Repeat(n - 4)}\\61\r");
+        },
+        "slash" => {
+            return Ok("{"x".Repeat(n - 3)}\\");
+        },
+        _ => {
+            return Err(1);
+        }
+    }
+}

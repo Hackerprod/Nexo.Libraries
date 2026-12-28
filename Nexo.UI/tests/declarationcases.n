@@ -1,0 +1,291 @@
+// Un caso agrupa proyecciones del mismo intervalo, sin recortar NUL antes
+// de llamar a los lectores públicos. Solo las recetas grandes se resumen.
+use std.console;
+use std.map;
+use std.parse;
+use std.text;
+use super.codec.{Decode, Encode};
+use super.domcases.Text;
+use ui.dom;
+use ui.selector;
+use ui.declaration;
+use ui.declaration.{Token, Kind, Block, Delimiter};
+
+const nul: String = comptime text.FromBytes([0]).Or("");
+
+fn Flag(b: view Bool) -> String {
+    return if b then "1" else "0";
+}
+
+fn Optional(s: view Option<String>) -> String {
+    return match s {
+        Some(t) => {
+            value: Encode(t);
+        },
+        None => {
+            value: "-";
+        }
+    };
+}
+
+fn Fields(t: view Token) -> String {
+    return "{t.Kind} {t.Serialization} {t.Begin} {t.End} {t.NumericEnd} {t.Delimiter} {Flag(t.IsVar)} {Flag(t.Dashed)} {Flag(t.EofRecoverable)} {t.EscapeTail} {Flag(t.StartsDoubleHyphen)} {Flag(t.ExactDoubleHyphen)}";
+}
+
+fn Tokens(id: view String, s: view String) -> Result<(), I64> {
+    var at = 0;
+    var index = 0;
+    var restored = "";
+    while true {
+        let t = declaration.TokenAt(s, at).OrErr(1)?;
+        AssertEq(t.Begin, at);
+        Print("{id} T {index} {Fields(t)}");
+        if t.Kind == Kind.End {
+            AssertEq(at, s.ByteLen());
+            AssertEq(restored, s);
+            return Ok(());
+        }
+        AssertEq(at < t.End and t.End <= s.ByteLen(), true);
+        edit restored.Append(s.SliceBytes(at, t.End)?);
+        at = t.End;
+        index += 1;
+    }
+}
+
+fn Components(id: view String, s: view String) -> Result<(), I64> {
+    match declaration.Components(s) {
+        None => {
+            Print("{id} components 0 0");
+        },
+        Some(items) => {
+            Print("{id} components 1 {items.Len()}");
+            for i in 0..<items.Len() {
+                let item = items[i];
+                let spelling = s.SliceBytes(item.Token.Begin, item.End)?;
+                Print("{id} C {i} {Fields(item.Token)} {item.End} {Flag(item.WhitespaceBefore)} {Encode(spelling)}");
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn Delimited(id: view String, s: view String, split: view Bool, first: view Bool) {
+    for d in [Delimiter.Comma, Delimiter.Slash] {
+        let name = if d == Delimiter.Comma then "comma" else "slash";
+        if split {
+            match declaration.Split(s, d) {
+                None => {
+                    Print("{id} split {name} 0 0");
+                },
+                Some(parts) => {
+                    Print("{id} split {name} 1 {parts.Len()}");
+                    for i in 0..<parts.Len() {
+                        Print("{id} part {name} {i} {Encode(parts[i])}");
+                    }
+                }
+            }
+        }
+        if first {
+            match declaration.FirstDelimiter(s, d) {
+                None => {
+                    Print("{id} first {name} -");
+                },
+                Some(at) => {
+                    Print("{id} first {name} {at}");
+                }
+            }
+        }
+    }
+}
+
+fn Show(id: view String, b: view Block, summary: view Bool) {
+    AssertEq(b.SegmentCount, b.MalformedCount + b.EmptyCount + b.Items.Len());
+    Print("{id} block ok 1 {b.ByteCount} {b.SegmentCount} {b.MalformedCount} {b.EmptyCount} {Flag(b.LexicalError)} {b.Items.Len()}");
+    for i in 0..<b.Items.Len() {
+        let d = b.Items[i];
+        if summary {
+            AssertEq(d.Segment == i and d.Begin == 4 * i and d.Colon == d.Begin + 1 and d.End == d.Begin + 3, true);
+            AssertEq(d.Name == "x" and d.Value == "1" and d.OriginalValue.IsNone(), true);
+            AssertEq(not d.Important and not d.Custom and not d.HasVariable and d.ValidPending, true);
+        } else {
+            Print("{id} D {i} {d.Segment} {d.Begin} {d.Colon} {d.End} {Encode(d.Name)} {Encode(d.Value)} {Optional(d.OriginalValue)} {Flag(d.Important)} {Flag(d.Custom)} {Flag(d.HasVariable)} {Flag(d.ValidPending)}");
+        }
+    }
+}
+
+fn Read(id: view String, source: view String, summary: view Bool) {
+    match declaration.Parse(source) {
+        Err(reason) => {
+            let name = if reason == declaration.Error.SourceTooLong then "SourceTooLong" else "TooManyDeclarations";
+            Print("{id} block err {name}");
+        },
+        Ok(b) => {
+            Show(id, b, summary);
+        }
+    }
+}
+
+fn Recipe(name: view String, n: view I64) -> Result<String, I64> {
+    if n < 4 or n > 16777217 {
+        return Err(1);
+    }
+    return match name {
+        "early" => {
+            value: Ok("x:1{nul}{"x".Repeat(n)}");
+        },
+        "bytes" => {
+            value: Ok("x:1;{" ".Repeat(n - 4)}");
+        },
+        "nul" => {
+            value: Ok("x:1;{" ".Repeat(n - 4)}{nul}y:2");
+        },
+        "both" => {
+            value: Ok("{"x:1;".Repeat(65537)}{" ".Repeat(n - 4 * 65537)}");
+        },
+        "valid" => {
+            value: Ok("x:1;".Repeat(n));
+        },
+        "empty" => {
+            value: Ok("x:1;{"x:;".Repeat(n - 1)}");
+        },
+        "malformed" => {
+            value: Ok("x:1;{"x;".Repeat(n - 1)}");
+        },
+        "trivia" => {
+            value: Ok("{"x:1;".Repeat(n)}{" ;/**/;".Repeat(n)}");
+        },
+        _ => {
+            value: Err(1);
+        }
+    };
+}
+
+fn Inlined(f: view List<String>) -> Result<(), I64> {
+    var d = dom.NewDocument();
+    var n = dom.Root(d);
+    if f[1] == "html" {
+        dom.ReplaceHtml(edit d, Decode(f[2])?);
+        n = dom.ElementById(d, "m").OrErr(1)?;
+    } else {
+        n = dom.CreateElement(edit d, "p");
+        let root = dom.Root(d);
+        AssertEq(dom.AppendChild(edit d, root, n).IsOk(), true);
+        if f[2] != "-" {
+            AssertEq(dom.SetAttribute(edit d, n, "STYLE", Decode(f[2])?).IsOk(), true);
+        }
+    }
+    let id = f[0];
+    let version = dom.Version(d);
+    Print("{id} inline {Text(dom.Attribute(d, n, "style"))}");
+    match declaration.Inline(d, n) {
+        Err(_) => {
+            return Err(1);
+        },
+        Ok(None) => {
+            Print("{id} block ok 0");
+        },
+        Ok(Some(b)) => {
+            Show(id, b, false);
+        }
+    }
+    AssertEq(dom.Version(d), version);
+    return Ok(());
+}
+
+fn Hosts(f: view List<String>) -> Result<(), I64> {
+    let d = dom.ParseHtml(Decode(f[4])?);
+    let rule = selector.CompilePrelude(Decode(f[3])?);
+    AssertEq(rule.Discarded, false);
+    let list = rule.Selectors.OrErr(1)?;
+    let nodes = selector.FindAllAny(d, dom.Root(d), list);
+    var row = "{f[0]} hosts {nodes.Len()}";
+    for n in nodes {
+        AssertEq(selector.MatchesAny(d, n, list), true);
+        edit row.Append(" {dom.StyleNodeId(d, n).OrErr(1)?}");
+    }
+    Print(row);
+    return Ok(());
+}
+
+fn Project(f: view List<String>) -> Result<(), I64> {
+    let id = f[0];
+    let op = f[1];
+    let arity = match op {
+        "limit" or "at" => {
+            value: 4;
+        },
+        "rule" => {
+            value: 5;
+        },
+        "block" or "inline" or "html" or "priority" or "syntax" or "decode" or "tokens" or "components" or "split" or "first" or "lex" or "all" or "inspect" or "parts" or "nest" => {
+            value: 3;
+        },
+        _ => {
+            return Err(1);
+        }
+    };
+    if f.Len() != arity {
+        return Err(1);
+    }
+    if op == "inline" or op == "html" {
+        return Inlined(f);
+    }
+    if op == "limit" {
+        Read(id, Recipe(f[2], parse.I64(f[3])?)?, true);
+        return Ok(());
+    }
+    let s = Decode(f[2])?;
+    if op == "at" {
+        let t = declaration.TokenAt(s, parse.I64(f[3])?).OrErr(1)?;
+        Print("{id} at 0 {Fields(t)}");
+        return Ok(());
+    }
+    let all = op == "all";
+    let inspect = all or op == "inspect";
+    if op == "rule" {
+        Hosts(f)?;
+    }
+    if all or op == "block" or op == "rule" {
+        Read(id, s, false);
+    }
+    if all or op == "priority" or op == "nest" {
+        let p = declaration.StripImportant(s);
+        Print("{id} priority {Encode(p.Value)} {Flag(p.Important)}");
+    }
+    if inspect or op == "syntax" or op == "nest" {
+        Print("{id} syntax {Flag(declaration.HasVariable(s))} {Flag(declaration.ValidPending(s))}");
+    }
+    if inspect or op == "decode" {
+        Print("{id} decode {Optional(declaration.DecodeIdentifier(s))} {Optional(declaration.SingleIdentifier(s))} {Optional(declaration.DecodeString(s))} {Optional(declaration.DecodeUrl(s))}");
+    }
+    if inspect or op == "tokens" or op == "lex" {
+        Tokens(id, s)?;
+    }
+    if inspect or op == "components" or op == "lex" or op == "nest" or op == "parts" {
+        Components(id, s)?;
+    }
+    Delimited(id, s, all or op == "parts" or op == "split", all or op == "parts" or op == "first");
+    return Ok(());
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    var seen = map.New<String, Bool>();
+    while true {
+        match console.ReadLine()? {
+            Some(line) => {
+                if line == "@variables" {
+                    return if seen.IsEmpty() then Err(1) else Ok(());
+                }
+                let f = line.Split(" ");
+                if f.Len() < 3 or f[0].IsEmpty() or seen.Has(f[0]) {
+                    return Err(1);
+                }
+                edit seen.Set(f[0], true);
+                Project(f)?;
+            },
+            None => {
+                return Err(1);
+            }
+        }
+    }
+}

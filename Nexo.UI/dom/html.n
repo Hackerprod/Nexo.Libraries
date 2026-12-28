@@ -1,0 +1,548 @@
+// Analizador iterativo del subconjunto de HTML de AetherUI.
+mod entities;
+mod tokens;
+use package.dom;
+use super.names;
+use std.core;
+use std.map;
+use std.shared.Shared;
+
+// Al crecer, tanto el mapa de atributos como el índice de aperturas
+// reutilizan el hash. Para igualdad y orden se conserva el nombre completo.
+@derive(PartialEq, Order)
+struct Key {
+    name: String;
+    hash: U64;
+}
+
+impl Hash for Key {
+    fn Hash(self: view) -> U64 with no_alloc, no_io, no_block {
+        return self.hash;
+    }
+}
+
+fn ReadName(s: view String, at: edit I64, limit: view I64) -> Key {
+    let start = at;
+    while at < limit and tokens.NameByte(s.ByteAt(at)) {
+        at += 1;
+    }
+    let name = names.CanonicalRange(s, start, at);
+    let hash = HashOf(name);
+    return Key(move name, hash);
+}
+
+struct Frame {
+    element: dom.Node;
+    key: Key;
+    previous: I64;
+}
+
+struct Open {
+    root: dom.Node;
+    frames: List<Frame>;
+    // Cero si está libre. En otro caso, posición del último homónimo más uno.
+    slots: List<I64>;
+    // Una celda por nombre, en orden de su primera apertura aún viva.
+    order: List<I64>;
+}
+
+fn Current(stack: view Open) -> dom.Node with no_alloc, no_io {
+    let count = stack.frames.Len();
+    return if count == 0 then stack.root else stack.frames[count - 1].element;
+}
+
+struct Position {
+    slot: I64;
+    top: I64;
+}
+
+fn Locate(stack: view Open, key: view Key) -> Position with no_alloc, no_io {
+    let size = stack.slots.Len();
+    if size == 0 {
+        return Position(-1, -1);
+    }
+    let mask = U64(size - 1);
+    var slot = key.hash.BitAnd(mask).WrappingI64();
+    for i in 0..<size {
+        let top = stack.slots[slot] - 1;
+        if top < 0 or (stack.frames[top].key.hash == key.hash and stack.frames[top].key.name == key.name) {
+            return Position(slot, top);
+        }
+        slot = U64(slot + 1).BitAnd(mask).WrappingI64();
+    }
+    Fail("Índice de aperturas lleno");
+}
+
+// Al crecer se busca un hueco (target = 0). Al restaurar un homónimo
+// se busca la posición exacta del marco que se retira.
+fn LocateValue(slots: view List<I64>, hash: view U64, target: view I64) -> I64 with no_alloc, no_io {
+    let mask = U64(slots.Len() - 1);
+    var slot = hash.BitAnd(mask).WrappingI64();
+    for i in 0..<slots.Len() {
+        let value = slots[slot];
+        if value == target {
+            return slot;
+        }
+        if value == 0 {
+            break;
+        }
+        slot = U64(slot + 1).BitAnd(mask).WrappingI64();
+    }
+    Fail("Índice de aperturas incoherente");
+}
+
+fn Grow(stack: edit Open) {
+    var slots = core.FillList(0, stack.slots.Len() * 2);
+    // Reproducir el orden de inserción original incluso si un homónimo
+    // más reciente oculta la primera aparición de un nombre.
+    for i in 0..<stack.order.Len() {
+        let value = stack.slots[stack.order[i]];
+        let slot = LocateValue(slots, stack.frames[value - 1].key.hash, 0);
+        slots[slot] = value;
+        stack.order[i] = slot;
+    }
+    stack.slots = move slots;
+}
+
+fn Enter(stack: edit Open, element: view dom.Node, key: view Key) {
+    if stack.slots.IsEmpty() {
+        stack.slots = core.FillList(0, 8);
+    }
+    var position = Locate(stack, key);
+    if position.top < 0 {
+        if (stack.order.Len() + 1) * 3 > stack.slots.Len() * 2 {
+            Grow(edit stack);
+            position = Locate(stack, key);
+        }
+        edit stack.order.Push(position.slot);
+    }
+    edit stack.frames.Push(Frame(element, key, position.top));
+    stack.slots[position.slot] = stack.frames.Len();
+}
+
+fn Close(stack: edit Open, key: view Key) with no_alloc, no_io {
+    let last = stack.frames.Len() - 1;
+    if last < 0 {
+        return;
+    }
+    var index = last;
+    if stack.frames[last].key.hash != key.hash or stack.frames[last].key.name != key.name {
+        index = Locate(stack, key).top;
+        if index < 0 {
+            return;
+        }
+    }
+    while stack.frames.Len() > index {
+        let i = stack.frames.Len() - 1;
+        let previous = stack.frames[i].previous;
+        if previous < 0 {
+            // Ya salieron todos los nombres introducidos después. Ningún
+            // sondeo que siga vigente pudo necesitar cruzar esta celda.
+            let slot = (edit stack.order.Pop()).Or(-1);
+            stack.slots[slot] = 0;
+        } else {
+            let slot = LocateValue(stack.slots, stack.frames[i].key.hash, i + 1);
+            stack.slots[slot] = previous + 1;
+        }
+        edit stack.frames.Pop();
+    }
+}
+
+fn EndTag(s: view String, at: edit I64, limit: view I64, stack: edit Open) {
+    let immediate = at < limit and tokens.Letter(s.ByteAt(at));
+    tokens.SkipSpace(s, edit at, limit);
+    let key = ReadName(s, edit at, limit);
+    if immediate and at < limit and tokens.Boundary(s.ByteAt(at)) {
+        if not tokens.EndTagSuffix(s, edit at, limit) {
+            return;
+        }
+    } else {
+        tokens.SkipTag(s, edit at, limit);
+    }
+    if not key.name.IsEmpty() {
+        Close(edit stack, key);
+    }
+}
+
+fn AttributeValue(s: view String, at: edit I64, limit: view I64) -> String {
+    while at < limit and names.Space(s.ByteAt(at)) {
+        at += 1;
+    }
+    if at == limit {
+        return "";
+    }
+    let first = s.ByteAt(at);
+    let quoted = first == 39 or first == 34;
+    if quoted {
+        at += 1;
+    }
+    let start = at;
+    if quoted {
+        while at < limit and s.ByteAt(at) != first {
+            at += 1;
+        }
+    } else {
+        while at < limit and s.ByteAt(at) != 62 and not names.Space(s.ByteAt(at)) {
+            at += 1;
+        }
+    }
+    let end = at;
+    if quoted and at < limit {
+        at += 1;
+    }
+    return entities.Read(s, start, end, true, false);
+}
+
+struct Attributes {
+    first: Map<Key, I64>;
+    values: List<String>;
+}
+
+// None indica una apertura truncada. Hasta confirmar el delimitador
+// no hay ningún nodo ni se ha consumido un número de estilo.
+fn ReadAttributes(s: view String, at: edit I64, limit: view I64, attrs: edit Attributes) -> Option<Bool> {
+    while at < limit {
+        tokens.SkipSpace(s, edit at, limit);
+        if at == limit {
+            break;
+        }
+        if s.ByteAt(at) == 62 {
+            at += 1;
+            return Some(false);
+        }
+        if tokens.Starts(s, at, limit, "/>") {
+            at += 2;
+            return Some(true);
+        }
+        if not tokens.NameByte(s.ByteAt(at)) {
+            at += 1;
+            continue;
+        }
+        let key = ReadName(s, edit at, limit);
+        tokens.SkipSpace(s, edit at, limit);
+        var value = "";
+        if at < limit and s.ByteAt(at) == 61 {
+            at += 1;
+            value = AttributeValue(s, edit at, limit);
+        }
+        if not attrs.first.Has(key) {
+            let index = attrs.values.Len();
+            edit attrs.first.Set(move key, index);
+            edit attrs.values.Push(move value);
+        }
+    }
+    return None;
+}
+
+// Ordenar una sola vez evita desplazar las entradas ya publicadas cada
+// vez que aparece un nombre menor que todos los anteriores.
+fn Publish(d: edit dom.Document, element: view dom.Node, attrs: view Attributes) {
+    var keys = attrs.first.Keys();
+    edit keys.Sort();
+    edit d.nodes[element.index].attributes.Reserve(keys.Len());
+    for key in keys {
+        let index = attrs.first.Get(key).Or(-1);
+        let pair = dom.Entry(Shared(key.name), Shared(attrs.values[index]));
+        edit d.nodes[element.index].attributes.Push(move pair);
+    }
+}
+
+fn Leaf(d: edit dom.Document, parent: view dom.Node, kind: view dom.Kind, content: view String) -> dom.Node {
+    let child = dom.Create(edit d, kind, Shared(content));
+    if dom.AppendChild(edit d, parent, child).IsErr() {
+        Fail("Padre de inserción inválido");
+    }
+    return child;
+}
+
+fn Text(d: edit dom.Document, parent: view dom.Node, content: view String, skipLf: view Bool) {
+    let text = if skipLf then content.RemovePrefix("\n") else content;
+    if not text.IsEmpty() {
+        Leaf(edit d, parent, dom.Kind.Text, text);
+    }
+}
+
+fn Void(name: view String) -> Bool with no_alloc, no_io {
+    return match name {
+        "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "param" or "source" or "track" or "wbr" => {
+            value: true;
+        },
+        _ => {
+            value: false;
+        }
+    };
+}
+
+fn SpecialText(d: edit dom.Document, element: view dom.Node, name: view String, s: view String, at: edit I64, limit: view I64, rcdata: view Bool) {
+    let end = tokens.SpecialEnd(s, at, limit, name);
+    Text(edit d, element, entities.Read(s, at, end, rcdata, false), name == "textarea");
+    at = end;
+    // Solo RCDATA consume aquí el cierre. En style y script lo procesa
+    // el despacho ordinario para retirar el elemento de la pila.
+    if rcdata and at < limit {
+        at += name.ByteLen() + 2;
+        tokens.EndTagSuffix(s, edit at, limit);
+    }
+}
+
+// Devuelve si la próxima tanda de texto puede omitir su primer LF.
+fn StartTag(d: edit dom.Document, stack: edit Open, s: view String, at: edit I64, limit: view I64) -> Bool {
+    at += 1;
+    if at == limit or not tokens.Letter(s.ByteAt(at)) {
+        Leaf(edit d, Current(stack), dom.Kind.Text, "<");
+        return false;
+    }
+    let key = ReadName(s, edit at, limit);
+    let special = at < limit and tokens.Boundary(s.ByteAt(at));
+    var attrs = Attributes(map.New<Key, I64>(), []);
+    let selfClosing = match ReadAttributes(s, edit at, limit, edit attrs) {
+        Some(flag) => {
+            value: flag;
+        },
+        None => {
+            return false;
+        }
+    };
+    let element = Leaf(edit d, Current(stack), dom.Kind.Element, key.name);
+    if not attrs.values.IsEmpty() {
+        Publish(edit d, element, attrs);
+    }
+    if special and (key.name == "textarea" or key.name == "title") {
+        SpecialText(edit d, element, key.name, s, edit at, limit, true);
+        return false;
+    }
+    if selfClosing or Void(key.name) {
+        return false;
+    }
+    Enter(edit stack, element, key);
+    if key.name == "style" or key.name == "script" {
+        SpecialText(edit d, element, key.name, s, edit at, limit, false);
+    }
+    return special and (key.name == "pre" or key.name == "listing");
+}
+
+fn Parse(d: edit dom.Document, s: view String, limit: view I64, normalized: view Bool) {
+    var stack = Open(dom.Root(d), [], [], []);
+    var at = 0;
+    var skipLf = false;
+    while at < limit {
+        if s.ByteAt(at) != 60 {
+            let start = at;
+            while at < limit and s.ByteAt(at) != 60 {
+                at += 1;
+            }
+            Text(edit d, Current(stack), entities.Read(s, start, at, true, normalized), skipLf);
+            skipLf = false;
+            continue;
+        }
+        if tokens.Starts(s, at, limit, "</>") {
+            at += 3;
+            continue;
+        }
+        skipLf = false;
+        if tokens.Starts(s, at, limit, "<!--") {
+            at += 4;
+            let start = at;
+            let end = tokens.CommentEnd(s, edit at, limit);
+            Leaf(edit d, Current(stack), dom.Kind.Comment, entities.Read(s, start, end, false, false));
+        } else if tokens.Starts(s, at, limit, "<!") {
+            at += 2;
+            tokens.SkipTag(s, edit at, limit);
+        } else if tokens.Starts(s, at, limit, "</") {
+            at += 2;
+            EndTag(s, edit at, limit, edit stack);
+        } else if tokens.Starts(s, at, limit, "<?") {
+            at += 2;
+            tokens.SkipInstruction(s, edit at, limit);
+        } else {
+            skipLf = StartTag(edit d, edit stack, s, edit at, limit);
+        }
+    }
+}
+
+pub fn Fill(d: edit dom.Document, source: view String) with no_io {
+    // Detener ambas búsquedas en el primer NUL. Solo al ver un CR se
+    // empieza a materializar el prefijo normalizado.
+    var normalized = "";
+    var start = 0;
+    var at = 0;
+    while at < source.ByteLen() {
+        let byte = source.ByteAt(at);
+        if byte == 0 {
+            break;
+        }
+        if byte == 13 {
+            if at > start {
+                edit normalized.Append(source.SliceBytes(start, at).Or(""));
+            }
+            edit normalized.Append("\n");
+            at += 1;
+            if at < source.ByteLen() and source.ByteAt(at) == 10 {
+                at += 1;
+            }
+            start = at;
+        } else {
+            at += 1;
+        }
+    }
+    if start == 0 {
+        Parse(edit d, source, at, false);
+    } else {
+        if at > start {
+            edit normalized.Append(source.SliceBytes(start, at).Or(""));
+        }
+        Parse(edit d, normalized, normalized.ByteLen(), true);
+    }
+    d.version += 1;
+}
+
+fn TestKeyCollision() {
+    var table = map.New<Key, I64>();
+    let first = Key("alpha", 7);
+    let second = Key("alphi", 7);
+    edit table.Set(second, 11);
+    edit table.Set(first, 9);
+    let other = Key("other", 8);
+    for i in 0..<32 {
+        edit table.Set(other, i);
+        AssertEq(edit table.Remove(other), Some(i));
+    }
+    AssertEq(table.Get(first), Some(9));
+    AssertEq(table.Get(second), Some(11));
+    var keys = table.Keys();
+    edit keys.Sort();
+    AssertEq(keys[0].name, "alpha");
+    AssertEq(keys[1].name, "alphi");
+    AssertEq(edit table.Remove(first), Some(9));
+    AssertEq(table.Has(first), false);
+    AssertEq(table.Get(second), Some(11));
+}
+
+// Oráculo sin índice. Cada nodo se identifica por separado, incluso si
+// comparte nombre con otros del mismo camino.
+struct Opening {
+    node: dom.Node;
+    name: I64;
+}
+
+fn LastOpening(path: view List<Opening>, end: view I64, name: view I64) -> I64 {
+    var i = end;
+    while i > 0 {
+        i -= 1;
+        if path[i].name == name {
+            return i;
+        }
+    }
+    return -1;
+}
+
+fn CheckOpen(stack: view Open, path: view List<Opening>, keys: view List<Key>) {
+    AssertEq(stack.frames.Len(), path.Len());
+    let parent = if path.IsEmpty() then stack.root else path[path.Len() - 1].node;
+    AssertEq(Current(stack) == parent, true);
+    var distinct = 0;
+    for i in 0..<path.Len() {
+        let name = path[i].name;
+        let previous = LastOpening(path, i, name);
+        AssertEq(stack.frames[i].element == path[i].node, true);
+        AssertEq(stack.frames[i].key == keys[name], true);
+        AssertEq(stack.frames[i].previous, previous);
+        if previous < 0 {
+            let slot = stack.order[distinct];
+            AssertEq(stack.slots[slot], LastOpening(path, path.Len(), name) + 1);
+            distinct += 1;
+        }
+    }
+    AssertEq(stack.order.Len(), distinct);
+    var live = 0;
+    for value in stack.slots {
+        if value != 0 {
+            live += 1;
+        }
+    }
+    AssertEq(live, distinct);
+    // Todas las cimas deben ser distintas y alcanzables antes del primer
+    // hueco. Contarlas también detecta celdas sobrantes o duplicadas.
+    for name in 0..<keys.Len() {
+        let expected = LastOpening(path, path.Len(), name);
+        let position = Locate(stack, keys[name]);
+        AssertEq(position.top, expected);
+        if not stack.slots.IsEmpty() {
+            let size = stack.slots.Len();
+            AssertEq(position.slot >= 0 and position.slot < size, true);
+            var slot = I64(keys[name].hash.BitAnd(U64(size - 1)));
+            while slot != position.slot {
+                AssertEq(stack.slots[slot] != 0, true);
+                slot = (slot + 1) % size;
+            }
+            AssertEq(stack.slots[slot], expected + 1);
+        }
+    }
+}
+
+fn OpenStep(d: edit dom.Document, stack: edit Open, path: edit List<Opening>, keys: view List<Key>, name: view I64, opening: view Bool) {
+    if opening {
+        let node = dom.CreateElement(edit d, keys[name].name);
+        Enter(edit stack, node, keys[name]);
+        edit path.Push(Opening(node, name));
+    } else {
+        Close(edit stack, keys[name]);
+        let index = LastOpening(path, path.Len(), name);
+        if index >= 0 {
+            while path.Len() > index {
+                edit path.Pop();
+            }
+        }
+    }
+    AssertEq(stack.root == dom.Root(d), true);
+    CheckOpen(stack, path, keys);
+}
+
+fn TestOpenIndex() {
+    var d = dom.NewDocument();
+    for split in [false, true] {
+        var keys: List<Key> = [];
+        for i in 0..<49 {
+            let hash = if split then U64(8 * i + 7) else U64(0).BitNot();
+            edit keys.Push(Key("n{100 + i}", hash));
+        }
+        var stack = Open(dom.Root(d), [], [], []);
+        var path: List<Opening> = [];
+        OpenStep(edit d, edit stack, edit path, keys, 48, false);
+        OpenStep(edit d, edit stack, edit path, keys, 0, true);
+        AssertEq(stack.slots.Len(), 8);
+        OpenStep(edit d, edit stack, edit path, keys, 1, true);
+        OpenStep(edit d, edit stack, edit path, keys, 0, true);
+        for i in 2..<48 {
+            OpenStep(edit d, edit stack, edit path, keys, i, true);
+            let n = i + 1;
+            let size = if n < 6 then 8 else if n < 11 then 16 else if n < 22 then 32 else if n < 43 then 64 else 128;
+            AssertEq(stack.slots.Len(), size);
+            if not split {
+                AssertEq(stack.order[0], size - 1);
+                AssertEq(stack.order[1], 0);
+            }
+        }
+        OpenStep(edit d, edit stack, edit path, keys, 48, false);
+        OpenStep(edit d, edit stack, edit path, keys, 0, false);
+        OpenStep(edit d, edit stack, edit path, keys, 1, false);
+        AssertEq(Locate(stack, keys[0]).top, 0);
+        OpenStep(edit d, edit stack, edit path, keys, 1, true);
+        OpenStep(edit d, edit stack, edit path, keys, 1, true);
+        OpenStep(edit d, edit stack, edit path, keys, 1, false);
+        OpenStep(edit d, edit stack, edit path, keys, 0, false);
+        OpenStep(edit d, edit stack, edit path, keys, 2, true);
+        OpenStep(edit d, edit stack, edit path, keys, 2, false);
+        AssertEq(stack.slots.Len(), 128);
+        AssertEq(stack.order.Len(), 0);
+        AssertEq(Current(stack) == dom.Root(d), true);
+        if split {
+            var random = Open(dom.Root(d), [], [], []);
+            var seed = 6062026;
+            for i in 0..<1024 {
+                seed = (1103515245 * seed + 12345) % 2147483648;
+                OpenStep(edit d, edit random, edit path, keys, (seed / 256) % 48, seed % 2 == 0);
+            }
+        }
+    }
+}

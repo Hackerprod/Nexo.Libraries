@@ -1,0 +1,382 @@
+use package.selector;
+use package.compact;
+use super.{Anchor, Combinator, Metadata, PseudoElement, Qualifier, Specificity, attribute, pseudo, tokens};
+use super.pseudo.Effect;
+use super.policy.Seal;
+use super.data.{Compound, Context, Logic, Mode, Record, Store, Term};
+use super.tokens.{Peek, Comments, Trivia, Identifier};
+use std.shared.Shared;
+use std.text;
+
+const nul: String = comptime text.FromBytes([0]).Or("");
+
+struct Mark {
+    groups: I64;
+    records: I64;
+}
+
+// Cada rama conserva el cursor de su compuesto aunque se suspenda en una
+// función lógica. Hasta confirmarla no hay enlace desde el grupo que la abre.
+struct Branch {
+    at: I64;
+    end: I64;
+    mark: Mark;
+    row: Record;
+    omit: Bool;
+    seal: Seal;
+}
+
+struct Summary {
+    group: I64;
+    maximum: Specificity;
+    dependencies: U32;
+    omit: Bool;
+}
+
+struct Frame {
+    context: Context;
+    end: I64;
+    owner: Option<Logic>;
+    result: Summary;
+    branch: Branch;
+}
+
+fn EmptyRecord() -> Record {
+    let info = Metadata(None, Specificity(0, 0, 0), 0, Anchor(None, None, None), PseudoElement.Ordinary, Qualifier.Plain);
+    return Record(info, []);
+}
+
+fn Explicit(b: view U8) -> Bool {
+    return b == 62 or b == 43 or b == 126;
+}
+
+fn Begin(s: view String, start: view I64, end: view I64, ctx: view Context, store: view Store) -> Branch {
+    let mark = Mark(store.Groups.Len(), store.Records.Len());
+    var at = start;
+    Trivia(s, edit at, end);
+    // :has relativo solo en preámbulos. Saltar un combinador por parte
+    // evita copiar todos los cuerpos interiores al construir el argumento.
+    let relative = ctx.Relative and Explicit(Peek(s, at, end));
+    if relative {
+        at += 1;
+        Trivia(s, edit at, end);
+    }
+    return Branch(at, end, mark, EmptyRecord(), relative, Seal.Open);
+}
+
+fn Enter(s: view String, links: view List<I64>, start: view I64, end: view I64, owner: view Option<Logic>, ctx: view Context, store: edit Store) -> Frame {
+    let result = Summary(store.Groups.Len(), Specificity(0, 0, 0), 0, false);
+    edit store.Groups.Push([]);
+    return Frame(ctx, end, owner, result, Begin(s, start, links[end], ctx, store));
+}
+
+fn Argument(ctx: view Context, kind: view Logic, strict: view Bool) -> Context {
+    let local = kind == Logic.Is or kind == Logic.Where;
+    let recover = local and not strict;
+    let omissions = ctx.Omissions and not local;
+    return Context(true, ctx.ForbidElements or not local, omissions, omissions and kind == Logic.Has, recover, recover);
+}
+
+fn Add(info: edit Metadata, dependencies: view U32) {
+    info.Dependencies = info.Dependencies.BitOr(dependencies);
+}
+
+fn Start(s: view String, b: edit Branch, relation: view Combinator) -> Option<()> {
+    let end = b.end;
+    let c = Peek(s, b.at, end);
+    var name: Option<Shared<String>> = None;
+    if c == 42 {
+        b.at += 1;
+    } else if c != 35 and c != 46 and c != 91 and c != 58 {
+        name = Some(Shared(Identifier(s, edit b.at, end, true, false)?));
+        b.row.Info.Specificity.Types += 1;
+    }
+    edit b.row.Steps.Push(Compound(relation, name, [], [], [], []));
+    return Some(());
+}
+
+fn Relation(s: view String, b: edit Branch) -> Option<Combinator> {
+    let end = b.end;
+    let space = Trivia(s, edit b.at, end);
+    if b.at == end {
+        return Some(Combinator.End);
+    }
+    if b.seal != Seal.Open {
+        return None;
+    }
+    let c = s.ByteAt(b.at);
+    if Explicit(c) {
+        b.at += 1;
+        Trivia(s, edit b.at, end);
+        if c == 62 {
+            Add(edit b.row.Info, selector.DepAncestor);
+            return Some(Combinator.Child);
+        }
+        Add(edit b.row.Info, selector.DepSibling);
+        return Some(if c == 43 then Combinator.AdjacentSibling else Combinator.GeneralSibling);
+    }
+    if space {
+        Add(edit b.row.Info, selector.DepAncestor);
+        return Some(Combinator.Descendant);
+    }
+    return None;
+}
+
+enum Next {
+    Complete,
+    Argument(Logic, I64, I64)
+}
+
+// Devuelve None para una rama inválida y Argument para ceder el control
+// al marco hijo. Al reanudar ya se ha consumido su paréntesis de cierre.
+fn Advance(s: view String, links: view List<I64>, ctx: view Context, b: edit Branch) -> Option<Next> {
+    if b.row.Steps.IsEmpty() {
+        Start(s, edit b, Combinator.End)?;
+    }
+    let end = b.end;
+    while b.at < end {
+        Comments(s, edit b.at, end);
+        let c = Peek(s, b.at, end);
+        let i = b.row.Steps.Len() - 1;
+        if b.seal != Seal.Open and (c == 35 or c == 46 or c == 91) {
+            return None;
+        }
+        if c == 35 or c == 46 {
+            b.at += 1;
+            if c == 46 {
+                Comments(s, edit b.at, end);
+            }
+            let name = Identifier(s, edit b.at, end, false, c == 35)?;
+            if c == 35 {
+                edit b.row.Steps[i].Ids.Push(Shared(move name));
+                b.row.Info.Specificity.Ids += 1;
+                Add(edit b.row.Info, selector.DepSelfId);
+            } else {
+                edit b.row.Steps[i].Classes.Push(Shared(move name));
+                b.row.Info.Specificity.Classes += 1;
+                Add(edit b.row.Info, selector.DepSelfClass);
+            }
+        } else if c == 91 {
+            let attr = attribute.Read(s, edit b.at, end)?;
+            edit b.row.Steps[i].Attributes.Push(move attr);
+            b.row.Info.Specificity.Classes += 1;
+            Add(edit b.row.Info, selector.DepSelfAttribute);
+        } else if c == 58 {
+            let seal = b.seal;
+            match pseudo.Read(s, links, edit b.at, end, ctx, seal)? {
+                Effect.Simple(term, dep) => {
+                    edit b.row.Steps[i].Pseudos.Push(term);
+                    b.row.Info.Specificity.Classes += 1;
+                    Add(edit b.row.Info, dep);
+                },
+                Effect.Open(kind, start, close) => {
+                    return Some(Next.Argument(kind, start, close));
+                },
+                Effect.Element(element, qualifier) => {
+                    Trivia(s, edit b.at, end);
+                    if b.at != end {
+                        return None;
+                    }
+                    b.row.Info.Element = element;
+                    b.row.Info.Qualifier = qualifier;
+                    b.row.Info.Specificity.Types += 1;
+                    if qualifier != Qualifier.Plain {
+                        b.row.Info.Specificity.Classes += 1;
+                    }
+                },
+                Effect.Omit(next) => {
+                    b.omit = true;
+                    b.seal = next;
+                }
+            }
+        } else {
+            let relation = Relation(s, edit b)?;
+            if relation == Combinator.End {
+                break;
+            }
+            Start(s, edit b, relation)?;
+        }
+    }
+    return Some(Next.Complete);
+}
+
+fn Attach(b: edit Branch, kind: view Logic, child: view Summary) {
+    let i = b.row.Steps.Len() - 1;
+    edit b.row.Steps[i].Pseudos.Push(Term.Logical(kind, child.group));
+    if kind != Logic.Where {
+        b.row.Info.Specificity.Ids += child.maximum.Ids;
+        b.row.Info.Specificity.Classes += child.maximum.Classes;
+        b.row.Info.Specificity.Types += child.maximum.Types;
+    }
+    Add(edit b.row.Info, child.dependencies);
+    if kind == Logic.Has {
+        Add(edit b.row.Info, selector.DepDescendant);
+    }
+    b.omit = b.omit or child.omit;
+}
+
+fn Subject(step: view Compound) -> Anchor {
+    return Anchor(step.Ids.Get(0), step.Classes.Get(0), step.TypeName);
+}
+
+fn Commit(frame: edit Frame, store: edit Store) {
+    var row = Replace(edit frame.branch.row, EmptyRecord());
+    edit row.Steps.Reverse();
+    row.Info.Anchor = Subject(row.Steps[0]);
+    if selector.Compare(row.Info.Specificity, frame.result.maximum) > 0 {
+        frame.result.maximum = row.Info.Specificity;
+    }
+    frame.result.dependencies = frame.result.dependencies.BitOr(row.Info.Dependencies);
+    frame.result.omit = frame.result.omit or frame.branch.omit;
+    let index = store.Records.Len();
+    edit store.Records.Push(move row);
+    edit store.Groups[frame.result.group].Push(index);
+}
+
+// Los grupos y selectores anidados se crean después de la marca. Ninguna
+// rama previa puede alcanzarlos, ni hace falta recorrerlos para deshacer.
+fn Rollback(store: edit Store, mark: view Mark) {
+    while store.Groups.Len() > mark.groups {
+        edit store.Groups.Pop();
+    }
+    while store.Records.Len() > mark.records {
+        edit store.Records.Pop();
+    }
+}
+
+// Pop suelta los registros pero no la capacidad de la tabla. Al publicar
+// después de una reversión grande, mover una sola vez las filas que queden.
+fn Compact<T: Copy>(rows: edit List<T>) {
+    var kept: List<T> = [];
+    edit kept.Reserve(rows.Len());
+    while not rows.IsEmpty() {
+        match edit rows.Pop() {
+            Some(move row) => {
+                edit kept.Push(move row);
+            },
+            None => {
+                break;
+            }
+        }
+    }
+    edit kept.Reverse();
+    rows = move kept;
+}
+
+fn Run(s: view String, links: view List<I64>, end: view I64, mode: view Mode, store: edit Store, discarded: edit Bool) -> Bool {
+    let prelude = mode == Mode.Prelude;
+    let strict = mode == Mode.Strict;
+    let outer = Context(false, false, prelude, false, mode == Mode.List, prelude);
+    var stack = [Enter(s, links, 0, end, None, outer, edit store)];
+    var failed = false;
+    var compact = false;
+    while not stack.IsEmpty() {
+        let top = stack.Len() - 1;
+        let ctx = stack[top].context;
+        if not failed {
+            match Advance(s, links, ctx, edit stack[top].branch) {
+                Some(Next.Argument(kind, start, close)) => {
+                    if strict and top >= 32 {
+                        failed = true;
+                    } else {
+                        let nested = Argument(ctx, kind, strict);
+                        let frame = Enter(s, links, start, close, Some(kind), nested, edit store);
+                        edit stack.Push(move frame);
+                        continue;
+                    }
+                },
+                Some(Next.Complete) => {},
+                None => {
+                    failed = true;
+                }
+            }
+        }
+
+        // Solo el nivel exterior puede omitir. Los argumentos estrictos
+        // conservan su marca hasta que se valide toda la rama propietaria.
+        let omitted = prelude and top == 0 and stack[top].branch.omit;
+        if failed or omitted {
+            discarded = true;
+            let mark = stack[top].branch.mark;
+            compact = compact or store.Groups.Len() > mark.groups or store.Records.Len() > mark.records;
+            Rollback(edit store, mark);
+            failed = failed and not ctx.Recover;
+        } else {
+            Commit(edit stack[top], edit store);
+        }
+        let boundary = stack[top].branch.end;
+        if not failed and boundary < stack[top].end {
+            stack[top].branch = Begin(s, boundary + 1, links[boundary], ctx, store);
+            continue;
+        }
+        let child = stack[top].result;
+        let owner = stack[top].owner;
+        failed = failed or (not ctx.AllowEmpty and store.Groups[child.group].IsEmpty());
+        edit stack.Pop();
+        match owner {
+            Some(kind) => {
+                if not failed {
+                    Attach(edit stack[top - 1].branch, kind, child);
+                }
+            },
+            None => {
+                if not failed and compact {
+                    Compact(edit store.Groups);
+                    Compact(edit store.Records);
+                }
+                return not failed;
+            }
+        }
+    }
+    return false;
+}
+
+pub fn Parse(s: view String, mode: view Mode, store: edit Store, discarded: edit Bool) -> Bool with no_io {
+    if mode == Mode.Strict and s.ByteLen() > 65536 {
+        return false;
+    }
+    let end = s.IndexOf(nul).Or(s.ByteLen());
+    if end == 0 or (mode == Mode.Strict and end != s.ByteLen()) {
+        return false;
+    }
+    let links = tokens.Index(s, end);
+    if mode == Mode.Single and links[end] != end {
+        return false;
+    }
+    if not Run(s, links, end, mode, edit store, edit discarded) {
+        return false;
+    }
+    if mode == Mode.Single {
+        let source = compact.Prefix(s, end);
+        let root = store.Groups[0][0];
+        store.Records[root].Info.Source = Some(Shared(move source));
+    }
+    return true;
+}
+
+fn TestSelectorRollback() {
+    var store = Store([], []);
+    var discarded = false;
+    let source = ":not(:is(#a, :has(.b)), ?),:is(:not(a, b, ?),.ok),:where(#x)?";
+    AssertEq(Parse(source, Mode.List, edit store, edit discarded), true);
+    AssertEq(discarded, true);
+    AssertEq(store.Groups.Len(), 2);
+    AssertEq(store.Records.Len(), 2);
+    AssertEq(store.Groups[0], [1]);
+    AssertEq(store.Groups[1], [0]);
+    AssertEq(store.Records[1].Info.Dependencies, selector.DepSelfClass);
+    AssertEq(store.Records[1].Info.Specificity == Specificity(0, 1, 0), true);
+}
+
+fn TestSelectorRecovery() {
+    var store = Store([], []);
+    var discarded = false;
+    let source = ":not(:focus-visible),:has(a,> b),:is(::before, :has(::before)),a";
+    AssertEq(Parse(source, Mode.Prelude, edit store, edit discarded), true);
+    AssertEq(discarded, true);
+    AssertEq(store.Groups.Len(), 2);
+    AssertEq(store.Records.Len(), 3);
+    AssertEq(store.Groups[0], [1, 2]);
+    AssertEq(store.Records[0].Info.Element == PseudoElement.Before, true);
+    AssertEq(store.Records[1].Info.Specificity == Specificity(0, 0, 1), true);
+}

@@ -1,0 +1,168 @@
+use super.codec.Bits;
+use super.codec.Decode;
+use std.console;
+use std.math;
+use std.parse;
+use ui.css;
+use ui.css.Length;
+use ui.css.Numeric;
+
+fn Resolve(length: view Length, reference: view I64, font: view I64, root: view I64, width: view I64, height: view I64, scale: view U32) -> String {
+    let c = css.Context(F32(reference), F32(font), F32(root), F32(width), F32(height), scale);
+    return match css.Resolve(length, c) {
+        Some(x) => {
+            value: "{Bits(x)}";
+        },
+        None => {
+            value: "none";
+        }
+    };
+}
+
+fn Dimension(length: view Length) -> String {
+    let fields = match length {
+        Length.Auto => {
+            value: "auto";
+        },
+        Length.Px(x) => {
+            value: "px {Bits(x)}";
+        },
+        Length.Percent(x) => {
+            value: "% {Bits(x)}";
+        },
+        Length.Em(x) => {
+            value: "em {Bits(x)}";
+        },
+        Length.Rem(x) => {
+            value: "rem {Bits(x)}";
+        },
+        Length.Vw(x) => {
+            value: "vw {Bits(x)}";
+        },
+        Length.Vh(x) => {
+            value: "vh {Bits(x)}";
+        },
+        Length.Vmin(x) => {
+            value: "vmin {Bits(x)}";
+        },
+        Length.Vmax(x) => {
+            value: "vmax {Bits(x)}";
+        },
+        Length.Linear(px, percent, em, rem, vw, vh) => {
+            value: "linear {Bits(px)} {Bits(percent)} {Bits(em)} {Bits(rem)} {Bits(vw)} {Bits(vh)}";
+        }
+    };
+    let a = Resolve(length, 400, 16, 16, 1280, 720, 4);
+    let b = Resolve(length, 0, 5, 15, 400, 900, 8);
+    let c = Resolve(length, 300, 21, 12, 800, 600, 0);
+    return "dimension {fields} {a} {b} {c}";
+}
+
+fn Describe(value: view Numeric) -> String {
+    return match value {
+        Numeric.Number(n) => {
+            value: "number {math.Bits(n)}";
+        },
+        Numeric.Dimension(length) => {
+            value: Dimension(length);
+        }
+    };
+}
+
+fn LengthResult(output: view Option<Length>) -> String {
+    return match output {
+        Some(length) => {
+            value: "ok {Dimension(length)}";
+        },
+        None => {
+            value: "err";
+        }
+    };
+}
+
+fn Execute(op: view String, nested: view Bool, value: view F32, source: view String) -> String {
+    match op {
+        "unit" => {
+            return LengthResult(css.LengthFromUnit(source, value));
+        },
+        "length" => {
+            return LengthResult(css.ParseLength(source));
+        },
+        "with" => {
+            return LengthResult(css.ParseLengthWith(source, nested));
+        },
+        "literal" => {
+            match css.ParseNumericLiteral(source) {
+                Some(token) => {
+                    return "ok {math.Bits(token.Original)} {Describe(token.Value)}";
+                },
+                None => {
+                    return "err";
+                }
+            }
+        },
+        "calc" => {
+            match css.ParseCalc(source, nested) {
+                Some(result) => {
+                    return "ok {Describe(result)}";
+                },
+                None => {
+                    return "err";
+                }
+            }
+        },
+        _ => {
+            Fail("Operación desconocida {op}");
+        }
+    }
+}
+
+// La referencia C++ usa recursión. Solo Nexo recibe estas profundidades y
+// los argumentos no finitos ajenos a la firma de css_unit_from_ident.
+fn IndependentChecks() {
+    for x in [math.Ln(-1.0), math.Ln(0.0), -math.Ln(0.0)] {
+        AssertEq(css.LengthFromUnit("px", F32(x)).IsNone(), true);
+    }
+    let depth = 8192;
+    for nested in [false, true] {
+        let open = if nested then "calc(" else "(";
+        let partial = "calc({open.Repeat(depth)}-2px{")".Repeat(depth)}";
+        let valid = "{partial})";
+        AssertEq(css.ParseLengthWith(partial, nested).IsNone(), true);
+        AssertEq(css.ParseCalc(partial, nested).IsNone(), true);
+        AssertEq(css.ParseCalc(valid, nested).IsSome(), true);
+        match css.ParseLengthWith(valid, nested) {
+            Some(Length.Linear(x, _, _, _, _, _)) => {
+                AssertEq(x, F32(-2));
+            },
+            _ => {
+                Fail("Grupo profundo incorrecto");
+            }
+        }
+    }
+}
+
+pub fn Run() -> Result<(), I64> with unrestricted {
+    IndependentChecks();
+    var count = 0;
+    while true {
+        match console.ReadLine()? {
+            Some(line) => {
+                if line == "@colors" {
+                    return if count > 0 then Ok(()) else Err(1);
+                }
+                let fields = line.Words();
+                if fields.Len() != 5 {
+                    return Err(1);
+                }
+                let value = F32(parse.F64(fields[3])?);
+                let result = Execute(fields[1], fields[2] == "1", value, Decode(fields[4])?);
+                Print("{fields[0]} {fields[1]} {fields[2]} {result}");
+                count += 1;
+            },
+            None => {
+                return Err(1);
+            }
+        }
+    }
+}

@@ -1,0 +1,51 @@
+mod geometry;
+mod flexcases;
+mod codec;
+mod lengthcases;
+mod colorcases;
+mod domchecks;
+mod domcases;
+mod htmlcases;
+mod htmlchecks;
+mod selectorcases;
+mod selectorchecks;
+mod matchcases;
+mod matchchecks;
+mod declarationcases;
+mod declarationchecks;
+mod variablerecipes;
+mod variablecases;
+mod variablechecks;
+use std.cli;
+
+fn Main() -> Result<(), I64> {
+    if cli.Get(0) == Some("--variables") {
+        return variablecases.Run();
+    }
+    Print("@geometry");
+    geometry.Run();
+    Print("@flex");
+    flexcases.Run()?;
+    Print("@lengths");
+    lengthcases.Run()?;
+    Print("@colors");
+    colorcases.Run()?;
+    Print("@dom");
+    domchecks.Run();
+    domcases.Run()?;
+    Print("@html");
+    htmlchecks.Run(cli.Get(0) == Some("--stress"));
+    htmlcases.Run()?;
+    Print("@selectors");
+    selectorchecks.Run(cli.Get(0) == Some("--stress"))?;
+    selectorcases.Run()?;
+    Print("@matches");
+    matchchecks.Run(cli.Get(0) == Some("--stress"))?;
+    matchcases.Run()?;
+    Print("@declarations");
+    declarationchecks.Run(cli.Get(0) == Some("--stress"))?;
+    declarationcases.Run()?;
+    Print("@variables");
+    variablechecks.Run()?;
+    return variablecases.Run();
+}

@@ -1,0 +1,73 @@
+pub mod css;
+pub mod box;
+pub mod flex;
+pub mod dom;
+pub mod selector;
+pub mod declaration;
+pub mod variable;
+mod compact;
+mod textual;
+mod lexer;
+use std.math;
+
+const maxF32: F64 = comptime 340282346638528859811704183484516925440.0;
+
+// Canales sin premultiplicar en el orden de la API de dibujo.
+pub struct Rgba {
+    pub R: F32;
+    pub G: F32;
+    pub B: F32;
+    pub A: F32;
+}
+
+pub fn RgbaFromBytes(r: view U8, g: view U8, b: view U8, a: view U8) -> Rgba with no_alloc, no_io {
+    let scale = F32(255);
+    return Rgba(F32(r) / scale, F32(g) / scale, F32(b) / scale, F32(a) / scale);
+}
+
+pub struct Point {
+    pub X: F32;
+    pub Y: F32;
+}
+
+pub struct Rect {
+    pub X: F32;
+    pub Y: F32;
+    pub Width: F32;
+    pub Height: F32;
+}
+
+pub struct Insets {
+    pub Left: F32;
+    pub Top: F32;
+    pub Right: F32;
+    pub Bottom: F32;
+}
+
+pub fn Horizontal(t: view Insets) -> F32 with no_io {
+    return t.Left + t.Right;
+}
+
+pub fn Vertical(t: view Insets) -> F32 with no_io {
+    return t.Top + t.Bottom;
+}
+
+pub fn Contains(r: view Rect, p: view Point) -> Bool with no_io {
+    return p.X >= r.X and p.X <= r.X + r.Width and p.Y >= r.Y and p.Y <= r.Y + r.Height;
+}
+
+pub fn Deflate(r: view Rect, t: view Insets) -> Rect with no_io {
+    return Rect(r.X + t.Left, r.Y + t.Top, math.Max(F32(0), r.Width - Horizontal(t)), math.Max(F32(0), r.Height - Vertical(t)));
+}
+
+pub fn Inflate(r: view Rect, v: view F32) -> Rect with no_io {
+    return Rect(r.X - v, r.Y - v, r.Width + v * F32(2), r.Height + v * F32(2));
+}
+
+pub fn Offset(r: view Rect, dx: view F32, dy: view F32) -> Rect with no_io {
+    return Rect(r.X + dx, r.Y + dy, r.Width, r.Height);
+}
+
+pub fn FromEdges(left: view F32, top: view F32, right: view F32, bottom: view F32) -> Rect with no_io {
+    return Rect(left, top, math.Max(F32(0), right - left), math.Max(F32(0), bottom - top));
+}

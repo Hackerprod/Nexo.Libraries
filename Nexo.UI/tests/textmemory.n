@@ -1,0 +1,798 @@
+// Esta prueba no requiere el motor. TextPhase y TextObserve marcan también
+// los puntos de observación en una copia temporal del C generado.
+use ui.dom;
+use ui.selector;
+use ui.declaration;
+use ui.declaration.{Block, Delimiter};
+use std.shared.Shared;
+use std.text;
+
+const mib: I64 = comptime 1048576;
+const nul: String = comptime text.FromBytes([0]).Or("");
+
+struct Case {
+    path: String;
+    size: I64;
+    wide: Bool;
+    shape: I64;
+}
+
+fn TextPhase(step: view I64) {
+    Print("P {step}");
+}
+
+fn TextObserve(tag: view I64, s: view String) {
+    Print("S {tag} {s.ByteLen()}");
+}
+
+fn Verify(tag: view I64, s: view String, expected: view String) {
+    AssertEq(s.ByteLen(), expected.ByteLen());
+    AssertEq(s, expected);
+    TextObserve(tag, s);
+}
+
+fn Visible(c: view Case) -> String {
+    if not c.wide {
+        return "a".Repeat(c.size);
+    }
+    let scalar = if c.size == 22 then "é" else if c.size == 23 then "雪" else "🙂";
+    return "{"a".Repeat(c.size - scalar.ByteLen())}{scalar}";
+}
+
+// 0 compacta, 1 Replace, 2 prefijo, 3 interior, 4 sufijo y 5 corte
+// completo de Replace. La 6 añade NUL y cola. No cortar el testigo.
+fn Made(s: view String, shape: view I64) -> Result<String, I64> {
+    if shape == 0 {
+        return Ok("".Concat(s));
+    }
+    let tail = "~".Repeat(mib);
+    if shape == 6 {
+        return Ok("{s}{nul}{tail}");
+    }
+    // La interpolación puede ceder la holgura de s al sufijo añadido.
+    // Evitar que el testigo de los bytes sea otro dueño de la reserva.
+    let raw = if shape == 4 then "{tail}{s}" else if shape == 3 then "0{s}{tail}" else "".Concat(s).Concat(tail);
+    TextObserve(0, raw);
+    if shape == 1 or shape == 5 {
+        let short = raw.Replace(tail, "");
+        return Ok(if shape == 5 then short.SliceBytes(0, s.ByteLen())? else short);
+    }
+    let start = if shape == 4 then mib else if shape == 3 then 1 else 0;
+    return raw.SliceBytes(start, start + s.ByteLen());
+}
+
+fn Argument(c: view Case, s: view String) -> Result<String, I64> {
+    let arg = Made(s, c.shape)?;
+    if c.shape == 6 {
+        AssertEq(arg, "{s}{nul}{"~".Repeat(mib)}");
+    } else {
+        AssertEq(arg, s);
+    }
+    TextObserve(1, arg);
+    TextPhase(1);
+    return Ok(arg);
+}
+
+fn Begin(c: view Case) {
+    Print("T {c.path} {c.size} {c.wide} {c.shape}");
+}
+
+fn Unique(x: edit Shared<String>) -> Bool {
+    return edit x.TryEdit(fn(s: edit String) {
+        s = "único";
+    });
+}
+
+struct Cell {
+    doc: dom.Document;
+    node: dom.Node;
+}
+
+fn Manual(c: view Case) -> Result<Cell, I64> {
+    let p = Visible(c);
+    let arg = Argument(c, if c.path == "tag" or c.path == "key" then p.Replace("a", "A") else p)?;
+    var d = dom.NewDocument();
+    let n = dom.CreateElement(edit d, if c.path == "tag" then arg else "div");
+    if c.path == "text" {
+        let node = dom.CreateText(edit d, arg);
+        return Ok(Cell(move d, node));
+    }
+    if c.path == "comment" {
+        let node = dom.CreateComment(edit d, arg);
+        return Ok(Cell(move d, node));
+    }
+    if c.path == "invalid" {
+        let other = dom.NewDocument();
+        AssertEq(dom.SetAttribute(edit d, dom.Root(other), arg, arg) == Err(dom.Error.InvalidNode), true);
+        let root = dom.Root(d);
+        AssertEq(dom.SetAttribute(edit d, root, arg, arg) == Err(dom.Error.NotElement), true);
+        AssertEq(dom.AttributeCount(d, n), 0);
+    } else if c.path == "key" {
+        dom.SetAttribute(edit d, n, arg, "v").OrErr(1)?;
+    } else if c.path == "value" or c.path == "update" {
+        if c.path == "update" {
+            dom.SetAttribute(edit d, n, "X", "antes").OrErr(1)?;
+        }
+        dom.SetAttribute(edit d, n, "x", arg).OrErr(1)?;
+    }
+    return Ok(Cell(move d, n));
+}
+
+fn Field(c: view Case, d: view dom.Document, n: view dom.Node) -> Option<Shared<String>> {
+    if c.path == "tag" {
+        return dom.TagName(d, n);
+    }
+    if c.path == "key" {
+        return dom.AttributeName(d, n, 0);
+    }
+    if c.path == "value" or c.path == "update" {
+        return dom.Attribute(d, n, "X");
+    }
+    return dom.TextContent(d, n);
+}
+
+fn KeepManual(c: view Case) -> Result<Option<Shared<String>>, I64> {
+    var cell = Manual(c)?;
+    TextPhase(2);
+    let n = cell.node;
+    if c.path == "invalid" {
+        return Ok(None);
+    }
+    let saved = Field(c, cell.doc, n).OrErr(1)?;
+    var second = Field(c, cell.doc, n).OrErr(1)?;
+    AssertEq(Unique(edit second), false);
+    with second.PrepareUnique() as local {
+        local = "local";
+    }
+    AssertEq(second.Value, "local");
+    AssertEq(Field(c, cell.doc, n).OrErr(1)?.Value, Visible(c));
+    Verify(2, saved.Value, Visible(c));
+    if c.path == "value" or c.path == "update" {
+        dom.SetAttribute(edit cell.doc, n, "x", "después").OrErr(1)?;
+        AssertEq(dom.Attribute(cell.doc, n, "X").OrErr(1)?.Value, "después");
+        AssertEq(saved.Value, Visible(c));
+    }
+    dom.ReplaceHtml(edit cell.doc, "<p>nuevo</p>");
+    AssertEq(dom.IsValid(cell.doc, n), false);
+    return Ok(Some(saved));
+}
+
+fn HtmlSource(c: view Case) -> String {
+    let p = Visible(c);
+    if c.path == "unknown" {
+        return "{p}&none;";
+    }
+    if c.path == "entity" {
+        return "{p}&amp;z";
+    }
+    if c.path == "cr" {
+        return "{p}\r\r\nz";
+    }
+    if c.path == "only-cr" {
+        return "\r\r\n".Repeat(32);
+    }
+    if c.path == "attr" {
+        return "<DIV X='{p}' x='perdedor'>";
+    }
+    if c.path == "remark" {
+        return "<!--{p}-->";
+    }
+    if c.path == "neighbor" {
+        return "<b>{p}</b>{"b".Repeat(mib)}";
+    }
+    if c.path == "pre" or c.path == "textarea" {
+        return "<{c.path}>&#10;{p}</{c.path}>";
+    }
+    if c.path == "style" or c.path == "script" or c.path == "title" {
+        return "<{c.path}>{p}&amp;</{c.path}>";
+    }
+    return p;
+}
+
+fn HtmlExpected(c: view Case) -> String {
+    let p = Visible(c);
+    if c.path == "unknown" {
+        return "{p}&none;";
+    }
+    if c.path == "entity" {
+        return "{p}&z";
+    }
+    if c.path == "cr" {
+        return "{p}\n\nz";
+    }
+    if c.path == "only-cr" {
+        return "\n".Repeat(64);
+    }
+    if c.path == "style" or c.path == "script" {
+        return "{p}&amp;";
+    }
+    return if c.path == "title" then "{p}&" else p;
+}
+
+fn Html(c: view Case, replace: view Bool) -> Result<dom.Document, I64> {
+    let arg = Argument(c, HtmlSource(c))?;
+    if not replace {
+        return Ok(dom.ParseHtml(arg));
+    }
+    var d = dom.ParseHtml("<old>");
+    let root = dom.Root(d);
+    dom.SetState(edit d, root, 7).OrErr(1)?;
+    dom.ReplaceHtml(edit d, arg);
+    AssertEq(dom.IsValid(d, root), false);
+    AssertEq(dom.State(d, dom.Root(d)), Some(U32(7)));
+    return Ok(move d);
+}
+
+fn KeepHtml(c: view Case, replace: view Bool) -> Result<Option<Shared<String>>, I64> {
+    var d = Html(c, replace)?;
+    TextPhase(2);
+    AssertEq(dom.Version(d), if replace then 2 else 1);
+    let root = dom.Root(d);
+    if c.size == 0 {
+        AssertEq(dom.ChildCount(d, root), 0);
+        return Ok(None);
+    }
+    AssertEq(dom.ChildCount(d, root), if c.path == "neighbor" then 2 else 1);
+    let first = dom.Child(d, root, 0).OrErr(1)?;
+    var saved = dom.TextContent(d, first).OrErr(1)?;
+    if c.path == "attr" {
+        AssertEq(dom.TagName(d, first).OrErr(1)?.Value, "div");
+        AssertEq(dom.AttributeName(d, first, 0).OrErr(1)?.Value, "x");
+        AssertEq(dom.AttributeCount(d, first), 1);
+        saved = dom.Attribute(d, first, "x").OrErr(1)?;
+    } else if c.path == "remark" {
+        AssertEq(dom.NodeKind(d, first) == Some(dom.Kind.Comment), true);
+    } else if dom.NodeKind(d, first) == Some(dom.Kind.Element) {
+        let n = dom.Child(d, first, 0).OrErr(1)?;
+        saved = dom.TextContent(d, n).OrErr(1)?;
+        AssertEq(dom.TagName(d, first).OrErr(1)?.Value, if c.path == "neighbor" then "b" else c.path);
+        if c.path == "neighbor" {
+            let next = dom.Child(d, root, 1).OrErr(1)?;
+            Verify(8, dom.TextContent(d, next).OrErr(1)?.Value, "b".Repeat(mib));
+        }
+    } else {
+        AssertEq(dom.NodeKind(d, first) == Some(dom.Kind.Text), true);
+    }
+    Verify(2, saved.Value, HtmlExpected(c));
+    dom.ReplaceHtml(edit d, "");
+    AssertEq(dom.IsValid(d, first), false);
+    return Ok(Some(saved));
+}
+
+fn CheckShared(c: view Case, item: move Option<Shared<String>>, html: view Bool) -> Result<(), I64> {
+    TextPhase(3);
+    if c.path == "invalid" or (html and c.size == 0) {
+        AssertEq(item.IsNone(), true);
+        return Ok(());
+    }
+    var saved = item.OrErr(1)?;
+    Verify(3, saved.Value, if html then HtmlExpected(c) else Visible(c));
+    Drop(item);
+    AssertEq(Unique(edit saved), true);
+    return Ok(());
+}
+
+fn RunDom(c: view Case) -> Result<(), I64> {
+    Begin(c);
+    CheckShared(c, KeepManual(c)?, false)?;
+    TextPhase(4);
+    return Ok(());
+}
+
+fn RunHtml(c: view Case) -> Result<(), I64> {
+    for replace in [false, true] {
+        Begin(Case(if replace then "replace-{c.path}" else "parse-{c.path}", c.size, c.wide, c.shape));
+        CheckShared(c, KeepHtml(c, replace)?, true)?;
+        TextPhase(4);
+    }
+    return Ok(());
+}
+
+fn Rich(c: view Case) -> String {
+    let p = Visible(c);
+    if c.path == "source" {
+        return p;
+    }
+    let comment = if c.path == "type" then "x".Repeat(mib) else "nota";
+    return "  /*{comment}*/\\61 {p}#{p}.{p}[{p}='{p}']:is(i, b)  ";
+}
+
+fn ReadSelector(c: view Case) -> Result<selector.Selector, I64> {
+    let arg = Argument(c, Rich(c))?;
+    return selector.Compile(arg).OrErr(1);
+}
+
+fn KeepSelector(c: view Case) -> Result<Shared<String>, I64> {
+    let s = ReadSelector(c)?;
+    TextPhase(2);
+    let info = selector.Info(s);
+    let source = info.Source.OrErr(1)?;
+    Verify(2, source.Value, Rich(c));
+    AssertEq(selector.StepCount(s), 1);
+    let step = selector.StepAt(s, 0).OrErr(1)?;
+    let p = Visible(c);
+    let typ = selector.TypeName(step).OrErr(1)?;
+    if c.path == "source" {
+        Verify(8, typ.Value, p);
+        return Ok(source);
+    }
+    match selector.PseudoAt(step, 0) {
+        Some(selector.Pseudo.Is(list)) => {
+            AssertEq(selector.Count(list), 2);
+            for i in 0..<2 {
+                AssertEq(selector.Info(selector.At(list, i).OrErr(1)?).Source.IsNone(), true);
+            }
+        },
+        _ => {
+            return Err(1);
+        }
+    }
+    let id = selector.IdAt(step, 0).OrErr(1)?;
+    let cls = selector.ClassAt(step, 0).OrErr(1)?;
+    let attr = selector.AttributeAt(step, 0).OrErr(1)?;
+    let value = attr.Value.OrErr(1)?;
+    let anchor = info.Anchor.Id.OrErr(1)?;
+    Verify(10, typ.Value, "a{p}");
+    Verify(11, id.Value, p);
+    Verify(12, cls.Value, p);
+    Verify(13, attr.Name.Value, p);
+    Verify(14, value.Value, p);
+    Verify(15, anchor.Value, p);
+    return Ok(if c.path == "type" then typ else if c.path == "id" then id else if c.path == "class" then cls else if c.path == "attr-name" then attr.Name else if c.path == "attr-value" then value else if c.path == "anchor" then anchor else source);
+}
+
+fn RunSelector(c: view Case) -> Result<(), I64> {
+    Begin(c);
+    let saved = KeepSelector(c)?;
+    TextPhase(3);
+    let p = Visible(c);
+    Verify(3, saved.Value, if c.path == "type" then "a{p}" else if c.path == "rich" then Rich(c) else p);
+    Drop(saved);
+    TextPhase(4);
+    return Ok(());
+}
+
+// Todos los casos válidos de esta serie contienen tipos simples.
+fn SameReport(actual: view selector.Report, expected: view selector.Report) -> Result<(), I64> {
+    AssertEq(actual.Discarded, expected.Discarded);
+    AssertEq(actual.Selectors.IsNone(), expected.Selectors.IsNone());
+    if actual.Selectors.IsSome() {
+        let a = actual.Selectors.OrErr(1)?;
+        let b = expected.Selectors.OrErr(1)?;
+        AssertEq(selector.Count(a), selector.Count(b));
+        for i in 0..<selector.Count(a) {
+            let left = selector.At(a, i).OrErr(1)?;
+            let right = selector.At(b, i).OrErr(1)?;
+            AssertEq(selector.Info(left).Source.IsNone(), true);
+            AssertEq(selector.Info(left).Anchor.TypeName.OrErr(1)?.Value, selector.Info(right).Anchor.TypeName.OrErr(1)?.Value);
+        }
+    }
+    return Ok(());
+}
+
+fn PrefixModes(source: view String, prefix: view String, strict: view Bool) -> Result<(), I64> {
+    let one = selector.Compile(source);
+    let expected = selector.Compile(prefix);
+    AssertEq(one.IsNone(), expected.IsNone());
+    if one.IsSome() {
+        let info = selector.Info(one.OrErr(1)?);
+        AssertEq(info.Source.OrErr(1)?.Value, prefix);
+        AssertEq(info.Anchor.TypeName.OrErr(1)?.Value, selector.Info(expected.OrErr(1)?).Anchor.TypeName.OrErr(1)?.Value);
+    }
+    SameReport(selector.CompileList(source), selector.CompileList(prefix))?;
+    SameReport(selector.CompilePrelude(source), selector.CompilePrelude(prefix))?;
+    AssertEq(selector.CompileStrictProfile(source).IsSome(), strict);
+    return Ok(());
+}
+
+fn Modes() -> Result<(), I64> {
+    PrefixModes("", "", false)?;
+    PrefixModes("{nul}p", "", false)?;
+    PrefixModes("é{nul}q", "é", false)?;
+    PrefixModes("p{nul}", "p", false)?;
+    PrefixModes("é{nul}{nul}??", "é", false)?;
+    PrefixModes("?,é{nul}{nul}??", "?,é", false)?;
+    PrefixModes("p,é{nul}??", "p,é", false)?;
+    let hidden = "x{"a".Repeat(24)}é{nul}??";
+    PrefixModes(hidden.SliceBytes(1, 27)?, "{"a".Repeat(24)}é", true)?;
+    let p = "a".Repeat(24);
+    let large = "/*{"x".Repeat(mib)}*/";
+    let list = selector.CompileList("{large}?, {p}");
+    AssertEq(list.Discarded, true);
+    for roots in [list.Selectors.OrErr(1)?, selector.CompilePrelude(p).Selectors.OrErr(1)?, selector.CompileStrictProfile(p).OrErr(1)?] {
+        AssertEq(selector.Count(roots), 1);
+        let one = selector.At(roots, 0).OrErr(1)?;
+        AssertEq(selector.Info(one).Source.IsNone(), true);
+        AssertEq(selector.TypeName(selector.StepAt(one, 0).OrErr(1)?).OrErr(1)?.Value, p);
+    }
+    AssertEq(selector.Compile("{p}{large} >").IsNone(), true);
+    AssertEq(selector.CompileStrictProfile("{p}{nul}").IsNone(), true);
+    for n in [65535, 65536, 65537] {
+        PrefixModes("a{" ".Repeat(n - 1)}", "a{" ".Repeat(n - 1)}", n <= 65536)?;
+        PrefixModes("a{nul}{"?".Repeat(n - 2)}", "a", false)?;
+    }
+    for n in [31, 32, 33] {
+        AssertEq(selector.ProfileSupported("{":is(".Repeat(n)}a{")".Repeat(n)}"), n <= 32);
+    }
+    Print("M 3 65536 32");
+    return Ok(());
+}
+
+struct Expected {
+    key: String;
+    value: String;
+    raw: Option<String>;
+    important: Bool;
+    custom: Bool;
+    offset: I64;
+}
+
+fn Custom() -> String {
+    return "--{"P".Repeat(22)}";
+}
+
+fn DeclarationText(c: view Case) -> String {
+    let p = Visible(c);
+    if c.path.EndsWith("name") {
+        return "{p}:x";
+    }
+    if c.path.EndsWith("value") {
+        return if c.size == 0 then "--x:" else "x:{p}";
+    }
+    if c.path.EndsWith("upper") {
+        return "{p.ToUpper()}:{p}";
+    }
+    if c.path.EndsWith("escaped") {
+        return "\\41 {p}:var(--X)!\\69mportant";
+    }
+    if c.path.EndsWith("custom") {
+        return "\\2d \\2d {"P".Repeat(22)}:{p}";
+    }
+    if c.path.EndsWith("both") {
+        return "{p}:{p}";
+    }
+    let key = if c.path.EndsWith("webkit") then "-webkit-backdrop-filter" else if c.path.EndsWith("backdrop") then "backdrop-filter" else if c.path.EndsWith("content") then "content" else Custom();
+    let before = if c.path.Contains("huge") then "/*{"y".Repeat(mib)}*/;" else "";
+    return "{before}{key}:{p}/*é\n*/z !\\69mportant";
+}
+
+fn Expect(c: view Case) -> Expected {
+    let p = Visible(c);
+    if c.path.EndsWith("name") {
+        return Expected(p, "x", None, false, false, p.ByteLen());
+    }
+    if c.path.EndsWith("value") {
+        return if c.size == 0 then Expected("--x", "", None, false, true, 3) else Expected("x", p, None, false, false, 1);
+    }
+    if c.path.EndsWith("escaped") {
+        return Expected("a{p}", "var(--X)", None, true, false, 4 + p.ByteLen());
+    }
+    if c.path.EndsWith("custom") {
+        return Expected(Custom(), p, None, false, true, 30);
+    }
+    if c.path.EndsWith("both") or c.path.EndsWith("upper") {
+        return Expected(p, p, None, false, false, p.ByteLen());
+    }
+    let original = "{p}/*é\n*/z";
+    let clean = "{p}    \n  z";
+    if c.path.EndsWith("webkit") {
+        return Expected("-webkit-backdrop-filter", original, None, true, false, 23);
+    }
+    if c.path.EndsWith("backdrop") {
+        return Expected("backdrop-filter", original, None, true, false, 15);
+    }
+    if c.path.EndsWith("content") {
+        return Expected("content", clean, None, true, false, 7);
+    }
+    return Expected(Custom(), clean, Some(original), true, true, 24);
+}
+
+fn ReadBlock(c: view Case) -> Result<Block, I64> {
+    let style = DeclarationText(c);
+    let arg = Argument(c, style)?;
+    if c.path.StartsWith("block-") {
+        return declaration.Parse(arg).OrErr(1);
+    }
+    var d = dom.NewDocument();
+    var n = dom.CreateElement(edit d, "p");
+    if c.path.StartsWith("html-") {
+        dom.ReplaceHtml(edit d, "<p style='{arg}'>");
+        n = dom.DocumentElement(d).OrErr(1)?;
+    } else {
+        dom.SetAttribute(edit d, n, "style", arg).OrErr(1)?;
+    }
+    Verify(7, dom.Attribute(d, n, "STYLE").OrErr(1)?.Value, style);
+    let block = declaration.Inline(d, n).OrErr(1)?.OrErr(1)?;
+    dom.SetAttribute(edit d, n, "style", "x:0").OrErr(1)?;
+    AssertEq(dom.Attribute(d, n, "style").OrErr(1)?.Value, "x:0");
+    return Ok(move block);
+}
+
+fn Selected(c: view Case) -> I64 {
+    return if c.path.EndsWith("raw") then 12 else if c.path.EndsWith("name") or c.path.EndsWith("key") or c.path.EndsWith("upper") or c.path.EndsWith("escaped") or c.path.EndsWith("custom") then 10 else 11;
+}
+
+fn KeepField(c: view Case) -> Result<String, I64> {
+    let block = ReadBlock(c)?;
+    TextPhase(2);
+    let expected = Expect(c);
+    let begin = if c.path.Contains("huge") then mib + 5 else 0;
+    AssertEq(block.ByteCount, DeclarationText(c).ByteLen());
+    AssertEq(block.SegmentCount, 1);
+    AssertEq(block.EmptyCount + block.MalformedCount, 0);
+    AssertEq(block.LexicalError, false);
+    AssertEq(block.Items.Len(), 1);
+    let item = block.Items[0];
+    AssertEq(item.Segment, 0);
+    AssertEq(item.Begin, begin);
+    AssertEq(item.Colon, begin + expected.offset);
+    AssertEq(item.End, block.ByteCount);
+    AssertEq(item.Custom, expected.custom);
+    AssertEq(item.Important, expected.important);
+    AssertEq(item.HasVariable, c.path.EndsWith("escaped"));
+    AssertEq(item.ValidPending, true);
+    Verify(10, item.Name, expected.key);
+    Verify(11, item.Value, expected.value);
+    AssertEq(item.OriginalValue, expected.raw);
+    if expected.raw.IsSome() {
+        Verify(12, item.OriginalValue.OrErr(1)?, expected.raw.OrErr(1)?);
+    }
+    return Ok(if Selected(c) == 10 then item.Name else if Selected(c) == 12 then item.OriginalValue.OrErr(1)? else item.Value);
+}
+
+fn RunBlock(c: view Case) -> Result<(), I64> {
+    Begin(c);
+    let saved = KeepField(c)?;
+    TextPhase(3);
+    let e = Expect(c);
+    Verify(3, saved, if Selected(c) == 10 then e.key else if Selected(c) == 12 then e.raw.OrErr(1)? else e.value);
+    Drop(saved);
+    TextPhase(4);
+    return Ok(());
+}
+
+fn Piece(c: view Case) -> String {
+    let p = Visible(c);
+    if c.path == "quoted" {
+        return "\"{p}\"";
+    }
+    if c.path == "url" {
+        return "url({p})";
+    }
+    if c.path == "fold" {
+        return p.ToUpper();
+    }
+    if c.path == "decode-escape" or c.path == "single-escape" {
+        return "\\61 {p}";
+    }
+    if c.path == "single-space" or c.path == "strip-space" {
+        return " /*a*/{p}/**/ ";
+    }
+    if c.path == "strip-annotation" {
+        return "{p} !\\69mportant";
+    }
+    if c.path == "strip-end" {
+        return "({p}) !important";
+    }
+    if c.path == "strip-hex" {
+        return "{p}\\61  !important";
+    }
+    if c.path.EndsWith("nul") {
+        return "{p}{nul}z";
+    }
+    if c.path.EndsWith("bad") {
+        return "{p}]";
+    }
+    if c.path == "strip-open" {
+        return " {p}(";
+    }
+    if c.path == "strip-lex" {
+        return "{p}/*";
+    }
+    let d = if c.path.StartsWith("comma") then "," else "/";
+    if c.path.EndsWith("parts") {
+        return "{d}{p}{d}{d}f({d}){d}";
+    }
+    if c.path.EndsWith("large") {
+        return "{p}{d}{"f".Repeat(mib)}";
+    }
+    if c.path.EndsWith("late") {
+        return "{p}{d}f(";
+    }
+    return p;
+}
+
+fn ReadPieces(c: view Case) -> Result<Option<List<String>>, I64> {
+    let arg = Argument(c, Piece(c))?;
+    if c.path.StartsWith("comma") or c.path.StartsWith("slash") {
+        return Ok(declaration.Split(arg, if c.path.StartsWith("comma") then Delimiter.Comma else Delimiter.Slash));
+    }
+    var result: Option<String> = None;
+    if c.path.StartsWith("decode") {
+        result = declaration.DecodeIdentifier(arg);
+    } else if c.path.StartsWith("single") or c.path == "fold" {
+        result = declaration.SingleIdentifier(arg);
+    } else if c.path == "quoted" {
+        result = declaration.DecodeString(arg);
+    } else if c.path == "url" {
+        result = declaration.DecodeUrl(arg);
+    } else {
+        let stripped = declaration.StripImportant(arg);
+        AssertEq(stripped.Important, c.path == "strip-annotation" or c.path == "strip-end" or c.path == "strip-hex");
+        result = Some(stripped.Value);
+    }
+    return Ok(if result.IsNone() then None else Some([result.Or("")]));
+}
+
+fn Missing(c: view Case) -> Bool {
+    return c.path.EndsWith("late") or c.path == "decode-bad" or c.path == "single-bad" or c.path == "decode-nul" or c.path == "single-nul";
+}
+
+fn PieceExpected(c: view Case) -> String {
+    let p = Visible(c);
+    if c.path.EndsWith("escape") {
+        return "a{p}";
+    }
+    if c.path == "strip-end" {
+        return "({p})";
+    }
+    if c.path == "strip-hex" {
+        return "{p}\\61 ";
+    }
+    if c.path.EndsWith("nul") or c.path == "strip-bad" or c.path == "strip-open" or c.path == "strip-lex" {
+        return Piece(c);
+    }
+    return p;
+}
+
+fn KeepPiece(c: view Case) -> Result<Option<String>, I64> {
+    let result = ReadPieces(c)?;
+    TextPhase(2);
+    if Missing(c) {
+        AssertEq(result.IsNone(), true);
+        return Ok(None);
+    }
+    let items = result.OrErr(1)?;
+    let p = PieceExpected(c);
+    if c.path.EndsWith("parts") {
+        let d = if c.path.StartsWith("comma") then "," else "/";
+        AssertEq(items, ["", p, "", "f({d})", ""]);
+        for i in 0..<items.Len() {
+            TextObserve(10 + i, items[i]);
+        }
+        return Ok(Some(items[1]));
+    }
+    if c.path.EndsWith("large") {
+        AssertEq(items.Len(), 2);
+        Verify(8, items[1], "f".Repeat(mib));
+    } else {
+        AssertEq(items.Len(), 1);
+    }
+    Verify(2, items[0], p);
+    return Ok(Some(items[0]));
+}
+
+fn RunPiece(c: view Case) -> Result<(), I64> {
+    Begin(c);
+    let saved = KeepPiece(c)?;
+    TextPhase(3);
+    if not Missing(c) {
+        Verify(3, saved.OrErr(1)?, PieceExpected(c));
+    }
+    Drop(saved);
+    TextPhase(4);
+    return Ok(());
+}
+
+fn Add(d: edit dom.Document, input: view String, i: view I64) -> Result<Shared<String>, I64> {
+    if i % 3 == 0 {
+        let n = dom.CreateText(edit d, input);
+        return dom.TextContent(d, n).OrErr(1);
+    }
+    if i % 3 == 1 {
+        let n = dom.CreateComment(edit d, input);
+        return dom.TextContent(d, n).OrErr(1);
+    }
+    let n = dom.CreateElement(edit d, "i");
+    dom.SetAttribute(edit d, n, "x", input).OrErr(1)?;
+    let a = dom.Attribute(d, n, "x").OrErr(1)?;
+    dom.SetAttribute(edit d, n, "X", input).OrErr(1)?;
+    var saved = a;
+    Drop(a);
+    AssertEq(Unique(edit saved), true);
+    return dom.Attribute(d, n, "X").OrErr(1);
+}
+
+fn Multiple(c: view Case) -> Result<List<Shared<String>>, I64> {
+    let arg = Argument(c, Visible(c))?;
+    let input = if c.path == "once" then "".Concat(arg) else arg;
+    TextObserve(9, input);
+    var values: List<Shared<String>> = [];
+    var d = dom.NewDocument();
+    for i in 0..<32 {
+        if c.path == "separate" {
+            d = dom.NewDocument();
+        }
+        let s = if c.path == "distinct" then "".Concat(input) else input;
+        TextObserve(100 + i, s);
+        let v = Add(edit d, s, i)?;
+        Verify(200 + i, v.Value, s);
+        edit values.Push(v);
+    }
+    return Ok(move values);
+}
+
+fn CheckMultiple(c: view Case) -> Result<(), I64> {
+    var values = Multiple(c)?;
+    TextPhase(2);
+    AssertEq(values.Len(), 32);
+    let expected = Visible(c);
+    for i in 0..<32 {
+        Verify(300 + i, values[i].Value, expected);
+        AssertEq(Unique(edit values[i]), true);
+    }
+    TextPhase(3);
+    for x in values {
+        AssertEq(x.Value, "único");
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    for wide in [false, true] {
+        for size in [0, 1, 22, 23, 24, 25, 4096] {
+            if wide and size < 22 {
+                continue;
+            }
+            for shape in 0..=6 {
+                for path in ["text", "comment", "value", "update", "tag", "key"] {
+                    RunDom(Case(path, size, wide, shape))?;
+                }
+                RunHtml(Case("plain", size, wide, shape))?;
+                if size > 0 {
+                    RunSelector(Case("source", size, wide, shape))?;
+                    RunBlock(Case("block-both", size, wide, shape))?;
+                }
+                RunBlock(Case("block-value", size, wide, shape))?;
+                if shape != 6 {
+                    for path in ["decode", "single", "strip", "comma", "slash", "quoted", "url"] {
+                        if size > 0 or (path != "decode" and path != "single" and path != "url") {
+                            RunPiece(Case(path, size, wide, shape))?;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    RunDom(Case("invalid", 24, false, 1))?;
+    for path in ["once", "same", "separate", "distinct"] {
+        let c = Case(path, if path == "once" or path == "distinct" then 24 else mib, false, if path == "once" then 1 else 0);
+        Begin(c);
+        CheckMultiple(c)?;
+        TextPhase(4);
+    }
+    for path in ["unknown", "entity", "cr", "only-cr", "attr", "remark", "style", "script", "title", "textarea", "pre", "neighbor"] {
+        RunHtml(Case(path, 24, true, 1))?;
+    }
+    for path in ["rich", "type", "id", "class", "attr-name", "attr-value", "anchor"] {
+        RunSelector(Case(path, 24, true, 1))?;
+    }
+    Modes()?;
+    for route in ["block", "inline", "html"] {
+        for shape in [1, 3] {
+            for kind in ["name", "value", "both", "upper", "escaped", "custom", "clean", "raw", "content", "webkit", "backdrop"] {
+                if route != "block" or (kind != "both" and kind != "value") {
+                    RunBlock(Case("{route}-{kind}", 24, false, shape))?;
+                }
+            }
+        }
+        for field in ["key", "clean", "raw"] {
+            RunBlock(Case("{route}-huge-{field}", 24, false, 0))?;
+        }
+    }
+    for path in ["fold", "decode-escape", "single-escape", "single-space", "strip-space", "strip-annotation", "strip-end", "strip-hex", "strip-open", "strip-lex", "decode-bad", "single-bad", "strip-bad", "decode-nul", "single-nul", "strip-nul", "comma-nul", "slash-nul", "comma-parts", "slash-parts", "comma-large", "slash-large", "comma-late", "slash-late"] {
+        RunPiece(Case(path, 24, false, 1))?;
+    }
+    Print("FIN");
+    return Ok(());
+}

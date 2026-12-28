@@ -1,0 +1,465 @@
+// Bosque de nodos del autor. Los enlaces internos son posiciones locales.
+// Solo los identificadores públicos llevan además la identidad del documento.
+mod names;
+mod html;
+use std.arena;
+use std.arena.{Arena, Id};
+use std.shared.Shared;
+
+@derive(PartialEq, Eq, Hash)
+pub struct Node {
+    owner: Id<I64>;
+    index: I64;
+}
+
+@derive(PartialEq)
+pub enum Kind {
+    Document,
+    Element,
+    Text,
+    Comment
+}
+
+@derive(PartialEq)
+pub enum Checkable {
+    Checkbox,
+    Radio
+}
+
+@derive(PartialEq)
+pub enum Error {
+    InvalidNode,
+    NotElement,
+    RootAsChild,
+    Cycle,
+    NotChild
+}
+
+pub const StateNone: U32 = comptime 0;
+pub const StateHover: U32 = comptime 1;
+pub const StateActive: U32 = comptime 2;
+pub const StateFocus: U32 = comptime 4;
+pub const StateInvalid: U32 = comptime 8;
+
+struct Entry {
+    name: Shared<String>;
+    value: Shared<String>;
+}
+
+struct Record {
+    kind: Kind;
+    style: I64;
+    tag: Shared<String>;
+    text: Shared<String>;
+    state: U32;
+    attributes: List<Entry>;
+    parent: I64;
+    position: I64;
+    children: List<I64>;
+}
+
+// Una única entrada da identidad al documento, incluso después de moverlo.
+// Los registros nunca se reciclan. Soltar la lista también suelta las ramas
+// separadas, sin recurrir por los hijos.
+pub struct Document {
+    identity: Arena<I64>;
+    owner: Id<I64>;
+    nodes: List<Record>;
+    nextStyle: I64;
+    version: I64;
+}
+
+const absent: I64 = comptime -1;
+
+fn Detached(kind: view Kind, style: view I64, tag: view Shared<String>, text: view Shared<String>) -> Record {
+    return Record(kind, style, tag, text, StateNone, [], absent, absent, []);
+}
+
+pub fn NewDocument() -> Document with no_io {
+    var identity = arena.New<I64>();
+    let owner = edit identity.Insert(0);
+    let empty = Shared("");
+    return Document(move identity, owner, [Detached(Kind.Document, 0, empty, empty)], 1, 0);
+}
+
+// Una identidad por análisis, incluidas las ramas que se separen después.
+pub fn ParseHtml(source: view String) -> Document with no_io {
+    var d = NewDocument();
+    html.Fill(edit d, source);
+    return move d;
+}
+
+pub fn ReplaceHtml(d: edit Document, source: view String) with no_io {
+    let version = d.version;
+    let state = d.nodes[0].state;
+    d = NewDocument();
+    d.nodes[0].state = state;
+    d.version = version;
+    html.Fill(edit d, source);
+}
+
+pub fn Root(d: view Document) -> Node with no_alloc, no_io {
+    return Node(d.owner, 0);
+}
+
+pub fn Version(d: view Document) -> I64 with no_alloc, no_io {
+    return d.version;
+}
+
+fn Create(d: edit Document, kind: view Kind, content: view Shared<String>) -> Node {
+    let empty = d.nodes[0].text;
+    let element = kind == Kind.Element;
+    let record = Detached(kind, d.nextStyle, if element then content else empty, if element then empty else content);
+    let index = d.nodes.Len();
+    edit d.nodes.Push(move record);
+    d.nextStyle += 1;
+    return Node(d.owner, index);
+}
+
+pub fn CreateElement(d: edit Document, tag: view String) -> Node with no_io {
+    return Create(edit d, Kind.Element, Shared(names.Canonical(tag)));
+}
+
+pub fn CreateText(d: edit Document, text: view String) -> Node with no_io {
+    return Create(edit d, Kind.Text, Shared(names.Literal(text)));
+}
+
+pub fn CreateComment(d: edit Document, text: view String) -> Node with no_io {
+    return Create(edit d, Kind.Comment, Shared(names.Literal(text)));
+}
+
+pub fn IsValid(d: view Document, n: view Node) -> Bool with no_alloc, no_io {
+    return d.identity.Has(n.owner) and n.index >= 0 and n.index < d.nodes.Len();
+}
+
+fn Reaches(d: view Document, start: view I64, target: view I64) -> Bool {
+    var i = start;
+    while i != absent {
+        if i == target {
+            return true;
+        }
+        i = d.nodes[i].parent;
+    }
+    return false;
+}
+
+pub fn IsConnected(d: view Document, n: view Node) -> Bool with no_alloc, no_io {
+    return IsValid(d, n) and Reaches(d, n.index, 0);
+}
+
+pub fn NodeKind(d: view Document, n: view Node) -> Option<Kind> with no_alloc, no_io {
+    return if IsValid(d, n) then Some(d.nodes[n.index].kind) else None;
+}
+
+pub fn StyleNodeId(d: view Document, n: view Node) -> Option<I64> with no_alloc, no_io {
+    return if IsValid(d, n) then Some(d.nodes[n.index].style) else None;
+}
+
+pub fn TextContent(d: view Document, n: view Node) -> Option<Shared<String>> with no_alloc, no_io {
+    return if IsValid(d, n) then Some(d.nodes[n.index].text) else None;
+}
+
+fn Element(d: view Document, n: view Node) -> Bool {
+    return IsValid(d, n) and d.nodes[n.index].kind == Kind.Element;
+}
+
+pub fn TagName(d: view Document, n: view Node) -> Option<Shared<String>> with no_alloc, no_io {
+    return if Element(d, n) then Some(d.nodes[n.index].tag) else None;
+}
+
+pub fn Parent(d: view Document, n: view Node) -> Option<Node> with no_alloc, no_io {
+    if not IsValid(d, n) or d.nodes[n.index].parent == absent {
+        return None;
+    }
+    return Some(Node(d.owner, d.nodes[n.index].parent));
+}
+
+pub fn IndexInParent(d: view Document, n: view Node) -> Option<I64> with no_alloc, no_io {
+    if not IsValid(d, n) or d.nodes[n.index].parent == absent {
+        return None;
+    }
+    return Some(d.nodes[n.index].position);
+}
+
+pub fn ChildCount(d: view Document, n: view Node) -> I64 with no_alloc, no_io {
+    return if IsValid(d, n) then d.nodes[n.index].children.Len() else 0;
+}
+
+pub fn Child(d: view Document, n: view Node, i: view I64) -> Option<Node> with no_alloc, no_io {
+    if i < 0 or i >= ChildCount(d, n) {
+        return None;
+    }
+    return Some(Node(d.owner, d.nodes[n.index].children[i]));
+}
+
+pub fn RemoveChild(d: edit Document, p: view Node, c: view Node) -> Result<(), Error> with no_alloc, no_io {
+    if not IsValid(d, p) or not IsValid(d, c) {
+        return Err(Error.InvalidNode);
+    }
+    let at = d.nodes[c.index].position;
+    if d.nodes[c.index].parent != p.index or at < 0 or at >= ChildCount(d, p) or d.nodes[p.index].children[at] != c.index {
+        return Err(Error.NotChild);
+    }
+    edit d.nodes[p.index].children.RemoveAt(at);
+    for i in at..<d.nodes[p.index].children.Len() {
+        let sibling = d.nodes[p.index].children[i];
+        d.nodes[sibling].position = i;
+    }
+    d.nodes[c.index].parent = absent;
+    d.nodes[c.index].position = absent;
+    return Ok(());
+}
+
+pub fn AppendChild(d: edit Document, p: view Node, c: view Node) -> Result<(), Error> with no_io {
+    if not IsValid(d, p) or not IsValid(d, c) {
+        return Err(Error.InvalidNode);
+    }
+    if c.index == 0 {
+        return Err(Error.RootAsChild);
+    }
+    // Una hoja no puede contener a otro nodo. Construir una cadena de
+    // hojas nuevas evita así volver hasta la raíz en cada inserción.
+    if c.index == p.index or (ChildCount(d, c) > 0 and Reaches(d, p.index, c.index)) {
+        return Err(Error.Cycle);
+    }
+    let old = d.nodes[c.index].parent;
+    if old != absent {
+        RemoveChild(edit d, Node(d.owner, old), c)?;
+    }
+    let at = ChildCount(d, p);
+    edit d.nodes[p.index].children.Push(c.index);
+    d.nodes[c.index].parent = p.index;
+    d.nodes[c.index].position = at;
+    return Ok(());
+}
+
+pub fn DocumentElement(d: view Document) -> Option<Node> with no_alloc, no_io {
+    for i in d.nodes[0].children {
+        if d.nodes[i].kind == Kind.Element and d.nodes[i].tag.Value == "html" {
+            return Some(Node(d.owner, i));
+        }
+    }
+    return Child(d, Root(d), 0);
+}
+
+// Sucesor en preorden. Cada enlace se baja y se sube a lo sumo una vez
+// en un recorrido completo. La posición evita buscar entre los hermanos.
+fn Next(d: view Document, index: view I64) -> I64 {
+    if not d.nodes[index].children.IsEmpty() {
+        return d.nodes[index].children[0];
+    }
+    var current = index;
+    while d.nodes[current].parent != absent {
+        let parent = d.nodes[current].parent;
+        let sibling = d.nodes[current].position + 1;
+        if sibling < d.nodes[parent].children.Len() {
+            return d.nodes[parent].children[sibling];
+        }
+        current = parent;
+    }
+    return absent;
+}
+
+pub fn Body(d: view Document) -> Option<Node> with no_alloc, no_io {
+    var i = Next(d, 0);
+    while i != absent {
+        if d.nodes[i].kind == Kind.Element and d.nodes[i].tag.Value == "body" {
+            return Some(Node(d.owner, i));
+        }
+        i = Next(d, i);
+    }
+    return None;
+}
+
+pub fn ElementById(d: view Document, id: view String) -> Option<Node> with no_alloc, no_io {
+    let size = names.Length(id);
+    if size == 0 {
+        return None;
+    }
+    var i = Next(d, 0);
+    while i != absent {
+        let n = Node(d.owner, i);
+        match Attribute(d, n, "id") {
+            Some(found) => {
+                if found.Value.ByteLen() == size and names.EqualAt(found.Value, 0, id, size) {
+                    return Some(n);
+                }
+            },
+            None => {}
+        }
+        i = Next(d, i);
+    }
+    return None;
+}
+
+struct Slot {
+    index: I64;
+    found: Bool;
+}
+
+// Si no hay coincidencia, el índice indica dónde insertar la clave.
+fn Lookup(attributes: view List<Entry>, name: view String) -> Slot {
+    var low = 0;
+    var high = attributes.Len();
+    while low < high {
+        let middle = low + (high - low) / 2;
+        let order = names.Compare(attributes[middle].name.Value, name);
+        if order == 0 {
+            return Slot(middle, true);
+        }
+        if order < 0 {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return Slot(low, false);
+}
+
+pub fn SetAttribute(d: edit Document, n: view Node, name: view String, value: view String) -> Result<(), Error> with no_io {
+    if not IsValid(d, n) {
+        return Err(Error.InvalidNode);
+    }
+    if d.nodes[n.index].kind != Kind.Element {
+        return Err(Error.NotElement);
+    }
+    let slot = Lookup(d.nodes[n.index].attributes, name);
+    let literal = Shared(names.Literal(value));
+    if slot.found {
+        d.nodes[n.index].attributes[slot.index].value = literal;
+    } else {
+        let entry = Entry(Shared(names.Canonical(name)), literal);
+        edit d.nodes[n.index].attributes.Insert(slot.index, move entry);
+    }
+    return Ok(());
+}
+
+pub fn Attribute(d: view Document, n: view Node, name: view String) -> Option<Shared<String>> with no_alloc, no_io {
+    if not Element(d, n) {
+        return None;
+    }
+    let slot = Lookup(d.nodes[n.index].attributes, name);
+    return if slot.found then Some(d.nodes[n.index].attributes[slot.index].value) else None;
+}
+
+pub fn AttributeCount(d: view Document, n: view Node) -> I64 with no_alloc, no_io {
+    return if Element(d, n) then d.nodes[n.index].attributes.Len() else 0;
+}
+
+pub fn AttributeName(d: view Document, n: view Node, i: view I64) -> Option<Shared<String>> with no_alloc, no_io {
+    if i < 0 or i >= AttributeCount(d, n) {
+        return None;
+    }
+    return Some(d.nodes[n.index].attributes[i].name);
+}
+
+pub fn AttributeValue(d: view Document, n: view Node, i: view I64) -> Option<Shared<String>> with no_alloc, no_io {
+    if i < 0 or i >= AttributeCount(d, n) {
+        return None;
+    }
+    return Some(d.nodes[n.index].attributes[i].value);
+}
+
+pub fn HasAttribute(d: view Document, n: view Node, name: view String) -> Bool with no_alloc, no_io {
+    return Element(d, n) and Lookup(d.nodes[n.index].attributes, name).found;
+}
+
+pub fn HasClass(d: view Document, n: view Node, token: view String) -> Bool with no_alloc, no_io {
+    return match Attribute(d, n, "class") {
+        Some(classes) => {
+            value: names.ContainsToken(classes.Value, token);
+        },
+        None => {
+            value: false;
+        }
+    };
+}
+
+pub fn IsRequired(d: view Document, n: view Node) -> Bool with no_alloc, no_io {
+    return HasAttribute(d, n, "required");
+}
+
+pub fn IsDisabled(d: view Document, n: view Node) -> Bool with no_alloc, no_io {
+    return HasAttribute(d, n, "disabled");
+}
+
+pub fn IsFocusable(d: view Document, n: view Node) -> Bool with no_alloc, no_io {
+    if not Element(d, n) {
+        return false;
+    }
+    return match d.nodes[n.index].tag.Value {
+        "input" or "button" or "textarea" or "select" => {
+            value: true;
+        },
+        _ => {
+            value: HasAttribute(d, n, "tabindex");
+        }
+    };
+}
+
+pub fn CheckableKind(d: view Document, n: view Node) -> Option<Checkable> with no_alloc, no_io {
+    if not Element(d, n) or d.nodes[n.index].tag.Value != "input" {
+        return None;
+    }
+    let kind = Attribute(d, n, "type")?;
+    if names.Compare("checkbox", kind.Value) == 0 {
+        return Some(Checkable.Checkbox);
+    }
+    if names.Compare("radio", kind.Value) == 0 {
+        return Some(Checkable.Radio);
+    }
+    return None;
+}
+
+pub fn State(d: view Document, n: view Node) -> Option<U32> with no_alloc, no_io {
+    return if IsValid(d, n) then Some(d.nodes[n.index].state) else None;
+}
+
+pub fn SetState(d: edit Document, n: view Node, bits: view U32) -> Result<Bool, Error> with no_alloc, no_io {
+    if not IsValid(d, n) {
+        return Err(Error.InvalidNode);
+    }
+    let changed = d.nodes[n.index].state != bits;
+    d.nodes[n.index].state = bits;
+    return Ok(changed);
+}
+
+// Casos internos imposibles de construir mediante la interfaz pública.
+fn TestOwnerAndBounds() {
+    var d = NewDocument();
+    let first = CreateText(edit d, "x");
+    AssertEq(IsValid(d, Node(d.owner, -1)), false);
+    AssertEq(IsValid(d, Node(d.owner, d.nodes.Len())), false);
+    let foreign = NewDocument();
+    AssertEq(IsValid(foreign, first), false);
+    AssertEq(d.identity.Len(), 1);
+    AssertEq(d.nextStyle, 2);
+}
+
+fn TestNonreciprocalRemove() {
+    var d = NewDocument();
+    let origin = CreateElement(edit d, "div");
+    let subject = CreateElement(edit d, "span");
+    let target = CreateElement(edit d, "section");
+    AssertEq(AppendChild(edit d, origin, subject).IsOk(), true);
+    // Hay una entrada en la lista de target, pero subject señala a origin.
+    edit d.nodes[target.index].children.Push(subject.index);
+    for i in 0..<2 {
+        AssertEq(RemoveChild(edit d, target, subject) == Err(Error.NotChild), true);
+        AssertEq(Parent(d, subject) == Some(origin), true);
+        AssertEq(Child(d, target, 0) == Some(subject), true);
+        AssertEq(Child(d, origin, 0) == Some(subject), true);
+    }
+    // A la inversa, simular una posición inválida y otra ocupada por un hermano.
+    for wrong in [-1, 1] {
+        d.nodes[subject.index].position = wrong;
+        AssertEq(RemoveChild(edit d, origin, subject) == Err(Error.NotChild), true);
+        AssertEq(d.nodes[subject.index].position, wrong);
+    }
+    d.nodes[subject.index].position = 0;
+    d.nodes[origin.index].children[0] = target.index;
+    AssertEq(RemoveChild(edit d, origin, subject) == Err(Error.NotChild), true);
+    AssertEq(Child(d, origin, 0) == Some(target), true);
+    AssertEq(Parent(d, subject) == Some(origin), true);
+    AssertEq(d.nextStyle, 4);
+}
