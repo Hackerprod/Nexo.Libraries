@@ -67,7 +67,10 @@ def converted(case, data, pos):
     for keep in (False, True):
         expected = oracle.gray(src, case.linear, keep)
         actual = np.frombuffer(data, 'u1', expected.size, pos).reshape(expected.shape)
-        assert np.max(np.abs(expected.astype(int)-actual)) <= int(case.linear)
+        assert np.max(np.abs(expected.astype(int)-actual)) <= int(case.linear and b >= 3)
+        if b >= 3:
+            achromatic = (src[..., :3] == src[..., :1]).all(axis=-1)
+            assert np.array_equal(expected[achromatic], actual[achromatic])
         if keep:
             assert np.array_equal(expected[..., -1], actual[..., -1])
         pos += expected.size
@@ -97,7 +100,12 @@ def compare(case, op, actual, expected, previous=None):
             exact = True
     if op[0] == 10 and op[3] == 0 or op[0] == 7 and b <= 2:
         exact = True
+    if op == (6, 1., 0.) or op[0] == 8 and op[1:10] == (0.,)*4+(1.,)+(0.,)*4:
+        exact = True
     err = diff > (0 if exact else 1)
+    if op[0] == 7 and b >= 3:
+        achromatic = (src[..., :3] == src[..., :1]).all(axis=-1)
+        err[achromatic] |= diff[achromatic] != 0
     if op[0] == 4:
         # Fuera del cruce y ante una contribución nula se conserva el fondo exacto.
         _, _, dx, dy, opacity = op

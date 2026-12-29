@@ -3,12 +3,13 @@
 import json
 from pathlib import Path
 import shutil
+import struct
 import sys
 
 import numpy as np
 
 from cases import Case
-from compare import compare
+from compare import compare, converted
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import contracts
@@ -25,6 +26,26 @@ def pixels():
         ([15, 1], (4, 0, 0, 0, 0), True, [15, 1]),
         ([7, 0], (9, 3, 1., 1), True, [0, 0]),
     ]
+    for linear in (False, True):
+        cases.extend([
+            ([15], (6, 1., 0.), linear, [15]),
+            ([15, 17], (7,), linear, [15, 17]),
+            ([15, 15, 15], (7,), linear, [15, 15, 15]),
+            ([15], (8, *(0.,)*4, 1., *(0.,)*4, 0), linear, [15]),
+        ])
+        for source, alpha, values in [([15], 255, [15.]), ([15, 0], 0, [15., -0.])]:
+            case = Case('convert', np.array([[source]], 'u1'), [], 3, linear)
+            raw = bytes([15, 15, alpha])+struct.pack('<'+'f'*len(values), *values)*2
+            assert converted(case, raw, 0) == len(raw)
+            for i in (0, 1):
+                bad = bytearray(raw)
+                bad[i] += 1
+                try:
+                    converted(case, bad, 0)
+                except AssertionError:
+                    pass
+                else:
+                    raise AssertionError(('Se aceptó un gris alterado', source, i, linear))
     for source, step, linear, expected in cases:
         src = np.array(source, 'u1').reshape(1, -1, len(expected))
         good = np.array(expected, 'u1').reshape(1, 1, -1)
