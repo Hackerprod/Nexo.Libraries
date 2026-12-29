@@ -98,4 +98,10 @@ python3 tests/differential.py --seed 6400000
 python3 tests/resources.py
 ```
 
-Python y los motores externos solo intervienen en las pruebas y el banco. Para inyectar errores de lectura, `tests/parallel_errors.py` requiere `strace` en Linux. Consulta la [guía de reproducción](docs/pruebas.md) y las [muestras](bench/results/). Los pilotos usan datos sintéticos de 6.400 filas. Las cargas, la metodología y los criterios de aceptación están en la [propuesta aprobada](docs/propuesta.md).
+Python y los motores externos solo intervienen en las pruebas y el banco. Para inyectar errores de lectura, `tests/parallel_errors.py` requiere `strace` en Linux. Consulta la [guía de reproducción](docs/pruebas.md) y las [muestras](bench/results/). Las cargas, la metodología y los criterios de aceptación están en la [propuesta aprobada](docs/propuesta.md).
+
+## Rendimiento medido
+
+En la [comparación sintética](docs/rendimiento.md) de 6.400.000 registros CSV, filtrar y agrupar por producto tardó 1,413 s de mediana con un trabajador y 0,785 s con cuatro. Ordenar los 6,4 millones de pares por importe e identificador y escribir la permutación completa tardó 5,002 s con un trabajador y alcanzó 344,71 MiB de RSS. Conservar solo los primeros 100 tardó 1,942 s. Los cinco motores produjeron los mismos resultados byte por byte.
+
+El informe separa esos casos de la aplicación mixta de transacciones. Esta última mantiene sus índices y consultas y sustituye solo la carga CSV. Los [resultados completos](bench/results/summary.json) registran tiempo de operación, proceso, CPU, dispersión y memoria. Para verificar las muestras publicadas desde este directorio, ejecuta `python3 bench/verify_results.py`.

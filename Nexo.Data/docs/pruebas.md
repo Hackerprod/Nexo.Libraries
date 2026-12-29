@@ -1,6 +1,6 @@
 # Reproducción y comprobaciones
 
-La [propuesta](propuesta.md) fija entradas, resultados y criterios. La [validación independiente](validacion-propuesta.md) fija las huellas grandes. Los dos pilotos publicados aquí ejercitan el protocolo con 6.400 filas sintéticas. El archivo histórico `Nexo-Real-App-Benchmark.zip` sigue ausente.
+La [propuesta](propuesta.md) fija entradas, resultados y criterios. La [validación independiente](validacion-propuesta.md) fija las huellas grandes. Los pilotos ejercitan el protocolo con 6.400 filas. El [informe de rendimiento](rendimiento.md) recoge los ensayos sintéticos de 640.000 y 6.400.000 filas. El archivo histórico `Nexo-Real-App-Benchmark.zip` sigue ausente.
 
 ## Preparar el entorno
 
@@ -120,3 +120,27 @@ Los [comparadores](../bench/reference.py) reciben tipos explícitos. Polars usa 
 En M, [adapt.py](../bench/adapt.py) verifica la revisión y las huellas de `otra.n` y `medir.py`. Conserva la [fuente original de Hackerprod/Nexo](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador/medidas/velocidad/transacciones) bajo Apache-2.0 y genera una copia local con la licencia y `mixed-build/adapter.diff`. La única bifurcación nueva se sitúa antes de abrir cada CSV en `ReadPart`. El [adaptador](../bench/adapter.n.in) invoca `Keep`, valida desplazamientos U32 y longitudes U16, contrasta las filas procesadas con el número de hechos del archivo y retorna antes de llegar al lector histórico. El contador `ccount` original suma esas longitudes y se verifica en `ready`. El control conserva la carga JSONL, los índices y las consultas. El piloto ensaya ausencias, intervalos vacíos, extremos, duplicados y notas demasiado largas.
 
 En Linux [launch.py](../bench/launch.py) se inicia con `python3 -I -S`, usa `pidfd_open` para esperar al hijo y recoge su RSS con una sola llamada a `wait4`. No importa motores ni retiene las tablas. Los controles vacíos abren y cierran cada serie. Se conserva cada intento inválido por contaminación del lanzamiento. Todo máximo dentro de 2 MiB del mayor control se marca y se excluye de cocientes de memoria. Las operaciones M bajo `medir.py` usan su tiempo total, CPU y GiB originales. La segunda serie conecta solo stdout a un pseudoterminal crudo y mide hasta el primer y último LF, hasta EOF y hasta la salida del hijo. Requiere la prueba de FIFO previa con plazo de 10 s. El plazo de las ejecuciones grandes es 300 s.
+
+### Comparación antes y después
+
+El [contraste de versiones](../tests/profile_csv.py) requiere el historial local que contenga las revisiones `8def01c` y `1dab808`, además de GNU gprofng de binutils (2.44 en esta ejecución). Se ejecuta después del CSV de 6.400.000 filas y sin retirar sus entradas ni los resultados del oráculo de la carpeta de trabajo. El segundo comando comprueba las revisiones, huellas, orden de muestras, controles y resúmenes ya publicados sin medir de nuevo.
+
+```sh
+python3 tests/profile_csv.py
+python3 tests/profile_csv.py --check
+```
+
+El script extrae únicamente las fuentes necesarias de ambas revisiones con `git show`. Comprueba que la versión optimizada coincida con las fuentes del paquete y compila dos copias temporales con `nexo build --no-hot`. Usa los mismos archivos, el lanzador ligero y la CPU de un trabajador. Para C1 a C4 alterna el orden de las dos versiones, descarta la vuelta de calentamiento de las estadísticas y conserva cinco muestras por versión. Cada salida se compara en fragmentos de hasta 65.536 bytes. Los cocientes son mediana posterior dividida por mediana anterior.
+
+Después ejecuta una vez más cada caso y versión bajo `gp-collect-app -p 1` y conserva los símbolos con muestras exclusivas positivas de `gp-display-text -functions`. Estos perfiles sirven para localizar trabajo dentro del ejecutable. El compilador de C puede integrar unas funciones en otras. La resolución efectiva de muestreo depende del sistema. Las duraciones del perfilador quedan fuera de las series de tiempo y memoria.
+
+Por último el script recompila una tercera copia con comprobaciones en el clasificador. En C4 verifica el espacio antes de cada inserción y el tamaño tras cada fila. Al sellar exige 6.400.000 filas examinadas y 100 posiciones ocupadas. Los identificadores se contrastan con los del oráculo. Esta ejecución tampoco se usa para medir velocidad.
+
+### Perfiles de la aplicación mixta
+
+Para [perfilar M](../tests/profile_mixed.py) instala también gprofng y conserva las entradas y el oráculo del perfil mixto en la carpeta de trabajo. Se vuelven a comprobar las huellas, se generan los dos ejecutables a partir de la referencia fijada y se perfila cada combinación de aplicación y número de trabajadores una vez. La salida estándar va a un archivo. Se separa la línea de diagnóstico de gprofng y se contrasta cada byte del lote con el oráculo. El perfil abarca el proceso entero. Las fases y los cocientes de rendimiento provienen exclusivamente de las series por tubería y terminal.
+
+```sh
+python3 tests/profile_mixed.py
+python3 tests/profile_mixed.py --check
+```
