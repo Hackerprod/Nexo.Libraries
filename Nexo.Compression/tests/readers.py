@@ -25,7 +25,7 @@ def compile_go(work):
 def batches(exe, cases):
     """Cada respuesta válida incluye tamaño original consumido y salida completa."""
     data = b''.join(struct.pack('<BI', op, len(src)) + src for op, src in cases)
-    result = subprocess.run([exe], input=data, stdout=subprocess.PIPE, timeout=40,
+    result = subprocess.run(exe if isinstance(exe, list) else [exe], input=data, stdout=subprocess.PIPE, timeout=40,
                             preexec_fn=restrict, check=True).stdout
     offset = 0
     answers = []

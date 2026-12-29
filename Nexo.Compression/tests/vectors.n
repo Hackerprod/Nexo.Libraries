@@ -173,3 +173,45 @@ fn TestLimits() {
     limits.MaxInput = 1;
     AssertEq(compression.Decode(Format.Raw, raw, limits), Err(Error(Kind.InputLimit, 1, 0, 0, None)));
 }
+
+fn TestBounds() -> Result<(), Error> {
+    let formats = [Format.Raw, Format.Zlib, Format.Gzip];
+    let wrapper = [0, 6, 18];
+    let largest = [9221683496175544441, 9221683496175544435, 9221683496175544423];
+    let max = 9223372036854775807;
+    let overflow = Error(Kind.SizeOverflow, 0, 0, 0, None);
+    for i in 0..<3 {
+        let fmt = formats[i];
+        AssertEq(compression.EncodedBound(fmt, -1), Err(Error(Kind.InvalidArgument, 0, 0, 0, None)));
+        AssertEq(compression.EncodedBound(fmt, 0)?, 6 + wrapper[i]);
+        AssertEq(compression.EncodedBound(fmt, 32768)?, 32774 + wrapper[i]);
+        AssertEq(compression.EncodedBound(fmt, 32769)?, 32781 + wrapper[i]);
+        AssertEq(compression.EncodedBound(fmt, largest[i])?, max);
+        AssertEq(compression.EncodedBound(fmt, largest[i] + 1), Err(overflow));
+        AssertEq(compression.EncodedBound(fmt, max), Err(overflow));
+    }
+    return Ok(());
+}
+
+fn TestEncoding() -> Result<(), Error> {
+    let fast = compression.Strategy.Fast;
+    let store = compression.Strategy.Store;
+    let empty: Bytes = [];
+    let data: Bytes = [65];
+    let raw: Bytes = [115, 4, 0];
+    let blank: Bytes = [3, 0];
+    let direct: Bytes = [1, 1, 0, 254, 255, 65];
+    let zlib: Bytes = [120, 1, 115, 4, 0, 0, 66, 0, 66];
+    let gzip: Bytes = [31, 139, 8, 0, 0, 0, 0, 0, 0, 255, 115, 4, 0, 139, 158, 217, 211, 1, 0, 0, 0];
+    var limits = DefaultLimits();
+    AssertEq(compression.Encode(Format.Raw, data, store, limits)?, direct);
+    AssertEq(compression.Encode(Format.Raw, data, fast, limits)?, raw);
+    AssertEq(compression.Encode(Format.Zlib, data, fast, limits)?, zlib);
+    AssertEq(compression.Encode(Format.Gzip, data, fast, limits)?, gzip);
+    limits.MaxInput = 0;
+    limits.MaxOutput = 2;
+    AssertEq(compression.Encode(Format.Raw, empty, fast, limits)?, blank);
+    limits.MaxOutput = 1;
+    AssertEq(compression.Encode(Format.Raw, empty, fast, limits), Err(Error(Kind.OutputLimit, 0, 0, 0, None)));
+    return Ok(());
+}

@@ -42,3 +42,57 @@ pub fn FixedCode(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspe
     }
     return code - 88;
 }
+
+fn LengthTable() -> List<I64> {
+    var table = [0, 0, 0];
+    var code = 257;
+    for size in 3..=258 {
+        if code < 285 and size == Length(code + 1) {
+            code += 1;
+        }
+        edit table.Push(code);
+    }
+    return move table;
+}
+
+const lengthCodes: List<I64> = comptime LengthTable();
+
+pub fn LengthCode(size: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return lengthCodes[size];
+}
+
+// Los dos bits altos de d-1 deciden el código dentro de cada par.
+pub fn DistanceCode(distance: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    var n = distance - 1;
+    var base = 0;
+    if n >= 512 {
+        n = n / 256;
+        base += 16;
+    }
+    if n >= 32 {
+        n = n / 16;
+        base += 8;
+    }
+    if n >= 8 {
+        n = n / 4;
+        base += 4;
+    }
+    if n >= 4 {
+        n = n / 2;
+        base += 2;
+    }
+    return base + n;
+}
+
+fn TestInverseCodes() {
+    for code in 257..=285 {
+        AssertEq(LengthCode(Length(code)), code);
+        if code < 285 {
+            AssertEq(LengthCode(Length(code + 1) - 1), code);
+        }
+    }
+    for code in 0..<30 {
+        AssertEq(DistanceCode(Distance(code)), code);
+        AssertEq(DistanceCode(Distance(code) + I64(U32(1).ShiftLeft(DistanceBits(code))) - 1), code);
+    }
+}

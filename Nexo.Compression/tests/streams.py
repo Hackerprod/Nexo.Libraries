@@ -168,6 +168,8 @@ def raw_invalid():
         ('tipo', '07', 'ReservedBlock'), ('complemento', '010100ffff41', 'StoredLength'),
         ('incompleto', '03', 'Truncated'), ('sin-historial', '030200', 'InvalidDistance'),
         ('literal-286', '1b0300', 'InvalidCode'), ('literal-287', '1b0700', 'InvalidCode'),
+        ('literal-286-con-historial', '731c0300', 'InvalidCode'),
+        ('literal-287-con-historial', '731c0700', 'InvalidCode'),
         ('distancia-30', '73043e00', 'InvalidCode'), ('distancia-31', '73047e00', 'InvalidCode'),
         ('desborde-repetición', '0581250100000080feefed380c', 'InvalidRepeat'),
         ('hlit', 'f5000000', 'InvalidTree'), ('aux-vacío', '05000000', 'InvalidTree')

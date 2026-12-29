@@ -24,3 +24,5 @@ fn Main() -> Result<(), compression.Error> {
 ```salida
 2
 ```
+
+Las operaciones 6–11 prueban además `Encoder` por partes, en el mismo orden de formatos, primero con `Fast` y después con `Store`. Las 12–17 prueban `Encode` y 18–23 prueban `Decode` en memoria. El consumidor comprueba también el rechazo de `Feed` mientras se drena `Finish`, la posibilidad de reintentar con un destino de longitud positiva y la cota del escritor para cada resultado.
