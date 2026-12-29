@@ -1,0 +1,272 @@
+// Un bloque almacenado va por bytes. Los códigos contiguos, incluidos los
+// de dos bloques distintos, comparten el mismo acumulador de bits.
+
+use std.core;
+use package.Limits;
+use package.Step;
+use package.Status;
+use package.Kind;
+use package.Error;
+use package.engine.Min;
+use package.engine.bits;
+use package.engine.codes;
+use package.engine.dynamic;
+use package.engine.huffman;
+
+enum Stage {
+    Header,
+    Length,
+    Complement,
+    Stored,
+    Trees,
+    Symbol,
+    LengthExtra,
+    Distance,
+    DistanceExtra,
+    Copy,
+    BlockEnd
+}
+
+pub struct Raw {
+    pub Cursor: bits.Cursor;
+    pub Output: I64;
+    limits: Limits;
+    blocks: I64;
+    origin: I64;
+    window: I64;
+    ring: Bytes;
+    pos: I64;
+    tables: dynamic.Tables;
+    stage: Stage;
+    last: Bool;
+    fixed: Bool;
+    code: I64;
+    remaining: I64;
+    distance: I64;
+}
+
+pub fn NewRaw(limits: view Limits) -> Raw with no_io, no_block, no_suspend {
+    let cursor = bits.Cursor(0, 0, 0, limits.MaxInput, 0);
+    return Raw(cursor, 0, limits, 0, 0, 32768, core.FillList(U8(0), 32768), 0, dynamic.NewTables(), Stage.Header, false, false, 0, 0, 0);
+}
+
+extend Raw {
+    // El anillo puede conservar sus bytes. origin impide volver a leerlos
+    // al cambiar de miembro y los límites siguen contando todo el archivo.
+    pub fn Start(self: edit, window: view I64) with no_alloc, no_io, no_block, no_suspend {
+        edit self.Cursor.Align();
+        self.origin = self.Output;
+        self.pos = 0;
+        self.window = window;
+        self.stage = Stage.Header;
+    }
+
+    pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.ring.Capacity() + self.tables.Payload();
+    }
+
+    fn Wait(self: view, at: view I64, put: view I64, size: view I64) -> Result<Step, Error> {
+        if at < size {
+            return Err(Error(Kind.InputLimit, self.Cursor.Taken, 0, self.Cursor.Member, None));
+        }
+        return Ok(Step(at, put, Status.NeedInput));
+    }
+
+    fn Advance(self: edit, count: view I64) {
+        self.Output += count;
+        self.remaining -= count;
+        self.pos += count;
+        if self.pos == 32768 {
+            self.pos = 0;
+        }
+    }
+
+    // El origen también puede avanzar sobre el tramo recién escrito.
+    // Cortar antes del extremo de cualquiera de los dos tramos del anillo.
+    fn Copy(self: edit, dst: edit Slice<U8>, put: edit I64) {
+        while self.remaining > 0 and put < Len(dst) {
+            let start = if self.pos >= self.distance then self.pos - self.distance else self.pos + 32768 - self.distance;
+            let extent = Min(32768 - self.pos, 32768 - start);
+            let n = Min(Min(self.remaining, Len(dst) - put), extent);
+            for i in 0..<n {
+                let byte = self.ring[start + i];
+                self.ring[self.pos + i] = byte;
+                dst[put + i] = byte;
+            }
+            edit self.Advance(n);
+            put += n;
+        }
+    }
+
+    pub fn Read(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend {
+        var at = 0;
+        var put = 0;
+        while true {
+            match self.stage {
+                Stage.Header => {
+                    if self.Cursor.Count == 0 and (at == Len(src) or self.Cursor.Taken == self.limits.MaxInput) {
+                        return self.Wait(at, put, Len(src));
+                    }
+                    if self.blocks == self.limits.MaxBlocks {
+                        return Err(self.Cursor.Failure(Kind.BlockLimit));
+                    }
+                    let header = edit self.Cursor.Read(src, edit at, 3);
+                    if header < 0 {
+                        return self.Wait(at, put, Len(src));
+                    }
+                    self.blocks += 1;
+                    self.last = header % 2 != 0;
+                    self.fixed = header / 2 == 1;
+                    match header / 2 {
+                        0 => {
+                            edit self.Cursor.Align();
+                            self.stage = Stage.Length;
+                        },
+                        1 => {
+                            self.stage = Stage.Symbol;
+                        },
+                        2 => {
+                            self.stage = Stage.Trees;
+                        },
+                        _ => {
+                            return Err(self.Cursor.Failure(Kind.ReservedBlock));
+                        }
+                    }
+                },
+                Stage.Length => {
+                    let length = edit self.Cursor.Read(src, edit at, 16);
+                    if length < 0 {
+                        return self.Wait(at, put, Len(src));
+                    }
+                    self.remaining = length;
+                    self.stage = Stage.Complement;
+                },
+                Stage.Complement => {
+                    let complement = edit self.Cursor.Read(src, edit at, 16);
+                    if complement < 0 {
+                        return self.Wait(at, put, Len(src));
+                    }
+                    if complement + self.remaining != 65535 {
+                        return Err(self.Cursor.Failure(Kind.StoredLength));
+                    }
+                    self.stage = Stage.Stored;
+                },
+                Stage.Stored => {
+                    while self.remaining > 0 {
+                        if put == Len(dst) {
+                            return Ok(Step(at, put, Status.NeedOutput));
+                        }
+                        let available = Min(Len(src) - at, self.limits.MaxInput - self.Cursor.Taken);
+                        if available == 0 {
+                            return self.Wait(at, put, Len(src));
+                        }
+                        let room = Min(Len(dst) - put, self.limits.MaxOutput - self.Output);
+                        if room == 0 {
+                            return Err(self.Cursor.Failure(Kind.OutputLimit));
+                        }
+                        let n = Min(Min(available, room), Min(32768 - self.pos, self.remaining));
+                        for i in 0..<n {
+                            let byte = src[at + i];
+                            dst[put + i] = byte;
+                            self.ring[self.pos + i] = byte;
+                        }
+                        edit self.Advance(n);
+                        self.Cursor.Taken += n;
+                        at += n;
+                        put += n;
+                    }
+                    self.stage = Stage.BlockEnd;
+                },
+                Stage.Trees => {
+                    let ready = edit self.tables.Build(edit self.Cursor, src, edit at)?;
+                    if not ready {
+                        return self.Wait(at, put, Len(src));
+                    }
+                    self.stage = Stage.Symbol;
+                },
+                Stage.Symbol => {
+                    if put == Len(dst) {
+                        return Ok(Step(at, put, Status.NeedOutput));
+                    }
+                    let symbol = if self.fixed then huffman.Literal(edit self.Cursor, src, edit at) else self.tables.Literals.Read(edit self.Cursor, src, edit at);
+                    if symbol == -1 {
+                        return self.Wait(at, put, Len(src));
+                    }
+                    if symbol < 0 or symbol > 285 {
+                        return Err(self.Cursor.Failure(Kind.InvalidCode));
+                    }
+                    if symbol < 256 {
+                        if self.Output == self.limits.MaxOutput {
+                            return Err(self.Cursor.Failure(Kind.OutputLimit));
+                        }
+                        let byte = U8(symbol);
+                        dst[put] = byte;
+                        self.ring[self.pos] = byte;
+                        put += 1;
+                        self.Output += 1;
+                        self.pos += 1;
+                        if self.pos == 32768 {
+                            self.pos = 0;
+                        }
+                    } else if symbol == 256 {
+                        self.stage = Stage.BlockEnd;
+                    } else {
+                        self.code = symbol;
+                        self.stage = Stage.LengthExtra;
+                    }
+                },
+                Stage.LengthExtra => {
+                    let extra = edit self.Cursor.Read(src, edit at, codes.LengthBits(self.code));
+                    if extra < 0 {
+                        return self.Wait(at, put, Len(src));
+                    }
+                    self.remaining = codes.Length(self.code) + extra;
+                    self.stage = Stage.Distance;
+                },
+                Stage.Distance => {
+                    if not self.fixed and self.tables.Distances.Empty {
+                        return Err(self.Cursor.Failure(Kind.InvalidDistance));
+                    }
+                    let code = if self.fixed then huffman.Distance(edit self.Cursor, src, edit at) else self.tables.Distances.Read(edit self.Cursor, src, edit at);
+                    if code == -1 {
+                        return self.Wait(at, put, Len(src));
+                    }
+                    if code < 0 or code >= 30 {
+                        return Err(self.Cursor.Failure(Kind.InvalidCode));
+                    }
+                    self.code = code;
+                    self.stage = Stage.DistanceExtra;
+                },
+                Stage.DistanceExtra => {
+                    let extra = edit self.Cursor.Read(src, edit at, codes.DistanceBits(self.code));
+                    if extra < 0 {
+                        return self.Wait(at, put, Len(src));
+                    }
+                    self.distance = codes.Distance(self.code) + extra;
+                    if self.distance > self.window or self.distance > self.Output - self.origin {
+                        return Err(self.Cursor.Failure(Kind.InvalidDistance));
+                    }
+                    if self.remaining > self.limits.MaxOutput - self.Output {
+                        return Err(self.Cursor.Failure(Kind.OutputLimit));
+                    }
+                    self.stage = Stage.Copy;
+                },
+                Stage.Copy => {
+                    edit self.Copy(edit dst, edit put);
+                    if self.remaining != 0 {
+                        return Ok(Step(at, put, Status.NeedOutput));
+                    }
+                    self.stage = Stage.Symbol;
+                },
+                Stage.BlockEnd => {
+                    if self.last {
+                        edit self.Cursor.Align();
+                        return Ok(Step(at, put, Status.End));
+                    }
+                    self.stage = Stage.Header;
+                }
+            }
+        }
+        return Ok(Step(at, put, Status.End));
+    }
+}

@@ -1,0 +1,44 @@
+// RFC 1951 §3.2.5. 284 representa 227 a 257. También leemos 284 con
+// todos los extras a uno como 258. El escritor utiliza 285 para ese valor.
+
+const lengths: List<I64> = comptime [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+const distances: List<I64> = comptime [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+
+pub fn Length(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return lengths[code - 257];
+}
+
+pub fn LengthBits(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if code < 265 or code == 285 then 0 else (code - 261) / 4;
+}
+
+pub fn Distance(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return distances[code];
+}
+
+pub fn DistanceBits(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if code < 4 then 0 else code / 2 - 1;
+}
+
+pub fn FixedBits(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    if code < 144 {
+        return 8;
+    }
+    if code < 256 {
+        return 9;
+    }
+    return if code < 280 then 7 else 8;
+}
+
+pub fn FixedCode(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    if code < 144 {
+        return code + 48;
+    }
+    if code < 256 {
+        return code + 256;
+    }
+    if code < 280 {
+        return code - 256;
+    }
+    return code - 88;
+}

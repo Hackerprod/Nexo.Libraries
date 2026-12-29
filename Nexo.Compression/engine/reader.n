@@ -1,0 +1,50 @@
+// Adaptación de un flujo raw a los modos de consumo.
+
+use package.Format;
+use package.Mode;
+use package.Limits;
+use package.Error;
+use package.Kind;
+use package.Step;
+use package.Status;
+use package.engine;
+use package.engine.inflate;
+
+pub struct Reader {
+    pub Body: inflate.Raw;
+    mode: Mode;
+    complete: Bool;
+}
+
+pub fn NewReader(format: view Format, mode: view Mode, limits: view Limits) -> Result<Reader, Error> with no_io, no_block, no_suspend {
+    engine.Validate(limits)?;
+    if format != Format.Raw {
+        return Err(engine.Problem(Kind.InvalidArgument));
+    }
+    return Ok(Reader(inflate.NewRaw(limits), mode, false));
+}
+
+extend Reader {
+    pub fn Read(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend {
+        var step = Step(0, 0, Status.End);
+        if not self.complete {
+            step = edit self.Body.Read(src, edit dst)?;
+            if step.Status != Status.End {
+                if eof and step.Status == Status.NeedInput {
+                    return Err(Error(Kind.Truncated, self.Body.Cursor.Taken, 0, 0, None));
+                }
+                return Ok(step);
+            }
+            self.complete = true;
+        }
+        if self.mode == Mode.Whole {
+            if step.Consumed != Len(src) {
+                return Err(self.Body.Cursor.Failure(Kind.TrailingData));
+            }
+            if not eof {
+                step.Status = Status.NeedInput;
+            }
+        }
+        return Ok(step);
+    }
+}

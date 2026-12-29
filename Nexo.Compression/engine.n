@@ -1,0 +1,62 @@
+// Utilidades comunes de los dos sentidos del flujo.
+
+pub mod reader;
+pub mod inflate;
+pub mod dynamic;
+pub mod bits;
+pub mod codes;
+pub mod huffman;
+
+use package.Limits;
+use package.Error;
+use package.Kind;
+
+pub fn Min(a: view I64, b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if a < b then a else b;
+}
+
+pub fn Problem(kind: view Kind) -> Error with no_alloc, no_io, no_block, no_suspend {
+    return Error(kind, 0, 0, 0, None);
+}
+
+pub fn Validate(limits: view Limits) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    if limits.MaxInput < 0 or limits.MaxOutput < 0 or limits.MaxBlocks < 0 or limits.MaxMembers < 0 or limits.MaxHeader < 0 {
+        return Err(Problem(Kind.InvalidArgument));
+    }
+    return Ok(());
+}
+
+fn MakeCrc() -> List<U32> {
+    var table: List<U32> = [];
+    for n in 0..<256 {
+        var word = U32(n);
+        for _ in 0..<8 {
+            let mask = if word.BitAnd(1) == 0 then U32(0) else U32(3988292384);
+            word = word.ShiftRight(1).BitXor(mask);
+        }
+        edit table.Push(word);
+    }
+    return move table;
+}
+
+const crcTable: List<U32> = comptime MakeCrc();
+
+pub fn Crc(input: view Slice<U8>, previous: view U32) -> U32 with no_alloc, no_io, no_block, no_suspend {
+    var state = previous.BitNot();
+    for byte in input {
+        let index = state.BitXor(U32(byte)).BitAnd(255);
+        state = crcTable[I64(index)].BitXor(state.ShiftRight(8));
+    }
+    return state.BitNot();
+}
+
+pub fn AdvanceSize(size: view U32, count: view I64) -> U32 with no_alloc, no_io, no_block, no_suspend {
+    return size.WrappingAdd(count.WrappingU32());
+}
+
+fn TestIsize() {
+    AssertEq(AdvanceSize(4294967294, 1), U32(4294967295));
+    AssertEq(AdvanceSize(4294967294, 2), U32(0));
+    AssertEq(AdvanceSize(4294967294, 3), U32(1));
+    AssertEq(AdvanceSize(7, 4294967296), U32(7));
+}

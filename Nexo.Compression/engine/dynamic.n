@@ -1,0 +1,146 @@
+// Construcción incremental de los dos árboles de un bloque dinámico.
+
+use std.core;
+use package.Error;
+use package.Kind;
+use package.engine.bits;
+use package.engine.huffman;
+
+const order: List<I64> = comptime [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+
+enum Stage {
+    Literals,
+    Distances,
+    Sizes,
+    Widths,
+    Symbol,
+    Repeat
+}
+
+pub struct Tables {
+    pub Literals: huffman.Tree;
+    pub Distances: huffman.Tree;
+    auxiliary: huffman.Tree;
+    lengths: Bytes;
+    stage: Stage;
+    nlit: I64;
+    total: I64;
+    naux: I64;
+    index: I64;
+    repeat: I64;
+}
+
+pub fn NewTables() -> Tables with no_io, no_block, no_suspend {
+    return Tables(huffman.NewTree(9, 286), huffman.NewTree(6, 32), huffman.NewTree(7, 19), core.FillList(U8(0), 318), Stage.Literals, 0, 0, 0, 0, 0);
+}
+
+extend Tables {
+    pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return 8 * (self.Literals.Capacity() + self.Distances.Capacity() + self.auxiliary.Capacity()) + self.lengths.Capacity();
+    }
+
+    // true cuando están terminadas. La espera conserva incluso una
+    // repetición cuyo contador siga pendiente.
+    pub fn Build(self: edit, cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> Result<Bool, Error> with no_alloc, no_io, no_block, no_suspend {
+        while true {
+            match self.stage {
+                Stage.Literals => {
+                    let n = edit cursor.Read(src, edit at, 5);
+                    if n < 0 {
+                        return Ok(false);
+                    }
+                    if n > 29 {
+                        return Err(cursor.Failure(Kind.InvalidTree));
+                    }
+                    self.nlit = n + 257;
+                    self.stage = Stage.Distances;
+                },
+                Stage.Distances => {
+                    let n = edit cursor.Read(src, edit at, 5);
+                    if n < 0 {
+                        return Ok(false);
+                    }
+                    self.total = self.nlit + n + 1;
+                    self.stage = Stage.Sizes;
+                },
+                Stage.Sizes => {
+                    let n = edit cursor.Read(src, edit at, 4);
+                    if n < 0 {
+                        return Ok(false);
+                    }
+                    self.naux = n + 4;
+                    for i in 0..<19 {
+                        self.lengths[i] = 0;
+                    }
+                    self.index = 0;
+                    self.stage = Stage.Widths;
+                },
+                Stage.Widths => {
+                    while self.index < self.naux {
+                        let n = edit cursor.Read(src, edit at, 3);
+                        if n < 0 {
+                            return Ok(false);
+                        }
+                        self.lengths[order[self.index]] = U8(n);
+                        self.index += 1;
+                    }
+                    if not edit self.auxiliary.Build(self.lengths[0..<19], true) {
+                        return Err(cursor.Failure(Kind.InvalidTree));
+                    }
+                    self.index = 0;
+                    self.stage = Stage.Symbol;
+                },
+                Stage.Symbol => {
+                    if self.index == self.total {
+                        if self.lengths[256] == 0 {
+                            return Err(cursor.Failure(Kind.MissingEndCode));
+                        }
+                        if not edit self.Literals.Build(self.lengths[0..<self.nlit], false) {
+                            return Err(cursor.Failure(Kind.InvalidTree));
+                        }
+                        if not edit self.Distances.Build(self.lengths[self.nlit..<self.total], false) {
+                            return Err(cursor.Failure(Kind.InvalidTree));
+                        }
+                        self.stage = Stage.Literals;
+                        return Ok(true);
+                    }
+                    let code = self.auxiliary.Read(edit cursor, src, edit at);
+                    if code == -1 {
+                        return Ok(false);
+                    }
+                    if code < 0 {
+                        return Err(cursor.Failure(Kind.InvalidCode));
+                    }
+                    if code <= 15 {
+                        self.lengths[self.index] = U8(code);
+                        self.index += 1;
+                    } else {
+                        if code == 16 and self.index == 0 {
+                            return Err(cursor.Failure(Kind.InvalidRepeat));
+                        }
+                        self.repeat = code;
+                        self.stage = Stage.Repeat;
+                    }
+                },
+                Stage.Repeat => {
+                    let width = if self.repeat == 16 then 2 else if self.repeat == 17 then 3 else 7;
+                    let extra = edit cursor.Read(src, edit at, width);
+                    if extra < 0 {
+                        return Ok(false);
+                    }
+                    let count = extra + (if self.repeat == 18 then 11 else 3);
+                    if count > self.total - self.index {
+                        return Err(cursor.Failure(Kind.InvalidRepeat));
+                    }
+                    let value = if self.repeat == 16 then self.lengths[self.index - 1] else U8(0);
+                    for i in self.index..<self.index + count {
+                        self.lengths[i] = value;
+                    }
+                    self.index += count;
+                    self.stage = Stage.Symbol;
+                }
+            }
+        }
+        return Ok(false);
+    }
+}
