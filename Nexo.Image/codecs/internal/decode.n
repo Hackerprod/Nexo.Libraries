@@ -1,0 +1,115 @@
+// El autómata de archivo produce una muestra validada, un fin o una espera.
+// El de entrega puede suspender incluso el último canal de esa muestra.
+use package.Info;
+use package.Mode;
+use package.Intent;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.Status;
+use package.ReadStep;
+use package.internal.raw;
+use package.internal.rle;
+
+pub struct State {
+    pub Info: Info;
+    pub At: I64;
+    pub B: I64;
+    pub Indices: Bool;
+    pub Total: I64;
+    pub Done: I64;
+    pub Raw: raw.Cursor;
+    pub Rle: rle.Cursor;
+    pub Pixel: Array<U8, length: 4>;
+    pub Pending: Field;
+    pub Affected: I64;
+    first: Bool;
+    left: I64;
+    row: I64;
+    byteX: I64;
+}
+
+pub fn Start(info: view Info, b: view I64, mode: view Mode, intent: view Intent) -> State with no_alloc, no_io, no_block, no_suspend {
+    return State(info, info.HeaderBytes(), b, intent == Intent.Indices, info.Width() * info.Height(), 0, raw.Begin(), rle.Begin(), [0, 0, 0, 0], Field.Raster, 0, mode == Mode.First, 0, 0, 0);
+}
+
+extend State {
+    pub fn Fail(self: view, kind: view Kind, field: view Field, pixel: view I64 = -1) -> Error with no_alloc, no_io, no_block, no_suspend {
+        return self.Info.frame.Fail(kind, self.At, field, pixel);
+    }
+
+    pub fn Color(self: edit, r: view U8, g: view U8, b: view U8, a: view U8) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        if (self.B < 3 and (r != g or g != b)) or (self.B % 2 == 1 and a != 255) {
+            return Err(self.Fail(Kind.Unrepresentable, Field.Raster, self.Done));
+        }
+        self.Pixel = [r, if self.B == 2 then a else g, b, a];
+        return Ok(());
+    }
+
+    pub fn Index(self: edit, i: view U8) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        if I64(i) >= self.Info.bitmap.PaletteSize {
+            return Err(self.Fail(Kind.InvalidIndex, Field.Palette, self.Done));
+        }
+        if self.Indices {
+            self.Pixel[0] = i;
+        } else {
+            let c = self.Info.colors[I64(i)];
+            edit self.Color(c.R, c.G, c.B, 255)?;
+        }
+        return Ok(());
+    }
+
+    // Al retornar a mitad de muestra se conserva el número de bytes por entregar.
+    pub fn Next(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<ReadStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        let start = self.At;
+        let y = self.Info.frame.Row(self.row);
+        let x = self.byteX;
+        let width = self.Info.Width();
+        let rowBytes = width * self.B;
+        let compressed = self.Info.bitmap.Stride.IsNone();
+        var written = 0;
+        var status = Status.NeedInput;
+        while true {
+            if self.left > 0 {
+                while self.left > 0 and written < Len(dst) {
+                    dst[written] = self.Pixel[self.B - self.left];
+                    written += 1;
+                    self.left -= 1;
+                }
+                self.byteX = x + written;
+                if self.byteX == rowBytes {
+                    self.row += 1;
+                    self.byteX = 0;
+                    status = Status.RowEnd;
+                    break;
+                }
+            }
+            if written == Len(dst) {
+                status = Status.NeedOutput;
+                break;
+            }
+            let result = if compressed then rle.Next(edit self, src, start) else raw.Next(edit self, src, start);
+            let state = result?;
+            if state == 0 {
+                if eof {
+                    return Err(self.Fail(Kind.Truncated, self.Pending, self.Affected));
+                }
+                break;
+            }
+            if state == 2 {
+                if self.first or eof {
+                    status = Status.End;
+                } else if self.At - start < Len(src) {
+                    return Err(self.Fail(Kind.TrailingData, Field.None));
+                }
+                break;
+            }
+            self.Done += 1;
+            self.left = self.B;
+        }
+        if written == 0 {
+            return Ok(ReadStep(self.At - start, 0, status, -1, 0));
+        }
+        return Ok(ReadStep(self.At - start, written, status, y, x));
+    }
+}

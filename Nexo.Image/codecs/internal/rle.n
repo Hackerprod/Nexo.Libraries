@@ -1,0 +1,149 @@
+// La posición RLE no avanza de línea implícitamente. EOL, EOB o una delta
+// fijan el destino físico y las muestras pendientes se emiten al ritmo del usuario.
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.internal.decode.State;
+use package.internal.Ceil;
+
+@derive(PartialEq)
+enum Phase {
+    Pair,
+    Delta,
+    Literal,
+    Padding,
+    Repeat,
+    End
+}
+
+pub struct Cursor {
+    phase: Phase;
+    x: I64;
+    j: I64;
+    goal: I64;
+    left: I64;
+    high: Bool;
+    byte: U8;
+    first: I64;
+    pad: Bool;
+}
+
+pub fn Begin() -> Cursor with no_alloc, no_io, no_block, no_suspend {
+    return Cursor(Phase.Pair, 0, 0, 0, 0, true, 0, -1, false);
+}
+
+fn BadSize(s: view State) -> Error with no_alloc, no_io, no_block, no_suspend {
+    return s.Fail(Kind.SizeMismatch, Field.ImageSize);
+}
+
+fn Command(s: edit State, a: view I64, b: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let w = s.Info.Width();
+    let h = s.Info.Height();
+    let x = s.Rle.x;
+    let j = s.Rle.j;
+    let left = s.Info.MinFileBytes() - s.At;
+    if s.Rle.phase == Phase.Delta {
+        if x >= w or j >= h or a >= w - x or b >= h - j {
+            return Err(s.Fail(Kind.InvalidDelta, Field.Operation, s.Done));
+        }
+        s.Rle.x += a;
+        s.Rle.j += b;
+        s.Rle.goal = s.Rle.j * w + s.Rle.x;
+        s.Rle.phase = Phase.Pair;
+    } else if a != 0 or b >= 3 {
+        let n = if a > 0 then a else b;
+        if j >= h or n > w - x {
+            return Err(s.Fail(Kind.InvalidRun, Field.Operation, s.Done));
+        }
+        s.Rle.x += n;
+        s.Rle.left = n;
+        s.Rle.high = true;
+        if a > 0 {
+            s.Rle.byte = U8(b);
+            s.Rle.phase = Phase.Repeat;
+        } else {
+            let bytes = if s.Info.BitsPerPixel() == 8 then n else Ceil(n, 2);
+            if bytes + bytes % 2 > left {
+                return Err(BadSize(s));
+            }
+            s.Rle.pad = bytes % 2 == 1;
+            s.Rle.phase = Phase.Literal;
+        }
+    } else if b == 0 {
+        if j >= h {
+            return Err(s.Fail(Kind.InvalidRun, Field.Operation, s.Done));
+        }
+        s.Rle.j += 1;
+        s.Rle.x = 0;
+        s.Rle.goal = s.Rle.j * w;
+    } else if b == 1 {
+        if left != 0 {
+            return Err(BadSize(s));
+        }
+        s.Rle.goal = s.Total;
+        s.Rle.phase = Phase.End;
+    } else {
+        if left < 2 {
+            return Err(BadSize(s));
+        }
+        s.Rle.phase = Phase.Delta;
+    }
+    return Ok(());
+}
+
+pub fn Next(s: edit State, src: view Slice<U8>, start: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    let four = s.Info.BitsPerPixel() == 4;
+    while true {
+        if s.Done < s.Rle.goal {
+            edit s.Index(0)?;
+            return Ok(1);
+        }
+        let phase = s.Rle.phase;
+        if phase == Phase.End {
+            return Ok(2);
+        }
+        if phase == Phase.Repeat or phase == Phase.Literal {
+            if phase == Phase.Literal and (not four or s.Rle.high) {
+                if s.At - start == Len(src) {
+                    s.Pending = Field.Operation;
+                    s.Affected = s.Done;
+                    return Ok(0);
+                }
+                s.Rle.byte = src[s.At - start];
+                s.At += 1;
+            }
+            let v = s.Rle.byte;
+            let index = if not four then v else if s.Rle.high then v.ShiftRight(4) else v.BitAnd(15);
+            edit s.Index(index)?;
+            s.Rle.high = not s.Rle.high;
+            s.Rle.left -= 1;
+            if s.Rle.left == 0 {
+                s.Rle.phase = if phase == Phase.Literal and s.Rle.pad then Phase.Padding else Phase.Pair;
+            }
+            return Ok(1);
+        }
+        if s.At == s.Info.MinFileBytes() {
+            return Err(BadSize(s));
+        }
+        if s.At - start == Len(src) {
+            s.Pending = if phase == Phase.Padding then Field.Padding else Field.Operation;
+            s.Affected = -1;
+            return Ok(0);
+        }
+        let byte = I64(src[s.At - start]);
+        s.At += 1;
+        if phase == Phase.Padding {
+            if not four and byte != 0 {
+                return Err(s.Fail(Kind.InvalidPadding, Field.Padding));
+            }
+            s.Rle.phase = Phase.Pair;
+        } else if s.Rle.first < 0 {
+            s.Rle.first = byte;
+        } else {
+            let a = s.Rle.first;
+            s.Rle.first = -1;
+            Command(edit s, a, byte)?;
+        }
+    }
+    return Err(BadSize(s));
+}

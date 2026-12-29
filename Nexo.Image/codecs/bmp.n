@@ -1,0 +1,97 @@
+// BMP de archivo. La tabla y los campos de color se interpretan sin gestión ICC.
+use package.Spec;
+use package.Order;
+use package.Info;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.internal.Profile;
+use std.core;
+use image;
+
+@derive(Format, PartialEq)
+pub enum Precision {
+    Exact,
+    Round
+}
+
+// Máscaras y anchos en orden RGBA. Stride no existe para RLE.
+@derive(Format, PartialEq)
+pub struct Header {
+    pub DibSize: I64;
+    pub Compression: I64;
+    pub Masks: Array<U32, length: 4>;
+    pub Widths: Array<I64, length: 4>;
+    pub Stride: Option<I64>;
+    pub PaletteSize: I64;
+    pub ColorSpace: Option<U32>;
+    pub ReducedPrecision: Bool;
+}
+
+pub fn Format() -> package.Format with no_alloc, no_io, no_block, no_suspend {
+    return package.Format(1);
+}
+
+pub fn Details(info: view Info) -> Result<Header, Error> with no_alloc, no_io, no_block, no_suspend {
+    if info.Format() != Format() {
+        return Err(info.frame.Fail(Kind.UnexpectedFormat, info.HeaderBytes(), Field.Signature));
+    }
+    return Ok(info.bitmap);
+}
+
+pub fn Color(info: view Info, i: view I64) -> Result<image.Rgb8, Error> with no_alloc, no_io, no_block, no_suspend {
+    if info.Format() != Format() {
+        return Err(info.frame.Fail(Kind.UnexpectedFormat, info.HeaderBytes(), Field.Signature));
+    }
+    if i < 0 or i >= info.bitmap.PaletteSize {
+        return Err(info.frame.Fail(Kind.Image(image.Error.OutOfBounds), info.HeaderBytes(), Field.Palette));
+    }
+    return Ok(info.colors[i]);
+}
+
+fn Choice(profile: view Profile, order: view Order, bits: view I64, exact: view Bool = true) -> Spec with no_alloc, no_io, no_block, no_suspend {
+    return Spec(profile, order, bits, 0, core.FillArray(image.Rgb8(0, 0, 0)), exact);
+}
+
+pub fn Bgr24(order: view Order = Order.BottomUp) -> Spec with no_alloc, no_io, no_block, no_suspend {
+    return Choice(Profile.Bgr, order, 24);
+}
+
+// Y usa una rampa de 256 grises, RGB usa BGR24, YA y RGBA usan BGRA con máscara.
+pub fn Auto(order: view Order = Order.BottomUp) -> Spec with no_alloc, no_io, no_block, no_suspend {
+    return Choice(Profile.Auto, order, 0);
+}
+
+// El cuarto byte se escribe cero. Se exige opacidad.
+pub fn Bgrx32(order: view Order = Order.BottomUp) -> Spec with no_alloc, no_io, no_block, no_suspend {
+    return Choice(Profile.Bgrx, order, 32);
+}
+
+// V5 con cuatro máscaras y declaración sRGB. No cambia la transferencia.
+pub fn Bgra32(order: view Order = Order.BottomUp) -> Spec with no_alloc, no_io, no_block, no_suspend {
+    return Choice(Profile.Bgra, order, 32);
+}
+
+pub fn Rgb555(precision: view Precision, order: view Order = Order.BottomUp) -> Spec with no_alloc, no_io, no_block, no_suspend {
+    return Choice(Profile.Rgb555, order, 16, precision == Precision.Exact);
+}
+
+pub fn Rgb565(precision: view Precision, order: view Order = Order.BottomUp) -> Spec with no_alloc, no_io, no_block, no_suspend {
+    return Choice(Profile.Rgb565, order, 16, precision == Precision.Exact);
+}
+
+// Copia la paleta, incluidas entradas repetidas. La entrada física debe ser Gray8.
+pub fn Indexed(bits: view I64, colors: view Slice<image.Rgb8>, order: view Order = Order.BottomUp) -> Result<Spec, Error> with no_alloc, no_io, no_block, no_suspend {
+    if bits != 1 and bits != 4 and bits != 8 {
+        return Err(Error(Kind.InvalidArgument, Some(Format()), 0, -1, Field.Depth, 0));
+    }
+    if Len(colors) == 0 or Len(colors) > I64(U32(1).ShiftLeft(bits)) {
+        return Err(Error(Kind.InvalidArgument, Some(Format()), 0, -1, Field.Palette, 0));
+    }
+    var spec = Choice(Profile.Indexed, order, bits);
+    spec.count = Len(colors);
+    for i in 0..<Len(colors) {
+        spec.colors[i] = colors[i];
+    }
+    return Ok(spec);
+}

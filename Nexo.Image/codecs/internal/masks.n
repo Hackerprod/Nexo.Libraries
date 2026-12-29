@@ -1,0 +1,60 @@
+// Razones sin redondear y desplazamientos ya validados al abrir la imagen.
+use package.Error;
+use package.Field;
+use package.Kind;
+use package.internal.fields;
+use package.internal.header.State;
+
+pub struct Channels {
+    pub Shift: Array<I64, length: 4>;
+    pub Max: Array<I64, length: 4>;
+}
+
+pub fn Empty() -> Channels with no_alloc, no_io, no_block, no_suspend {
+    return Channels([0, 0, 0, 0], [0, 0, 0, 0]);
+}
+
+pub fn Read(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let bits = s.Info.BitsPerPixel();
+    if s.Info.bitmap.Compression == 0 {
+        s.Info.bitmap.Masks = [31744, 992, 31, 0];
+    } else {
+        let n = if s.Info.bitmap.DibSize < 56 then 3 else 4;
+        for i in 0..<n {
+            s.Info.bitmap.Masks[i] = U32(fields.Word(s.Fixed, 54 + 4 * i)?);
+        }
+    }
+    var used = U64(0);
+    for i in 0..<4 {
+        let mask = U64(s.Info.bitmap.Masks[i]);
+        if i == 3 and mask == 0 {
+            break;
+        }
+        if mask == 0 or mask.ShiftRight(bits) != 0 or mask.BitAnd(used) != 0 {
+            return Err(s.Fail(Kind.InvalidMask, Field.Mask));
+        }
+        used = used.BitOr(mask);
+        var shift = 0;
+        while mask.ShiftRight(shift).BitAnd(1) == 0 {
+            shift += 1;
+        }
+        let m = mask.ShiftRight(shift);
+        if m.BitAnd(m + 1) != 0 {
+            return Err(s.Fail(Kind.InvalidMask, Field.Mask));
+        }
+        var width = 0;
+        while m.ShiftRight(width) != 0 {
+            width += 1;
+        }
+        s.Info.bitmap.Widths[i] = width;
+        s.Info.channels.Shift[i] = shift;
+        s.Info.channels.Max[i] = I64(m);
+        if width > 8 {
+            s.Info.bitmap.ReducedPrecision = true;
+        }
+        if i == 3 {
+            s.Info.frame.Alpha = package.Alpha.Mask;
+        }
+    }
+    return Ok(());
+}

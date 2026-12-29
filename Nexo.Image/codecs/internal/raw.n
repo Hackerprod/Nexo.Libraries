@@ -1,0 +1,95 @@
+// Filas DIB sin compresión. Los bits bajos no usados y el relleno se descartan.
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.internal.decode.State;
+use package.internal.fields;
+use package.internal.Ceil;
+
+pub struct Cursor {
+    word: Array<U8, length: 4>;
+    have: I64;
+    packed: U8;
+    bits: I64;
+    pad: I64;
+    x: I64;
+}
+
+pub fn Begin() -> Cursor with no_alloc, no_io, no_block, no_suspend {
+    return Cursor([0, 0, 0, 0], 0, 0, 0, 0, 0);
+}
+
+fn Masked(s: edit State, word: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    var sample: Array<I64, length: 4> = [0, 0, 0, 0];
+    var color: Array<U8, length: 4> = [0, 0, 0, 255];
+    let m = s.Info.channels.Max;
+    for i in 0..<4 {
+        if m[i] > 0 {
+            let mask = s.Info.bitmap.Masks[i];
+            let t = I64(U32(word).BitAnd(mask).ShiftRight(s.Info.channels.Shift[i]));
+            sample[i] = t;
+            color[i] = U8((t * 255 + m[i] / 2) / m[i]);
+        }
+    }
+    // Comparar las razones originales antes de reducir a ocho bits.
+    if (s.B % 2 == 1 and sample[3] != m[3]) or (s.B < 3 and (sample[0] * m[1] != sample[1] * m[0] or sample[2] * m[1] != sample[1] * m[2])) {
+        return Err(s.Fail(Kind.Unrepresentable, Field.Raster, s.Done));
+    }
+    return edit s.Color(color[0], color[1], color[2], color[3]);
+}
+
+pub fn Next(s: edit State, src: view Slice<U8>, start: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    while s.Raw.pad > 0 {
+        if s.At - start == Len(src) {
+            s.Pending = Field.Padding;
+            s.Affected = -1;
+            return Ok(0);
+        }
+        s.Raw.pad -= 1;
+        s.At += 1;
+    }
+    if s.Done == s.Total {
+        return Ok(2);
+    }
+    let bits = s.Info.BitsPerPixel();
+    s.Pending = Field.Raster;
+    s.Affected = s.Done;
+    if bits <= 8 {
+        if s.Raw.bits == 0 {
+            if s.At - start == Len(src) {
+                return Ok(0);
+            }
+            s.Raw.packed = src[s.At - start];
+            s.Raw.bits = 8;
+            s.At += 1;
+        }
+        s.Raw.bits -= bits;
+        let index = s.Raw.packed.ShiftRight(s.Raw.bits).BitAnd(U8(U32(1).ShiftLeft(bits) - 1));
+        edit s.Index(index)?;
+    } else {
+        while s.Raw.have < bits / 8 {
+            if s.At - start == Len(src) {
+                return Ok(0);
+            }
+            s.Raw.word[s.Raw.have] = src[s.At - start];
+            s.At += 1;
+            s.Raw.have += 1;
+        }
+        s.Raw.have = 0;
+        if bits == 16 or s.Info.bitmap.Compression == 3 {
+            let n = if bits == 16 then fields.Short(s.Raw.word, 0)? else fields.Word(s.Raw.word, 0)?;
+            Masked(edit s, n)?;
+        } else {
+            let c = s.Raw.word;
+            edit s.Color(c[2], c[1], c[0], 255)?;
+        }
+    }
+    s.Raw.x += 1;
+    if s.Raw.x == s.Info.Width() {
+        s.Raw.x = 0;
+        s.Raw.bits = 0;
+        let n = s.Info.Width() * bits;
+        s.Raw.pad = 4 * Ceil(n, 32) - Ceil(n, 8);
+    }
+    return Ok(1);
+}

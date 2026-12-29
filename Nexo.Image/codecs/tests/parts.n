@@ -1,0 +1,234 @@
+// Controlador de fragmentos independiente de los autómatas. Reutiliza el origen
+// consumido y centinelas alrededor de cada préstamo. Las cuotas usan una pasada.
+use std.core;
+use std.test;
+use image;
+use codecs;
+use codecs.Mode;
+use codecs.Kind;
+use codecs.Status;
+use codecs.Field;
+use codecs.Error;
+
+fn Smaller(a: view I64, b: view I64) -> I64 {
+    return if a < b then a else b;
+}
+
+struct Cuts {
+    mode: I64;
+    round: I64;
+    end: I64;
+    empty: I64;
+    seed: I64;
+}
+
+fn Start(cut: view I64) -> Cuts {
+    return Cuts(cut, 0, 0, 0, if cut < -3 then -cut else 1);
+}
+
+extend Cuts {
+    // -1 de uno en uno, -2 vacíos alternados, -3 dirigidos, menor pseudoaleatorio.
+    fn More(self: edit, n: view I64) {
+        self.round += 1;
+        var step = 1;
+        if self.mode >= 0 {
+            step = if self.round == 1 then self.mode else n;
+        } else if self.mode == -2 {
+            let sizes: Array<I64, length: 10> = [0, 1, 0, 3, 0, 2, 0, 17, 0, 5];
+            step = sizes[(self.round - 1) % 10];
+        } else if self.mode == -3 {
+            let sizes: Array<I64, length: 8> = [1, 2, 4, 3, 1, 5, 1, 1];
+            step = sizes[(self.round - 1) % 8];
+        } else if self.mode < -3 {
+            self.seed = (1664525 * self.seed + 1013904223) % 4294967296;
+            step = 1 + self.seed % 263;
+        }
+        if step == 0 {
+            self.empty += 1;
+        }
+        self.end = Smaller(n, self.end + step);
+    }
+}
+
+fn Source(src: view Slice<U8>) -> Bytes {
+    var copy = core.FillList(U8(143), Len(src) + 2);
+    for i in 0..<Len(src) {
+        copy[i + 1] = src[i];
+    }
+    return move copy;
+}
+
+fn Poison(data: edit Bytes, at: view I64, count: view I64, end: view I64) {
+    test.Check(count >= 0 and count <= end - at);
+    for i in at..<at + count {
+        data[i + 1] = data[i + 1].BitNot();
+    }
+    AssertEq(data[0], U8(143));
+    AssertEq(data[Len(data) - 1], U8(143));
+}
+
+fn Edges(out: edit Bytes, written: view I64) {
+    test.Check(written >= 0 and written <= Len(out) - 2);
+    AssertEq(out[0], U8(179));
+    for i in written + 1..<Len(out) {
+        AssertEq(out[i], U8(179));
+    }
+    for i in 1..<written + 1 {
+        out[i] = 179;
+    }
+}
+
+pub fn Read<P: image.Pixel8 and Copy and SuspendSafe>(src: view Slice<U8>, expected: view Slice<U8>, cut: view I64, capacity: view I64, limits: view codecs.Limits, intent: view codecs.Intent, mode: view Mode = Mode.Whole, last: view I64 = -1) -> Result<(), Error> with unrestricted {
+    var input = Source(src);
+    var r = codecs.NewReader(limits)?;
+    var c = Start(cut);
+    edit c.More(Len(src));
+    var calls = 0;
+    var at = 0;
+    while true {
+        calls += 1;
+        test.Check(calls <= at + c.empty + 3);
+        let step = edit r.Header(input[1 + at..<1 + c.end])?;
+        Poison(edit input, at, step.Consumed, c.end);
+        at += step.Consumed;
+        if step.Ready {
+            break;
+        }
+        AssertEq(at, c.end);
+        if at == Len(src) {
+            edit r.FinishHeader()?;
+            Fail("Cabecera incompleta aceptada");
+        }
+        edit c.More(Len(src));
+    }
+    let info = r.Info()?;
+    AssertEq(info.HeaderBytes(), at);
+    var d = move r.Open<P>(mode, intent)?;
+    let row = info.Layout<P>(intent)?.RowBytes();
+    var out = core.FillList(U8(179), capacity + 2);
+    var eof = false;
+    var j = 0;
+    var x = 0;
+    var count = 0;
+    while true {
+        calls += 1;
+        test.Check(calls <= at + count + j + 8 + c.empty);
+        let result = if eof then (edit d.Finish(edit out[1..<1 + capacity])) else (edit d.Feed(input[1 + at..<1 + c.end], edit out[1..<1 + capacity]));
+        match result {
+            Err(error) => {
+                let closed = edit d.Feed(input[0..<0], edit out[0..<0]);
+                AssertEq(closed, Err(Error(Kind.InvalidState, Some(info.Format()), error.Byte, -1, Field.None, 0)));
+                return Err(error);
+            },
+            Ok(step) => {
+                Poison(edit input, at, step.Consumed, c.end);
+                at += step.Consumed;
+                if step.Written > 0 {
+                    let y = if info.Order() == codecs.Order.TopDown then j else info.Height() - 1 - j;
+                    AssertEq(step.Row, y);
+                    AssertEq(step.ByteX, x);
+                    test.Check(step.Written <= row - x and j < info.Height());
+                    if Len(expected) > 0 {
+                        for i in 0..<step.Written {
+                            AssertEq(out[1 + i], expected[y * row + x + i]);
+                        }
+                    }
+                    count += step.Written;
+                    x += step.Written;
+                } else {
+                    AssertEq(step.Row, -1);
+                    AssertEq(step.ByteX, 0);
+                }
+                Edges(edit out, step.Written);
+                AssertEq(x == row, step.Status == Status.RowEnd);
+                if step.Status == Status.RowEnd {
+                    x = 0;
+                    j += 1;
+                } else if step.Status == Status.NeedOutput {
+                    AssertEq(step.Written, capacity);
+                } else if step.Status == Status.NeedInput {
+                    AssertEq(eof, false);
+                    AssertEq(at, c.end);
+                    if at == Len(src) {
+                        eof = true;
+                    } else {
+                        edit c.More(Len(src));
+                    }
+                } else {
+                    AssertEq(j, info.Height());
+                    AssertEq(count, info.Height() * row);
+                    AssertEq(at, if last < 0 then Len(src) else last);
+                    if mode == Mode.Whole {
+                        AssertEq(eof, true);
+                    }
+                    let invalid = edit d.Finish(edit out[0..<0]);
+                    AssertEq(invalid, Err(Error(Kind.InvalidState, Some(info.Format()), at, -1, Field.None, 0)));
+                    return Ok(());
+                }
+            }
+        }
+    }
+    return Ok(());
+}
+
+pub fn Write<P: image.Pixel8 and Copy and SuspendSafe>(src: view Slice<U8>, expected: view Slice<U8>, cut: view I64, capacity: view I64, limits: view codecs.Limits, w: view I64, h: view I64, spec: view codecs.Spec) -> Result<(), Error> with unrestricted {
+    var input = Source(src);
+    var e = codecs.NewEncoder<P>(w, h, spec, limits)?;
+    let plan = e.Plan();
+    var c = Start(cut);
+    edit c.More(Len(src));
+    var calls = 0;
+    var at = 0;
+    var out = core.FillList(U8(179), capacity + 2);
+    var eof = false;
+    var count = 0;
+    while true {
+        calls += 1;
+        test.Check(calls <= at + count + h + 8 + c.empty);
+        let result = if eof then (edit e.Finish(edit out[1..<1 + capacity])) else (edit e.Feed(input[1 + at..<1 + c.end], edit out[1..<1 + capacity]));
+        match result {
+            Err(error) => {
+                let closed = edit e.Feed(input[0..<0], edit out[0..<0]);
+                AssertEq(closed, Err(Error(Kind.InvalidState, Some(plan.Format()), error.Byte, -1, Field.None, 0)));
+                AssertEq(e.Plan().RasterBytes(), plan.RasterBytes());
+                return Err(error);
+            },
+            Ok(step) => {
+                Poison(edit input, at, step.Consumed, c.end);
+                at += step.Consumed;
+                if Len(expected) > 0 {
+                    for i in 0..<step.Written {
+                        AssertEq(out[1 + i], expected[count + i]);
+                    }
+                }
+                count += step.Written;
+                Edges(edit out, step.Written);
+                if step.Status == Status.NeedOutput {
+                    AssertEq(step.Written, capacity);
+                    if eof {
+                        let invalid = edit e.Feed(input[0..<0], edit out);
+                        AssertEq(invalid, Err(Error(Kind.InvalidState, Some(plan.Format()), at, -1, Field.None, 0)));
+                    }
+                } else if step.Status == Status.NeedInput {
+                    AssertEq(eof, false);
+                    AssertEq(at, c.end);
+                    if at == Len(src) {
+                        eof = true;
+                    } else {
+                        edit c.More(Len(src));
+                    }
+                } else {
+                    AssertEq(step.Status, Status.End);
+                    AssertEq(eof, true);
+                    AssertEq(at, Len(src));
+                    AssertEq(count, Len(expected));
+                    AssertEq(e.Plan().RasterBytes(), plan.RasterBytes());
+                    let invalid = edit e.Finish(edit out[0..<0]);
+                    AssertEq(invalid, Err(Error(Kind.InvalidState, Some(plan.Format()), at, -1, Field.None, 0)));
+                    return Ok(());
+                }
+            }
+        }
+    }
+    return Ok(());
+}

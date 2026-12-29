@@ -1,0 +1,125 @@
+// Lee únicamente hasta el primer byte del cuerpo. Cada grupo decide su diagnóstico
+// al completarse, con el mismo cursor en entregas largas y byte a byte.
+use std.core;
+use image;
+use package.bmp;
+use package.Info;
+use package.HeadStep;
+use package.Limits;
+use package.Format;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.internal.Frame;
+use package.internal.fields;
+use package.internal.bitmap;
+use package.internal.masks;
+
+pub struct State {
+    pub Info: Info;
+    pub At: I64;
+    pub Fixed: Array<U8, length: 138>;
+    pub Ready: Bool;
+    pub Base: I64;
+    pub TableEnd: I64;
+    pub Row: Array<U8, length: 4>;
+    selected: Option<Format>;
+    only: Option<Format>;
+}
+
+pub fn Begin(limits: view Limits, only: view Option<Format>) -> State with no_alloc, no_io, no_block, no_suspend {
+    let frame = Frame(bmp.Format(), 0, 0, package.Order.BottomUp, 0, package.Alpha.Absent, 0, 0, None);
+    let details = bmp.Header(0, 0, [0, 0, 0, 0], [0, 0, 0, 0], None, 0, None, false);
+    let info = Info(frame, limits, details, masks.Empty(), core.FillArray(image.Rgb8(0, 0, 0)));
+    return State(info, 0, core.FillArray(U8(0)), false, 0, 0, [0, 0, 0, 0], None, only);
+}
+
+extend State {
+    pub fn Fail(self: view, kind: view Kind, field: view Field, detail: view I64 = 0) -> Error with no_alloc, no_io, no_block, no_suspend {
+        return Error(kind, self.selected, self.At, -1, field, detail);
+    }
+
+    pub fn Pending(self: view) -> Field with no_alloc, no_io, no_block, no_suspend {
+        if self.selected.IsNone() {
+            return Field.Signature;
+        }
+        if self.At < 6 {
+            return Field.FileSize;
+        }
+        if self.At < 10 {
+            return Field.Reserved;
+        }
+        if self.At < 14 {
+            return Field.Offset;
+        }
+        if self.At < 18 or self.At < 14 + self.Info.bitmap.DibSize {
+            return Field.Dib;
+        }
+        if self.At < self.Base {
+            return Field.Mask;
+        }
+        if self.At < self.TableEnd {
+            return Field.Palette;
+        }
+        return Field.Offset;
+    }
+
+    fn Identify(self: edit) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        let detected = package.Detect(self.Fixed[0..<self.At])?;
+        match detected {
+            Some(tag) => {
+                self.selected = Some(tag);
+                self.Info.frame.Format = tag;
+                if self.only.IsSome() and self.only != detected {
+                    return Err(self.Fail(Kind.UnexpectedFormat, Field.Signature));
+                }
+            },
+            None => {}
+        }
+        return Ok(());
+    }
+
+    pub fn Take(self: edit, src: view Slice<U8>) -> Result<HeadStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        let start = self.At;
+        let cap = self.Info.limits;
+        while self.At - start < Len(src) and not self.Ready {
+            if self.At >= cap.MaxFile {
+                return Err(self.Fail(Kind.FileLimit, self.Pending()));
+            }
+            if self.At >= cap.MaxHeader {
+                return Err(self.Fail(Kind.HeaderLimit, self.Pending()));
+            }
+            if self.At >= cap.MaxWork {
+                return Err(self.Fail(Kind.WorkLimit, self.Pending()));
+            }
+            let p = self.At;
+            let byte = src[p - start];
+            self.At += 1;
+            if self.selected.IsNone() {
+                self.Fixed[p] = byte;
+                edit self.Identify()?;
+            } else if p < 18 or p < 14 + self.Info.bitmap.DibSize {
+                self.Fixed[p] = byte;
+                if self.At == 14 {
+                    bitmap.File(edit self)?;
+                } else if self.At == 18 {
+                    bitmap.Dib(edit self)?;
+                } else if self.At == 14 + self.Info.bitmap.DibSize and self.At > 18 {
+                    bitmap.Fixed(edit self)?;
+                }
+            } else if p < self.Base {
+                self.Fixed[p] = byte;
+                if self.At == self.Base {
+                    masks.Read(edit self)?;
+                }
+            } else if p < self.TableEnd {
+                bitmap.Palette(edit self, byte)?;
+            } else {
+                // El hueco está dentro de los límites que ya se comprobaron.
+                self.At += package.internal.Min(Len(src) - (self.At - start), self.Info.HeaderBytes() - self.At);
+            }
+            self.Ready = self.At == self.Info.HeaderBytes();
+        }
+        return Ok(HeadStep(self.At - start, self.Ready));
+    }
+}

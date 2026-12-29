@@ -1,0 +1,32 @@
+// Sólo se llaman con el campo completo en el búfer fijo.
+// OutOfRange señalaría una posición incorrecta en el códec.
+use compression.binary;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.bmp;
+
+fn Invariant(at: view I64) -> Error with no_alloc, no_io, no_block, no_suspend {
+    return Error(Kind.InvalidState, Some(bmp.Format()), at, -1, Field.None, 0);
+}
+
+pub fn Short(bytes: view Slice<U8>, at: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    return Ok(I64(binary.ReadLittleU16(bytes, at).OrErr(Invariant(at))?));
+}
+
+pub fn Word(bytes: view Slice<U8>, at: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    return Ok(I64(binary.ReadLittleU32(bytes, at).OrErr(Invariant(at))?));
+}
+
+pub fn Signed(bytes: view Slice<U8>, at: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    let word = Word(bytes, at)?;
+    return Ok(if word >= 2147483648 then word - 4294967296 else word);
+}
+
+pub fn Write(bytes: edit Slice<U8>, at: view I64, n: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    return binary.WriteLittleU32(edit bytes, at, U32(n)).OrErr(Invariant(at));
+}
+
+pub fn WriteShort(bytes: edit Slice<U8>, at: view I64, n: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    return binary.WriteLittleU16(edit bytes, at, U16(n)).OrErr(Invariant(at));
+}

@@ -1,0 +1,102 @@
+// Cola de salida fija. La entrada se acepta por byte y se decide sólo al
+// completar la muestra. El drenaje nunca vuelve a cargar una operación.
+use std.core;
+use image;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.Status;
+use package.WriteStep;
+use package.PlanInfo;
+use package.Spec;
+use package.Limits;
+use package.internal.plan;
+use package.internal.output;
+
+pub struct State {
+    pub Plan: PlanInfo;
+    pub Spec: Spec;
+    pub Fixed: Array<U8, length: 138>;
+    pub Queue: Array<U8, length: 8>;
+    pub Count: I64;
+    pub At: I64;
+    pub B: I64;
+    pub Pixel: image.Rgba8;
+    pub X: I64;
+    pub Pad: I64;
+    pub Packed: U8;
+    pub Bits: I64;
+    header: I64;
+    sent: I64;
+    sample: Array<U8, length: 4>;
+    have: I64;
+}
+
+pub fn Begin(p: view PlanInfo, spec: view Spec, limits: view Limits) -> Result<State, Error> with no_alloc, no_io, no_block, no_suspend {
+    let b = p.RasterBytes() / p.Height() / p.Width();
+    var s = State(p, plan.Select(spec, b), core.FillArray(U8(0)), core.FillArray(U8(0)), 0, 0, b, image.Rgba8(0, 0, 0, 255), 0, 0, 0, 0, 0, 0, [0, 0, 0, 0], 0);
+    output.Header(edit s)?;
+    return Ok(s);
+}
+
+extend State {
+    pub fn Fail(self: view, kind: view Kind, field: view Field, pixel: view I64 = -1) -> Error with no_alloc, no_io, no_block, no_suspend {
+        return self.Plan.frame.Fail(kind, self.At, field, pixel);
+    }
+
+    fn Accept(self: edit, src: view Slice<U8>, start: view I64) with no_alloc, no_io, no_block, no_suspend {
+        while self.have < self.B and self.At - start < Len(src) {
+            self.sample[self.have] = src[self.At - start];
+            self.have += 1;
+            self.At += 1;
+        }
+        if self.have == self.B {
+            let p = self.sample;
+            let a = if self.B % 2 == 0 then p[self.B - 1] else U8(255);
+            self.Pixel = if self.B < 3 then image.Rgba8(p[0], p[0], p[0], a) else image.Rgba8(p[0], p[1], p[2], a);
+        }
+    }
+
+    pub fn Next(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<WriteStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        let start = self.At;
+        var written = 0;
+        while self.header < self.Plan.HeaderBytes() and written < Len(dst) {
+            dst[written] = output.HeaderByte(self, self.header);
+            self.header += 1;
+            written += 1;
+        }
+        while true {
+            while self.sent < self.Count and written < Len(dst) {
+                dst[written] = self.Queue[self.sent];
+                self.sent += 1;
+                written += 1;
+            }
+            if self.sent < self.Count or self.header < self.Plan.HeaderBytes() {
+                break;
+            }
+            self.sent = 0;
+            self.Count = 0;
+            if self.At == self.Plan.RasterBytes() {
+                if self.At - start < Len(src) {
+                    return Err(self.Fail(Kind.TrailingData, Field.Raster));
+                }
+                return Ok(WriteStep(self.At - start, written, if eof then Status.End else Status.NeedInput));
+            }
+            if self.At - start == Len(src) {
+                if eof {
+                    return Err(self.Fail(Kind.Truncated, Field.Raster, self.At / self.B));
+                }
+                return Ok(WriteStep(self.At - start, written, Status.NeedInput));
+            }
+            if written == Len(dst) {
+                break;
+            }
+            edit self.Accept(src, start);
+            if self.have == self.B {
+                output.Sample(edit self)?;
+                self.have = 0;
+            }
+        }
+        return Ok(WriteStep(self.At - start, written, Status.NeedOutput));
+    }
+}

@@ -1,0 +1,84 @@
+// El cálculo del plan no inspecciona muestras ni reserva una salida.
+use image;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.Alpha;
+use package.Spec;
+use package.Limits;
+use package.PlanInfo;
+use package.bmp;
+use package.internal.Frame;
+use package.internal.Profile;
+use package.internal.Ceil;
+use package.internal;
+
+pub fn Select(spec: view Spec, b: view I64) -> Spec with no_alloc, no_io, no_block, no_suspend {
+    if spec.profile != Profile.Auto {
+        return spec;
+    }
+    if b == 3 {
+        return bmp.Bgr24(spec.order);
+    }
+    if b != 1 {
+        return bmp.Bgra32(spec.order);
+    }
+    var ramp = spec;
+    ramp.bits = 8;
+    ramp.count = 256;
+    ramp.profile = Profile.Indexed;
+    for i in 0..<256 {
+        ramp.colors[i] = image.Rgb8(U8(i), U8(i), U8(i));
+    }
+    return ramp;
+}
+
+fn Bitmap(f: edit Frame, spec: view Spec) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    f.BitsPerPixel = spec.bits;
+    f.HeaderBytes = 54 + 4 * spec.count;
+    if spec.profile == Profile.Bgra {
+        f.HeaderBytes = 138;
+        f.Alpha = Alpha.Mask;
+    } else if spec.profile == Profile.Rgb565 {
+        f.HeaderBytes = 66;
+    }
+    let stride = 4 * Ceil(f.Width * spec.bits, 32);
+    if f.Height > (4294967295 - f.HeaderBytes) / stride {
+        return Err(f.Fail(Kind.Image(image.Error.SizeOverflow), 0, Field.FileSize));
+    }
+    f.MinFileBytes = f.HeaderBytes + f.Height * stride;
+    f.MaxFileBytes = Some(f.MinFileBytes);
+    return Ok(());
+}
+
+pub fn Make<P: image.Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, spec: view Spec, limits: view Limits, span: view I64, owned: view Bool) -> Result<PlanInfo, Error> with no_alloc, no_io, no_block, no_suspend {
+    let format = bmp.Format();
+    internal.Check(limits, Some(format))?;
+    var frame = Frame(format, width, height, spec.order, 0, Alpha.Absent, 0, 0, None);
+    let max = 2147483647;
+    if width < 1 or width > max {
+        return Err(frame.Fail(Kind.Image(image.Error.InvalidDimensions), 0, Field.Width));
+    }
+    if height < 1 or height > max {
+        return Err(frame.Fail(Kind.Image(image.Error.InvalidDimensions), 0, Field.Height));
+    }
+    let kind = P.Kind();
+    let b = if kind == image.Format.Gray8 then 1 else if kind == image.Format.GrayAlpha8 then 2 else if kind == image.Format.Rgb8 then 3 else 4;
+    if spec.profile == Profile.Indexed and b != 1 {
+        return Err(frame.Fail(Kind.InvalidArgument, 0, Field.Raster));
+    }
+    if width > (9223372036854775807 / b) / height {
+        return Err(frame.Fail(Kind.Image(image.Error.SizeOverflow), 0, Field.Raster));
+    }
+    let selected = Select(spec, b);
+    Bitmap(edit frame, selected)?;
+    let layout = internal.Geometry<P>(frame, limits, 0)?;
+    if span > limits.Raster.MaxBytes {
+        return Err(frame.Fail(Kind.Image(image.Error.ByteLimit), 0, Field.Raster));
+    }
+    frame.Admit(limits, 0)?;
+    if owned and frame.MinFileBytes > limits.MaxOwned {
+        return Err(frame.Fail(Kind.OwnedLimit, 0, Field.FileSize));
+    }
+    return Ok(PlanInfo(frame, layout.ByteLen()));
+}

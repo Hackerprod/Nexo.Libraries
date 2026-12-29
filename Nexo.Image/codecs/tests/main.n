@@ -1,0 +1,121 @@
+use std.cli;
+mod corpus;
+use std.test;
+mod parts;
+use std.core;
+use image;
+use codecs;
+use codecs.bmp;
+use codecs.Status;
+use codecs.Field;
+use codecs.Kind;
+
+fn Sample() -> Bytes {
+    var data = core.FillList(U8(0), 65);
+    data[0] = 66;
+    data[1] = 77;
+    data[2] = 65;
+    data[10] = 57;
+    data[14] = 40;
+    data[18] = 1;
+    data[22] = 2;
+    data[26] = 1;
+    data[28] = 24;
+    for i in 0..<8 {
+        data[57 + i] = U8(i + 1 - i / 4);
+    }
+    data[60] = 204;
+    data[64] = 221;
+    return move data;
+}
+
+fn TestHeader() -> Result<(), codecs.Error> {
+    let src = Sample();
+    let fmt = Some(bmp.Format());
+    AssertEq(codecs.Detect(src), Ok(fmt));
+    var r = codecs.NewReader()?;
+    AssertEq((edit r.Header(src))?, codecs.HeadStep(57, true));
+    let info = r.Info()?;
+    AssertEq(info.Width(), 1);
+    AssertEq(info.Height(), 2);
+    AssertEq(info.Order(), codecs.Order.BottomUp);
+    AssertEq(info.BitsPerPixel(), 24);
+    AssertEq(info.HeaderBytes(), 57);
+    AssertEq(info.MinFileBytes(), 65);
+    AssertEq(info.MaxFileBytes(), Some(65));
+    AssertEq(bmp.Details(info)?.Stride, Some(4));
+    AssertEq(edit r.FinishHeader(), Err(codecs.Error(Kind.InvalidState, fmt, 57, -1, Field.None, 0)));
+    var d = move r.Open<image.Rgb8>(codecs.Mode.First)?;
+    var out: Array<U8, length: 2> = [0, 0];
+    var at = 57;
+    for j in 0..<2 {
+        let a = edit d.Feed(src[at..<65], edit out)?;
+        AssertEq(a, codecs.ReadStep(3 + j, 2, Status.NeedOutput, 1 - j, 0));
+        AssertEq(out[0], U8(j * 3 + 3));
+        AssertEq(out[1], U8(j * 3 + 2));
+        at += a.Consumed;
+        let b = edit d.Feed(src[at..<65], edit out)?;
+        AssertEq(b, codecs.ReadStep(0, 1, Status.RowEnd, 1 - j, 2));
+        AssertEq(out[0], U8(j * 3 + 1));
+        AssertEq(out[1], U8(j * 3 + 2));
+    }
+    AssertEq((edit d.Feed(src[at..<65], edit out))?, codecs.ReadStep(1, 0, Status.End, -1, 0));
+    AssertEq(edit d.Finish(edit out), Err(codecs.Error(Kind.InvalidState, fmt, 65, -1, Field.None, 0)));
+    return Ok(());
+}
+
+fn TestDecode() -> Result<(), codecs.Error> {
+    let src = Sample();
+    let photo = codecs.Decode(src)?;
+    let rgba: Bytes = [6, 5, 4, 255, 3, 2, 1, 255];
+    AssertEq(move photo.IntoBytes(), rgba);
+    let rgb = codecs.DecodeAs<image.Rgb8>(src)?;
+    let expected: Bytes = [6, 5, 4, 3, 2, 1];
+    AssertEq(move rgb.IntoBytes(), expected);
+    let layout = image.Strided<image.Rgb8>(1, 2, 7, 5).OrErr(codecs.Error(Kind.InvalidState, None, 0, -1, Field.None, 0))?;
+    var dst = core.FillList(U8(33), 17);
+    let orig = dst;
+    AssertEq(codecs.DecodeInto(src[0..<64], layout, edit dst).IsErr(), true);
+    AssertEq(dst, orig);
+    var cap = codecs.Limits(image.Limits(1, 2, 2, 10), 65, 57, 0, 134);
+    let _checked = codecs.DecodeInto(src, layout, edit dst, cap)?;
+    let data: Bytes = [33, 33, 33, 33, 33, 6, 5, 4, 33, 33, 33, 33, 3, 2, 1, 33, 33];
+    AssertEq(dst, data);
+    cap.MaxWork = 133;
+    AssertEq(codecs.DecodeInto(src, layout, edit dst, cap).IsErr(), true);
+    AssertEq(dst, data);
+    return Ok(());
+}
+
+fn TestWrite() -> Result<(), codecs.Error> {
+    let rgb: Bytes = [6, 5, 4, 3, 2, 1];
+    let physical: Bytes = [3, 2, 1, 6, 5, 4];
+    let layout = test.Value(image.Tight<image.Rgb8>(1, 2));
+    let v = test.Value(layout.Bind(rgb));
+    let spec = bmp.Bgr24();
+    let data = codecs.Encode(v, spec)?;
+    AssertEq(Len(data), 62);
+    AssertEq(codecs.Measure(v, spec)?, 62);
+    let expect: Bytes = [1, 2, 3, 0, 4, 5, 6, 0];
+    AssertEq(data[54..<62], expect);
+    let mut = codecs.DecodeAs<image.Rgb8>(data)?;
+    AssertEq(move mut.IntoBytes(), rgb);
+    var out = core.FillList(U8(36), 63);
+    AssertEq(codecs.EncodeInto(v, spec, edit out)?, 62);
+    AssertEq(out[62], U8(36));
+    parts.Write<image.Rgb8>(physical, data, -1, 1, codecs.DefaultLimits(), 1, 2, spec)?;
+    parts.Read<image.Rgb8>(data, rgb, -1, 1, codecs.DefaultLimits(), codecs.Intent.Color)?;
+    return Ok(());
+}
+
+fn Main() -> Result<(), codecs.Error> {
+    if cli.Get(0).IsSome() {
+        corpus.Run(cli.Get(0).Or(""));
+        return Ok(());
+    }
+    TestHeader()?;
+    TestDecode()?;
+    TestWrite()?;
+    Print("BMP verificado.");
+    return Ok(());
+}

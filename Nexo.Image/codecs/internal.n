@@ -1,0 +1,96 @@
+// Geometría y política comunes a lectura, escritura e inspección.
+use package.Format;
+use package.Order;
+use package.Alpha;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.Limits;
+use image;
+pub mod fields;
+
+@derive(PartialEq)
+pub enum Profile {
+    Auto,
+    Indexed,
+    Bgr,
+    Bgrx,
+    Bgra,
+    Rgb555,
+    Rgb565
+}
+
+pub struct Frame {
+    pub Format: Format;
+    pub Width: I64;
+    pub Height: I64;
+    pub Order: Order;
+    pub BitsPerPixel: I64;
+    pub Alpha: Alpha;
+    pub HeaderBytes: I64;
+    pub MinFileBytes: I64;
+    pub MaxFileBytes: Option<I64>;
+}
+
+extend Frame {
+    pub fn Fail(self: view, kind: view Kind, at: view I64, field: view Field, pixel: view I64 = -1) -> Error with no_alloc, no_io, no_block, no_suspend {
+        return Error(kind, Some(self.Format), at, pixel, field, 0);
+    }
+    pub fn Row(self: view, j: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return if self.Order == Order.TopDown then j else self.Height - 1 - j;
+    }
+    // Área ya comprobada. La división por pasadas precede a la resta.
+    pub fn Admit(self: view, limits: view Limits, at: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        if self.MinFileBytes > limits.MaxFile {
+            return Err(self.Fail(Kind.FileLimit, at, Field.FileSize));
+        }
+        if self.HeaderBytes > limits.MaxHeader {
+            return Err(self.Fail(Kind.HeaderLimit, at, Field.Offset));
+        }
+        let pixels = self.Width * self.Height;
+        if pixels > limits.MaxWork or self.MinFileBytes > limits.MaxWork - pixels {
+            return Err(self.Fail(Kind.WorkLimit, at, Field.FileSize));
+        }
+        return Ok(());
+    }
+}
+
+pub fn Check(limits: view Limits, format: view Option<Format>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let r = limits.Raster;
+    if r.MaxWidth < 0 or r.MaxHeight < 0 or r.MaxPixels < 0 or r.MaxBytes < 0 or limits.MaxFile < 0 or limits.MaxHeader < 0 or limits.MaxOwned < 0 or limits.MaxWork < 0 {
+        return Err(Error(Kind.Image(image.Error.InvalidLimits), format, 0, -1, Field.None, 0));
+    }
+    return Ok(());
+}
+
+pub fn Geometry<P: image.Pixel8 and Copy and SuspendSafe>(frame: view Frame, limits: view Limits, at: view I64) -> Result<image.Layout<P>, Error> with no_alloc, no_io, no_block, no_suspend {
+    match image.Tight<P>(frame.Width, frame.Height, limits.Raster) {
+        Ok(layout) => {
+            return Ok(layout);
+        },
+        Err(e) => {
+            let field = if e == image.Error.WidthLimit then Field.Width else if e == image.Error.HeightLimit then Field.Height else Field.Raster;
+            return Err(frame.Fail(Kind.Image(e), at, field));
+        }
+    }
+}
+
+pub fn Ceil(n: view I64, d: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return n / d + (if n % d == 0 then 0 else 1);
+}
+
+pub fn Min(a: view I64, b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if a < b then a else b;
+}
+
+pub mod header;
+pub mod bitmap;
+pub mod masks;
+
+pub mod decode;
+pub mod rle;
+pub mod raw;
+
+pub mod plan;
+pub mod output;
+pub mod encode;
