@@ -91,3 +91,22 @@ Para las operaciones masivas se cuentan una vez los píxeles y bytes activos del
 En [apps.py](apps.py) se dan 60 segundos por carga. Los dos juegos hacen ocho calentamientos y 128 medidas por proceso. La ficha pide una región de 32 × 32 en un atlas RGBA de 4.096 × 4.096 y copia a un destino reutilizado. El cuadro copia RGBA de 1.920 × 1.080. Se observa el primer píxel. En servidor cada hijo tiene sus propios datos, hace ocho calentamientos y emite `READY`. Al recibir las cuatro señales, el lanzador envía `GO` a cada uno y registra el intervalo entre el primer y último envío. Se miden 64 solicitudes por proceso, desde la validación de RGB 257 × 129 hasta observar el último píxel de la expansión RGBA preasignada. Se incluyen 256 solicitudes en el p95 conjunto. El p95 usa el elemento de posición `ceil(0,95 × n)` desde 1 en orden ascendente. Los picos de los cuatro procesos se informan por separado.
 
 Cada aplicación coteja la salida final por píxel. Python comprueba las observaciones por muestra, los recuentos y las estadísticas. No se mide red ni espera en una cola. Si se invoca de nuevo la orden con los mismos ejecutables y resultados existentes, se conserva cada carga ya completada.
+
+## Verificación posterior de las mediciones
+
+Los datos publicados proceden del ejecutor de `1464a40`, también presente en `d6be2d7`. La revisión posterior de los verificadores conserva las muestras, los CSV, los manifiestos y los programas de imagen. Para revisar los originales en una extracción sin `.git`, `report.py --fuentes` comprueba las huellas históricas exactas y exige las versiones locales revisadas de `protocol.py` y `apps.py`. Para registros nuevos exige coincidencia directa con las fuentes locales. No combina una versión histórica del ejecutor con otra de las aplicaciones. Las huellas de los programas medidos, del lanzador y de `measure.py` se conservan.
+
+Si tienes el historial de Git, puedes comprobar opcionalmente la atribución de las herramientas originales desde `Nexo.Image/`.
+
+```sh
+for file in measure.py protocol.py apps.py; do
+    git show "1464a40:Nexo.Image/bench/$file" | sha256sum
+done
+```
+
+Las dos primeras huellas están en `runner` de [environment.json](results/completo/environment.json) y la tercera en `origin.script` de [applications.json](results/completo/applications.json). Los límites de la comprobación son los siguientes.
+
+- Los valores enteros se comprueban como tales. El tiempo exterior de cada hijo debe abarcar todos sus intervalos internos. La decisión de repetir y la marca de incertidumbre usan una fracción exacta sobre enteros. En tiempo se cancela el número de operaciones, igual y positivo en las once muestras de cada ruta. Una MAD relativa de exactamente 5 % es válida. Los redondeos de los CSV solo afectan a la presentación.
+- El historial debe contener los pilotos y el inicio de cada ronda en el orden y posición previstos. Cada reanudación parte de las filas ya guardadas. Se admite la repetición de los hitos en el punto de reinicio y un corte abrupto sin diagnóstico final. Al registrar un fallo, la identidad pendiente debe coincidir con la primera muestra recuperada. Las marcas UTC se cotejan con los intervalos teniendo en cuenta su precisión de un milisegundo. El reloj transcurrido se reinicia en cada intento.
+- Las tres cargas deben estar ordenadas, respetar su plazo y contener las muestras individuales de cada proceso dentro de su duración. Se cotejan por separado los intervalos de cada servidor, pues se solapan. Se exigen CPU, RSS y lecturas válidas, igual afinidad en los dos juegos y cuatro CPU distintas en servidor. La función aislada `apps.verify` sin datos del equipo solo conoce el rango del lanzador y las relaciones entre afinidades. El verificador del informe sí recibe el entorno del ensayo y exige además pertenencia a las CPU disponibles y la afinidad elegida en los juegos.
+- `python -B bench/test_protocol.py` ejecuta pruebas sintéticas de frontera, adulteración y corte con reanudación. `python -B bench/audit.py` contrasta los registros publicados y sus 34 huellas. Ninguna de esas dos órdenes repite el banco.

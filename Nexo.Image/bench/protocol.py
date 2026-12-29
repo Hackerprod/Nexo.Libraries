@@ -3,6 +3,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
+from fractions import Fraction
 from hashlib import sha256
 import json
 from statistics import median, quantiles
@@ -121,12 +122,27 @@ def allocations(profile, pilots):
     return counts
 
 
-def stats(values):
+def descriptive(values):
+    """Presentación de las estadísticas en las unidades y precisión del CSV original."""
     assert len(values) == 11
     center = median(values)
     low, _, high = quantiles(values, n=4, method="inclusive")
     mad = median(abs(v - center) for v in values)
     return center, low, high, 100 * mad / center if center else None
+
+
+def stats(values):
+    """MAD exacta para la decisión. El protocolo siempre entrega enteros sin normalizar."""
+    # Admite consultar también una serie ya dividida. Recuperar una fracción desde
+    # un float es aproximado y solo se usa en esa consulta externa. El denominador
+    # máximo es 16.384 ciclos de 1.024 operaciones.
+    samples = [Fraction(v).limit_denominator(16384 * 1024) if type(v) is float else v
+               for v in values]
+    assert len(samples) == 11
+    center = median(samples)
+    low, _, high = quantiles(samples, n=4, method="inclusive")
+    mad = median(abs(v - center) for v in samples)
+    return center, low, high, Fraction(100 * mad, center) if center else None
 
 
 def noisy(summary):
@@ -145,7 +161,9 @@ def repeat(records):
     flags = []
     for key, rows in grouped(records).items():
         if key[-1] == "tiempo":
-            fields = {"ns_op": [r["elapsed_ns"] / r["operations"] for r in rows]}
+            # El denominador positivo es constante. Se cancela en MAD/mediana.
+            assert len({r["operations"] for r in rows}) == 1 and rows[0]["operations"] > 0
+            fields = {"ns_op": [r["elapsed_ns"] for r in rows]}
         else:
             fields = {field: [r[field] for r in rows] for field in ("cpu_us", "rss_KiB")}
         for name, values in fields.items():
@@ -154,15 +172,23 @@ def repeat(records):
     return flags
 
 
+def utc(text):
+    assert type(text) is str
+    stamp = datetime.fromisoformat(text)
+    assert stamp.utcoffset() is not None and stamp.utcoffset().total_seconds() == 0
+    return stamp
+
+
 def validate(step, counts, record):
     values = step.values(counts, record["batches"])
-    assert all(record[k] == v for k, v in values.items()), (step, record)
+    assert all(type(record[k]) is type(v) and record[k] == v for k, v in values.items()), (step, record)
     assert record["status"] == 0 and record["timeout"] == 0
     assert record["cpu_us"] == record["user_us"] + record["system_us"]
     for key in ("user_us", "system_us", "cpu_us", "rss_KiB", "wall_ns", "status", "timeout"):
         assert type(record[key]) is int and record[key] >= 0
-    stamp = datetime.fromisoformat(record["utc"])
-    assert stamp.utcoffset() is not None and stamp.utcoffset().total_seconds() == 0
+    # El intervalo exterior incluye el lanzamiento, todos los lotes internos y la espera.
+    assert record["wall_ns"] > 0 and record["wall_ns"] >= record["elapsed_ns"]
+    utc(record["utc"])
 
 
 def validate_all(records, profile):

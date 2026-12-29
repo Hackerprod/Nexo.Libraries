@@ -1,6 +1,7 @@
 """Latencia de las tres aplicaciones. Compilar antes del perfil largo y ejecutar al terminar."""
 
 import argparse
+from datetime import timedelta
 import json
 import math
 import os
@@ -13,6 +14,7 @@ import time
 
 import build
 from measure import now, save
+from protocol import utc
 
 PKG = build.HERE / "apps"
 CASE = ("ficha", "cuadro", "servidor")
@@ -83,11 +85,15 @@ def summary(name, processes):
     assert len(processes) == (4 if name == "servidor" else 1)
     times = []
     for p in processes:
+        for key in ("user_us", "system_us", "cpu_us", "rss_KiB", "cpu", "status", "timeout"):
+            assert type(p[key]) is int and p[key] >= 0
+        assert p["cpu"] < 1024  # CPU_SETSIZE del lanzador Linux con glibc.
         assert p["cpu_us"] == p["user_us"] + p["system_us"]
         assert p["status"] == 0 and p["timeout"] == 0
         assert len(p["samples"]) == (64 if name == "servidor" else 128)
         for index, (k, ns, observed) in enumerate(p["samples"]):
-            assert index == k and ns >= 0 and observed == value(name, k)
+            assert all(type(v) is int and v >= 0 for v in (k, ns, observed))
+            assert index == k and observed == value(name, k)
             times.append(ns)
     return {"samples": len(times), "median_ns": median(times),
             "p95_ns": sorted(times)[math.ceil(0.95 * len(times)) - 1]}
@@ -121,15 +127,36 @@ def execute(folder, name, cpus):
             "processes": records, "release_span_ns": delta, "summary": summary(name, records)}
 
 
-def verify(results):
+def verify(results, environment=None, previous=None):
+    """La afinidad se comprueba contra la máquina medida, no contra la de lectura."""
     assert list(results["cases"]) == list(CASE)
+    game_cpu = environment["cpu"] if environment is not None else None
     for name, case in results["cases"].items():
-        assert case["summary"] == summary(name, case["processes"])
-        assert case["warmup"] == 8 and case["deadline_s"] == 60
-        assert len({p["cpu"] for p in case["processes"]}) == len(case["processes"])
+        expected = summary(name, case["processes"])
+        assert case["summary"] == expected
+        assert all(type(case["summary"][key]) is type(v) for key, v in expected.items())
+        assert type(case["warmup"]) is int and case["warmup"] == 8
+        assert type(case["deadline_s"]) is int and case["deadline_s"] == 60
+        start, end = utc(case["start_utc"]), utc(case["end_utc"])
+        assert start <= end and (previous is None or previous <= start)
+        previous = end
+        # Las dos marcas UTC se truncan a milisegundos. Los trabajadores se
+        # solapan entre sí, pero cada hijo procesa sus solicitudes en serie.
+        duration = (end - start) // timedelta(microseconds=1) * 1000
+        assert duration <= case["deadline_s"] * 10**9 + 1_000_000
+        for process in case["processes"]:
+            assert sum(ns for _, ns, _ in process["samples"]) <= duration + 1_000_000
+        cpus = {p["cpu"] for p in case["processes"]}
+        assert len(cpus) == len(case["processes"])
+        if environment is not None:
+            assert cpus <= set(environment["available"])
         if name == "servidor":
-            assert case["release_span_ns"] >= 0
+            span = case["release_span_ns"]
+            assert type(span) is int and 0 <= span <= duration + 1_000_000
         else:
+            if game_cpu is None:
+                game_cpu = case["processes"][0]["cpu"]
+            assert cpus == {game_cpu}
             assert case["release_span_ns"] is None
 
 
@@ -169,7 +196,7 @@ def main():
             results["cases"][name] = execute(folder, name, cpus if name == "servidor" else [args.cpu])
             save(path, results)
         print(name, results["cases"][name]["summary"])
-    verify(results)
+    verify(results, environment)
 
 
 if __name__ == "__main__":
