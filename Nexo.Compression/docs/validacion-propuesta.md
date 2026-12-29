@@ -1,5 +1,19 @@
 # Validación independiente de la propuesta de Nexo.Compression 0.1.0
 
+## Dictamen vigente del 29 de diciembre de 2026
+
+**Resultado B · PASS** para la propuesta completa en `282a95105088b1a20f1a3fbb09f2d3a405a01818`. El SHA-256 de `docs/propuesta.md` es `5e6aeb7c9dc40f55b9af9cea6dd7bccb04b2c562c28fad58e4ee56d0bb5b87c6`. Queda resuelto el único bloqueo y procede avanzar a C1.
+
+El commit de corrección modifica únicamente la propuesta. Comparé su contenido con `01b17af` byte por byte. Solo cambiaron las celdas de operaciones de las líneas 63 y 64. Ahora enumeran las ocho llamadas de la tabla del §1 del informe inicial, con el prefijo `binary.` y sus argumentos. Los contratos, el resto de la API, los vectores, los límites y los criterios de aceptación permanecen idénticos.
+
+Extraje las ocho firmas de la propuesta corregida y repetí la sonda de dos paquetes con Nexo 0.9.0, revisión `4badaa41`. Regeneré el bloqueo del consumidor y pasaron `nexo lock --check`, `nexo check`, `nexo check --costs`, las dos pruebas, el ejemplo de documentación y `nexo fmt . --check` en los cuatro archivos, sin avisos de nombres. El consumidor llamó a las ocho operaciones. Tanto `nexo run --no-hot` como el ejecutable de `nexo build --no-hot` devolvieron `bytes=65539 sum=8355876 calls=261 ring=32768 tail=[5, 12, 19]`.
+
+Repetí los 52 vectores, los seis controles estructurales y los 15 cortes PNG. Regeneré también el corpus y las 16 salidas raw con sus 48 lecturas cruzadas. Las huellas, tamaños, consumos y diferencias entre lectores coincidieron con el informe inicial. Este dictamen aprueba el diseño y la viabilidad de la interfaz. En C y D quedan las pruebas del códec real y sus mediciones.
+
+---
+
+## Histórico de la primera revisión
+
 **Resultado B · FAIL** en el commit `01b17af5d979522cc110e89c42dbd4c325f64819`. El único bloqueo que encontré es reproducible antes de implementar el códec. Los ocho nombres públicos de enteros binarios del §2 hacen fallar el control obligatorio de formato del §8. Comprobé una corrección en dos paquetes temporales.
 
 La propuesta revisada el 29 de diciembre de 2026 tiene SHA-256 `6e2b9ba62d73036193dd3584aa5a1bab332a9eba54ad085cf97dd0b5304b0a21`. Regeneré vectores, PNG y corpus desde las fórmulas publicadas y comprobé los motores externos con programas propios. Concuerdan las cuatro huellas, los 16 tamaños y las divergencias descritas. Los ensayos Nexo ejercitan firmas y estados simulados. Las propiedades del códec, las tasas de compresión de `Fast` y las mediciones de Nexo.Compression se comprobarán en C y D.
