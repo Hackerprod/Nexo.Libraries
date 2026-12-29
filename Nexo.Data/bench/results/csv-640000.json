@@ -1,0 +1,2756 @@
+{
+  "environment": {
+    "synthetic": true,
+    "profile": "csv",
+    "rows": 640000,
+    "date": "2026-12-29T04:06:19.256272+00:00",
+    "compiler": "nexo 0.9.0",
+    "revision": "4badaa41d921902731fe644de9a8f8d27aefe680",
+    "compiler_hash": {
+      "bytes": 56108872,
+      "sha256": "42b99e4ad49159a7bf0f28cb6f775b11408a05d7eed3b063744931e225f43ea0"
+    },
+    "build": "nexo build --no-hot",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+    "python": "3.12.14",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "allowed": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "affinity": {
+      "1": [
+        0
+      ],
+      "4": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "cpu_max": "400000 100000",
+    "memory_max": "17179869184",
+    "disk": "overlayfs block=4096",
+    "code": {
+      "data.n": {
+        "bytes": 10636,
+        "sha256": "1e37549c8b51957f528ca8fc26fe9194c570bb7ae338c9e8e323d86e4afaa802"
+      },
+      "engine.n": {
+        "bytes": 840,
+        "sha256": "1f89fba905b2d89036a1aaf6de889be737569ec767dc861c08b4e22aaf65dc28"
+      },
+      "nexo.toml": {
+        "bytes": 58,
+        "sha256": "c9868c26274daa98e859a1c3c6c39c8d84df380cdac8b07446b9f84dee0b8e78"
+      },
+      "engine/csv.n": {
+        "bytes": 21143,
+        "sha256": "9813b70301b4a32cfd574ad51b715baeb93cab344cde22d3fe181ba72072f004"
+      },
+      "engine/groups.n": {
+        "bytes": 7305,
+        "sha256": "338bededbb018b0663ea8c2c5a1b3f2aed0ff20e8b70c0c2aa7e001d1fffce2c"
+      },
+      "engine/plan.n": {
+        "bytes": 9585,
+        "sha256": "8037238e6572aaf6b76f38d028331cc739e3e5819eeb61567819159a11c74a4c"
+      },
+      "engine/sort.n": {
+        "bytes": 14748,
+        "sha256": "a6baaca29fc178de633846b5da622ca7421b99c2124575f22736b8cf6b090a6b"
+      },
+      "engine/table.n": {
+        "bytes": 5756,
+        "sha256": "102bd175c297d743ed3215c493bc0a412c3a6010750430262ffd85e3a80c481f"
+      },
+      "engine/writer.n": {
+        "bytes": 4134,
+        "sha256": "b883d5b3939ce075c67ba932ebf8f981b0db692e829adbc6d8373e9581346562"
+      },
+      "bench/nexo.toml": {
+        "bytes": 102,
+        "sha256": "8eaf645e4b9e74589819c67b6de6e99c38281ce541d6b31005a58d7f10cfa97a"
+      },
+      "bench/nexo.lock": {
+        "bytes": 251,
+        "sha256": "0e9b5e281436cf8bc823fcdc8e0a8780c2310a0ca99fc1ab591b9999a6a17f75"
+      },
+      "bench/baseline.json": {
+        "bytes": 3809,
+        "sha256": "eb1a9567e084d6bb37f2788b900e38bdb75d90ed461c4b0e69446187362ff64b"
+      },
+      "bench/main.n": {
+        "bytes": 14113,
+        "sha256": "eef84e3bb31345089cc23c3523dff13c6b4cf503baf00eaf640161e1f3087098"
+      },
+      "bench/adapter.n.in": {
+        "bytes": 3622,
+        "sha256": "ab20f2083d026f567c5f805141a1b00eb10942225d6f48c056978bf76b997390"
+      },
+      "bench/requirements.txt": {
+        "bytes": 71,
+        "sha256": "3177ea72e0002930dade6e09f5784ad911e85061383529ec0c88f8b46045154c"
+      },
+      "bench/adapt.py": {
+        "bytes": 3674,
+        "sha256": "26742a8d1c73be81ea09c6c7f71a3991be642f03571bdca2573591fe912c2e99"
+      },
+      "bench/baseline.py": {
+        "bytes": 720,
+        "sha256": "174a5dad49602bd3ec2d6fc86caedda198dc82e6876132b965fa5c0842aaecde"
+      },
+      "bench/fixtures.py": {
+        "bytes": 6548,
+        "sha256": "82c2fba76b0a07a87ef3bc8ab83bd56c13d0f1bf98bba09fad81824492c8e76b"
+      },
+      "bench/launch.py": {
+        "bytes": 3913,
+        "sha256": "03faaa03fb45a80a365d1cd1f175dfbceae0f53ef12e4b878746985f5c5d2dc8"
+      },
+      "bench/oracle.py": {
+        "bytes": 6938,
+        "sha256": "142b1ea9af113d2ab4db2eb0a6359b68a2d9fb9a530c99ded19947ecd01b27f9"
+      },
+      "bench/reference.py": {
+        "bytes": 9622,
+        "sha256": "10216a66036afc14355b9097a79f77dc2dae5a390440c59304e5c9c8c0a91aaf"
+      },
+      "bench/run.py": {
+        "bytes": 15881,
+        "sha256": "c1f31b26ccfe51ec44cd51d0b957244d1f47a20f262bad95ad675038ebae86cb"
+      },
+      "bench/verify_results.py": {
+        "bytes": 18567,
+        "sha256": "4f2bbc723e1e7d4ae6ca902c887913ca5a48e11c914a713adc74ccc4cc78369c"
+      }
+    }
+  },
+  "series": [
+    {
+      "case": "C1",
+      "workers": 1,
+      "engines": [
+        "data",
+        "polars",
+        "duckdb",
+        "arrow",
+        "pandas"
+      ],
+      "repeats": 3,
+      "attempt": 1,
+      "valid": true,
+      "samples": [
+        {
+          "turn": 0,
+          "engine": "data",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 304020182,
+          "cpu_s": 0.285007,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 297564290,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 0,
+          "engine": "polars",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 75292,
+          "elapsed_ns": 407050419,
+          "cpu_s": 0.402524,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 131326665,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 77264,
+          "elapsed_ns": 477237182,
+          "cpu_s": 0.47538199999999997,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 277879752,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 1757184,
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "arrow",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 89460,
+          "elapsed_ns": 362126340,
+          "cpu_s": 0.358108,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 174449195,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "pandas",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 109240,
+          "elapsed_ns": 2116554213,
+          "cpu_s": 2.098681,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 1645434657,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "polars",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 75944,
+          "elapsed_ns": 420037926,
+          "cpu_s": 0.41611499999999996,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 133499874,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 77256,
+          "elapsed_ns": 530150998,
+          "cpu_s": 0.52419,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 246587182,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 1757184,
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "arrow",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 89476,
+          "elapsed_ns": 404717810,
+          "cpu_s": 0.402164,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 212210933,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "pandas",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 108872,
+          "elapsed_ns": 2563552028,
+          "cpu_s": 2.545161,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 1991432257,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "data",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 269756760,
+          "cpu_s": 0.268839,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 267186280,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 2,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 77260,
+          "elapsed_ns": 1015965183,
+          "cpu_s": 0.992413,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 676585749,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 1757184,
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "arrow",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 89464,
+          "elapsed_ns": 427626187,
+          "cpu_s": 0.42571499999999995,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 192352156,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "pandas",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 108908,
+          "elapsed_ns": 2355284952,
+          "cpu_s": 2.324878,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 1815689379,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "data",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 205791192,
+          "cpu_s": 0.20528799999999997,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 204210918,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 2,
+          "engine": "polars",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 75416,
+          "elapsed_ns": 538528292,
+          "cpu_s": 0.5237769999999999,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 137707747,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "arrow",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 89416,
+          "elapsed_ns": 384170786,
+          "cpu_s": 0.382915,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 184692513,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "pandas",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 108844,
+          "elapsed_ns": 1982918053,
+          "cpu_s": 1.9779460000000002,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 1555303610,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "data",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 193457328,
+          "cpu_s": 0.192933,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 191824565,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 3,
+          "engine": "polars",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 75928,
+          "elapsed_ns": 453092823,
+          "cpu_s": 0.45093700000000003,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 141084583,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 114,
+            "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+          },
+          "status": 0,
+          "rss_kib": 77264,
+          "elapsed_ns": 518468548,
+          "cpu_s": 0.517102,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 267660973,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 1757184,
+          "launch_dominated": false
+        }
+      ],
+      "before": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 1000890,
+        "cpu_s": 0.0007509999999999999,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "after": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 1232861,
+        "cpu_s": 0.000927,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "workspace_bytes": 600438232
+    },
+    {
+      "case": "C2",
+      "workers": 1,
+      "engines": [
+        "data",
+        "polars",
+        "duckdb",
+        "arrow",
+        "pandas"
+      ],
+      "repeats": 3,
+      "attempt": 1,
+      "valid": true,
+      "samples": [
+        {
+          "turn": 0,
+          "engine": "data",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 280287496,
+          "cpu_s": 0.25474399999999997,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 266065487,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 0,
+          "engine": "polars",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 83476,
+          "elapsed_ns": 545451508,
+          "cpu_s": 0.539377,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 141768706,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 86464,
+          "elapsed_ns": 631711407,
+          "cpu_s": 0.6301159999999999,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 308757665,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 5074944,
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "arrow",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 137228,
+          "elapsed_ns": 835815248,
+          "cpu_s": 0.827843,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 470140896,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "pandas",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 100132,
+          "elapsed_ns": 1062789104,
+          "cpu_s": 1.061753,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 570610265,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "polars",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 83352,
+          "elapsed_ns": 405493458,
+          "cpu_s": 0.404679,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 119845082,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 86468,
+          "elapsed_ns": 592668724,
+          "cpu_s": 0.5820609999999999,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 367229892,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 5074944,
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "arrow",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 139716,
+          "elapsed_ns": 740701567,
+          "cpu_s": 0.739193,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 434111288,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "pandas",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 100084,
+          "elapsed_ns": 1111755681,
+          "cpu_s": 1.102661,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 640187538,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "data",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 170698682,
+          "cpu_s": 0.169575,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 169040421,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 2,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 86460,
+          "elapsed_ns": 496890122,
+          "cpu_s": 0.49467199999999995,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 239722774,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 5074944,
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "arrow",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 137756,
+          "elapsed_ns": 706307540,
+          "cpu_s": 0.70346,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 400468194,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "pandas",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 100144,
+          "elapsed_ns": 1131695629,
+          "cpu_s": 1.1212399999999998,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 583331763,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "data",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 178010846,
+          "cpu_s": 0.177191,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 175861322,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 2,
+          "engine": "polars",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 83356,
+          "elapsed_ns": 388813358,
+          "cpu_s": 0.385415,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 117611652,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "arrow",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 137544,
+          "elapsed_ns": 812948448,
+          "cpu_s": 0.804547,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 480740886,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "pandas",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 100092,
+          "elapsed_ns": 1385730109,
+          "cpu_s": 1.381018,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 758027002,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "data",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 170226433,
+          "cpu_s": 0.169563,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 168284283,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 3,
+          "engine": "polars",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 84164,
+          "elapsed_ns": 679472440,
+          "cpu_s": 0.673603,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 135608231,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 86456,
+          "elapsed_ns": 585449589,
+          "cpu_s": 0.583998,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 302484664,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 5074944,
+          "launch_dominated": false
+        }
+      ],
+      "before": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 1012909,
+        "cpu_s": 0.000736,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "after": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 1941640,
+        "cpu_s": 0.001573,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "workspace_bytes": 600440836
+    },
+    {
+      "case": "C3",
+      "workers": 1,
+      "engines": [
+        "data",
+        "polars",
+        "duckdb",
+        "arrow",
+        "pandas"
+      ],
+      "repeats": 3,
+      "attempt": 1,
+      "valid": true,
+      "samples": [
+        {
+          "turn": 0,
+          "engine": "data",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 36620,
+          "elapsed_ns": 370827242,
+          "cpu_s": 0.37022,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 369167908,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "polars",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 124576,
+          "elapsed_ns": 998382000,
+          "cpu_s": 0.9759549999999999,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 653418428,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 105340,
+          "elapsed_ns": 689049689,
+          "cpu_s": 0.687321,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 400497019,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 18558976,
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "arrow",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 135316,
+          "elapsed_ns": 1014699873,
+          "cpu_s": 1.001811,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 678704621,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "pandas",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 191372,
+          "elapsed_ns": 1591101472,
+          "cpu_s": 1.58676,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 990206616,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "polars",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 124912,
+          "elapsed_ns": 667035901,
+          "cpu_s": 0.665674,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 302687379,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 105320,
+          "elapsed_ns": 569507706,
+          "cpu_s": 0.566033,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 293689938,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 18558976,
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "arrow",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 137300,
+          "elapsed_ns": 952347768,
+          "cpu_s": 0.944964,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 617931167,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "pandas",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 191316,
+          "elapsed_ns": 1470588538,
+          "cpu_s": 1.4674,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 879441437,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "data",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 36616,
+          "elapsed_ns": 373967611,
+          "cpu_s": 0.369623,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 372480136,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 105324,
+          "elapsed_ns": 514511202,
+          "cpu_s": 0.513296,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 284767176,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 18558976,
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "arrow",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 135304,
+          "elapsed_ns": 786646734,
+          "cpu_s": 0.7845589999999999,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 472543928,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "pandas",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 191380,
+          "elapsed_ns": 1449530435,
+          "cpu_s": 1.434339,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 812574278,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "data",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 36620,
+          "elapsed_ns": 350404915,
+          "cpu_s": 0.349871,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 348873084,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "polars",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 125040,
+          "elapsed_ns": 661117641,
+          "cpu_s": 0.615992,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 250975997,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "arrow",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 135316,
+          "elapsed_ns": 996448955,
+          "cpu_s": 0.9920279999999999,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 483729541,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "pandas",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 191336,
+          "elapsed_ns": 1516792885,
+          "cpu_s": 1.5044250000000001,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 913411698,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "data",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 36620,
+          "elapsed_ns": 314360328,
+          "cpu_s": 0.31381,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 312551329,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "polars",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 124792,
+          "elapsed_ns": 441730132,
+          "cpu_s": 0.439646,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 210386793,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 5120000,
+            "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+          },
+          "status": 0,
+          "rss_kib": 105316,
+          "elapsed_ns": 451785077,
+          "cpu_s": 0.45037399999999994,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 239831992,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 18558976,
+          "launch_dominated": false
+        }
+      ],
+      "before": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 1135303,
+        "cpu_s": 0.000749,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "after": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 1654967,
+        "cpu_s": 0.001175,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "workspace_bytes": 600436080
+    },
+    {
+      "case": "C4",
+      "workers": 1,
+      "engines": [
+        "data",
+        "polars",
+        "duckdb",
+        "arrow",
+        "pandas"
+      ],
+      "repeats": 3,
+      "attempt": 1,
+      "valid": true,
+      "samples": [
+        {
+          "turn": 0,
+          "engine": "data",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 193649971,
+          "cpu_s": 0.18992,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 189035430,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 0,
+          "engine": "polars",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 77904,
+          "elapsed_ns": 522711850,
+          "cpu_s": 0.519938,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 111837661,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 76584,
+          "elapsed_ns": 526029185,
+          "cpu_s": 0.524654,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 244713563,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 2592768,
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "arrow",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 118920,
+          "elapsed_ns": 1340480625,
+          "cpu_s": 1.310183,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 806677056,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "pandas",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 97580,
+          "elapsed_ns": 1606776441,
+          "cpu_s": 1.590625,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 916689392,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "polars",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 75856,
+          "elapsed_ns": 458790880,
+          "cpu_s": 0.45667599999999997,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 79217660,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 76592,
+          "elapsed_ns": 477111709,
+          "cpu_s": 0.475238,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 218777746,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 2592768,
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "arrow",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 116816,
+          "elapsed_ns": 938938744,
+          "cpu_s": 0.919036,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 443205722,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "pandas",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 97644,
+          "elapsed_ns": 1190245980,
+          "cpu_s": 1.1882359999999998,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 648610829,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "data",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 169169955,
+          "cpu_s": 0.168535,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 167311281,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 2,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 76076,
+          "elapsed_ns": 765850991,
+          "cpu_s": 0.7185360000000001,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 490071140,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 2592768,
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "arrow",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 116816,
+          "elapsed_ns": 886162654,
+          "cpu_s": 0.881409,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 442600764,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "pandas",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 97616,
+          "elapsed_ns": 1424541026,
+          "cpu_s": 1.406018,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 795221030,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "data",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 187021317,
+          "cpu_s": 0.18598399999999998,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 185445299,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 2,
+          "engine": "polars",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 76372,
+          "elapsed_ns": 422208170,
+          "cpu_s": 0.42022699999999996,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 96342566,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "arrow",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 116748,
+          "elapsed_ns": 889258727,
+          "cpu_s": 0.883474,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 493064613,
+          "workers": 1,
+          "version": "27.0.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "pandas",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 97556,
+          "elapsed_ns": 1331333289,
+          "cpu_s": 1.326636,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 696059525,
+          "workers": 1,
+          "version": "2.2.3",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "data",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 187297252,
+          "cpu_s": 0.18631599999999998,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 185213871,
+          "capacity": 65536,
+          "workers": 1,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 3,
+          "engine": "polars",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 77524,
+          "elapsed_ns": 522424662,
+          "cpu_s": 0.516504,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 94841613,
+          "workers": 1,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 800,
+            "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+          },
+          "status": 0,
+          "rss_kib": 76592,
+          "elapsed_ns": 521263531,
+          "cpu_s": 0.518268,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 243597431,
+          "workers": 1,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 2592768,
+          "launch_dominated": false
+        }
+      ],
+      "before": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 3059136,
+        "cpu_s": 0.0023439999999999997,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "after": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 1220871,
+        "cpu_s": 0.000784,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "workspace_bytes": 600436875
+    },
+    {
+      "case": "C2",
+      "workers": 4,
+      "engines": [
+        "data",
+        "polars",
+        "duckdb"
+      ],
+      "repeats": 3,
+      "attempt": 1,
+      "valid": true,
+      "samples": [
+        {
+          "turn": 0,
+          "engine": "data",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 95572313,
+          "cpu_s": 0.199898,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 93466754,
+          "capacity": 65536,
+          "workers": 4,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 0,
+          "engine": "polars",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 108004,
+          "elapsed_ns": 452245523,
+          "cpu_s": 0.858519,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 111323908,
+          "workers": 4,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 0,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 99072,
+          "elapsed_ns": 751111302,
+          "cpu_s": 1.7778019999999999,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 354384699,
+          "workers": 4,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 12861440,
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "polars",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 111512,
+          "elapsed_ns": 535522580,
+          "cpu_s": 1.027065,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 145378661,
+          "workers": 4,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 98440,
+          "elapsed_ns": 409735897,
+          "cpu_s": 0.927357,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 122111176,
+          "workers": 4,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 12959744,
+          "launch_dominated": false
+        },
+        {
+          "turn": 1,
+          "engine": "data",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 75605646,
+          "cpu_s": 0.204698,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 73853108,
+          "capacity": 65536,
+          "workers": 4,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 2,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 98624,
+          "elapsed_ns": 415957117,
+          "cpu_s": 0.942834,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 149957590,
+          "workers": 4,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 12926976,
+          "launch_dominated": false
+        },
+        {
+          "turn": 2,
+          "engine": "data",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 96996166,
+          "cpu_s": 0.23194199999999998,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 94503052,
+          "capacity": 65536,
+          "workers": 4,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 2,
+          "engine": "polars",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 107060,
+          "elapsed_ns": 630916950,
+          "cpu_s": 1.059903,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 123683041,
+          "workers": 4,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "data",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 9088,
+          "elapsed_ns": 160514146,
+          "cpu_s": 0.301921,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 157591640,
+          "capacity": 65536,
+          "workers": 4,
+          "batch_rows": 8192,
+          "launch_dominated": true
+        },
+        {
+          "turn": 3,
+          "engine": "polars",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 108320,
+          "elapsed_ns": 456978028,
+          "cpu_s": 0.865275,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 88671980,
+          "workers": 4,
+          "version": "2.2.0",
+          "numpy": "2.3.5",
+          "launch_dominated": false
+        },
+        {
+          "turn": 3,
+          "engine": "duckdb",
+          "output": {
+            "bytes": 722896,
+            "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+          },
+          "status": 0,
+          "rss_kib": 98236,
+          "elapsed_ns": 369566609,
+          "cpu_s": 0.879755,
+          "lines": 0,
+          "eof_ns": null,
+          "ready_ns": null,
+          "answers_ns": null,
+          "ns": 135552972,
+          "workers": 4,
+          "version": "2.0.1",
+          "numpy": "2.3.5",
+          "temp_bytes": 0,
+          "spilled_bytes": 0,
+          "buffer_bytes": 11763712,
+          "launch_dominated": false
+        }
+      ],
+      "before": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 1044459,
+        "cpu_s": 0.0008309999999999999,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "after": {
+        "status": 0,
+        "rss_kib": 9088,
+        "elapsed_ns": 1125978,
+        "cpu_s": 0.000906,
+        "lines": 0,
+        "eof_ns": null,
+        "ready_ns": null,
+        "answers_ns": null
+      },
+      "workspace_bytes": 600440814
+    }
+  ],
+  "complete": true,
+  "manifest": {
+    "profile": "csv",
+    "synthetic": true,
+    "seed": 6400000,
+    "rows": 640000,
+    "first": [
+      [
+        1,
+        1,
+        1709314741,
+        28,
+        14235,
+        11352151,
+        0,
+        "pos",
+        "Tienda 0, \"Norte\"",
+        "café\nsegunda línea"
+      ],
+      [
+        2,
+        218874,
+        1730167686,
+        29,
+        18558,
+        -89676751,
+        2,
+        "pos",
+        "Tienda 1",
+        "pedido"
+      ],
+      [
+        3,
+        43757,
+        1724290338,
+        2,
+        11541,
+        -15872098,
+        1,
+        "pos",
+        "Tienda 2",
+        "pedido"
+      ]
+    ],
+    "python": "3.12.14",
+    "generator": {
+      "bytes": 6548,
+      "sha256": "82c2fba76b0a07a87ef3bc8ab83bd56c13d0f1bf98bba09fad81824492c8e76b"
+    },
+    "files": {
+      "shard000.csv": {
+        "rows": 10000,
+        "bytes": 655991,
+        "sha256": "f25303d49b1f13c8c135ad768017584400c73a474fb10e6aa76a9490a337719a"
+      },
+      "shard001.csv": {
+        "rows": 10000,
+        "bytes": 668358,
+        "sha256": "3b479eddebc9e2253944bb421b2096532bda2bd4fc207ee4067eca28b1eaba61"
+      },
+      "shard002.csv": {
+        "rows": 10000,
+        "bytes": 667179,
+        "sha256": "8668cd1a8cb9dfd62b413f60b6a1d60e971460d8273db3167f7b904deff7ffad"
+      },
+      "shard003.csv": {
+        "rows": 10000,
+        "bytes": 668410,
+        "sha256": "8a42eab84a678ccc01a583dc42233b083a29ca3cf69012d463e6cdeb0edfce98"
+      },
+      "shard004.csv": {
+        "rows": 10000,
+        "bytes": 667312,
+        "sha256": "e25bdd86f584bb4758a78db27f4190d09d8abafb3559b9a987e30077ac6fd5d8"
+      },
+      "shard005.csv": {
+        "rows": 10000,
+        "bytes": 668143,
+        "sha256": "2732620eda405ccfc127b45cd2527d8268deed037e1273ab022eb033e5b82c6d"
+      },
+      "shard006.csv": {
+        "rows": 10000,
+        "bytes": 667972,
+        "sha256": "504db0ab336d4b17763bc0162b973f6d78880280ee1d13d1130716687ec03086"
+      },
+      "shard007.csv": {
+        "rows": 10000,
+        "bytes": 667547,
+        "sha256": "8e9c3b06b9b92fdd284b043865ead754c413c13cc2cddef707c5c3d791ed39d0"
+      },
+      "shard008.csv": {
+        "rows": 10000,
+        "bytes": 668200,
+        "sha256": "de739bfc82eb330034589cb717564970f4ac684f7d3647e84c0e28c7fbddb1ed"
+      },
+      "shard009.csv": {
+        "rows": 10000,
+        "bytes": 667191,
+        "sha256": "7cee6f0f367deb1434830feffdce896784d9a49b636999037a89ab878e1286b9"
+      },
+      "shard010.csv": {
+        "rows": 10000,
+        "bytes": 678229,
+        "sha256": "2614a4c9e7507b6d8a667ac2041545478612413c75a59900f5bf46cccdf73ada"
+      },
+      "shard011.csv": {
+        "rows": 10000,
+        "bytes": 677142,
+        "sha256": "759c64e95ca3007c1eea56626ea23d9cd46897bb1fb7a109d314292f0ab4b16d"
+      },
+      "shard012.csv": {
+        "rows": 10000,
+        "bytes": 678059,
+        "sha256": "06a28bc31497029bc2380268a05b66d499d90530f3e4b47c38506be8557653e2"
+      },
+      "shard013.csv": {
+        "rows": 10000,
+        "bytes": 677534,
+        "sha256": "629888bd2700cde7a224085e0ee909adc2190bb69efbf5c78f0931d86d5864a3"
+      },
+      "shard014.csv": {
+        "rows": 10000,
+        "bytes": 677962,
+        "sha256": "a75570f6f49d8251178c46fe338ad5abf3c72f7cf829bda260b410f09c355027"
+      },
+      "shard015.csv": {
+        "rows": 10000,
+        "bytes": 678101,
+        "sha256": "81c242ede5b6f1a6c8bff5b9fae1609b2bf73eb7315c65b3321b061a0338ca1b"
+      },
+      "shard016.csv": {
+        "rows": 10000,
+        "bytes": 677625,
+        "sha256": "98938af22113ab463594d58a3b81516e9121ba5956441f739fbcb96946ea0e2c"
+      },
+      "shard017.csv": {
+        "rows": 10000,
+        "bytes": 678290,
+        "sha256": "dcf3adfd0326ff50e6ae61f0102b0051a5fa9b3043505c9583348d310082a8eb"
+      },
+      "shard018.csv": {
+        "rows": 10000,
+        "bytes": 677249,
+        "sha256": "e39214476770decab76e05ead554ab38c6f6713ba66332d2a698441837b699a7"
+      },
+      "shard019.csv": {
+        "rows": 10000,
+        "bytes": 678263,
+        "sha256": "87a6afab9843c23924ca5870acdf694e63a201ecf8bf93df57016b20ca17d58a"
+      },
+      "shard020.csv": {
+        "rows": 10000,
+        "bytes": 677072,
+        "sha256": "ae52f2a0cc55fbcdbf304b891a6fb64063ea45c434cdec90eb07c45b719a3019"
+      },
+      "shard021.csv": {
+        "rows": 10000,
+        "bytes": 678295,
+        "sha256": "4cc0a2bdab25abf9a009928ba3eb0222d8678a9d6a8a2b7a7be2e644d301ae44"
+      },
+      "shard022.csv": {
+        "rows": 10000,
+        "bytes": 677675,
+        "sha256": "741b67303487ea7f86451fcc10956aa12bad071aa6553c4ae50e957569998217"
+      },
+      "shard023.csv": {
+        "rows": 10000,
+        "bytes": 678038,
+        "sha256": "c191a19921d4b81d24ef5098252ec173f7454c5d7df6575e41d423b24247d775"
+      },
+      "shard024.csv": {
+        "rows": 10000,
+        "bytes": 677959,
+        "sha256": "03ec76d00184c7df2fa7b0922cf133a7699e8796db299a170196a8f1ae0e1c34"
+      },
+      "shard025.csv": {
+        "rows": 10000,
+        "bytes": 677344,
+        "sha256": "513cba6b9c11e74aaef97e0758f1f3fc1b170bd24070c7cd27158e8e1d043274"
+      },
+      "shard026.csv": {
+        "rows": 10000,
+        "bytes": 678444,
+        "sha256": "0f7a80d8dcdfd7ae29f08d5e8864a42d491147de6e3d4285c49b55835a1762e2"
+      },
+      "shard027.csv": {
+        "rows": 10000,
+        "bytes": 677166,
+        "sha256": "e5e02c602d48bfb68285a5b9c2f0acc9afe80257812bca84a6383746cf887531"
+      },
+      "shard028.csv": {
+        "rows": 10000,
+        "bytes": 678106,
+        "sha256": "2c160bda0890c704d6922de3a11e3d50b1a2ff9f5f8c02596fe2e0e8c0486185"
+      },
+      "shard029.csv": {
+        "rows": 10000,
+        "bytes": 677082,
+        "sha256": "f7bc0ba98871f910a949a2b7a5cae7c1d77877db75d2357ad29f62d80ec8af96"
+      },
+      "shard030.csv": {
+        "rows": 10000,
+        "bytes": 678165,
+        "sha256": "d3258635bb7cf4f581aab47c2e979e58010b3c1c0fd9c0f5b98ccc78bfa17a29"
+      },
+      "shard031.csv": {
+        "rows": 10000,
+        "bytes": 677621,
+        "sha256": "60fdd0f6f0d3b99317ecf697a36eef7cab98099198b75a280b3d8dbc3916a1dc"
+      },
+      "shard032.csv": {
+        "rows": 10000,
+        "bytes": 677655,
+        "sha256": "66046e5e9e324719c574ab605c26328d2dfb4dd87e6f76f06ebf1e0a28eb3890"
+      },
+      "shard033.csv": {
+        "rows": 10000,
+        "bytes": 677992,
+        "sha256": "aa9f7514ff18e772c786f0e36be6a9cea03c4b9121c6d86b26a820c5dc657032"
+      },
+      "shard034.csv": {
+        "rows": 10000,
+        "bytes": 677194,
+        "sha256": "ddd33da7dc177da9e94b99c40ff83cc699e426b78930eb37e8454f18efdc7294"
+      },
+      "shard035.csv": {
+        "rows": 10000,
+        "bytes": 678306,
+        "sha256": "463a39ec494db3e18edcf804574c5385baae3589f4cdb97b9d1af7ed883a7958"
+      },
+      "shard036.csv": {
+        "rows": 10000,
+        "bytes": 677149,
+        "sha256": "69a8abdef3a58edb02911432838b9220e9c4346128ee01d1f97de61fcf7ce2db"
+      },
+      "shard037.csv": {
+        "rows": 10000,
+        "bytes": 678243,
+        "sha256": "69f72190020a2d1fce63d20e5b0d35234830cae828943f3096ab5140f528e288"
+      },
+      "shard038.csv": {
+        "rows": 10000,
+        "bytes": 677206,
+        "sha256": "849089ce7851f116347b8a69b05767a820c3a8c79d2f0cda113ff8da1d5b7d51"
+      },
+      "shard039.csv": {
+        "rows": 10000,
+        "bytes": 678011,
+        "sha256": "f170717024e07013e8dbd4464f9ad537a283302847028decaed01a3a88564d66"
+      },
+      "shard040.csv": {
+        "rows": 10000,
+        "bytes": 677727,
+        "sha256": "f486a8785c02e8f1a92f511b118560cab18e2adacea9322c2184262c1ef9aadf"
+      },
+      "shard041.csv": {
+        "rows": 10000,
+        "bytes": 677748,
+        "sha256": "3e517223d9897ae5dde402e1fa9acf42f3c1d81bbe0519eb0e87c5f682e9db5b"
+      },
+      "shard042.csv": {
+        "rows": 10000,
+        "bytes": 678234,
+        "sha256": "67957814273bb7d1aa23ceffc5b911b4ea66c62424f0bbd1faea5f58c94d03fb"
+      },
+      "shard043.csv": {
+        "rows": 10000,
+        "bytes": 677166,
+        "sha256": "38efe5e6d86fae768c82ed027409fe16aec54bf67c0a4e6e5ccf8193116eecf6"
+      },
+      "shard044.csv": {
+        "rows": 10000,
+        "bytes": 678075,
+        "sha256": "ea15868206132ed9203231dbdd9eccd8c19a2c2a9a9ecaa36baa7d90807f2a94"
+      },
+      "shard045.csv": {
+        "rows": 10000,
+        "bytes": 677137,
+        "sha256": "82dd2dee65f5ca859ce91822411d5edacd71a48a2212b18b59f45d65fb749a15"
+      },
+      "shard046.csv": {
+        "rows": 10000,
+        "bytes": 678390,
+        "sha256": "d88a8ed0371ac143b2fc1b5133eb499efd5766d2260ca992b8a5594d19a836a9"
+      },
+      "shard047.csv": {
+        "rows": 10000,
+        "bytes": 677208,
+        "sha256": "b1c63bdcdc70b79fe92817d8ab0b02ecec550d902eccff7ee6f83749c1ba3243"
+      },
+      "shard048.csv": {
+        "rows": 10000,
+        "bytes": 678218,
+        "sha256": "f1eb60c846f73edc6ef51752c925bd6a13e1c3b12d65750d2333af3c75dadf9b"
+      },
+      "shard049.csv": {
+        "rows": 10000,
+        "bytes": 677996,
+        "sha256": "2fff2eccd2ffc0c8c945459ddbbb66612bcbe3f45b385bce0d305605963438c0"
+      },
+      "shard050.csv": {
+        "rows": 10000,
+        "bytes": 677640,
+        "sha256": "74a8505c65a916b1eba957012abba4d5b068ea723a33609b6f88de21e2c06d80"
+      },
+      "shard051.csv": {
+        "rows": 10000,
+        "bytes": 678241,
+        "sha256": "0de07ecfba494049e14141f6cffb8cb74b1007b2f4f6b4d06189f96c00decdfb"
+      },
+      "shard052.csv": {
+        "rows": 10000,
+        "bytes": 677256,
+        "sha256": "76931056054d7212812b652f1058b2d7b54c20b65bff756d4d0463a76796460a"
+      },
+      "shard053.csv": {
+        "rows": 10000,
+        "bytes": 678262,
+        "sha256": "00a52525b64dfb4a167c3611bc62cace8a8e9dba06f8d3550ec602302465331a"
+      },
+      "shard054.csv": {
+        "rows": 10000,
+        "bytes": 677030,
+        "sha256": "27874f91fbe2100ad4afa857f2ed478ad286996140c6c30bc74ad11b0de981f1"
+      },
+      "shard055.csv": {
+        "rows": 10000,
+        "bytes": 678303,
+        "sha256": "599a71fe87f4c46077ce08ba71980dc3b9794b0cc64f81e2cf87962d5d53ee16"
+      },
+      "shard056.csv": {
+        "rows": 10000,
+        "bytes": 677602,
+        "sha256": "e8b8d94f166ac1fcf10efafe0f899a72434ca164bc97a4a4037fa77b427125d4"
+      },
+      "shard057.csv": {
+        "rows": 10000,
+        "bytes": 677819,
+        "sha256": "ff10e5e0c4330fae341f0f16b48cbca025168a4b46a4a477fd42c99a028d0049"
+      },
+      "shard058.csv": {
+        "rows": 10000,
+        "bytes": 678035,
+        "sha256": "404b224a86331b38eb3f5234428b8ca4dfaed94eeb97eff13d671efaed5ec397"
+      },
+      "shard059.csv": {
+        "rows": 10000,
+        "bytes": 677311,
+        "sha256": "9394eda7b0d17345e392f58cd1a82d6d10eac72ad4e9f6c8ba1b738d47591328"
+      },
+      "shard060.csv": {
+        "rows": 10000,
+        "bytes": 678343,
+        "sha256": "6ab9cdf67efb5a2ccc35e2197fc9caaec09baaa4916adc6447d334709f7347b2"
+      },
+      "shard061.csv": {
+        "rows": 10000,
+        "bytes": 677043,
+        "sha256": "c4043ea585d3c1fe05553374d042452d65d6358bde5f3ec9b6fc1d8898469b0a"
+      },
+      "shard062.csv": {
+        "rows": 10000,
+        "bytes": 678135,
+        "sha256": "551b247300fb81bd8b6fcdf48f5c01331b222876d735a0e3ce9e82cc4c96d7ca"
+      },
+      "shard063.csv": {
+        "rows": 10000,
+        "bytes": 677083,
+        "sha256": "ea12399911440297d6731e9e5b61f5ca2512cf927795684e368f7f9420040591"
+      }
+    },
+    "inputs": {
+      "csv": {
+        "bytes": 43265482,
+        "sha256": "437156d9b22178f178fd905c6e8e66fc9d80dad400a6f8fbe3b763a75d8eadaa"
+      }
+    }
+  },
+  "oracle": {
+    "counts": {
+      "selected": 78127,
+      "groups": 19609,
+      "sum_id": 204800320000,
+      "first_ids": [
+        636487,
+        515243,
+        60832,
+        69012
+      ],
+      "first_group": [
+        2090,
+        11,
+        11,
+        767346709,
+        7091552,
+        93536541
+      ]
+    },
+    "outputs": {
+      "C1": {
+        "bytes": 114,
+        "sha256": "357632104e1f54bf60a38aa386901aa088e82770d042248e0269435ddc67ca53"
+      },
+      "C2": {
+        "bytes": 722896,
+        "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+      },
+      "C2top": {
+        "bytes": 1160,
+        "sha256": "d6e74d12ad8d505226046405ef8e036c0b800104b8a992866ce02f3267b7b001"
+      },
+      "C3": {
+        "bytes": 5120000,
+        "sha256": "b096d5dd191073d54f0ae81ce7a2d02c5818e77b71bc50e11918051cddcb3a50"
+      },
+      "C4": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      }
+    },
+    "oracle": {
+      "bytes": 6938,
+      "sha256": "142b1ea9af113d2ab4db2eb0a6359b68a2d9fb9a530c99ded19947ecd01b27f9"
+    }
+  },
+  "checks": {
+    "one": {
+      "bytes": 43261387,
+      "sha256": "01baf0e8928eb29623ef24cdfcfb3497378b63d412a4e259f8eb393725a36ad1"
+    },
+    "prefix": {
+      "bytes": 1160,
+      "sha256": "d6e74d12ad8d505226046405ef8e036c0b800104b8a992866ce02f3267b7b001"
+    },
+    "batch2048": {
+      "bytes": 722896,
+      "sha256": "5f6211edc117667ba69cee54bf23a4bcc3607bc37419dcba5cc52bb9b53e41b5"
+    },
+    "plans": {
+      "C1": "digraph polars {\nrankdir=\"BT\"\nnode [fontname=\"Monospace\"]\nfontname=\"Helvetica\"\nfontsize=\"10\"\nlabelloc=\"b\"\nlabel=<<BR/><BR/><B>Legend</B><BR/><BR/>◯ streaming engine node <FONT COLOR=\"0.16 0.3 1.0\">⬤</FONT> potentially memory-intensive node <FONT COLOR=\"0.0 0.3 1.0\">⬤</FONT> in-memory engine fallback>\n12884901899 [label=\"select\\n     len = col(\\\"_POLARS_TMP_PHYS_0\\\") \\n      id = col(\\\"_POLARS_TMP_PHYS_1\\\") \\n account = col(\\\"_POLARS_TMP_PHYS_2\\\") \\n      ts = col(\\\"_POLARS_TMP_PHYS_3\\\") \\n  region = col(\\\"_POLARS_TMP_PHYS_4\\\") \\n product = col(\\\"_POLARS_TMP_PHYS_5\\\") \\n  amount = col(\\\"_POLARS_TMP_PHYS_6\\\") \\n  status = col(\\\"_POLARS_TMP_PHYS_7\\\") \\n channel = col(\\\"_POLARS_TMP_PHYS_8\\\") \\nmerchant = col(\\\"_POLARS_TMP_PHYS_9\\\") \\n    note = col(\\\"_POLARS_TMP_PHYS_10\\\")\\n\"];\n12884901900 [label=\"reduce\\n _POLARS_TMP_PHYS_0 = len()                                            \\n _POLARS_TMP_PHYS_1 = col(\\\"id\\\").sum()                                  \\n _POLARS_TMP_PHYS_2 = col(\\\"account\\\").sum()                             \\n _POLARS_TMP_PHYS_3 = col(\\\"ts\\\").sum()                                  \\n _POLARS_TMP_PHYS_4 = col(\\\"region\\\").sum()                              \\n _POLARS_TMP_PHYS_5 = col(\\\"product\\\").sum()                             \\n _POLARS_TMP_PHYS_6 = col(\\\"amount\\\").sum()                              \\n _POLARS_TMP_PHYS_7 = col(\\\"status\\\").sum()                              \\n _POLARS_TMP_PHYS_8 = col(\\\"channel\\\").str.len_bytes().cast(Int64).sum() \\n _POLARS_TMP_PHYS_9 = col(\\\"merchant\\\").str.len_bytes().cast(Int64).sum()\\n_POLARS_TMP_PHYS_10 = col(\\\"note\\\").str.len_bytes().cast(Int64).sum()    \\n\"];\n4294967297 [label=\"multi-scan[csv]\\n64 sources\\nproject: 10 total, 10 from file\"];\n4294967297 -> 12884901900;\n12884901900 -> 12884901899;\n}",
+      "C2": "digraph polars {\nrankdir=\"BT\"\nnode [fontname=\"Monospace\"]\nfontname=\"Helvetica\"\nfontsize=\"10\"\nlabelloc=\"b\"\nlabel=<<BR/><BR/><B>Legend</B><BR/><BR/>◯ streaming engine node <FONT COLOR=\"0.16 0.3 1.0\">⬤</FONT> potentially memory-intensive node <FONT COLOR=\"0.0 0.3 1.0\">⬤</FONT> in-memory engine fallback>\n4294967304 [label=\"sort\\n_POLARS_TMP_PHYS_8 = col(\\\"_POLARS_TMP_PHYS_8\\\")project 6 / 7: product, n, valid, sum, min, max\",style=filled,fillcolor=\"0.16 0.3 1.0\"];\n4294967302 [label=\"with-columns\\n_POLARS_TMP_PHYS_8 = col(\\\"sum\\\").row_encode([col(\\\"n\\\"), col(\\\"product\\\")])\\n\"];\n4294967301 [label=\"select\\nproduct = _POLARS_TMP_PHYS_1\\nn = _POLARS_TMP_PHYS_2\\nvalid = _POLARS_TMP_PHYS_4\\nsum = _POLARS_TMP_PHYS_5\\nmin = _POLARS_TMP_PHYS_6\\nmax = _POLARS_TMP_PHYS_7\"];\n4294967300 [label=\"group-by\\nkey:\\n_POLARS_TMP_PHYS_1 = col(\\\"_POLARS_TMP_PHYS_1\\\")\\n\\naggs:\\n_POLARS_TMP_PHYS_2 = len()                \\n_POLARS_TMP_PHYS_4 = col(\\\"amount\\\").count()\\n_POLARS_TMP_PHYS_5 = col(\\\"amount\\\").sum()  \\n_POLARS_TMP_PHYS_6 = col(\\\"amount\\\").min()  \\n_POLARS_TMP_PHYS_7 = col(\\\"amount\\\").max()  \\n\",style=filled,fillcolor=\"0.16 0.3 1.0\"];\n4294967299 [label=\"select\\n_POLARS_TMP_PHYS_1 = product\\namount\"];\n4294967298 [label=\"select\\nproduct, amount\"];\n4294967297 [label=\"multi-scan[csv]\\n64 sources\\nproject: 3 total, 3 from file\\nfilter: (col(\\\"amount\\\") >= 0) & (col(\\\"status\\\") == 1)\"];\n4294967297 -> 4294967298;\n4294967298 -> 4294967299;\n4294967299 -> 4294967300;\n4294967300 -> 4294967301;\n4294967301 -> 4294967302;\n4294967302 -> 4294967304;\n}",
+      "C3": "digraph polars {\nrankdir=\"BT\"\nnode [fontname=\"Monospace\"]\nfontname=\"Helvetica\"\nfontsize=\"10\"\nlabelloc=\"b\"\nlabel=<<BR/><BR/><B>Legend</B><BR/><BR/>◯ streaming engine node <FONT COLOR=\"0.16 0.3 1.0\">⬤</FONT> potentially memory-intensive node <FONT COLOR=\"0.0 0.3 1.0\">⬤</FONT> in-memory engine fallback>\n4294967301 [label=\"sort\\n_POLARS_TMP_PHYS_0 = col(\\\"_POLARS_TMP_PHYS_0\\\")project 1 / 3: id\",style=filled,fillcolor=\"0.16 0.3 1.0\"];\n4294967298 [label=\"with-columns\\n_POLARS_TMP_PHYS_0 = col(\\\"amount\\\").row_encode([col(\\\"id\\\")])\\n\"];\n4294967297 [label=\"multi-scan[csv]\\n64 sources\\nproject: 2 total, 2 from file\"];\n4294967297 -> 4294967298;\n4294967298 -> 4294967301;\n}",
+      "C4": "digraph polars {\nrankdir=\"BT\"\nnode [fontname=\"Monospace\"]\nfontname=\"Helvetica\"\nfontsize=\"10\"\nlabelloc=\"b\"\nlabel=<<BR/><BR/><B>Legend</B><BR/><BR/>◯ streaming engine node <FONT COLOR=\"0.16 0.3 1.0\">⬤</FONT> potentially memory-intensive node <FONT COLOR=\"0.0 0.3 1.0\">⬤</FONT> in-memory engine fallback>\n4294967303 [label=\"sort\\n_POLARS_TMP_PHYS_0 = col(\\\"_POLARS_TMP_PHYS_0\\\")project 1 / 3: id\",style=filled,fillcolor=\"0.16 0.3 1.0\"];\n4294967300 [label=\"with-columns\\n_POLARS_TMP_PHYS_0 = col(\\\"amount\\\").row_encode([col(\\\"id\\\")])\\n\"];\n4294967299 [label=\"top-k\\namount = col(\\\"amount\\\")\\nid = col(\\\"id\\\")\"];\n4294967297 [label=\"multi-scan[csv]\\n64 sources\\nproject: 2 total, 2 from file\\nfilter: col(\\\"amount\\\").dynamic_predicate()\"];\n4294967297 -> 4294967299;\n4294967298 [label=\"input-independent-select\\nliteral = 100\\n\",style=filled,fillcolor=\"0.16 0.3 1.0\"];\n4294967298 -> 4294967299;\n4294967299 -> 4294967300;\n4294967300 -> 4294967303;\n}"
+    }
+  }
+}
