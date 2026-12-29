@@ -1,5 +1,7 @@
 # Nexo.Image 0.2.0 · validación independiente de D
 
+**[PASS general de 0.2.0](#dictamen-general-de-020).** El dictamen final incluye la [réplica de 406 procesos](../bench/transform/replica/) y los resultados que se sostienen en las dos series. Las anotaciones de cada corte reflejan el estado de la revisión en ese momento.
+
 **PASS funcional del primer corte de C, `04076a2f8702f7ecdd0e63fd2e3c9bab77e3662f`, 29 de diciembre de 2026.** La aprobación general queda pendiente del producto e instrumentos definitivos, la auditoría de publicación y la réplica de los 406 hijos del [§7](propuesta-02.md#7-banco-de-cpu-y-ram-de-020). Los resultados de este apartado corresponden exclusivamente al primer corte.
 
 ## Método y alcance del primer corte
@@ -125,3 +127,69 @@ Añadí 952 comprobaciones independientes del comparador con los cuatro formatos
 Tras verificar que las fuentes del producto y los consumidores eran idénticas a las de `07fc29dc`, reutilicé su binario del compilador principal y regeneré el corpus. Coincidieron las entradas, las salidas, las recetas y los datos de precisión. El lector y los modelos de D volvieron a comprobar los 35.900 prefijos y las conversiones sin diferencias.
 
 **D1, D2 y D3 cerrados.** El dictamen general queda pendiente de revisar la entrega final, auditar los bucles y resultados del banco, reproducir los 406 procesos de 0.2.0 y comprobar la documentación y el archivo en la revisión definitiva.
+
+## Dictamen general de 0.2.0
+
+**PASS de D en `7b090405e1044881b8febc879979f9fc846d7ebb`.** El producto cumple las condiciones funcionales y de integración. En las dos series se reproducen cuatro diferencias de memoria anónima durante el lote y siete de pico RSS. La dispersión y los controles de CPU impiden clasificar los motores por velocidad. Los apartados anteriores conservan las decisiones provisionales y las correcciones de cada corte.
+
+### Qué se ejecutó de nuevo
+
+Extraje por separado el producto optimizado de `865e62df`, los instrumentos de `6716196dc33609c3463b06a413426bb8f680ae84`, los datos de C de `c545ae0c` y los documentos finales. Verifiqué que el cierre conservaba las fuentes y los datos de la campaña. La huella actual de `image` es `ded57ad86d985d28c0ca89400474d5b16570d73dedb0fc344572166dedc6edfb`. Los nueve consumidores de `image` coinciden en versión, ruta resuelta y huella. La de `ui` permanece intacta. Las 97 declaraciones anteriores se conservan entre las 200 actuales.
+
+- Con `4badaa41` pasaron formato, comprobación, documentación, inventarios de costes y confianza, 57 pruebas y los nueve consumidores. Las pruebas documentales pasaron de dos en `6716196d` a tres en `7b090405` y todas pasaron en cada revisión. El paquete tiene 198 funciones en el informe de costes y sólo código Nexo sin FFI ni dependencias de producción. Probé también en intérprete y ejecutable la [miniatura de la guía](transformaciones.md#una-miniatura-en-un-destino-reutilizable), con dos resultados de 252 sobre el mismo destino.
+- Volví a ejecutar mis 29.203 casos, 70.246 prefijos y 21.748.347 bytes activos, las 234.891 ventanas, las 14.186 pruebas de aritmética, los 60.928 F32 y las pruebas de rechazo descritas en el primer corte. Coincidieron los bytes, costes y márgenes. Pasaron de nuevo los 82 errores simples, 6.724 pares, 256 combinaciones globales y diez rechazos de compilación externos. Los límites de 160 MiB admitieron dos listas de 64 MiB y rechazaron la tercera. El anillo conservó sus 14.343 valores al cuadruplicar dos veces la altura.
+- Regeneré la [suite de C](../tests/transform/README.md) y contrasté los resultados del paquete con mi lector y oráculos. Coincidieron los 27.521 casos, los 36.024 prefijos, los 3.787.256 bytes activos y los 15.180 de conversión. El archivo binario completo de salida dio SHA-256 `b32c1fba05e60b95815691a71f1abb5aa7edc96b2a2f1d3f03e92dd8222d172a`. Se reprodujeron las 80.617 ventanas y los 15.050 vectores aritméticos. En el banco anterior pasaron las 48 rutas cortas y los 320 recortes.
+- Con `fc1d71fd` pasaron los contratos, ejemplos, pruebas y la selección de compatibilidad. Comprobé además en ese compilador y en `8da86c12` los ejemplos de transformación y mis 24 mínimos, 5.584 casos de filtros, 3.072 ejecuciones de cadenas y los 1.300 casos siguientes. Ambos reprodujeron los mismos bytes y estimaciones que el compilador principal.
+
+### Rutas optimizadas y tablas
+
+Para aislar [interior.n](../interior.n) comparé el consumidor de D compilado contra el primer producto y el producto optimizado. Usé `numpy.random.default_rng(20733)`, respaldos desplazados y subvistas anidadas, con anchos junto a 2r y a los cortes de 128 y 256. Probé 140 réplicas de índices (`g`), 20 ampliaciones bilineales dobles (`b`), 240 convoluciones de gris y RGB (`k`) y 450 casos por filtro de gris (`u`, `q`). Incluí alturas de una fila, los tres bordes, factores horizontales 1, 2, 3, 4, 5, 7 y 11 y radios 1, 2, 3, 31, 63 y 64. Los dos binarios y el oráculo de D coincidieron en los 2.600 prefijos y 1.676.805 bytes activos.
+
+En el C emitido por los tres compiladores comprobé las dos tablas de 256 entradas contra la transferencia sRGB y `F64(i)/255`. Los núcleos leen datos estáticos. Para reproducir [Nexo#77](https://github.com/Hackerprod/Nexo/issues/77) cambié sólo la división del color original en `interior.Gray` por `valueOf[I64(input[source + x + c])]` en una copia. Los tres emisores produjeron dentro del bucle la llamada a un constructor de 256 asignaciones. El producto entregado evita esa llamada. Esta prueba identifica el código generado, sin asignarle una fracción de los tiempos de la campaña.
+
+Contrasté también los 60 registros de [diagnóstico de C](../bench/transform/results/diagnosis.json) con el primer producto, el adaptador común y los controles de salida. Recalculé las medianas del intervalo interno y del pico del hijo y los seis signos de cada trabajo. El intervalo fue menor en los seis pares de `g`, `k`, `u` y `q` y en cinco de `b`. Este diagnóstico queda separado de las comparaciones de CPU entre motores.
+
+### Réplica y controles de equivalencia
+
+Construí los tres motores y el lanzador desde `6716196d` con el [protocolo de reproducción](../bench/transform/README.md#producir-una-réplica-independiente). Usé directorios propios de Cargo, compilación y temporales. La campaña D se ejecutó una sola vez en Linux x86-64, AMD EPYC 9V74, motor en CPU 2 y coordinador en CPU 0. Con el compilador principal, GCC y g++ 14.2.0, Rust 1.99.1 y OpenCV 4.10.0, coincidieron los manifiestos de fuentes y las huellas del lanzador y los binarios de Nexo y OpenCV. Los binarios de Rust incluyen distintas rutas de la caché local y sus huellas difieren. Al comparar las 74.050 instrucciones de ambos con `objdump`, las únicas diferencias de operandos fueron 63 desplazamientos relativos a RIP en instrucciones `lea`.
+
+Antes de medir reconstruí las 29 rutas con mis modelos, incluidas las cuatro etapas intermedias de `h`, los huecos y márgenes de `c`, los bits por plano de `t` y la recuperación del dueño en `i`. Comprobé los volcados de calentamiento y lote, las sumas de ambas escalas, longitudes y capacidades. Coincidieron todas las salidas con la referencia común salvo las composiciones de Rust, cuya diferencia máxima fue uno. Reproduje en código escalar la aritmética de `Blend` de image 0.25.10 con redondeo F32 tras cada operación y truncamiento a U8. En 49.216 combinaciones distintas de píxeles de fondo y capa del patrón, esa referencia explicó todos los bytes de Rust. Coincidieron los recuentos por canal de [C](../bench/transform/resultados.md#qué-se-comparó) y [D](../bench/transform/replica/check.json).
+
+En el código emitido comprobé los cuatro bucles genéricos por formato y el bucle de inversión, sus saltos de vuelta y la lectura de salida dentro del intervalo. En Rust revisé el consumo mediante `black_box`, la destrucción de las salidas previas y el orden de liberación de los pasos de `h`. En OpenCV revisé el giro de la matriz de convolución, el borde, las profundidades del filtro, la conversión a planos y los controles del puntero de salida. Los volcados posteriores a F y la CPU de arranque forman parte del coste de proceso.
+
+### Auditoría de las dos series
+
+Regeneré el calendario con las semillas del §7. Cada ejecutor produjo 406 hijos distintos, 196 N, 126 O y 84 R. Hubo 58 descartes de calendario y 348 mediciones, con 2.772 operaciones medidas de las 3.234 de lote. En D el tiempo total de la serie fue 45,83 s, el hijo más largo duró 0,602 s o menos y no hubo reintentos. Ningún PID se repitió entre ambas series.
+
+A partir de los registros originales comprobé por separado señales, acuses, PID, afinidad, reloj, consumo, volcados, márgenes y las estimaciones de los 14 trabajos. Recalculé en cada serie las 2.030 filas de métricas de los 58 grupos y las 120 filas de los 30 contrastes con sus seis observaciones, cuartiles inclusivos, mediana y MAD. Verifiqué también las 174 cifras de la tabla de C. Coincidieron los signos y decisiones en ambas escalas. Trece modificaciones deliberadas fueron rechazadas, entre ellas omisión, duplicación, cambio de orden, exceso del plazo, reloj de otro PID, pausa insuficiente, acuse adelantado, suma o huella falsa, reutilización de lecturas de C, afinidad incompleta, ausencia de señal y retroceso de CPU.
+
+**CPU incierta en los 58 grupos de D y en 57 de C.** En D, la MAD relativa estuvo entre 4,49 % y 35,45 % y superó el 5 % en 57 grupos. En 13 grupos el vacío alcanzó el 5 % del lote, con máximo del 26,51 %. Las razones brutas 2n/n fueron de 0,933 a 2,837. Quedaron bajo 1,25 `gN` (1,155) y `rO` (0,933). Los motivos se solapan. La espera de 20 ms de la ronda 0 consumió como máximo el 9,18 % de su intervalo exterior. La resolución fue de 1 ns. Revisé las rutas con medianas descriptivas superiores al doble de la externa en alguna escala, que se recogen en el [análisis de C](../bench/transform/resultados.md#rutas-que-superaron-el-doble-de-la-mediana-externa). No se puede atribuir una ventaja de CPU a ningún motor.
+
+**Memoria.** En ambas series y escalas el control de páginas dio 6.017.024 bytes en N y O, frente a 6.011.638 previstos, y 8.298.496 bytes en R, frente a 8.294.400 previstos. No se observó intercambio. El margen fue 64 KiB por ruta y 128 KiB por pareja. Para aceptar un signo exigí al menos cinco de los seis pares fuera del margen en cada escala de cada serie y apliqué el control de predominio de la base a los picos. Ningún pico mediano de N superó en 25 % al externo.
+
+| Diferencia de Nexo menos el otro motor | Resultado reproducido en C y D |
+|---|---|
+| Memoria anónima W−P, calentamiento | Ningún contraste con signo aceptado en las dos escalas |
+| Memoria anónima F−S, lote | Vecino frente a Rust −3.600 KiB, bilineal frente a Rust −6.144 KiB, enfoque frente a OpenCV −7.100 KiB y cadena frente a Rust +576 KiB |
+| Pico RSS absoluto del hijo | Menor en Nexo para `rO`, `bR`, `cO`, `iR`, `qO`, `tO` y `hR` |
+
+En la cadena frente a Rust coincidieron un pico menor y un crecimiento F−S mayor en Nexo. Un temporal ya liberado en F puede haber contribuido al pico. El giro frente a Rust (`rR`) quedó fuera del consenso de pico. A n en D las seis diferencias fueron −132, −244, −300, −112, −112 y −196 KiB. Sólo cuatro superaron el margen en valor absoluto.
+
+### Evidencia y verificación
+
+La [réplica de D](../bench/transform/replica/) incluye los [406 registros](../bench/transform/replica/records.jsonl.gz), las [observaciones y estadísticas por grupo](../bench/transform/replica/groups.csv), las [diferencias por bloque](../bench/transform/replica/contrasts.csv) y el [resumen de decisiones](../bench/transform/replica/summary.json.gz). El SHA-256 de `SHA256SUMS` es `b555531d31971cbcde3456efb49da93d553d75e70e9706e7b9a6ceec6ad7eb2d` para D y `d10670a406665f1f3cb3274731a9b71e6cf2f0f551f4ea397a05f454989d4508` para C. Desde la raíz de Nexo.Image, con Python 3.12.14, las órdenes siguientes comprueban los dos juegos, generan el consenso y auditan la publicación anterior.
+
+```sh
+(cd bench/transform/replica && sha256sum -c SHA256SUMS)
+(cd bench/transform/results && sha256sum -c SHA256SUMS)
+python -B bench/transform/verify.py bench/transform/results --replica bench/transform/replica
+python -B bench/transform/archive.py
+```
+
+Verifiqué estas órdenes en la ubicación definitiva. La auditoría histórica con Git y con una exportación limpia de `05bb3698` dio el mismo resultado. Quedaron intactos los dos árboles anteriores y sus índices. No se volvieron a medir los perfiles de 0.1.0.
+
+## Nota de compatibilidad posterior con bc58b9b
+
+En una comprobación separada, el revisor de compatibilidad `compat_d` obtuvo **PASS de producto** para las fuentes de `7b090405` con Nexo [`bc58b9b20bae1bdea09893579591d61b54f5f867`](https://github.com/Hackerprod/Nexo/tree/bc58b9b20bae1bdea09893579591d61b54f5f867/compilador). Se conservaron la API, los nueve bloqueos y las promesas de ausencia de reservas. La mejora del diagnóstico de [Nexo#73](https://github.com/Hackerprod/Nexo/issues/73) hace visibles reservas transitivas en ocho rutas del paquete. Siete métodos que delegan pasan de `never` a `maybe`. En `Run`, que ya indicaba `maybe`, se añade la vía de `NewWorkspace`.
+
+El [verificador de costes de 0.2.0](../tests/contracts.py) conserva el inventario de las revisiones fijadas, con `4badaa41` como principal y `fc1d71fd` para `--compat`. Si está definido `NEXO_REF`, la comprobación de versión de `--compat` exige `fc1d71fd`. Al revisar por separado los costes con `bc58b9b`, el inventario rechaza la raíz por el cambio de diagnóstico. Se prevé adaptar el inventario en 0.3 para distinguir las reservas transitivas de las directas. Esta comprobación queda fuera de la campaña y del dictamen sobre las revisiones fijadas.
