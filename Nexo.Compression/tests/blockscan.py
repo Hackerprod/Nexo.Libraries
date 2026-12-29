@@ -67,7 +67,7 @@ class Reader:
         return lookup(lengths[:nlit]), lookup(lengths[nlit:])
 
 
-def inspect(data, fmt=0, own=False):
+def inspect(data, fmt=0, own=False, fixed_285=None, singletons=None):
     """fmt = 0 raw, 1 zlib o 2 gzip. Retorna el detalle de cada bloque."""
     reader = Reader(data)
     blocks = []
@@ -109,6 +109,10 @@ def inspect(data, fmt=0, own=False):
                 lit, dist = (LIT, DISTS) if kind == 1 else reader.trees()
                 while True:
                     symbol = reader.sym(lit)
+                    if singletons is not None and kind == 2 and len(lit) == 2 and lit[1] is None:
+                        singletons.add(reader.pos)
+                    if fixed_285 is not None and kind == 1 and symbol == 285:
+                        fixed_285.add(reader.pos)
                     if symbol < 256:
                         made += 1
                     elif symbol == 256:
@@ -117,6 +121,8 @@ def inspect(data, fmt=0, own=False):
                         i = symbol - 257
                         length = LENGTH[i] + reader.read(LBITS[i])
                         j = reader.sym(dist)
+                        if singletons is not None and kind == 2 and len(dist) == 2 and dist[1] is None:
+                            singletons.add(reader.pos)
                         distance = DIST[j] + reader.read(DBITS[j])
                         if own and length == 258:
                             assert symbol == 285

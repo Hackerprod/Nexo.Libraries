@@ -126,6 +126,7 @@ def raw_valid():
         yield f'hdist-{count}', unit(count).finish(), b'A'
     yield 'sin-distancias', unit(empty=True).finish(), b'A'
     yield 'fin-único', unit(literal=False, empty=True).finish(), b''
+    yield 'rama-distancia-unitaria', bytes.fromhex('0dc081000000008020b6fca53e0b'), b'AAAA'
     yield 'cruce', bytes.fromhex('0583250100000080feefed380c'), b'\xfd'
     # 3 + 3 + 10 + 11 + 138 + 91 = 256, luego fin y distancia nula.
     runs = [(17, 3), (16, 3), (17, 10), (18, 11), (18, 138), (18, 91), 1, 0]
@@ -177,6 +178,7 @@ def raw_invalid():
         yield name, bytes.fromhex(text), kind
     single = unit(literal=False, empty=True).finish()
     assert len(single) == 42 and single[-1] == 0
+    yield 'distancia-ausente', bytes.fromhex('0dc081000000008020b6fca53e0f'), 'InvalidCode'
     yield 'rama-ausente', single[:-1] + b'\x02', 'InvalidCode'
     for name, widths in (('aux-incompleto', [1]), ('aux-sobresuscrito', [1, 1, 1])):
         aux = widths + [0] * (19 - len(widths))
