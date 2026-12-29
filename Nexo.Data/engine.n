@@ -1,0 +1,20 @@
+// Implementación privada compartida por lector y operadores.
+
+use package.Error;
+use package.Code;
+
+pub fn Problem(code: view Code, detail: view String) -> Error with no_block, no_io, no_suspend {
+    return Error(code, detail, None, None, None, None, None, None);
+}
+
+pub fn Quota(code: view Code, limit: view I64) -> Error with no_block, no_io, no_suspend {
+    return Error(code, "Se excedió el límite.", None, None, None, None, None, Some(limit));
+}
+
+pub fn Overflow() -> Error with no_block, no_io, no_suspend {
+    return Problem(Code.Overflow, "El valor no cabe en el tipo de destino.");
+}
+
+pub fn Closed() -> Error with no_block, no_io, no_suspend {
+    return Problem(Code.InvalidState, "Operación incompatible con el estado actual.");
+}

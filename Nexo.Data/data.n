@@ -1,0 +1,140 @@
+// CSV incremental con esquema explícito, bloques propietarios y operaciones entre bloques.
+
+mod engine;
+
+@derive(PartialEq, Format)
+pub enum Kind {
+    Int,
+    Real,
+    Flag,
+    Text
+}
+
+@derive(PartialEq, Format)
+pub struct Field {
+    pub Name: String;
+    pub Kind: Kind;
+    pub Nullable: Bool;
+}
+
+@derive(PartialEq, Format)
+pub enum Op {
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    IsNull,
+    IsNotNull
+}
+
+@derive(PartialEq, Format)
+pub enum Value {
+    Null,
+    Int(I64),
+    Real(F64),
+    Text(String),
+    Flag(Bool)
+}
+
+@derive(PartialEq, Format)
+pub struct Predicate {
+    pub Name: String;
+    pub Op: Op;
+    pub Value: Value;
+}
+
+@derive(PartialEq, Format)
+pub struct SortKey {
+    pub Name: String;
+    pub Descending: Bool;
+    pub NullsFirst: Bool;
+}
+
+@derive(PartialEq, Format)
+pub struct Options {
+    pub Header: Bool;
+    pub Separator: U8;
+    pub NullToken: Option<String>;
+    pub AllowBom: Bool;
+}
+
+@derive(PartialEq, Format)
+pub struct Limits {
+    pub MaxColumns: I64;
+    pub MaxPredicates: I64;
+    pub MaxFieldBytes: I64;
+    pub MaxRecordBytes: I64;
+    pub BatchRows: I64;
+    pub BatchBytes: I64;
+    pub MaxGroups: I64;
+    pub MaxGroupBytes: I64;
+    pub MaxSortRows: I64;
+    pub MaxSortBytes: I64;
+    pub MaxOutputBytes: I64;
+}
+
+// Cabecera obligatoria, coma, sin token nulo y una marca UTF-8 inicial opcional.
+pub fn DefaultOptions() -> Options with no_alloc, no_block, no_io, no_suspend {
+    return Options(true, 44, None, true);
+}
+
+// Cada valor se puede reducir hasta uno. BatchRows y BatchBytes son objetivos por bloque.
+pub fn DefaultLimits() -> Limits with no_alloc, no_block, no_io, no_suspend {
+    return Limits(1024, 64, 1048576, 4194304, 8192, 4194304, 1000000, 134217728, 8000000, 536870912, 67108864);
+}
+
+@derive(PartialEq, Format)
+pub enum Code {
+    BadOptions,
+    BadSchema,
+    UnknownColumn,
+    DuplicateColumn,
+    TypeMismatch,
+    BadPredicate,
+    BadOrder,
+    UnexpectedBom,
+    UnexpectedQuote,
+    TrailingText,
+    BareCr,
+    UnclosedQuote,
+    InvalidUtf8,
+    MissingHeader,
+    HeaderMismatch,
+    WrongWidth,
+    NullRequired,
+    InvalidValue,
+    OutOfRange,
+    ColumnLimit,
+    FieldLimit,
+    RecordLimit,
+    GroupLimit,
+    GroupBytesLimit,
+    SortLimit,
+    SortBytesLimit,
+    OutputLimit,
+    InvalidState,
+    IndexOutOfRange,
+    SchemaMismatch,
+    Overflow,
+    UnrepresentableNull
+}
+
+// Offset en bytes desde cero. Línea física, registro y columna CSV desde uno.
+@derive(PartialEq, Format)
+pub struct Error {
+    pub Code: Code;
+    pub Detail: String;
+    pub Offset: Option<I64>;
+    pub Line: Option<I64>;
+    pub Record: Option<I64>;
+    pub Column: Option<I64>;
+    pub Name: Option<String>;
+    pub Limit: Option<I64>;
+}
+
+fn TestDefaults() {
+    AssertEq(DefaultOptions(), Options(true, 44, None, true));
+    AssertEq(DefaultLimits().BatchRows, 8192);
+}
