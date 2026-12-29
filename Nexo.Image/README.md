@@ -148,3 +148,5 @@ cd examples/consumer
 nexo lock --check
 nexo run --no-hot
 ```
+
+Para regenerar las pruebas exhaustivas, los vectores independientes y los controles de memoria sigue la [guía de verificación](tests/README.md). Los paquetes auxiliares y Python se usan únicamente al probar o medir.

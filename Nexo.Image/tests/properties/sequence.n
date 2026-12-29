@@ -1,0 +1,127 @@
+// Secuencias con estado. Cada registro tiene el resultado esperado y el respaldo entero posterior.
+use std.core;
+use std.fs;
+use std.test;
+use image.Pixel8;
+use image.Error;
+use image.Rect;
+
+fn Raw(v: view I64) -> Array<U8, length: 4> {
+    return [v.WrappingU8(), (v + 61).WrappingU8(), (v + 122).WrappingU8(), (v + 183).WrappingU8()];
+}
+
+fn Apply<P: Pixel8 and Copy and SuspendSafe>(l: view image.Layout<P>, data: edit Bytes, spec: view Slice<U8>, b: view I64, calls: edit I64) -> Result<I64, Error> {
+    let x = I64(spec[1]) - 16;
+    let y = I64(spec[2]) - 16;
+    let rect = Rect(x, y, I64(spec[3]) - 16, I64(spec[4]) - 16);
+    let dx = I64(spec[5]) - 16;
+    let dy = I64(spec[6]) - 16;
+    let v = I64(spec[7]);
+    let sample = P.Unpack(Raw(v));
+    match spec[0] {
+        0 => {
+            l.Set(edit data, x, y, sample)?;
+        },
+        1 => {
+            l.Fill(edit data, sample)?;
+        },
+        2 => {
+            l.Sub(rect)?.Fill(edit data, sample)?;
+        },
+        3 => {
+            l.CopyWithin(edit data, rect, dx, dy)?;
+        },
+        4 => {
+            var src = image.New<P>(2, 2)?;
+            for i in 0..<4 {
+                edit src.Set(i % 2, i / 2, P.Unpack(Raw(v + i)))?;
+            }
+            l.Sub(rect)?.CopyFrom(edit data, src.AsView())?;
+        },
+        5 => {
+            return Ok(I64(l.Bind(data)?.Get(x, y)?.Pack()[0]));
+        },
+        6 => {
+            let selected = l.Bind(data)?.Sub(rect)?.ToBuffer()?;
+            return Ok(I64(selected.AsView().Get(0, 0)?.Pack()[0]));
+        },
+        7 => {
+            return Ok(I64(l.Bind(data)?.Row(y)?[x * b]));
+        },
+        8 => {
+            l.Sub(rect)?.EditRows(edit data, fn [edit calls, view v](j: view I64, row: edit Slice<U8>) {
+                if j != calls {
+                    Fail("Índice de fila incorrecto");
+                }
+                calls += 1;
+                for edit byte in row {
+                    byte = (v + j).WrappingU8();
+                }
+            })?;
+        },
+        _ => {
+            Fail("Operación desconocida");
+        }
+    }
+    return Ok(0);
+}
+
+fn Run<P: Pixel8 and Copy and SuspendSafe>(b: view I64, path: view String, count: view I64) -> Result<(), Error> {
+    let input = test.Value(fs.ReadBytes("{path}/sequence{b}.bin"));
+    let layout = image.Strided<P>(7, 5, 7 * b + 3, 3)?;
+    let n = layout.End() + 5;
+    let size = n + 11;
+    AssertEq(Len(input), n + count * size);
+    var data: Bytes = input[0..<n];
+    for k in 0..<count {
+        let pos = n + k * size;
+        let spec: Slice<U8> = input[pos..<pos + 11];
+        var calls = 0;
+        let value = Apply(layout, edit data, spec, b, edit calls);
+        let expected: Result<I64, Error> = match spec[8] {
+            0 => {
+                value: Ok(I64(spec[9]));
+            },
+            1 => {
+                value: Err(Error.InvalidDimensions);
+            },
+            2 => {
+                value: Err(Error.OutOfBounds);
+            },
+            3 => {
+                value: Err(Error.DimensionMismatch);
+            },
+            _ => {
+                Fail("Código inesperado");
+            }
+        };
+        if expected != value or calls != I64(spec[10]) {
+            Fail("CASE {b} {k} resultado {value} frente a {expected}, llamadas {calls} frente a {spec[10]}");
+        }
+        for i in 0..<n {
+            let want = input[pos + 11 + i];
+            if data[i] != want {
+                Fail("CASE {b} {k} byte {i} observado {data[i]} esperado {want}");
+            }
+        }
+    }
+    return Ok(());
+}
+
+pub fn Check(path: view String, selected: view String) -> Result<(), Error> with unrestricted {
+    let count = if selected == "" then 2500 else 1;
+    if selected == "" or selected == "1" {
+        Run<image.Gray8>(1, path, count)?;
+    }
+    if selected == "" or selected == "2" {
+        Run<image.GrayAlpha8>(2, path, count)?;
+    }
+    if selected == "" or selected == "3" {
+        Run<image.Rgb8>(3, path, count)?;
+    }
+    if selected == "" or selected == "4" {
+        Run<image.Rgba8>(4, path, count)?;
+    }
+    Print("Secuencias verificadas, semilla 731.");
+    return Ok(());
+}

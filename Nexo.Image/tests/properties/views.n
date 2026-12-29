@@ -1,0 +1,192 @@
+// Los casos pequeños recorren todas las vías de acceso. verify.py regenera los bytes por coordenadas.
+
+use std.core;
+use std.fs;
+use std.test;
+use image.Error;
+use image.Rect;
+use image.Pixel8;
+use image.Rgba8;
+
+fn Verify<P: Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, data: view Slice<U8>, at: view I64, step: view I64, w: view I64, h: view I64, b: view I64) -> Result<(), Error> {
+    let info = v.Info();
+    let n = w * b;
+    let count = h * n;
+    let end = at + step * (h - 1) + n;
+    AssertEq(v.Width(), w);
+    AssertEq(v.Height(), h);
+    AssertEq(info.Kind(), P.Kind());
+    AssertEq(info.Offset(), at);
+    AssertEq(info.Stride(), step);
+    AssertEq(info.RowBytes(), n);
+    AssertEq(info.ByteLen(), count);
+    AssertEq(info.Span(), end - at);
+    AssertEq(info.End(), end);
+    AssertEq(info.IsContiguous(), h == 1 or step == n);
+    match v.Contiguous() {
+        Some(line) => {
+            AssertEq(info.IsContiguous(), true);
+            AssertEq(Len(line), count);
+            for i in 0..<count {
+                AssertEq(line[i], data[at + i]);
+            }
+        },
+        None => {
+            AssertEq(info.IsContiguous(), false);
+        }
+    }
+    let compact = v.ToBuffer()?;
+    AssertEq(compact.Info().Offset(), 0);
+    AssertEq(compact.Info().Stride(), n);
+    AssertEq(compact.Info().End(), count);
+    let independent = compact.AsView();
+    for y in 0..<h {
+        let row = v.Row(y)?;
+        AssertEq(Len(row), n);
+        for x in 0..<w {
+            var raw: Array<U8, length: 4> = [0, 0, 0, 0];
+            for k in 0..<b {
+                let i = x * b + k;
+                AssertEq(row[i], data[at + y * step + i]);
+                raw[k] = row[i];
+            }
+            AssertEq(v.Get(x, y)?.Pack(), raw);
+            AssertEq(independent.Get(x, y)?.Pack(), raw);
+        }
+    }
+    return Ok(());
+}
+
+fn Write<P: Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, b: view I64, outputs: edit Bytes, expanded: edit Bytes) -> Result<(), Error> {
+    let compact = v.ToBuffer()?;
+    let packed = move compact.IntoBytes();
+    edit outputs.Append(packed);
+    let rgba = v.ToRgba8()?;
+    let flat = move rgba.IntoBytes();
+    edit expanded.Append(flat);
+
+    let w = v.Width();
+    let h = v.Height();
+    let target = image.Strided<P>(w, h, w * b + 5, 7)?;
+    let target4 = image.Strided<Rgba8>(w, h, w * 4 + 7, 9)?;
+    var out = core.FillList(U8(165), target.End() + 11);
+    var out4 = core.FillList(U8(165), target4.End() + 13);
+    var expected = out;
+    var expected4 = out4;
+    for y in 0..<h {
+        for i in 0..<w * b {
+            expected[7 + y * (w * b + 5) + i] = packed[y * w * b + i];
+        }
+        for i in 0..<w * 4 {
+            expected4[9 + y * (w * 4 + 7) + i] = flat[y * w * 4 + i];
+        }
+    }
+    target.CopyFrom(edit out, v)?;
+    image.ExpandInto(v, target4, edit out4)?;
+    AssertEq(out, expected);
+    AssertEq(out4, expected4);
+
+    var calls = 0;
+    var valid = true;
+    let bytes = w * b;
+    target.EditRows(edit out, fn [edit calls, edit valid, view bytes](y: view I64, row: edit Slice<U8>) {
+        if y != calls or Len(row) != bytes {
+            valid = false;
+        }
+        calls += 1;
+        for i in 0..<Len(row) {
+            row[i] = U8((y + 3 * i) % 256);
+        }
+    })?;
+    AssertEq(calls, h);
+    AssertEq(valid, true);
+    for y in 0..<h {
+        for i in 0..<bytes {
+            expected[7 + y * (bytes + 5) + i] = U8((y + 3 * i) % 256);
+        }
+    }
+    AssertEq(out, expected);
+    return Ok(());
+}
+
+fn Case<P: Pixel8 and Copy and SuspendSafe>(w: view I64, h: view I64, b: view I64, pad: view I64, outputs: edit Bytes, expanded: edit Bytes) -> Result<(), Error> {
+    let step = w * b + pad;
+    let end = 3 + step * (h - 1) + w * b;
+    let x = if w > 2 then 1 else 0;
+    let y = if h > 2 then 1 else 0;
+    let cw = if w > 2 then w - 2 else 1;
+    let ch = if h > 2 then h - 2 else 1;
+    let rect = Rect(x, y, cw, ch);
+    let origin = 3 + y * step + x * b;
+    let layout = image.Strided<P>(w, h, step, 3)?;
+    var data = core.FillList(U8(165), end);
+    var fixed: Array<U8, length: 1280> = core.FillArray(U8(165));
+    for j in 0..<h {
+        for i in 0..<w {
+            for k in 0..<b {
+                let zero = (b == 2 or b == 4) and i == x and j == y and k == b - 1;
+                let c = if zero then U8(0) else U8((11 + 17 * i + 37 * j + 61 * k) % 256);
+                let index = 3 + j * step + i * b + k;
+                data[index] = c;
+                fixed[index] = c;
+            }
+        }
+    }
+    match layout.Bind(data[0..<end - 1]) {
+        Ok(_) => {
+            Fail("Se aceptó un respaldo corto.");
+        },
+        Err(e) => {
+            AssertEq(e, Error.BufferTooShort);
+        }
+    }
+    let full = layout.Bind(data)?;
+    Verify(full, data, 3, step, w, h, b)?;
+    let crop = full.Sub(rect)?;
+    Verify(crop, data, origin, step, cw, ch, b)?;
+    let inset = full.Sub(Rect(x, y, w - x, h - y))?;
+    let nested = inset.Sub(Rect(0, 0, cw, ch))?;
+    Verify(nested, data, origin, step, cw, ch, b)?;
+    let padded = layout.Bind(fixed)?;
+    Verify(padded.Sub(rect)?, data, origin, step, cw, ch, b)?;
+    let cut = layout.Bind(fixed[0..<end])?;
+    Verify(cut, data, 3, step, w, h, b)?;
+    Write(crop, b, edit outputs, edit expanded)?;
+    return Ok(());
+}
+
+fn Cases<P: Pixel8 and Copy and SuspendSafe>(b: view I64, outputs: edit Bytes, expanded: edit Bytes) -> Result<(), Error> {
+    for w in [1, 2, 5, 17, 31] {
+        for h in [1, 2, 4, 9] {
+            for pad in [0, 1, 3, 17] {
+                Case<P>(w, h, b, pad, edit outputs, edit expanded)?;
+            }
+        }
+    }
+    return Ok(());
+}
+
+pub fn Check(path: view String) -> Result<(), Error> with unrestricted {
+    var outputs: Bytes = [];
+    var expanded: Bytes = [];
+    Cases<image.Gray8>(1, edit outputs, edit expanded)?;
+    Cases<image.GrayAlpha8>(2, edit outputs, edit expanded)?;
+    Cases<image.Rgb8>(3, edit outputs, edit expanded)?;
+    Cases<Rgba8>(4, edit outputs, edit expanded)?;
+    AssertEq(Len(outputs), 21560);
+    AssertEq(Len(expanded), 34496);
+    test.Value(fs.WriteBytes("{path}/crops.bin", outputs));
+    test.Value(fs.WriteBytes("{path}/expanded.bin", expanded));
+    Print("320 recortes. Bytes directos: {Len(outputs)}, en RGBA: {Len(expanded)}.");
+    return Ok(());
+}
+
+fn TestMinimal() -> Result<(), Error> {
+    var outputs: Bytes = [];
+    var expanded: Bytes = [];
+    Case<Rgba8>(5, 4, 4, 3, edit outputs, edit expanded)?;
+    let expected: Bytes = [65, 126, 187, 0, 82, 143, 204, 9, 99, 160, 221, 26, 102, 163, 224, 29, 119, 180, 241, 46, 136, 197, 2, 63];
+    AssertEq(outputs, expected);
+    AssertEq(expanded, expected);
+    return Ok(());
+}

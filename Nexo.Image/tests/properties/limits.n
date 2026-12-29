@@ -1,0 +1,232 @@
+// Rechazos observables, orden, límites de I64 y validación de vectores independientes.
+
+use std.core;
+use std.fs;
+use std.parse;
+use std.test;
+use image.Error;
+use image.Limits;
+use image.Rect;
+use image.Gray8;
+use image.Rgb8;
+use image.Rgba8;
+use image.Pixel8;
+
+const max: I64 = comptime 9223372036854775807;
+const min: I64 = comptime -9223372036854775807 - 1;
+
+fn Reject<T>(result: move Result<T, Error>, expected: view Error) {
+    match result {
+        Ok(_) => {
+            Fail("Se esperaba el error {expected}.");
+        },
+        Err(e) => {
+            AssertEq(e, expected);
+        }
+    }
+}
+
+fn TestOverflow() -> Result<(), Error> {
+    let giant = Limits(max, max, max, max);
+    Reject(image.Tight<Rgba8>(2305843009213693952, 1), Error.SizeOverflow);
+    Reject(image.Tight<Gray8>(max, 2), Error.SizeOverflow);
+    Reject(image.Tight<Rgba8>(2, 1152921504606846976), Error.SizeOverflow);
+    Reject(image.Strided<Gray8>(1, 2, max, 0), Error.SizeOverflow);
+    Reject(image.Strided<Gray8>(1, 1, max, max), Error.SizeOverflow);
+    Reject(image.Strided<Gray8>(1, 1, 0, -1), Error.InvalidOffset);
+    Reject(image.Strided<Gray8>(1, -1, 0, -1), Error.InvalidDimensions);
+    Reject(image.Strided<Gray8>(1, -1, 0, -1, Limits(-1, -1, -1, -1)), Error.InvalidLimits);
+    Reject(image.Strided<Rgba8>(max, 1, 0, 0), Error.InvalidStride);
+    Reject(image.Strided<Rgba8>(max, 1, 1, 0), Error.SizeOverflow);
+    Reject(image.Strided<Rgba8>(3, 1, 11, 0), Error.InvalidStride);
+    let compact = image.Tight<Gray8>(max, 1, giant)?;
+    AssertEq(compact.End(), max);
+    AssertEq(compact.Sub(Rect(max - 1, 0, 1, 1))?.End(), max);
+    let huge = image.Strided<Gray8>(1, 1, max, max - 1)?;
+    AssertEq(huge.Span(), 1);
+    AssertEq(huge.End(), max);
+    let single = image.Strided<Gray8>(1, 1, max, 0)?;
+    AssertEq(single.IsContiguous(), true);
+    AssertEq(single.Sub(Rect(0, 0, 1, 1))?.Stride(), max);
+    var byte: Bytes = [42];
+    Reject(huge.Bind(byte), Error.BufferTooShort);
+    Reject(huge.Set(edit byte, 0, 0, Gray8(31)), Error.BufferTooShort);
+    AssertEq(single.Bind(byte)?.Get(0, 0)?, Gray8(42));
+    single.EditRows(edit byte, fn(y: view I64, row: edit Slice<U8>) {
+        row[0] = 7;
+    })?;
+    single.CopyWithin(edit byte, Rect(0, 0, 1, 1), 0, 0)?;
+    let out = single.Bind(byte)?.ToRgba8()?;
+    AssertEq(out.AsView().Get(0, 0)?, Rgba8(7, 7, 7, 255));
+    Reject(single.Sub(Rect(1, max, 0, 2)), Error.InvalidDimensions);
+    for bad in [min, -1, 1, max - 1, max] {
+        Reject(single.Sub(Rect(bad, 0, 1, 1)), Error.OutOfBounds);
+        Reject(single.Sub(Rect(0, bad, 1, 1)), Error.OutOfBounds);
+        Reject(single.Bind(byte)?.Get(bad, 0), Error.OutOfBounds);
+        Reject(single.Bind(byte)?.Get(0, bad), Error.OutOfBounds);
+        Reject(single.Bind(byte)?.Row(bad), Error.OutOfBounds);
+        Reject(single.Set(edit byte, bad, 0, Gray8(0)), Error.OutOfBounds);
+        Reject(single.CopyWithin(edit byte, Rect(0, 0, 1, 1), 0, bad), Error.OutOfBounds);
+        AssertEq(byte[0], U8(7));
+    }
+    return Ok(());
+}
+
+fn TestLimits() -> Result<(), Error> {
+    let standard = image.DefaultLimits();
+    AssertEq(standard, Limits(32768, 32768, 67108864, 268435456));
+    let largest = image.Tight<Rgba8>(8192, 8192)?;
+    AssertEq(largest.End(), standard.MaxBytes);
+    Reject(image.Strided<Rgba8>(8192, 8192, 32769, 0), Error.ByteLimit);
+    Reject(image.New<Rgba8>(max, 1), Error.SizeOverflow);
+    Reject(image.New<Rgba8>(8192, 8192, Limits(8192, 8192, 67108864, 268435455)), Error.ByteLimit);
+    Reject(image.New<Gray8>(max, 1), Error.WidthLimit);
+    let w = 32769;
+    Reject(image.Tight<Gray8>(w, 1), Error.WidthLimit);
+    let custom = Limits(w, 1, w, w);
+    let own = image.New<Gray8>(w, 1, custom)?;
+    let full = own.AsView();
+    let sub = full.Sub(Rect(0, 0, w, 1))?;
+    AssertEq(sub.Width(), w);
+    AssertEq(sub.Get(w - 1, 0)?, Gray8(0));
+    Reject(sub.ToBuffer(), Error.WidthLimit);
+    Reject(sub.ToRgba8(custom), Error.ByteLimit);
+    AssertEq(sub.ToBuffer(custom)?.Width(), w);
+    let limits = Limits(2, 2, 4, 12);
+    let src = image.New<Rgb8>(2, 2, limits)?;
+    Reject(src.AsView().ToRgba8(limits), Error.ByteLimit);
+    Reject(src.AsView().ToBuffer(Limits(2, 2, 4, 11)), Error.ByteLimit);
+    Reject(src.AsView().ToBuffer(Limits(1, 1, 3, 11)), Error.WidthLimit);
+    Reject(src.AsView().ToBuffer(Limits(2, 1, 3, 11)), Error.HeightLimit);
+    Reject(src.AsView().ToBuffer(Limits(2, 2, 3, 11)), Error.PixelLimit);
+    Reject(image.Adopt<Gray8>(2, 1, [1]), Error.LengthMismatch);
+    Reject(image.Adopt<Gray8>(2, 1, [1, 2, 3]), Error.LengthMismatch);
+    Reject(image.Adopt<Gray8>(3, 1, [1], limits), Error.WidthLimit);
+    return Ok(());
+}
+
+fn TestEdits() -> Result<(), Error> {
+    let l = image.Strided<Gray8>(2, 2, 5, 2)?;
+    let r = image.Strided<Rgba8>(2, 2, 9, 1)?;
+    let input: Bytes = [4];
+    let src = image.Tight<Gray8>(1, 1)?.Bind(input)?;
+    let before: Bytes = [0, 1, 2, 3, 4, 5, 6, 7];
+    var data = before;
+    var calls = 0;
+    Reject(l.Set(edit data, -1, 2, Gray8(8)), Error.BufferTooShort);
+    Reject(l.Fill(edit data, Gray8(8)), Error.BufferTooShort);
+    Reject(l.CopyFrom(edit data, src), Error.BufferTooShort);
+    Reject(l.CopyWithin(edit data, Rect(-1, 2, 0, 1), 0, 0), Error.BufferTooShort);
+    Reject(image.ExpandInto(src, r, edit data), Error.BufferTooShort);
+    Reject(l.EditRows(edit data, fn [edit calls](y: view I64, row: edit Slice<U8>) {
+        calls += 1;
+    }), Error.BufferTooShort);
+    AssertEq(data, before);
+    var storage = core.FillList(U8(37), 32);
+    let unedited = storage;
+    Reject(l.Set(edit storage, 2, 0, Gray8(33)), Error.OutOfBounds);
+    Reject(l.CopyFrom(edit storage, src), Error.DimensionMismatch);
+    Reject(image.ExpandInto(src, r, edit storage), Error.DimensionMismatch);
+    Reject(l.CopyWithin(edit storage, Rect(2, 2, 0, 0), -1, -1), Error.InvalidDimensions);
+    Reject(l.CopyWithin(edit storage, Rect(2, 2, 1, 1), -1, -1), Error.OutOfBounds);
+    Reject(l.CopyWithin(edit storage, Rect(0, 0, 2, 1), 1, 0), Error.OutOfBounds);
+    AssertEq(storage, unedited);
+    var owner = image.New<Gray8>(2, 2)?;
+    edit owner.Fill(Gray8(58));
+    let unchanged: Bytes = [58, 58, 58, 58];
+    Reject(edit owner.Set(0, 2, Gray8(1)), Error.OutOfBounds);
+    Reject(edit owner.FillRect(Rect(0, 0, 1, 3), Gray8(0)), Error.OutOfBounds);
+    Reject(edit owner.CopyFrom(src, max, 1), Error.OutOfBounds);
+    Reject(edit owner.CopyWithin(Rect(0, 0, 2, 2), 0, 1), Error.OutOfBounds);
+    for bad in [Rect(0, 0, 0, 1), Rect(0, 0, 3, 1), Rect(max, 0, 1, 1)] {
+        let expected = if bad.Width == 0 then Error.InvalidDimensions else Error.OutOfBounds;
+        Reject(edit owner.EditRows(bad, fn [edit calls](y: view I64, row: edit Slice<U8>) {
+            row[0] = 0;
+            calls += 1;
+        }), expected);
+    }
+    AssertEq(move owner.IntoBytes(), unchanged);
+    AssertEq(calls, 0);
+    return Ok(());
+}
+
+fn Numbers(line: view String) -> List<I64> {
+    var numbers: List<I64> = [];
+    for field in line.Split(",") {
+        edit numbers.Push(test.Value(parse.I64(field)));
+    }
+    return move numbers;
+}
+
+fn Expect<P>(result: move Result<image.Layout<P>, Error>, n: view Slice<I64>) {
+    match result {
+        Err(e) => {
+            let codes = [Error.InvalidLimits, Error.InvalidDimensions, Error.InvalidOffset, Error.InvalidStride, Error.SizeOverflow, Error.WidthLimit, Error.HeightLimit, Error.PixelLimit, Error.ByteLimit, Error.OutOfBounds];
+            if n[0] < 1 or n[0] > Len(codes) {
+                Fail("Rechazo inesperado {e}");
+            }
+            AssertEq(e, codes[n[0] - 1]);
+        },
+        Ok(l) => {
+            AssertEq(n[0], 0);
+            AssertEq(l.Width(), n[1]);
+            AssertEq(l.Height(), n[2]);
+            AssertEq(l.Stride(), n[3]);
+            AssertEq(l.Offset(), n[4]);
+            AssertEq(l.RowBytes(), n[5]);
+            AssertEq(l.ByteLen(), n[6]);
+            AssertEq(l.Span(), n[7]);
+            AssertEq(l.End(), n[8]);
+            AssertEq(l.IsContiguous(), n[9] == 1);
+        }
+    }
+}
+
+fn Describe<P: Pixel8 and Copy and SuspendSafe>(n: view Slice<I64>) {
+    let limits = Limits(n[6], n[7], n[8], n[9]);
+    if n[0] == 0 {
+        Expect(image.Tight<P>(n[2], n[3], limits), n[10..<Len(n)]);
+    } else {
+        Expect(image.Strided<P>(n[2], n[3], n[4], n[5], limits), n[10..<Len(n)]);
+    }
+}
+
+pub fn Vectors(path: view String) -> Result<(), Error> with unrestricted {
+    let layouts = test.Value(fs.ReadLines("{path}/layouts.csv"));
+    for line in layouts {
+        let n = Numbers(line);
+        match n[1] {
+            1 => {
+                Describe<Gray8>(n);
+            },
+            2 => {
+                Describe<image.GrayAlpha8>(n);
+            },
+            3 => {
+                Describe<Rgb8>(n);
+            },
+            4 => {
+                Describe<Rgba8>(n);
+            },
+            _ => {
+                Fail("Formato inválido en el vector");
+            }
+        }
+    }
+    let parent = image.Strided<Rgba8>(5, 4, 23, 3)?;
+    let rects = test.Value(fs.ReadLines("{path}/rects.csv"));
+    for line in rects {
+        let n = Numbers(line);
+        Expect(parent.Sub(Rect(n[0], n[1], n[2], n[3])), n[4..<Len(n)]);
+    }
+    AssertEq(Len(rects), 14641);
+    Print("Geometrías: {Len(layouts)}, rectángulos: {Len(rects)}.");
+    return Ok(());
+}
+
+pub fn Check() -> Result<(), Error> with unrestricted {
+    TestOverflow()?;
+    TestLimits()?;
+    TestEdits()?;
+    return Ok(());
+}

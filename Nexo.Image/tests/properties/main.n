@@ -1,0 +1,26 @@
+// Pruebas públicas del paquete desde una dependencia local. tests/verify.py prepara las entradas.
+use std.cli;
+mod pixels;
+mod sequence;
+mod limits;
+mod views;
+mod overlap;
+
+fn Main() -> Result<(), image.Error> {
+    let mode = cli.Get(0).Or("quick");
+    if mode == "case" {
+        return sequence.Check(cli.Get(1).Or("."), cli.Get(2).Or(""));
+    }
+    limits.Check()?;
+    if mode == "limits" {
+        return limits.Vectors(cli.Get(1).Or("."));
+    }
+    pixels.Laws(mode == "all")?;
+    overlap.Check(mode == "all")?;
+    if mode == "all" {
+        views.Check(cli.Get(1).Or("."))?;
+        sequence.Check(cli.Get(1).Or("."), "")?;
+    }
+    Print("Propiedades verificadas.");
+    return Ok(());
+}
