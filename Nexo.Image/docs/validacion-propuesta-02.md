@@ -1,5 +1,37 @@
 # Nexo.Image 0.2.0 · validación independiente de la propuesta
 
+**PASS de B sobre `90267b7962c748cfa34cd27210e95ec8662e8823`, 29 de diciembre de 2026.** La [propuesta revisada](propuesta-02.md) resuelve B1 y B2. C puede implementar la segunda etapa. El SHA-256 del documento revisado es `0e760cd63ffe2c3a63186ae11a6b3d357248f542d07b740d5d30990d46549149`. El [dictamen inicial](#dictamen-inicial) conserva las reproducciones y la evidencia del resto de los contratos. La regla vigente para bilineal y área es la de razones enteras que adoptó A.
+
+## B1 cerrado · pesos racionales y cobertura cero
+
+El divisor por eje es a lo sumo `2³¹`. El divisor conjunto puede **igualar** `2⁶²`, en particular en un giro bilineal. La cota estricta de las razones del §5 se refiere a las coordenadas de un eje. Cada peso producto cabe en I64. El riesgo de desbordamiento está en multiplicar después por el alfa y el canal. Comprobé las dos rutas de cálculo del [§3](propuesta-02.md#pesos-racionales-y-mitades-exactas).
+
+- El cociente de `2⁶³−1` entre 130.050 es 70.921.738.076.545 y el resto 98.557. Hasta ese divisor inclusive cabe el doble del numerador máximo en I64. Con el siguiente divisor ya puede desbordar.
+- En base `2³²`, el producto de la parte baja por 65.025 llega a 279.280.248.357.375, menor que `2⁴⁸`. Tras normalizar cada término sólo se suman partes bajas menores que la base. Todas las contribuciones son no negativas. La parte alta acumulada máxima es 69.820.062.105.600, menor que `2⁴⁶`. Para el redondeo se cumple `2X < 2⁷⁹` y `509Y < 2⁷⁹`. Comparar `2X` con `(2k−1)Y` equivale a comprobar si la razón alcanza `k−1/2`. Ocho decisiones bastan para escoger entre 0 y 255. La rama de alfa cero se resuelve antes de dividir el color por la cobertura.
+- En Nexo 0.9.0 de las dos revisiones del compilador indicadas más abajo escribí una sonda aritmética independiente sin dependencias de imagen. El acumulador por pares, la bisección y la vía corta por cociente y resto pasaron `no_alloc, no_io, no_block, no_suspend`. La lectura y escritura de vectores se hicieron fuera de esas funciones. Las cinco sondas mínimas dieron `[255, 1, 0, 25, 1]`. Para el F64 inmediatamente anterior a 0,5 comprobé que sumarle 0,5 arroja 1, mientras que comparar la parte fraccionaria con 0,5 conserva la decisión correcta.
+
+Con Python 3.12.14 generé los 10.000 casos de `Random(20732)` del §6. Calculé el alfa y el gris asociado con `Fraction` y elegí entre piso y techo por distancia, con empate a favor del techo. La salida YA de 20.000 bytes dio SHA-256 `cefe36434905870468489b2e70958ad249f077e30233c384f5fb9410bf36085f`.
+
+Añadí **5.069 casos**. Para cada divisor en 1, 2, 3, 10, 16, el umbral y sus dos vecinos, `2⁶²−1` y `2⁶²`, probé siete repartos entre dos muestras, incluidos los extremos y la mitad con sus vecinos, cruzados con 36 pares de bytes de color o de cobertura. Añadí el acarreo de pesos `D−1,1` con muestras máximas. Los otros 19 casos corresponden a los 16 centros de la expansión de un YA 3 × 3 a +17° con borde cero y a las tres regresiones de B1. Para los divisores admitidos por la ruta corta contrasté también esa ruta con la ancha. **Los 30.138 bytes de los 15.069 casos coincidieron en intérprete y optimizado en ambos compiladores**, con SHA-256 `58dadc6cca40fb984ea61f50bb70fa2bfc2ea4cdc4453d23666e2a301f860a80`.
+
+En el YA de 2 a 5 el primer peso en x=3 es ahora exactamente 1/10. Con alfa 5 da (255,1) y con 4 da (0,0) tanto en codificado como en luz lineal. El color se divide por la cobertura previa al redondeo. En `b` recalculé los pesos por resto entero con divisores 2.048 y 1.536, conservando los índices recortados en los bordes. El rojo en (1,1) dio 25. Los 2.359.296 bytes coincidieron con los dos motores y la huella completa del piloto. En área repetí las 2.176 posiciones de salida de los pares de longitudes de 1 a 16. Los numeradores sumaron el divisor y las razones coincidieron con las intersecciones exactas. El §6 también fija la rama vinculante del modelo F64 para los filtros restantes y exige registrar los cruces de umbral con la referencia de alta precisión.
+
+## B2 cerrado · seis controles de memoria
+
+Regeneré el calendario y volví a obtener las dos huellas del §7, los 406 identificadores únicos, 58 descartes y 348 mediciones. Extraje en su orden los **42 hijos** de las rutas de control, seis descartes y 36 medidos. Los ejecuté con el PID del motor transmitido por tubería, señales A B P W E S F, CPU 3 para el hijo y 0 para el coordinador. En Nexo usé `Sub` y `Layout.CopyFrom` de 0.1.0 como prueba de preparación de los dos respaldos de `c`. En OpenCV usé `Mat(roi).copyTo`. En Rust usé `imageops::invert`, una segunda inversión para restaurar la entrada antes de E y comprobación de todos los bytes al final. Las sumas se calcularon sobre el índice activo del §7, aparte del calentamiento.
+
+| Motor y control | Bytes tocados en P | Ciclos n / 2n | Mediana anónima P−B en KiB, n / 2n | Suma n / 2n |
+|---|---:|---:|---:|---:|
+| Nexo · c | 6.011.638 | 16 / 32 | 5.876 / 5.876 | 2.608 / 4.064 |
+| OpenCV · c | 6.011.638 | 16 / 32 | 5.876 / 5.876 | 2.608 / 4.064 |
+| Rust · i | 8.294.400 | 4 / 8 | 8.104 / 8.104 | 539 / 1.108 |
+
+En las seis combinaciones pasaron las seis lecturas. El intercambio y los cambios anónimos S−E y F−S fueron cero. En Rust la longitud y la capacidad permanecieron en 8.294.400 bytes. Probé además con datos sintéticos la falta de una lectura y los límites inclusivos de ±10 %. La primera comprobación sintética con el factor binario `1.1` introdujo un error en la propia frontera. Repetí el control con fracciones exactas. La comparación `10·abs(1024·mediana−bytes) ≤ bytes` acepta ambos límites y rechaza medio KiB fuera. Si el control falla queda incierta la RAM del motor y la escala afectados, incluidos sus contrastes.
+
+La revisión conserva la API, los presupuestos, los cinco consumidores y la auditoría histórica. Las sondas verifican la viabilidad de las nuevas reglas. C y D deben comprobarlas en las transformaciones finales y en sus respectivas campañas, manteniendo separados los datos de este piloto.
+
+## Dictamen inicial
+
 **FAIL de B sobre `35f1ac8382575047b35672b81d609b29ac639ed0`, 29 de diciembre de 2026.** La [propuesta](propuesta-02.md) cubre las operaciones de la [segunda etapa](propuesta.md#etapa-2--transformar-sin-confundir-lectura-y-escritura). Hay dos bloqueos antes de C. El cálculo literal del bilineal incumple la igualdad que exige el banco y el control de páginas no alcanza a Rust. Ambos tienen soluciones comprobadas sin cambiar las operaciones ni el calendario.
 
 La propuesta leída tiene SHA-256 `c91dbb88a678315cdeb885c52d8471421b5a697c8425fa9e14763ba75d88f4b4`. Partí de una exportación propia de `05bb3698cb5275b26b578b223573c4d8287f38d5`. Escribí en un directorio temporal un consumidor Nexo, modelos numéricos y adaptadores nuevos para Rust y OpenCV. Las mediciones siguientes corresponden al piloto externo y a controles de viabilidad. El producto 0.2.0 queda pendiente de implementación.
