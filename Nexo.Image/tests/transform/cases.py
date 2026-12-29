@@ -174,6 +174,21 @@ def filters():
                 yield Case('sharp', src, [(10, r, sigma, t, edge)], 2, linear)
         for op in [(6, 16., 1.), (6, 0., -1.), (6, 1.25, -.125), (7,)]:
             yield Case('point', src, [op], 1, linear)
+    for w, edge in product((127, 128, 129, 257), range(3)):
+        gray = pattern(w, 7, 1)
+        for r in (1, 3, 64):
+            yield Case('block', gray, [(9, r, 1., edge)], 2)
+            yield Case('block', gray, [(10, r, 1., .5, edge)], 2)
+        for b in (1, 3):
+            src = pattern(w, 7, b)
+            yield Case('block', src, [(8, *K, edge)], 2)
+            if edge == 0:
+                yield Case('double', src, [(2, 2*w, 14, 1)], 2)
+        for factor in (1, 3, 4):
+            if edge == 0:
+                yield Case('repeat', gray, [(2, factor*w, 23, 0)], 2)
+    for b, linear in product(range(1, 5), (True, False)):
+        yield Case('levels-copy', pattern(31, 5, b), [(6, 1., 0.)], 2, linear)
     a = pattern(7, 5, 4)
     yield Case('crop-blur', a, [(0, 1, 1, 3, 3), (9, 2, 1., 0)])
     yield Case('blur-crop', a, [(9, 2, 1., 0), (0, 1, 1, 3, 3)])

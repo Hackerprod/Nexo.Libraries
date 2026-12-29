@@ -5,6 +5,7 @@ use std.math;
 use package.geometry.Region;
 use package.mapping;
 use package.color;
+use package.interior;
 use package.Rect;
 use package.Edge;
 
@@ -22,9 +23,16 @@ pub fn Accumulate(sums: edit Array<F64, length: 4>, input: view Slice<U8>, i: vi
 pub fn Convolve(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, k: view Array<F64, length: 9>, edge: view Edge, linear: view Bool) with no_alloc, no_io, no_block, no_suspend {
     let colors = color.Colors(src.Channels);
     let alpha = src.Channels > colors;
+    let middle = not linear and not alpha and v.Width > 2 and v.Height > 2;
+    if middle {
+        interior.Kernel(src, input, dst, edit data, v, k);
+    }
     for y in v.Y..<v.Y + v.Height {
         let rows: Array<I64, length: 3> = [mapping.Neighbor(y, 1, src.Height, edge), y, mapping.Neighbor(y, -1, src.Height, edge)];
-        for x in v.X..<v.X + v.Width {
+        let sides = middle and y > v.Y and y < v.Y + v.Height - 1;
+        let width = if sides then 2 else v.Width;
+        for col in 0..<width {
+            let x = if sides and col == 1 then v.X + v.Width - 1 else v.X + col;
             let columns: Array<I64, length: 3> = [mapping.Neighbor(x, 1, src.Width, edge), x, mapping.Neighbor(x, -1, src.Width, edge)];
             var sums: Array<F64, length: 4> = [0.0, 0.0, 0.0, 0.0];
             for j in 0..<3 {
@@ -97,6 +105,10 @@ fn Unsharp(input: view Slice<U8>, p: view I64, data: edit Slice<U8>, q: view I64
 // Un amount negativo representa Blur. En Sharpen se conserva la cobertura original.
 pub fn Gaussian(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, f: edit Slice<F64>, r: view I64, sigma: view F64, amount: view F64, edge: view Edge, linear: view Bool) with no_alloc, no_io, no_block, no_suspend {
     Normalize(edit f, r, sigma);
+    if src.Channels == 1 and not linear and v.Width == src.Width and v.Height == src.Height and src.Width > 2 * r {
+        interior.Gray(src, input, dst, edit data, edit f, r, amount, edge);
+        return;
+    }
     let k = 2 * r + 1;
     let b = src.Channels;
     let colors = color.Colors(b);

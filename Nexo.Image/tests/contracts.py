@@ -9,7 +9,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT/'tests'/'transform'
 OLD = ('examples/consumer', 'examples/uses', 'tests/storage', 'tests/properties', 'bench/nexo', 'bench/apps')
-NEW = ('examples/transform', 'tests/transform')
+NEW = ('examples/transform', 'tests/transform', 'bench/transform/nexo')
 EFFECTS = {'no_io', 'no_suspend', 'no_block'}
 FIXED = EFFECTS | {'no_alloc'}
 UI = 'sha256:f833ddea603cbdfe8ac63cde1823895320c454f9e609eda65fe20e6a2745dfc7'

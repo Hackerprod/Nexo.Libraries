@@ -85,7 +85,8 @@ def compatibility(tmp):
         foundation.run('nexo', 'build', *foundation.FLAGS, '-o', exe, cwd=cwd)
         expected = foundation.run('nexo', 'run', '--no-hot', cwd=cwd).stdout
         assert foundation.run(exe, cwd=cwd).stdout == expected
-        foundation.run(exe, 'all', cwd=cwd)
+        if project != 'bench/transform/nexo':
+            foundation.run(exe, 'all', cwd=cwd)
     private.verify(tmp, quick=True)
 
 

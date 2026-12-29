@@ -26,6 +26,8 @@
         "filters.Normalize",
         "filters.Unsharp",
         "geometry.Channels",
+        "interior.Line",
+        "interior.Ratios",
         "mapping.Expanded",
         "mapping.Hull",
         "mapping.Mirror",
@@ -146,6 +148,10 @@
         "geometry.Region.Span",
         "geometry.Region.Sub",
         "geometry.Validate",
+        "interior.Gray",
+        "interior.Kernel",
+        "interior.Repeat",
+        "interior.Twice",
         "mapping.Axis.Weight",
         "mapping.Ceil",
         "mapping.Cross",
@@ -669,5 +675,56 @@
       ]
     },
     "allocations": {}
+  },
+  "bench/transform/nexo": {
+    "allocations": {},
+    "symbols": [
+      "app_note",
+      "cli_arg",
+      "console_fill",
+      "console_find",
+      "console_take",
+      "console_write",
+      "f32_bits",
+      "f64_bits",
+      "f64_of_bits",
+      "file_open",
+      "file_write",
+      "fs_kind",
+      "list_append",
+      "list_room",
+      "mem_capacity",
+      "system_windows",
+      "text_add_bytes",
+      "text_append",
+      "text_byte_at",
+      "text_byte_len",
+      "text_find_byte",
+      "text_slice",
+      "text_to_bytes",
+      "text_word_at",
+      "time_ticks",
+      "u64_high",
+      "u64_leading",
+      "u64_trailing"
+    ],
+    "contracts": {
+      "-": [
+        "Barrier",
+        "Batch",
+        "Dump",
+        "Input",
+        "JobFor",
+        "Local",
+        "Main",
+        "Sample",
+        "Steps",
+        "TestSmall",
+        "WithInput"
+      ],
+      "no_alloc,no_block,no_io,no_suspend": [
+        "Destination"
+      ]
+    }
   }
 }

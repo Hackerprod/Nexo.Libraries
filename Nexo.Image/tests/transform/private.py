@@ -87,7 +87,8 @@ def maps(path):
 
 def tile_cases():
     for c in chain(geometry(), filters(), colors()):
-        if len(c.steps) != 1 or c.front.shape[-1] != 4 or max(c.src.shape) > 33:
+        block = c.label in ('double', 'repeat', 'block') and c.src.shape[1] == 129
+        if len(c.steps) != 1 or c.front.shape[-1] != 4 or max(c.src.shape) > 33 and not block:
             continue
         if c.steps[0][0] in [9, 10] and c.steps[0][1] == 64 and c.linear:
             continue

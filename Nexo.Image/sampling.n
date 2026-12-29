@@ -4,6 +4,7 @@ use std.math;
 use package.rows;
 use package.mapping;
 use package.color;
+use package.interior;
 use package.filters;
 use package.rational;
 use package.geometry.Region;
@@ -194,7 +195,12 @@ pub fn Resize(src: view Region, input: view Slice<U8>, dst: view Region, data: e
         Copy(src, input, dst, edit data, v, 0, 0);
         return;
     }
+    let full = v.Width == dst.Width and v.Height == dst.Height;
     if s == Sampler.Nearest {
+        if full and src.Channels == 1 and dst.Width % src.Width == 0 {
+            interior.Repeat(src, input, dst, edit data);
+            return;
+        }
         for y in v.Y..<v.Y + v.Height {
             let sy = mapping.Nearest(y, h, dst.Height);
             for x in v.X..<v.X + v.Width {
@@ -210,7 +216,11 @@ pub fn Resize(src: view Region, input: view Slice<U8>, dst: view Region, data: e
     }
     if not linear and src.Channels == colors {
         if s == Sampler.Bilinear and dst.Width == 2 * w and dst.Height == 2 * h {
-            Double(src, input, dst, edit data, v);
+            if full {
+                interior.Twice(src, input, dst, edit data);
+            } else {
+                Double(src, input, dst, edit data, v);
+            }
             return;
         }
         if s == Sampler.Area and colors == 1 and w % dst.Width == 0 and h % dst.Height == 0 and w * h <= rational.Threshold {
