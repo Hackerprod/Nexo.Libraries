@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 
 from streams import raw_valid, raw_invalid
+from wrappers import (zlib_valid, zlib_invalid, gzip_valid, gzip_invalid,
+                      ZLIB, GZIP, OPTIONAL, gzip_header)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = (1 << 26, 1 << 28, 65536, 1024, 131072)
@@ -138,19 +140,25 @@ def vectors(exe, op, valid, invalid, complete=None):
             assert got.kind == expected, (name, expected, got)
         yield name, full, got
         n = len(src)
+        first = got
+        if complete:
+            for member, outcome in complete.items():
+                if src.startswith(member):
+                    first = outcome
+                    break
         for width in WIDTHS:
             if n <= 160:
                 for cut in range(n + 1):
                     yield name, Job(op + 1, src, width, (0, cut, cut, n, n)), got
-                    if ok:
-                        yield name, Job(op, src + TAIL, width, (cut, cut, n + len(TAIL))), got
+                    if first.kind == "ok":
+                        yield name, Job(op, src + TAIL, width, (cut, cut, n + len(TAIL))), first
             else:
                 yield name, Job(op + 1, src, width, cuts_for(n, rng)), got
                 if ok:
-                    yield name, Job(op, src + TAIL, width, cuts_for(n + len(TAIL), rng)), got
+                    yield name, Job(op, src + TAIL, width, cuts_for(n + len(TAIL), rng)), first
         if ok:
             for cut in range(n, n + len(TAIL) + 1):
-                yield name, Job(op, src + TAIL, 1, (cut, n + len(TAIL))), got
+                yield name, Job(op, src + TAIL, 1, (cut, n + len(TAIL))), first
         ends = range(n) if n <= 160 else sorted({0, 1, n // 2, n - 1, n - 2})
         prefixes = [Job(op + 1, src[:i]) for i in ends]
         results = run(exe, prefixes)
@@ -201,6 +209,27 @@ def raw_limits():
         yield 'antes-de-copiar', Job(1, pair, width, (), (9, 258, 2, 0, 0)), Result('OutputLimit', 8, 0)
 
 
+def wrapper_limits():
+    yield from boundaries('zlib', 3, ZLIB, b'A', (9, 1, 1))
+    yield from boundaries('gzip', 5, GZIP, b'A', (21, 1, 1, 1, 10))
+    yield from boundaries('opciones', 5, OPTIONAL, b'A', (38, 1, 1, 1, 27))
+    yield from boundaries('doble', 5, OPTIONAL * 2, b'AA', (76, 2, 2, 2, 27))
+    members = GZIP * 1024
+    yield from boundaries('1024', 5, members, b'A' * 1024, (None, 1024, 1024, 1024, 10))
+    yield '1025', Job(5, members + GZIP), Result('MemberLimit', len(members), 0, 1025)
+    name = gzip_header(name=b'z' * 131062, crc=False)
+    yield 'nombre-largo', Job(5, name), Result('HeaderLimit', 131072, 0, 1)
+    yield 'nombre-sin-fin', Job(5, name[:-1]), Result('Truncated', 131072, 0, 1)
+    for cut in range(10):
+        yield 'presupuestos', Job(5, GZIP, 1, (cut, 21), (cut, 4, 1, 1, cut)), 'InputLimit'
+        yield 'cabecera', Job(5, GZIP, 1, (cut, 21), (21, 4, 1, 1, cut)), Result('HeaderLimit', cut, 0, 1)
+    for width in WIDTHS:
+        yield 'first-zlib', Job(2, ZLIB + TAIL, width, (), (9, 1, 1, 0, 0)), Result('ok', 9, data=b'A')
+        yield 'whole-zlib', Job(3, ZLIB + TAIL, width), Result('TrailingData', 9)
+        yield 'first-gzip', Job(4, GZIP * 2, width, (), (21, 1, 1, 1, 10)), Result('ok', 21, data=b'A')
+        yield 'diccionario', Job(3, bytes.fromhex('7820deadbeef'), width), Result('DictionaryRequired', 6, dictionary=0xdeadbeef)
+
+
 def main():
     if not __debug__:
         raise SystemExit('Se requieren las aserciones de Python.')
@@ -211,6 +240,10 @@ def main():
         exe = args.exe.resolve() if args.exe else build(tmp)
         check(exe, 'Raw', vectors(exe, 0, raw_valid(), raw_invalid()))
         check(exe, 'Límites raw', raw_limits())
+        check(exe, 'Zlib', vectors(exe, 2, zlib_valid(), zlib_invalid()))
+        complete = {src: Result('ok', len(src), data=b'A') for src in (GZIP, OPTIONAL)}
+        check(exe, 'Gzip', vectors(exe, 4, gzip_valid(), gzip_invalid(), complete))
+        check(exe, 'Límites de envolturas', wrapper_limits())
 
 
 if __name__ == '__main__':

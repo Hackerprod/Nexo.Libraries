@@ -1,5 +1,6 @@
 // Flujos DEFLATE, zlib y gzip con presupuestos explícitos.
 
+use std.core;
 pub mod binary;
 mod engine;
 
@@ -170,4 +171,25 @@ fn TestReaderStorage() -> Result<(), Error> {
     AssertEq(edit decoder.Finish(edit dst)?, Step(0, 0, Status.End));
     AssertEq(decoder.reader.Body.Payload(), bytes);
     return Ok(());
+}
+
+// Exige un archivo completo. Solo entrega la lista cuando termina la validación.
+pub fn Decode(format: view Format, input: view Slice<U8>, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend {
+    var state = NewDecoder(format, Mode.Whole, limits)?;
+    var dst = core.FillList(U8(0), 8192);
+    var output: Bytes = [];
+    var at = 0;
+    var finishing = false;
+    while true {
+        let step = if finishing then edit state.Finish(edit dst)? else edit state.Feed(input[at..<Len(input)], edit dst)?;
+        at += step.Consumed;
+        edit output.Append(dst[0..<step.Written]);
+        if step.Status == Status.End {
+            return Ok(move output);
+        }
+        if step.Status == Status.NeedInput {
+            finishing = true;
+        }
+    }
+    return Ok(move output);
 }

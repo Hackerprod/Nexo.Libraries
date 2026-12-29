@@ -140,3 +140,36 @@ fn TestRawErrors() -> Result<(), Error> {
     AssertEq(dst[0], U8(11));
     return Ok(());
 }
+
+fn TestWhole() -> Result<(), Error> {
+    var gzip: Bytes = [31, 139, 8, 0, 0, 0, 0, 0, 0, 255, 115, 4, 0, 139, 158, 217, 211, 1, 0, 0, 0];
+    let zlib: Bytes = [120, 1, 115, 4, 0, 0, 66, 0, 66, 31, 139];
+    let dict: Bytes = [120, 32, 0, 0, 0, 1];
+    let expected: Bytes = [65, 65];
+    let both = JoinLists(gzip, gzip);
+    let limits = DefaultLimits();
+    AssertEq(compression.Decode(Format.Gzip, both, limits)?, expected);
+    gzip[13] = 0;
+    let broken = JoinLists(both[0..<21], gzip);
+    AssertEq(compression.Decode(Format.Gzip, broken, limits), Err(Error(Kind.CrcMismatch, 38, 0, 2, None)));
+    AssertEq(compression.Decode(Format.Zlib, zlib, limits), Err(Error(Kind.TrailingData, 9, 0, 0, None)));
+    AssertEq(compression.Decode(Format.Zlib, dict, limits), Err(Error(Kind.DictionaryRequired, 6, 0, 0, Some(U32(1)))));
+    AssertEq(compression.Decode(Format.Zlib, dict[0..<5], limits), Err(Error(Kind.Truncated, 5, 0, 0, None)));
+    return Ok(());
+}
+
+fn TestLimits() {
+    let empty: Bytes = [];
+    let raw: Bytes = [3, 252];
+    var limits = DefaultLimits();
+    for i in 0..<5 {
+        var values = [0, 0, 0, 0, 0];
+        values[i] = -1;
+        let bad = compression.Limits(values[0], values[1], values[2], values[3], values[4]);
+        AssertEq(compression.Decode(Format.Raw, raw, bad), Err(Error(Kind.InvalidArgument, 0, 0, 0, None)));
+    }
+    limits.MaxOutput = 0;
+    AssertEq(compression.Decode(Format.Raw, raw, limits), Ok(empty));
+    limits.MaxInput = 1;
+    AssertEq(compression.Decode(Format.Raw, raw, limits), Err(Error(Kind.InputLimit, 1, 0, 0, None)));
+}
