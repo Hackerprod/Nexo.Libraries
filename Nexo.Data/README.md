@@ -93,8 +93,9 @@ nexo fmt . --check
 nexo check examples/consumer
 nexo run examples/consumer
 python3 tests/sources.py
+python3 tests/parallel_errors.py
 python3 tests/differential.py --seed 6400000
 python3 tests/resources.py
 ```
 
-Python y los motores externos solo intervienen en las pruebas y el banco. Consulta la [guía de reproducción](docs/pruebas.md) y las [muestras](bench/results/). Los pilotos usan datos sintéticos de 6.400 filas. Las cargas, la metodología y los criterios de aceptación están en la [propuesta aprobada](docs/propuesta.md).
+Python y los motores externos solo intervienen en las pruebas y el banco. Para inyectar errores de lectura, `tests/parallel_errors.py` requiere `strace` en Linux. Consulta la [guía de reproducción](docs/pruebas.md) y las [muestras](bench/results/). Los pilotos usan datos sintéticos de 6.400 filas. Las cargas, la metodología y los criterios de aceptación están en la [propuesta aprobada](docs/propuesta.md).

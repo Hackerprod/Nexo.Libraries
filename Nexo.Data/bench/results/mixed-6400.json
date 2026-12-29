@@ -3,7 +3,7 @@
     "synthetic": true,
     "profile": "mixed",
     "rows": 6400,
-    "date": "2026-12-29T03:29:08.649567+00:00",
+    "date": "2026-12-29T03:46:23.941614+00:00",
     "compiler": "nexo 0.9.0",
     "revision": "4badaa41d921902731fe644de9a8f8d27aefe680",
     "compiler_hash": {
@@ -45,6 +45,10 @@
         "bytes": 840,
         "sha256": "1f89fba905b2d89036a1aaf6de889be737569ec767dc861c08b4e22aaf65dc28"
       },
+      "nexo.toml": {
+        "bytes": 58,
+        "sha256": "c9868c26274daa98e859a1c3c6c39c8d84df380cdac8b07446b9f84dee0b8e78"
+      },
       "engine/csv.n": {
         "bytes": 16311,
         "sha256": "61251b789a91cbaef05f5a004791b804e121c3e9fcf64085e41f430ad0b4d13a"
@@ -69,9 +73,21 @@
         "bytes": 4134,
         "sha256": "b883d5b3939ce075c67ba932ebf8f981b0db692e829adbc6d8373e9581346562"
       },
+      "bench/nexo.toml": {
+        "bytes": 102,
+        "sha256": "8eaf645e4b9e74589819c67b6de6e99c38281ce541d6b31005a58d7f10cfa97a"
+      },
+      "bench/nexo.lock": {
+        "bytes": 251,
+        "sha256": "9a91ae003ba8facb9d4408464b555ba2fc711d699314e7774618bfde7c9c6999"
+      },
+      "bench/baseline.json": {
+        "bytes": 3809,
+        "sha256": "eb1a9567e084d6bb37f2788b900e38bdb75d90ed461c4b0e69446187362ff64b"
+      },
       "bench/main.n": {
-        "bytes": 12086,
-        "sha256": "bb7bc18473cd623b6b3543009a3f746e740a1d4aaeaf3d9bd153e10fef07ef47"
+        "bytes": 13929,
+        "sha256": "336d304a22d342663e766233784b1c67b82da1b674e266c97f1a38a46cc3b985"
       },
       "bench/adapter.n.in": {
         "bytes": 3622,
@@ -106,12 +122,12 @@
         "sha256": "10216a66036afc14355b9097a79f77dc2dae5a390440c59304e5c9c8c0a91aaf"
       },
       "bench/run.py": {
-        "bytes": 15782,
-        "sha256": "0d128d8e7d48011dae168e55f5e536a8d425a60e4ecaa234d7e50b18f9004514"
+        "bytes": 15881,
+        "sha256": "c1f31b26ccfe51ec44cd51d0b957244d1f47a20f262bad95ad675038ebae86cb"
       },
       "bench/verify_results.py": {
-        "bytes": 10579,
-        "sha256": "fb6d980ba014f24861a474c5e43f6d1e4a58d29185ee0802bd1bc60576ad6c2b"
+        "bytes": 18567,
+        "sha256": "4f2bbc723e1e7d4ae6ca902c887913ca5a48e11c914a713adc74ccc4cc78369c"
       }
     }
   },
@@ -135,11 +151,11 @@
             "kind": "batch",
             "hilos": 1,
             "exe": "original",
-            "listo": 0.021,
+            "listo": 0.019,
             "consultas": 0.006,
-            "total": 0.027,
+            "total": 0.026,
             "GiB": 0.024,
-            "cpu": 0.03,
+            "cpu": 0.02,
             "filas": 1200,
             "salida": "09e4cd0d72dc1073",
             "estado": 0
@@ -154,9 +170,9 @@
             "kind": "batch",
             "hilos": 1,
             "exe": "integrated",
-            "listo": 0.027,
-            "consultas": 0.006,
-            "total": 0.034,
+            "listo": 0.022,
+            "consultas": 0.005,
+            "total": 0.028,
             "GiB": 0.024,
             "cpu": 0.03,
             "filas": 1200,
@@ -173,11 +189,11 @@
             "kind": "batch",
             "hilos": 1,
             "exe": "integrated",
-            "listo": 0.035,
-            "consultas": 0.016,
-            "total": 0.051,
+            "listo": 0.022,
+            "consultas": 0.005,
+            "total": 0.027,
             "GiB": 0.024,
-            "cpu": 0.05,
+            "cpu": 0.03,
             "filas": 1200,
             "salida": "09e4cd0d72dc1073",
             "estado": 0
@@ -192,9 +208,9 @@
             "kind": "batch",
             "hilos": 1,
             "exe": "original",
-            "listo": 0.02,
+            "listo": 0.018,
             "consultas": 0.005,
-            "total": 0.025,
+            "total": 0.023,
             "GiB": 0.024,
             "cpu": 0.02,
             "filas": 1200,
@@ -236,7 +252,7 @@
         },
         "rss_kib": 12583
       },
-      "workspace_bytes": 15295555
+      "workspace_bytes": 15891499
     },
     {
       "case": "tty",
@@ -258,12 +274,12 @@
           },
           "status": 0,
           "rss_kib": 24772,
-          "elapsed_ns": 39669127,
-          "cpu_s": 0.032677,
+          "elapsed_ns": 29700182,
+          "cpu_s": 0.024697999999999998,
           "lines": 1201,
-          "eof_ns": 39485009,
-          "ready_ns": 25091190,
-          "answers_ns": 14350324,
+          "eof_ns": 29519519,
+          "ready_ns": 18520141,
+          "answers_ns": 10327004,
           "launch_dominated": false
         },
         {
@@ -275,12 +291,12 @@
           },
           "status": 0,
           "rss_kib": 25004,
-          "elapsed_ns": 37259508,
-          "cpu_s": 0.031567,
+          "elapsed_ns": 34315622,
+          "cpu_s": 0.029470999999999997,
           "lines": 1201,
-          "eof_ns": 36942289,
-          "ready_ns": 22679507,
-          "answers_ns": 13933255,
+          "eof_ns": 34029410,
+          "ready_ns": 22889009,
+          "answers_ns": 11106130,
           "launch_dominated": false
         },
         {
@@ -291,13 +307,13 @@
             "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
           },
           "status": 0,
-          "rss_kib": 24944,
-          "elapsed_ns": 44994594,
-          "cpu_s": 0.037942,
+          "rss_kib": 25004,
+          "elapsed_ns": 32261845,
+          "cpu_s": 0.027614999999999997,
           "lines": 1201,
-          "eof_ns": 44593780,
-          "ready_ns": 28811736,
-          "answers_ns": 15740681,
+          "eof_ns": 32076415,
+          "ready_ns": 21586035,
+          "answers_ns": 9741040,
           "launch_dominated": false
         },
         {
@@ -308,13 +324,13 @@
             "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
           },
           "status": 0,
-          "rss_kib": 24772,
-          "elapsed_ns": 42580172,
-          "cpu_s": 0.031515999999999995,
+          "rss_kib": 24764,
+          "elapsed_ns": 30370953,
+          "cpu_s": 0.02511,
           "lines": 1201,
-          "eof_ns": 42376384,
-          "ready_ns": 19624779,
-          "answers_ns": 22454958,
+          "eof_ns": 30114747,
+          "ready_ns": 18409243,
+          "answers_ns": 10729892,
           "launch_dominated": false
         }
       ],
@@ -323,48 +339,48 @@
           "bytes": 76,
           "ready_before_query": true,
           "status": 0,
-          "rss_kib": 20932,
-          "elapsed_ns": 15572908,
-          "cpu_s": 0.013621999999999999,
+          "rss_kib": 21060,
+          "elapsed_ns": 12814586,
+          "cpu_s": 0.011344,
           "lines": 2,
-          "eof_ns": 15269621,
-          "ready_ns": 13333461,
-          "answers_ns": 1796489
+          "eof_ns": 12657008,
+          "ready_ns": 10845687,
+          "answers_ns": 1793725
         },
         "integrated": {
           "bytes": 76,
           "ready_before_query": true,
           "status": 0,
-          "rss_kib": 21156,
-          "elapsed_ns": 17930634,
-          "cpu_s": 0.016940999999999998,
+          "rss_kib": 21164,
+          "elapsed_ns": 11864543,
+          "cpu_s": 0.010172,
           "lines": 2,
-          "eof_ns": 17739876,
-          "ready_ns": 16578164,
-          "answers_ns": 689560
+          "eof_ns": 11668868,
+          "ready_ns": 9870215,
+          "answers_ns": 1631751
         }
       },
       "before": {
         "status": 0,
         "rss_kib": 9088,
-        "elapsed_ns": 1177617,
-        "cpu_s": 0.000799,
+        "elapsed_ns": 1003854,
+        "cpu_s": 0.000762,
         "lines": 0,
-        "eof_ns": 1051476,
+        "eof_ns": 926627,
         "ready_ns": null,
         "answers_ns": null
       },
       "after": {
         "status": 0,
         "rss_kib": 9088,
-        "elapsed_ns": 1113730,
-        "cpu_s": 0.000692,
+        "elapsed_ns": 1141832,
+        "cpu_s": 0.000785,
         "lines": 0,
-        "eof_ns": 1010524,
+        "eof_ns": 989723,
         "ready_ns": null,
         "answers_ns": null
       },
-      "workspace_bytes": 15295158
+      "workspace_bytes": 15891102
     },
     {
       "case": "pipe",
@@ -385,9 +401,9 @@
             "kind": "batch",
             "hilos": 4,
             "exe": "original",
-            "listo": 0.021,
-            "consultas": 0.006,
-            "total": 0.027,
+            "listo": 0.015,
+            "consultas": 0.005,
+            "total": 0.02,
             "GiB": 0.024,
             "cpu": 0.03,
             "filas": 1200,
@@ -404,11 +420,11 @@
             "kind": "batch",
             "hilos": 4,
             "exe": "integrated",
-            "listo": 0.019,
-            "consultas": 0.011,
-            "total": 0.049,
+            "listo": 0.018,
+            "consultas": 0.002,
+            "total": 0.02,
             "GiB": 0.025,
-            "cpu": 0.04,
+            "cpu": 0.03,
             "filas": 1200,
             "salida": "09e4cd0d72dc1073",
             "estado": 0
@@ -423,11 +439,11 @@
             "kind": "batch",
             "hilos": 4,
             "exe": "integrated",
-            "listo": 0.033,
-            "consultas": 0.006,
-            "total": 0.039,
+            "listo": 0.016,
+            "consultas": 0.005,
+            "total": 0.021,
             "GiB": 0.025,
-            "cpu": 0.05,
+            "cpu": 0.03,
             "filas": 1200,
             "salida": "09e4cd0d72dc1073",
             "estado": 0
@@ -477,7 +493,7 @@
           "exe": "true",
           "listo": 0.001,
           "consultas": 0.0,
-          "total": 0.001,
+          "total": 0.002,
           "GiB": 0.012,
           "cpu": 0.0,
           "filas": 0,
@@ -486,7 +502,7 @@
         },
         "rss_kib": 12583
       },
-      "workspace_bytes": 15295158
+      "workspace_bytes": 15891102
     },
     {
       "case": "tty",
@@ -507,13 +523,13 @@
             "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
           },
           "status": 0,
-          "rss_kib": 25576,
-          "elapsed_ns": 24222504,
-          "cpu_s": 0.030525999999999998,
+          "rss_kib": 25484,
+          "elapsed_ns": 27864653,
+          "cpu_s": 0.03871,
           "lines": 1201,
-          "eof_ns": 23975621,
-          "ready_ns": 14977790,
-          "answers_ns": 7538490,
+          "eof_ns": 27677341,
+          "ready_ns": 19826892,
+          "answers_ns": 6744521,
           "launch_dominated": false
         },
         {
@@ -524,13 +540,13 @@
             "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
           },
           "status": 0,
-          "rss_kib": 25936,
-          "elapsed_ns": 25331347,
-          "cpu_s": 0.034699,
+          "rss_kib": 26064,
+          "elapsed_ns": 34562765,
+          "cpu_s": 0.052780999999999995,
           "lines": 1201,
-          "eof_ns": 25124775,
-          "ready_ns": 17630201,
-          "answers_ns": 6588317,
+          "eof_ns": 34377916,
+          "ready_ns": 25628386,
+          "answers_ns": 7661980,
           "launch_dominated": false
         },
         {
@@ -541,13 +557,13 @@
             "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
           },
           "status": 0,
-          "rss_kib": 25924,
-          "elapsed_ns": 29555968,
-          "cpu_s": 0.040383,
+          "rss_kib": 25920,
+          "elapsed_ns": 28166979,
+          "cpu_s": 0.039910999999999995,
           "lines": 1201,
-          "eof_ns": 29367233,
-          "ready_ns": 21486197,
-          "answers_ns": 6950763,
+          "eof_ns": 27901358,
+          "ready_ns": 19351534,
+          "answers_ns": 7239919,
           "launch_dominated": false
         },
         {
@@ -558,13 +574,13 @@
             "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
           },
           "status": 0,
-          "rss_kib": 25448,
-          "elapsed_ns": 26567611,
-          "cpu_s": 0.033655,
+          "rss_kib": 25576,
+          "elapsed_ns": 132043978,
+          "cpu_s": 0.13308399999999998,
           "lines": 1201,
-          "eof_ns": 26371335,
-          "ready_ns": 18388545,
-          "answers_ns": 6810101,
+          "eof_ns": 131372926,
+          "ready_ns": 122104809,
+          "answers_ns": 7814019,
           "launch_dominated": false
         }
       ],
@@ -573,48 +589,48 @@
           "bytes": 76,
           "ready_before_query": true,
           "status": 0,
-          "rss_kib": 21388,
-          "elapsed_ns": 13716438,
-          "cpu_s": 0.01565,
+          "rss_kib": 21328,
+          "elapsed_ns": 20073964,
+          "cpu_s": 0.021743,
           "lines": 2,
-          "eof_ns": 13537398,
-          "ready_ns": 12052388,
-          "answers_ns": 766917
+          "eof_ns": 19890758,
+          "ready_ns": 17153601,
+          "answers_ns": 1774896
         },
         "integrated": {
           "bytes": 76,
           "ready_before_query": true,
           "status": 0,
-          "rss_kib": 21584,
-          "elapsed_ns": 14036171,
-          "cpu_s": 0.015558,
+          "rss_kib": 21580,
+          "elapsed_ns": 14351689,
+          "cpu_s": 0.016013,
           "lines": 2,
-          "eof_ns": 13760966,
-          "ready_ns": 11331692,
-          "answers_ns": 855100
+          "eof_ns": 14169804,
+          "ready_ns": 12410541,
+          "answers_ns": 974650
         }
       },
       "before": {
         "status": 0,
         "rss_kib": 9088,
-        "elapsed_ns": 1156575,
-        "cpu_s": 0.00081,
+        "elapsed_ns": 1307322,
+        "cpu_s": 0.001089,
         "lines": 0,
-        "eof_ns": 1038467,
+        "eof_ns": 1232759,
         "ready_ns": null,
         "answers_ns": null
       },
       "after": {
         "status": 0,
         "rss_kib": 9088,
-        "elapsed_ns": 1287612,
-        "cpu_s": 0.001017,
+        "elapsed_ns": 1163916,
+        "cpu_s": 0.00095,
         "lines": 0,
-        "eof_ns": 1189975,
+        "eof_ns": 1083424,
         "ready_ns": null,
         "answers_ns": null
       },
-      "workspace_bytes": 15295158
+      "workspace_bytes": 15891102
     }
   ],
   "complete": true,

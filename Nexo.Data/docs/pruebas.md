@@ -4,7 +4,7 @@ La [propuesta](propuesta.md) fija entradas, resultados y criterios. La [validaci
 
 ## Preparar el entorno
 
-Usa Linux con `pidfd_open`, `wait4`, pseudoterminal, al menos cuatro CPU disponibles y CPython 3.12.14. Para comparar con la máquina de validación usa 16 GiB de RAM y cuota de cuatro CPU. Fija el árbol local de Hackerprod/Nexo en `4badaa41d921902731fe644de9a8f8d27aefe680` y pon el binario de esa revisión en `PATH`. Se necesita un compilador de C para `nexo build`. Las dependencias Python de los cuatro motores se instalan solo para el banco. Desde `Nexo.Data/`:
+Usa Linux con `pidfd_open`, `wait4`, pseudoterminal, al menos cuatro CPU disponibles y CPython 3.12.14. Para comparar con la máquina de validación usa 16 GiB de RAM y cuota de cuatro CPU. Fija el árbol local de Hackerprod/Nexo en `4badaa41d921902731fe644de9a8f8d27aefe680` y pon el binario de esa revisión en `PATH`. Se necesita un compilador de C para `nexo build`. Para las regresiones de E/S instala `strace` con soporte de `inject`. Las dependencias Python de los cuatro motores se instalan solo para el banco. Desde `Nexo.Data/`:
 
 ```sh
 export NEXO_REF=/ruta/al/arbol/de/Nexo
@@ -36,6 +36,7 @@ Los datos y copias temporales van a `bench/.work/`. Puedes cambiarla con `NEXO_D
 ```sh
 python3 bench/baseline.py
 python3 tests/sources.py
+python3 tests/parallel_errors.py
 python3 tests/differential.py --seed 6400000
 python3 tests/resources.py
 python3 tests/reserve.py
@@ -47,6 +48,14 @@ python3 tests/reserve.py
 - El [programa de contraste](../tests/dialect.n) compara por cada entrada corta la lectura completa, cada corte en dos, un byte por llamada, fragmentos vacíos y cortes pseudoaleatorios. Contrasta bytes de escritura y relectura, selección temprana y tardía, grupos, orden de cuatro claves y los primeros dos. Los errores incluyen código, coordenadas, nombre y límite. El intérprete se compara con la misma referencia en los 2.069 casos cortos. El binario cubre los 2.073, incluidos cuatro largos. En caso de fallo se conserva el caso individual con semilla e índice en `dialect/failure.json` y la entrada aislada en `dialect/failure.tsv`.
 - [Las pruebas de contrato](../tests/csv.n) cubren además los límites de configuración, expansión de comillas, desbordamiento sin compensación, estados fallidos, todas las medidas nulas, propiedad del bloque y prefijos de 0, 1, 30, 100 y más filas que las disponibles. El orden completo de enteros usa la ordenación estable de Nexo sobre posiciones decoradas. El caso general mezcla únicamente posiciones. El montículo compara antes de copiar y reemplaza el almacenamiento completo del candidato.
 - [reserve.py](../tests/reserve.py) compara dos copias con y sin una reserva inicial limitada a 256 posiciones del mapa entero. Sobre 8.192 filas valida cada clave y recuento. Usa una CPU, dos pasadas en orden inverso, una vuelta de calentamiento y cinco muestras por pasada. En [esta sonda](../bench/results/reserve.json), para 256 claves las medianas fueron 93.566 y 97.542 ns con y sin reserva. La diferencia es pequeña y específica del ensayo. La reserva nunca supera los máximos lógicos de grupos o bytes y solo se solicita al insertar el primer grupo entero.
+
+### Diagnósticos paralelos de C2
+
+[El consumidor del banco](../bench/main.n) devuelve en cada tarea una causa propia con la ruta, el `data.Error` completo o el código de E/S. La ventana de cuatro tareas recoge primero la de menor índice. Solo después de salir de `task.Run`, `Main` forma un diagnóstico de proceso. Así conserva la identidad del error aunque otros trabajos terminen antes o escriban otro detalle de E/S. Este manejo cubre la limitación [Hackerprod/Nexo#63](https://github.com/Hackerprod/Nexo/issues/63) con el compilador fijado.
+
+[parallel_errors.py](../tests/parallel_errors.py) comprueba literalmente estado, stderr con ruta, coordenadas o código de E/S, stdout vacío y ausencia de archivo de salida. Con uno y cuatro trabajadores repite 100 veces un error de conversión en el primer archivo afectado frente a una cabecera incorrecta posterior y 20 veces la ausencia del primero. También verifica dos archivos ausentes y errores de valor y de cierre tras un bloque de 8.192 filas en las posiciones 7 y 62. La [evidencia](../bench/results/parallel-errors.json) reúne 128 ejecuciones por configuración.
+
+Para el control de lectura anticipada usa `strace -f -yy -e trace=openat,read,close -e inject=read:error=EIO:when=2 -P archivo`. Un prefijo con error detiene la lectura tras 65.536 bytes y cierra el descriptor. Con el primer fragmento válido se observa el segundo `read` fallido, el código -9299 y el cierre del descriptor. La inyección se ejecuta fuera de todas las mediciones.
 
 ## Capacidad y coste de las copias
 
@@ -78,6 +87,7 @@ El orden de 4.096 pares retuvo 66.560 bytes antes de sellar y 99.328 después, f
 python3 bench/run.py --profile csv --rows 6400
 python3 bench/run.py --profile mixed --rows 6400 --nexo-ref "$NEXO_REF"
 python3 bench/verify_results.py --pilot
+python3 tests/verification.py
 ```
 
 Los [pilotos C](../bench/results/csv-6400.json) y [M](../bench/results/mixed-6400.json) incluyen una vuelta de calentamiento y una de comprobación por combinación. En C se seleccionaron 793 filas y 777 grupos, con los primeros identificadores 3725, 3500, 4638 y 1374. Coincidieron todos los bytes de los cinco motores en C1 a C4, incluidos los 51.200 bytes de C3. En M, tanto el control como la integración produjeron los mismos 414.815 bytes, con 40 búsquedas ausentes, a uno y cuatro trabajadores. Se verificó en ambos casos la señal de disponibilidad antes de abrir la FIFO. Estos pilotos validan el procedimiento. La evaluación de escala usa las órdenes siguientes.
@@ -89,7 +99,9 @@ python3 bench/run.py --profile mixed --nexo-ref "$NEXO_REF"
 python3 bench/verify_results.py --write
 ```
 
-El verificador sin `--pilot` exige las tres series grandes completas, huellas independientes, muestras válidas, topes de memoria y crecimiento entre escalas. `--write` guarda estadísticas y cocientes en `summary.json`. Con una carpeta de muestras alternativa, pasa `--folder` y conserva también los registros `dialect.json` y `resources.json` de la ejecución verificada.
+El verificador sin `--pilot` exige las tres series grandes completas, huellas independientes, muestras válidas, topes de memoria y crecimiento entre escalas. `--write` guarda estadísticas y cocientes en `summary.json`. Con una carpeta de muestras alternativa, pasa `--folder` y conserva también los registros `dialect.json`, `resources.json`, `parallel-errors.json` y `reserve.json` de la ejecución verificada. Los scripts de pruebas guardan cada `summary.json` en los subdirectorios `dialect`, `resources`, `errors` y `reserve` de la carpeta de trabajo, respectivamente.
+
+El verificador comprueba la lista completa de fuentes y sus huellas contra los archivos locales, las dos muestras de control por serie, los máximos de RSS y los cinco tamaños de la sonda de campos. Recalcula la cantidad y las huellas de las respuestas esperadas del dialecto a partir de celdas tipadas, sin ejecutar Data. [verification.py](../tests/verification.py) altera un único dato por copia de los pilotos y exige el rechazo de 48 controles negativos. Incluye listas vacías, huellas de código ausentes, controles de lanzamiento incoherentes y conteos de casos o memoria imposibles.
 
 ### Qué se mide
 

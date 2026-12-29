@@ -48,7 +48,8 @@ def environment(profile, rows, ref):
     source_dir(ref)
     cpu = next(line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
                if line.startswith("model name"))
-    sources = [ROOT / "data.n", ROOT / "engine.n", *sorted((ROOT / "engine").glob("*.n")),
+    sources = [ROOT / "data.n", ROOT / "engine.n", ROOT / "nexo.toml", *sorted((ROOT / "engine").glob("*.n")),
+               HERE / "nexo.toml", HERE / "nexo.lock", HERE / "baseline.json",
                HERE / "main.n", HERE / "adapter.n.in", HERE / "requirements.txt", *sorted(HERE.glob("*.py"))]
     return dict(synthetic=True, profile=profile, rows=rows, date=datetime.now(timezone.utc).isoformat(),
                 compiler=version, revision=REVISION, compiler_hash=fingerprint([Path(shutil.which("nexo"))]),
