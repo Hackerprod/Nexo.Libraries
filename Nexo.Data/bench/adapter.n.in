@@ -1,0 +1,94 @@
+// Adaptación local de CSV para otra.n (4badaa41, Apache-2.0).
+// El resto del programa y las validaciones de Keep se conservan.
+
+struct TextLayout {
+    merchantAt: U32;
+    merchantLen: U32;
+    noteAt: U32;
+    noteLen: U16;
+    end: U32;
+}
+
+fn Layout(start: view I64, merchant: view I64, note: view I64) -> Result<TextLayout,I64> {
+    let next = start.TryAdd(merchant).OrErr(3)?;
+    let end = next.TryAdd(note).OrErr(3)?;
+    return Ok(TextLayout(start.TryU32().OrErr(3)?,merchant.TryU32().OrErr(3)?,next.TryU32().OrErr(3)?,note.TryU16().OrErr(3)?,end.TryU32().OrErr(3)?));
+}
+
+fn TestDataOffsets() -> Result<(),I64> {
+    let edge = Layout(4294901759,1,65535)?;
+    AssertEq(edge.end,U32(4294967295));
+    AssertEq(edge.noteLen,U16(65535));
+    for start in [-1,4294967295,4294967296,9223372036854775807] {
+        AssertEq(Layout(start,1,0).IsErr(),true);
+    }
+    AssertEq(Layout(0,4294967296,0).IsErr(),true);
+    AssertEq(Layout(0,0,65536).IsErr(),true);
+    AssertEq(Layout(4294967294,1,1).IsErr(),true);
+    AssertEq(Layout(0,9223372036854775807,1).IsErr(),true);
+    return Ok(());
+}
+
+fn KeepBlock(p: edit Part, block: view data.Batch, processed: edit I64) -> Result<(),I64> {
+    for row in 0..<block.Len() {
+        var d = NewDraft();
+        for i in 0..<7 {
+            d.n[i] = block.Int(row,i).OrErr(3)?.OrErr(3)?;
+        }
+        d.channel = ChannelOf(block.Text(row,7).OrErr(3)?.OrErr(3)?);
+        let merchant = block.Text(row,8).OrErr(3)?.OrErr(3)?;
+        let note = block.Text(row,9).OrErr(3)?.OrErr(3)?;
+        let layout = Layout(p.texts.ByteLen(),merchant.ByteLen(),note.ByteLen())?;
+        d.merchantAt = I64(layout.merchantAt);
+        d.merchantLen = I64(layout.merchantLen);
+        d.noteAt = I64(layout.noteAt);
+        d.noteLen = I64(layout.noteLen);
+        if not Keep(edit p,d,true) { return Err(3); }
+        edit p.texts.Append(merchant);
+        edit p.texts.Append(note);
+    }
+    processed = processed.TryAdd(block.Len()).OrErr(3)?;
+    return Ok(());
+}
+
+fn CsvProblem(e: view data.Error) -> I64 {
+    match e.Code {
+        data.Code.MissingHeader or data.Code.HeaderMismatch or data.Code.WrongWidth => { return 2; },
+        data.Code.NullRequired or data.Code.InvalidValue or data.Code.OutOfRange or data.Code.Overflow => { return 3; },
+        _ => { return 1; }
+    }
+}
+
+fn DataCsv(p: edit Part, path: view String) -> Result<(),I64> {
+    var file = fs.OpenRead(path)?;
+    var fields: List<data.Field> = [];
+    for i in 0..<names.Len() {
+        edit fields.Push(data.Field(names[i],if i < 7 then data.Kind.Int else data.Kind.Text,false));
+    }
+    var reader = data.NewCsv(fields,[],[],data.DefaultOptions(),data.DefaultLimits()).OrErr(2)?;
+    var buffer: Bytes = [];
+    var processed = 0;
+    while (edit file.Read(edit buffer,most:65536)?) > 0 {
+        var at = 0;
+        while at < buffer.Len() {
+            match edit reader.Feed(buffer[at..<buffer.Len()]) {
+                Ok(step) => {
+                    at += step.Consumed;
+                    match step.Block {
+                        Some(block) => { KeepBlock(edit p,block,edit processed)?; },
+                        None => {}
+                    }
+                },
+                Err(e) => { return Err(CsvProblem(e)); }
+            }
+        }
+    }
+    match edit reader.Finish() {
+        Ok(Some(block)) => { KeepBlock(edit p,block,edit processed)?; },
+        Ok(None) => {},
+        Err(e) => { return Err(CsvProblem(e)); }
+    }
+    // Join suma estas longitudes en ccount, publicado en la línea ready.
+    if processed != p.rows.Len() { return Err(3); }
+    return Ok(());
+}
