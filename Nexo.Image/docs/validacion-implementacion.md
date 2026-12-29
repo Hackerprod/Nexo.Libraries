@@ -1,5 +1,144 @@
 # Nexo.Image 0.1.0 · verificación independiente de la implementación
 
+## Cierre de la etapa 1 con los verificadores revisados
+
+**PASS de D para Nexo.Image 0.1.0 en `be45649578b96fcedae3594b1aa44a4e2fce4b0f`, 29 de diciembre de 2026.** Se cumplen los criterios de entrega de la [propuesta original](propuesta.md#7-aceptación-de-010). La revisión de los verificadores corrige las limitaciones señaladas en el dictamen de `d6be2d7`. Las cifras y la decisión se mantienen. No hay base para clasificar las bibliotecas por velocidad ni atribuir un coste neto al núcleo.
+
+Las mediciones se hicieron con el ejecutor de `1464a40`, presente en `d6be2d7`. C midió el producto de `9c67229` y D repitió las campañas desde la extracción de `d6be2d7`. Para cerrar el corte nuevo usé otra extracción limpia y las capturas originales. La revisión afecta a [protocol.py](../bench/protocol.py), [report.py](../bench/report.py), [apps.py](../bench/apps.py), sus pruebas y la guía del banco. El producto, los ejecutables medidos, las entradas, los programas de imagen, el lanzador y la evidencia publicada se mantienen. La propuesta adicional de diagnóstico queda fuera de este dictamen.
+
+- Pasaron las nueve pruebas del protocolo y la auditoría de C. Los 34 archivos publicados coinciden con sus huellas. El verificador aceptó los dos informes de D y regeneró sus 23 archivos idénticos byte a byte desde las mediciones originales. Ambos perfiles mantienen las mismas repeticiones, controles, exclusiones y decisiones de umbral.
+- Repetí las 90 comprobaciones de rechazo sobre copias temporales. Todas detectaron las alteraciones, incluidos los seis casos admitidos antes en componentes aislados. Probé también 15 cambios de afinidad, plazo o latencia en las aplicaciones, recalculando el resumen cuando cambiaba una muestra. Se rechazaron los 15. La comprobación completa usa el entorno del equipo de medición.
+- En el perfil breve de D simulé reinicios en 81 posiciones, incluidos los puntos de cambio de ronda y de serie. Conservé los intervalos de los hijos y generé una cronología compatible. Probé la interrupción con diagnóstico, el cierre abrupto y el cierre antes de registrar el hito de la frontera. Con otros tres ensayos de cortes múltiples se aceptaron 246 historiales recuperables. Se rechazaron 31 historiales con hitos ausentes, fechas incoherentes o duraciones incompatibles.
+- Con `random.Random(8406)` y Python 3.12.14 generé 1.024 medianas enteras divisibles por 20. Para cada una probé desviaciones de un veinteavo de la mediana, de una unidad menos y de una más. Cada grupo barajado contenía cinco valores inferiores, la mediana y cinco superiores. En las cuatro fases se obtuvieron 12.288 decisiones coincidentes con el cálculo racional. Solo la desviación superior al 5 % activó la alerta. En tiempo, el número constante de operaciones se cancela en la razón y el caso de 7.168 operaciones descrito abajo da exactamente el 5 %.
+- Contrasté las huellas de las tres herramientas con ambos cortes y con `1464a40`. De 18 combinaciones de ejecutor, protocolo y coordinador de aplicaciones se aceptaron solo los dos conjuntos coherentes, histórico y actual. Los pares mezclados o con una huella desconocida se rechazaron.
+
+Para repetir el cotejo desde `Nexo.Image` de `be45649`, conservando en `d` las capturas e informes de [la reproducción original](#reproducción-del-banco), ejecuté estas órdenes sin lanzar hijos de medición.
+
+```sh
+python -B bench/test_protocol.py
+python -B bench/audit.py
+for p in breve completo
+do
+  python -B bench/report.py "$d/informe-$p" --fuentes
+  python -B bench/report.py "$d/$p" --publicar-en "$d/revision-$p" --fuentes
+  diff -rq "$d/informe-$p" "$d/revision-$p"
+done
+```
+
+## Dictamen de entrega de 0.1.0
+
+**PASS de D en `d6be2d797addc4c59ae028c432e77ea15c424c32`, 29 de diciembre de 2026.** Se cumplen los criterios de entrega. Las dos campañas completas conservaron todos los trabajos exigidos y sus resultados. Las pruebas funcionales y los controles de almacenamiento pasaron sin divergencias. La dispersión de la CPU y el peso de los controles de memoria impiden clasificar las bibliotecas. Este dictamen cubre el protocolo de la [propuesta original, apartados 6 y 7](propuesta.md#6-banco-de-cpu-y-ram). Las revisiones anteriores se conservan debajo con los puntos que estaban pendientes en cada fecha.
+
+### Extracción y controles funcionales
+
+Repetí el [procedimiento de extracción y compilación](#revisión-entorno-y-reproducción) con `sha=d6be2d797addc4c59ae028c432e77ea15c424c32`. Usé los bloqueos del corte, compilaciones propias y salidas nuevas. El producto, las pruebas funcionales, los ejemplos, Nexo.UI y los tres motores del banco conservan las fuentes del [corte optimizado](#revalidación-del-corte-optimizado). El único cambio en la cuenta de pruebas es `TestTile`, en el nuevo consumidor de latencia.
+
+- Pasaron 36 pruebas, los dos ejemplos documentales, los bloqueos de los seis consumidores, las cinco demostraciones de uso, los 42 rechazos de compilación aislados y los dos controles legales. Los cuatro ejecutables funcionales, los informes JSON de la API, efectos y confianza, los seis vectores y los dos resultados de píxeles coincidieron byte a byte con los de `9c67229`. El comprobador de costes volvió a verificar 70 cuerpos sin reservas. Los resultados de instrumentación del corte anterior siguen siendo aplicables a esos mismos ejecutables. En el [consumidor de latencias](../bench/apps/main.n), `Frame` y `Request` cumplen las cuatro promesas, con `never` y `verified`.
+- Repetí los ensayos con límite de memoria. En 4.096 × 4.096 píxeles, las 64 transferencias de una lista de 64 MiB necesitaron un pico de 66.048 KiB. La duplicación alcanzó 131.584 KiB. Solo esta última falló al imponer 96 MiB de espacio virtual, con estado 101. Los núcleos sobre dos respaldos y el control de páginas dieron 131.584 KiB cada uno. La prueba de geometrías extremas pasó con 48 MiB y tres segundos de límite.
+- Regeneré el oráculo independiente de dos ciclos y repetí las 3.960 ejecuciones de los 1.296 trabajos. Coincidieron los 7.789.744.352 bytes del conjunto y la suma 227.950.560 contando una vez cada identificador. El [CSV de corrección](../bench/results/correction/correction.csv) reprodujo los 716.700 bytes y la huella `3079b18dc16b334c9e2e109c1e6c53811a6cd240e0ba1e7eff45b030b6890ff2`.
+- Cotejé los 308 archivos de la extracción final con una segunda exportación de Git. Coinciden las 22 huellas del manifiesto de fuentes del banco, las versiones, las opciones y las huellas de los oráculos. Obtuve los mismos binarios de Nexo, del [lanzador](../bench/launch.c) y de latencias que C. Los binarios locales de Rust y Go tienen huellas propias. Se verificaron contra su manifiesto al ejecutar cada perfil.
+
+### Reproducción del banco
+
+Para repetir las mediciones tras la matriz, usa esta secuencia desde `Nexo.Image` con la variable `d` y el entorno de la extracción. En esta campaña se dispuso de cinco CPU lógicas, cuota de cuatro y 16 GiB en Linux 6.18.64 x86-64, glibc 2.41 y AMD EPYC 9V74. No se expuso el regulador de frecuencia. La afinidad se fijó en cada hijo. Cada motor usó un hilo para el trabajo de imagen, con `GOMAXPROCS=1`, `OMP_NUM_THREADS=1` y `RAYON_NUM_THREADS=1`.
+
+```sh
+python -B bench/test_protocol.py
+python -B bench/apps.py "$d/bin" --preparar --cpu 2
+for p in breve completo
+do
+  python -B bench/measure.py "$p" "$d/bin" "$d/$p" --cpu 2 --manifiesto > "$d/plan-$p.json"
+  python -B bench/measure.py "$p" "$d/bin" "$d/$p" --cpu 2
+done
+python -B bench/apps.py "$d/bin" "$d/completo" --cpu 2 --servidores 0,1,2,3
+for p in breve completo
+do
+  python -B bench/report.py "$d/$p" --publicar-en "$d/informe-$p" --fuentes
+  sha256sum "$d/$p/records.jsonl"
+done
+sha256sum "$d/completo/applications.json"
+(cd bench/results && sha256sum -c SHA256SUMS)
+python -B bench/audit.py
+```
+
+El reloj de intervalos de Nexo usa `CLOCK_MONOTONIC` en el C emitido. En los tres motores revisé la preparación de cada lote, el calentamiento de un ciclo, la reposición del estado, el consumo observable dentro del intervalo y la validación completa posterior. El control de páginas escribe y comprueba también las salidas lógicas. La fila de 16.384 bytes y la tabla periódica de 17.408 del comprobador tienen tamaño fijo. CPU y pico RSS proceden del hijo individual mediante `wait4`. Verifiqué con un hijo auxiliar la afinidad exclusiva a la CPU 2, el límite de 16 MiB y la distinción entre éxito, salida 45, señal de terminación y agotamiento de un segundo. Este último devolvió 124 con estado 137 y marca de plazo.
+
+Rehice los cálculos con Python 3.12.14 y su biblioteca estándar, sin importar el generador ni el revisor del banco. Partí de las longitudes y sumas de mi modelo de bytes. Enumeré los identificadores, etiquetas L y C, controles directos, fases y vacíos en el orden del §6. Barajé cada ronda con `random.Random(7300 + 100*serie + ronda)`. Comprobé cada proceso, incluidos pilotos y descartes, sus ciclos, operaciones, bytes activos, suma, longitudes, capacidades, estado, plazo, CPU y posición en el historial. Recalculé los lotes mediante fracciones del último intervalo piloto positivo. La pasada común usa el máximo de todas las rutas del trabajo, incluidos los controles de bytes.
+
+Para once valores ordenados y numerados desde uno, tomé el sexto como mediana, la media del tercero y cuarto como Q1 y la del octavo y noveno como Q3. Contrasté la dispersión con `20 × MAD > mediana` o mediana cero, usando fracciones exactas. Verifiqué los caudales, las muestras cortas y la decisión de repetir cada perfil. Para CPU y RSS elegí en cada serie la menor mediana común entre las otras bibliotecas L. Comprobé por separado vacío y páginas frente al 50 % en ambos motores, el doble de CPU y el 125 % de RSS. Solo redondeé al cotejar las cifras impresas.
+
+### Resultado independiente
+
+Ambos perfiles terminaron sin reanudaciones y dentro de sus presupuestos de 180 s para el breve y 2.700 s para el completo. Los 48 pilotos del breve ejecutaron 231 lotes y los 258 del completo, 1.163. Los manifiestos coincidieron con los de C. Cada campaña obtuvo sus propios recuentos mediante los pilotos. En el perfil completo de D se fijó un solo ciclo común en 19 trabajos y 16.384 en dos. En la pasada de tiempo 36 rutas alcanzaron el límite de 16.384 ciclos. Las muestras cortas de la tabla duraron menos de 20 ms pese a alcanzar ese máximo.
+
+| Perfil | Pilotos | Descartes | Registros incluidos | Procesos | Duración | Muestras cortas |
+|---|---:|---:|---:|---:|---:|---:|
+| Breve | 48 | 588 | 3.234 | 3.870 | 86,64 s | 98 |
+| Completo | 258 | 3.108 | 17.094 | 20.460 | 785,86 s | 710 |
+
+Los avisos que motivan la repetición incluyen las métricas de los controles. Las tres columnas siguientes cuentan las rutas con dispersión superior al 5 % para tiempo por operación, CPU común y RSS común. Las dos últimas cuentan solo las comparaciones con otra biblioteca L en que el control de alguno de los dos motores alcanza la mitad de la mediana.
+
+| Perfil | Serie | Avisos | Tiempo | CPU | RSS | Base dominante en CPU | Base dominante en RSS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Breve | 0 | 147 | 48 de 48 | 48 de 48 | 0 de 48 | 8 de 11 | 11 de 11 |
+| Breve | 1 | 144 | 46 de 48 | 47 de 48 | 0 de 48 | 11 de 11 | 11 de 11 |
+| Completo | 0 | 773 | 255 de 258 | 256 de 258 | 1 de 258 | 50 de 64 | 64 de 64 |
+| Completo | 1 | 767 | 252 de 258 | 254 de 258 | 1 de 258 | 46 de 64 | 64 de 64 |
+
+Las huellas SHA-256 identifican los registros de la ejecución independiente de D. Las duraciones individuales varían al repetirla.
+
+| Archivo de D | SHA-256 |
+|---|---|
+| `breve/records.jsonl` | `fd35855fc6c9f74d2e2cfa5a31e6d52dd3d1274d403f33aa4e6169786b54751b` |
+| `completo/records.jsonl` | `92429f215c11963b50818577e1ea256d96fd182d4654c919b500b2b6c74b15f0` |
+| `completo/applications.json` | `7dca54486c1c07e56c3aaa11ea593c200ce8048cb0d1397bd3f2aa520083134d` |
+
+Las medianas de las MAD relativas de tiempo por operación fueron 16,99 / 18,56 % en breve y 16,12 / 15,48 % en completo. En todos los pares con otra biblioteca L hubo dispersión de CPU común en al menos un motor de cada serie. En todos esos pares la base dominó el RSS. Longitud y capacidad coincidieron en todos los respaldos y pasadas. Ninguna mediana de Nexo superó los umbrales de investigación. Ningún par permite atribuir un cociente al núcleo.
+
+Para facilitar el contraste tomé los mismos seis casos Nexo de la tabla de RSS de C. Cada par de cifras recoge las medianas de las series 0 y 1. Los ns por operación proceden de la pasada de tiempo. CPU y RSS son del proceso entero en la pasada común, con el mayor de sus controles vacío y de páginas en una columna separada.
+
+| Identificador y operación | Ciclos comunes | ns por operación | CPU en ms | Mayor control de CPU en ms | RSS en KiB | Mayor control de RSS en KiB |
+|---|---:|---:|---:|---:|---:|---:|
+| `0,0,0,0,0` Sub | 93 | 10,28 / 11,23 | 2,826 / 3,873 | 1,556 / 1,677 | 920 / 920 | 920 / 920 |
+| `11,3,2,1,0` CopyFrom | 1 | 911.592,21 / 726.825,21 | 36,940 / 27,139 | 21,692 / 21,169 | 17.048 / 17.048 | 17.048 / 17.048 |
+| `11,3,3,0,0` CopyFrom | 1 | 4.766.101,50 / 5.625.821,17 | 120,785 / 119,738 | 108,456 / 100,537 | 65.560 / 65.560 | 65.560 / 65.560 |
+| `12,3,3,0,0` New | 1 | 3.277.762,80 / 2.600.145,40 | 57,855 / 58,063 | 41,638 / 41,497 | 33.332 / 33.332 | 33.176 / 33.176 |
+| `13,3,3,0,0` FirstUse | 1 | 9.996.588,00 / 11.564.091,00 | 93,136 / 86,093 | 39,758 / 43,331 | 33.336 / 33.332 | 33.176 / 33.176 |
+| `14,3,3,0,0` Adopt | 113 | 20,30 / 19,47 | 54,205 / 61,886 | 41,846 / 45,805 | 33.176 / 33.176 | 33.176 / 33.176 |
+
+### Latencia de aplicaciones
+
+Las tres cargas se ejecutaron una vez tras el completo, dentro del límite de 60 segundos por carga. Cada hijo realizó ocho calentamientos. Verifiqué las 512 observaciones con la fórmula de color de entrada, alfa cero en el origen de RGBA y 255 al expandir RGB. Los ejecutables cotejaron todos los píxeles finales. El p95 corresponde al valor ordenado 122 de 128 en los juegos y 244 de 256 en el servidor.
+
+| Carga | Muestras | Mediana en ns | p95 en ns |
+|---|---:|---:|---:|
+| Ficha | 128 | 1.122 | 1.693 |
+| Cuadro | 128 | 767.497,5 | 2.136.472 |
+| Servidor | 256 | 54.682 | 83.416 |
+
+El servidor usó cuatro procesos con datos privados. La primera y la última señal de la barrera estuvieron separadas por 51.869 ns. Las latencias de las 64 solicitudes de cada hijo se agrupan para el percentil. La medición incluye validar la entrada, vincularla, expandirla y observar el último píxel. Excluye la cola y la red. CPU y pico se presentan por proceso.
+
+| Carga | CPU lógica | Llamadas | Usuario en ms | Sistema en ms | CPU total en ms | Pico en KiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Ficha | 2 | 128 | 65,316 | 36,370 | 101,686 | 66.176 |
+| Cuadro | 2 | 128 | 161,831 | 3,783 | 165,614 | 16.768 |
+| Servidor | 0 | 64 | 5,983 | 0,000 | 5,983 | 1.024 |
+| Servidor | 1 | 64 | 7,028 | 0,000 | 7,028 | 1.024 |
+| Servidor | 2 | 64 | 3,800 | 3,797 | 7,597 | 1.024 |
+| Servidor | 3 | 64 | 2,886 | 2,329 | 5,215 | 1.024 |
+
+La mediana del cuadro fue de 443.319 ns en C y 767.497,5 ns en D. Cada campaña ejecutó esta carga una sola vez. La diferencia muestra la variación entre ejecuciones y desaconseja usar el percentil como garantía de latencia.
+
+### Revisión de la publicación y de sus límites
+
+Comprobé los 34 archivos de [resultados de C](../bench/results/SHA256SUMS) con `sha256sum -c` y ejecuté `bench/audit.py`. Ambos controles pasaron. El recálculo independiente de los 24.330 registros de C más las 512 latencias coincide con los resúmenes, los avisos y 345 cifras de las tablas de [resultados](../bench/resultados.md), al redondeo publicado. En el perfil completo de C los controles de CPU dominaron 47 y 51 de las 64 comparaciones, y los de RSS las 64 de cada serie. Hubo dispersión de CPU común en al menos un motor de cada par. Ningún par de C sobrepasó los umbrales brutos. Los controles directos y los 16 trabajos sin otra vía L no se usaron para atribuir diferencias al núcleo.
+
+Recalculé además los [diagnósticos de C](../bench/experimentos.md) desde sus registros originales, separados de mis dos perfiles. Verifiqué 1.512 muestras de variantes, los 1.374 y 1.424 procesos de duplicación de lotes y 81 contrastes adicionales. En las tres rutas dudosas, cuadruplicar el lote dio tiempos medianos de 4,107, 3,807 y 3,860 veces el inicial, respectivamente para `Set` Rust, `FillRect` Go y `FirstUse` Nexo. Es compatible con la ejecución del trabajo en cada vuelta. En los binarios correspondientes comprobé los cinco saltos `jo` de la antigua escritura puntual, las instrucciones `paddq` del primer uso RGB actual y los tramos de 16 bytes de la copia. En image 0.25.10 contrasté el bucle genérico por píxel con la copia por filas de `ImageBuffer`. Los adaptadores realizan recorridos distintos aun produciendo los mismos bytes.
+
+**Alcance de la validación automática de este corte.** Pasaron las cinco pruebas de calendario, rechazo y reanudación. En copias temporales, cambiar un byte de cada uno de los 34 archivos por separado rompió la comprobación de integridad. Incluso al actualizar la huella local de la captura, el revisor rechazó registros omitidos, añadidos o desordenados y discrepancias de lotes, ciclos, sumas, capacidades, semillas y exclusiones. También detectó cambios en los percentiles y en las observaciones de píxeles. En ensayos sintéticos, la igualdad exacta con el doble de CPU o el 125 % del RSS no activó una excedencia. Añadir un microsegundo o un KiB sí lo hizo. El control dominó desde el 50 % inclusive.
+
+Al comprobar componentes aislados observé que `report.verify` admitía un historial sin rondas intermedias, `protocol.validate` admitía duración externa cero frente a un intervalo positivo y una semilla entera expresada como flotante, y `apps.verify` no rechazaba por sí solo un RSS negativo, una CPU inexistente o una fecha inválida. Comprobé directamente los historiales completos, los tipos, las duraciones, las fechas, las afinidades y los recursos de C y D. Las dos campañas satisfacen estas condiciones. En una serie sintética con 7.168 operaciones por muestra, cinco tiempos de 19.000.038 ns, uno de 20.000.040 y cinco de 21.000.042 dan MAD relativa exacta del 5 %. La división en coma flotante por operación produce 5,000000000000003 % y marcaría una repetición conservadora. El cálculo racional confirmó todas las decisiones reales del corte. Estas limitaciones de los verificadores auxiliares no afectan a la integridad ni a las conclusiones de los registros revisados.
+
 ## Revalidación del corte optimizado
 
 **PASS funcional de D en `9c67229a9a02db4a9303592746815e8c62ee5e93`, 29 de diciembre de 2026.** El corte mantiene la superficie y los resultados observables de `6e4c3c8`. Queda abierta la decisión de entrega hasta verificar las series de tiempos, CPU y RAM, los controles y las aplicaciones. Este dictamen cubre la corrección de las cargas ejecutadas. No clasifica su rendimiento ni valida la infraestructura posterior de medición.
