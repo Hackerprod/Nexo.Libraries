@@ -239,12 +239,22 @@ fn Cost(batch: view table.Block, row: view I64, available: view I64, limit: view
 struct Pair {
     value: I64;
     row: I64;
-    descending: Bool;
 }
 
 impl Order for Pair {
     fn Compare(self: view, other: view Pair) -> I64 with no_io, no_block {
-        return if self.descending then plan.Compare(other.value, self.value) else plan.Compare(self.value, other.value);
+        return plan.Compare(self.value, other.value);
+    }
+}
+
+// El sentido pertenece a la pasada entera. Cada elemento necesita dos I64.
+struct Descending {
+    pair: Pair;
+}
+
+impl Order for Descending {
+    fn Compare(self: view, other: view Descending) -> I64 with no_io, no_block {
+        return plan.Compare(other.pair.value, self.pair.value);
     }
 }
 
@@ -261,10 +271,22 @@ fn IntegerPass(indices: edit List<I64>, values: view List<I64>, descending: view
     if sorted {
         return;
     }
+    if descending {
+        var pairs: List<Descending> = [];
+        edit pairs.Reserve(indices.Len());
+        for index in indices {
+            edit pairs.Push(Descending(Pair(values[index], index)));
+        }
+        edit pairs.Sort();
+        for i in 0..<indices.Len() {
+            indices[i] = pairs[i].pair.row;
+        }
+        return;
+    }
     var pairs: List<Pair> = [];
     edit pairs.Reserve(indices.Len());
     for index in indices {
-        edit pairs.Push(Pair(values[index], index, descending));
+        edit pairs.Push(Pair(values[index], index));
     }
     edit pairs.Sort();
     for i in 0..<indices.Len() {
@@ -315,6 +337,28 @@ fn Merge(indices: edit List<I64>, keys: view List<Criterion>, values: view table
 }
 
 extend Ranker {
+    // Un bloque numérico alineado puede copiar todos sus vectores por tramos.
+    // Si una cuota se acerca, Append decide el primer error fila por fila.
+    fn CopyIntegers(self: edit, batch: view table.Block) -> Bool {
+        let bytes = 48 + 9 * batch.Columns.Len();
+        if self.values.Rows % 8 != 0 or batch.Rows > self.limits.MaxSortRows - self.values.Rows or batch.Rows > (self.limits.MaxSortBytes - self.logical) / bytes {
+            return false;
+        }
+        for c in batch.Columns {
+            if c.Kind != Kind.Int {
+                return false;
+            }
+        }
+        for i in 0..<batch.Columns.Len() {
+            edit self.values.Columns[i].Ints.Append(batch.Columns[i].Ints);
+            edit self.values.Columns[i].Bits.Append(batch.Columns[i].Bits);
+        }
+        self.values.Rows += batch.Rows;
+        self.seen += batch.Rows;
+        self.logical += bytes * batch.Rows;
+        return true;
+    }
+
     fn Append(self: edit, batch: view table.Block, row: view I64) -> Result<(), Error> {
         if self.values.Rows >= self.limits.MaxSortRows {
             return Err(engine.Quota(Code.SortLimit, self.limits.MaxSortRows));
@@ -349,7 +393,7 @@ extend Ranker {
             return Err(engine.Problem(Code.SchemaMismatch, "Esquema de clasificación distinto."));
         }
         let take = self.take;
-        if take == Some(0) {
+        if take == Some(0) or (take.IsNone() and edit self.CopyIntegers(batch)) {
             return Ok(());
         }
         for row in 0..<batch.Rows {

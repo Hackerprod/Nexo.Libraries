@@ -101,11 +101,14 @@ fn NewWorker(which: view String, limits: view data.Limits, path: view String) ->
 }
 
 fn Integer(block: view data.Batch, row: view I64, col: view I64, path: view String) -> Result<I64, Failure> {
-    match Checked(block.Int(row, col), path)? {
-        Some(n) => {
+    match block.Int(row, col) {
+        Err(move e) => {
+            return Err(Failure.Data(path, move e));
+        },
+        Ok(Some(n)) => {
             return Ok(n);
         },
-        None => {
+        Ok(None) => {
             return Err(Failure.Invalid("{path} entero nulo inesperado."));
         }
     }
@@ -123,11 +126,14 @@ fn Reduce(sums: edit List<I64>, block: view data.Batch, path: view String) -> Re
     for col in 7..<10 {
         var sum = 0;
         for row in 0..<block.Len() {
-            match Checked(block.TextBytes(row, col), path)? {
-                Some(bytes) => {
+            match block.TextBytes(row, col) {
+                Err(move e) => {
+                    return Err(Failure.Data(path, move e));
+                },
+                Ok(Some(bytes)) => {
                     sum += Len(bytes);
                 },
-                None => {
+                Ok(None) => {
                     return Err(Failure.Invalid("{path} texto nulo inesperado."));
                 }
             }

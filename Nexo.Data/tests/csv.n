@@ -557,3 +557,94 @@ fn TestOrderedOutputTarget() -> Result<(), data.Error> {
     }
     return Ok(());
 }
+
+// Recorrer todos los cortes antes, durante y después del signo y de la cifra 18.
+// Los datos completos y los fraccionados pasan por rutas distintas del lector.
+fn TestIntegerRuns() -> Result<(), data.Error> {
+    let fields = [data.Field("id", data.Kind.Int, true), data.Field("amount", data.Kind.Int, false), data.Field("note", data.Kind.Text, false)];
+    let options = data.Options(false, 44, Some("123"), true);
+    let input = "123,-999999999999999999,a\n\"123\",999999999999999999,b\n00123,-0000000000000000000,c\r\n-0,-9223372036854775808,\"café\n🍵\"\n1234,9223372036854775807,d\n".ToBytes();
+    for cut in 0..=input.Len() {
+        var reader = data.NewCsv(fields, [], [], options, data.DefaultLimits())?;
+        AssertEq((edit reader.Feed(input[0..<cut])?).Consumed, cut);
+        AssertEq((edit reader.Feed(input[cut..<input.Len()])?).Consumed, input.Len() - cut);
+        match edit reader.Finish()? {
+            Some(b) => {
+                AssertEq(b.Len(), 5);
+                AssertEq(b.Int(0, 0)?, None);
+                AssertEq(b.Int(0, 1)?, Some(-999999999999999999));
+                AssertEq(b.Int(1, 0)?, Some(123));
+                AssertEq(b.Int(1, 1)?, Some(999999999999999999));
+                AssertEq(b.Int(2, 0)?, Some(123));
+                AssertEq(b.Int(2, 1)?, Some(0));
+                AssertEq(b.Int(3, 0)?, Some(0));
+                AssertEq(b.Int(3, 1)?, Some(-9223372036854775808));
+                AssertEq(b.Text(3, 2)?, Some("café\n🍵"));
+                AssertEq(b.Int(4, 1)?, Some(9223372036854775807));
+            },
+            None => {
+                Fail("Faltan enteros.");
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn TestIntegerRunErrors() -> Result<(), data.Error> {
+    let fields = [data.Field("id", data.Kind.Int, false), data.Field("v", data.Kind.Int, false)];
+    let opts = data.Options(false, 44, None, true);
+    var limits = data.DefaultLimits();
+    limits.MaxColumns = 2;
+    limits.MaxRecordBytes = 5;
+    limits.MaxFieldBytes = 3;
+    for suffix in ["3,4\n", "3456\n", "3x\n", "3\"\n"] {
+        var r = data.NewCsv(fields, [], [], opts, limits)?;
+        let failure = Failed(edit r.Feed("1,2\n12,{suffix}".ToBytes()));
+        AssertEq(failure.Record, Some(2));
+        AssertEq(failure.Line, Some(2));
+        AssertEq(failure.Column, Some(2));
+        if suffix == "3,4\n" {
+            AssertEq(failure.Code, data.Code.ColumnLimit);
+            AssertEq(failure.Offset, Some(8));
+        } else if suffix == "3456\n" {
+            AssertEq(failure.Code, data.Code.RecordLimit);
+            AssertEq(failure.Offset, Some(9));
+        } else if suffix == "3x\n" {
+            AssertEq(failure.Code, data.Code.InvalidValue);
+            AssertEq(failure.Offset, Some(7));
+        } else {
+            AssertEq(failure.Code, data.Code.UnexpectedQuote);
+            AssertEq(failure.Offset, Some(8));
+        }
+    }
+    var null = data.NewCsv(fields, [], [], data.Options(false, 44, Some("12"), true), limits)?;
+    AssertEq(Failed(edit null.Feed("12,3\n".ToBytes())).Code, data.Code.NullRequired);
+    return Ok(());
+}
+
+// Concatenación por vectores al inicio de un byte de validez y, a continuación,
+// copia fila a fila al continuar en un byte de validez a medio llenar.
+fn TestIntegerSortBlocks() -> Result<(), data.Error> {
+    let fields = [data.Field("id", data.Kind.Int, false), data.Field("v", data.Kind.Int, true)];
+    let options = data.Options(false, 44, Some(""), true);
+    let order = [data.SortKey("id", true, false)];
+    var sorter = data.NewSort(fields, order, None, data.DefaultLimits())?;
+    edit sorter.Add(Single("1,1\n2,\n3,3\n4,\n5,5\n6,\n7,7\n8,\n", fields, options)?)?;
+    edit sorter.Add(Single("9,9\n10,\n11,11\n", fields, options)?)?;
+    edit sorter.Add(Single("12,\n13,13\n14,\n15,15\n16,\n17,17\n", fields, options)?)?;
+    edit sorter.Seal()?;
+    match edit sorter.Next()? {
+        Some(block) => {
+            AssertEq(block.Len(), 17);
+            for row in 0..<block.Len() {
+                let i = 17 - row;
+                AssertEq(block.Int(row, 0)?, Some(i));
+                AssertEq(block.Int(row, 1)?, if i % 2 == 0 then None else Some(i));
+            }
+        },
+        None => {
+            Fail("Faltan filas.");
+        }
+    }
+    return Ok(());
+}

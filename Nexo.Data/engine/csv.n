@@ -1,5 +1,6 @@
 // Autómata CSV estricto. Los intervalos son relativos al registro sin su terminador.
-// La conversión se aplaza hasta conocer la estructura y validar el UTF-8 del registro.
+// Los enteros cortos se acumulan al localizar el final. Ningún dato ni error de
+// valor se publica antes de comprobar la estructura y el UTF-8 del registro.
 
 use package.engine;
 use package.engine.plan;
@@ -29,6 +30,7 @@ struct Span {
     quoted: Bool;
     escapes: Bool;
     valid: Bool;
+    literalInt: Bool;
     integer: I64;
     real: F64;
 }
@@ -58,10 +60,23 @@ struct Cursor {
     quoted: Bool;
     escapes: Bool;
     spans: List<Span>;
+    needsConversion: Bool;
 }
 
 fn Start() -> Cursor {
-    return Cursor(0, 1, 1, 0, 1, State.Start, 0, 0, 1, false, false, []);
+    return Cursor(0, 1, 1, 0, 1, State.Start, 0, 0, 1, false, false, [], false);
+}
+
+fn PlainEnd(part: view Slice<U8>, begin: view I64, stop: view I64, separator: view U8) -> I64 {
+    var i = begin;
+    while i < stop {
+        let c = part[i];
+        if c == 34 or c == 10 or c == 13 or c == separator {
+            break;
+        }
+        i += 1;
+    }
+    return i;
 }
 
 extend Cursor {
@@ -89,8 +104,9 @@ extend Cursor {
     }
 
     fn EndField(self: edit) {
+        self.needsConversion = true;
         let margin = if self.quoted then 1 else 0;
-        edit self.spans.Push(Span(self.field + margin, self.size - margin, self.fieldLine, self.quoted, self.escapes, true, 0, 0.0));
+        edit self.spans.Push(Span(self.field + margin, self.size - margin, self.fieldLine, self.quoted, self.escapes, true, false, 0, 0.0));
         self.field = self.size + 1;
         self.fieldLine = self.line;
         self.quoted = false;
@@ -109,12 +125,92 @@ extend Cursor {
         self.size = 0;
         self.field = 0;
         edit self.spans.Clear();
+        self.needsConversion = false;
         return Ok(());
+    }
+
+    // Tramo de campos completos sin citar. Solo se aceptan los terminados
+    // por separador o LF. Al llegar a un corte, CR, comilla, posible exceso o
+    // número dudoso, Scan continúa desde el primer campo sin confirmar.
+    fn Plain(self: edit, part: view Slice<U8>, at: edit I64, separator: view U8, limits: view Limits, fields: view List<Field>) -> Bool {
+        // Acotar el tramo entero por la cuota de un campo cubre cada campo
+        // por separado. No abrir más columnas que las admitidas por el plan.
+        let room = limits.MaxRecordBytes - self.size;
+        let left = if limits.MaxFieldBytes < room then limits.MaxFieldBytes else room;
+        let stop = if Len(part) - at < left then Len(part) else at + left;
+        var pos = at;
+        var index = self.spans.Len();
+        var lf = false;
+        while index < fields.Len() and pos < stop {
+            var i = pos;
+            let integer = fields[index].Kind == Kind.Int;
+            var n = 0;
+            if integer {
+                let minus = part[i] == 45;
+                if minus {
+                    i += 1;
+                }
+                let digits = i;
+                // Como máximo 10^18 - 1, aun antes de aplicar el signo.
+                let bound = if stop - digits <= 18 then stop else digits + 18;
+                while i < bound {
+                    let digit = part[i].WrappingSub(48);
+                    if digit > 9 {
+                        break;
+                    }
+                    n = n.WrappingMul(10).WrappingAdd(I64(digit));
+                    i += 1;
+                }
+                if i == digits {
+                    break;
+                }
+                if minus {
+                    n = 0 - n;
+                }
+            } else {
+                if fields[index].Kind != Kind.Text {
+                    self.needsConversion = true;
+                }
+                i = PlainEnd(part, pos, stop, separator);
+            }
+            if i == stop {
+                break;
+            }
+            lf = part[i] == 10;
+            if not lf and (part[i] != separator or index + 1 == fields.Len()) {
+                break;
+            }
+            let start = self.size + (pos - at);
+            let end = self.size + (i - at);
+            edit self.spans.Push(Span(start, end, self.line, false, false, true, integer, n, 0.0));
+            pos = i + 1;
+            if lf {
+                break;
+            }
+            index += 1;
+        }
+        self.offset += pos - at;
+        self.size += pos - at - (if lf then 1 else 0);
+        self.field = self.size;
+        at = pos;
+        return lf;
     }
 
     // true si se llegó al LF exterior. Un CR pendiente nunca forma parte de size.
     fn Scan(self: edit, part: view Slice<U8>, at: edit I64, separator: view U8, limits: view Limits, fields: view List<Field>) -> Result<Bool, Error> {
         while at < Len(part) {
+            if self.state == State.Start and Len(part) - at >= 2 {
+                if edit self.Plain(part, edit at, separator, limits, fields) {
+                    if self.line == 9223372036854775807 {
+                        return Err(engine.Overflow());
+                    }
+                    self.line += 1;
+                    return Ok(true);
+                }
+                if at == Len(part) {
+                    break;
+                }
+            }
             let b = part[at];
             if self.state == State.Cr and b != 10 {
                 return Err(self.CrError(fields));
@@ -173,6 +269,28 @@ extend Cursor {
             at += 1;
             self.size += 1;
             self.offset += 1;
+
+            // Saltar tramos libres de signos estructurales sin rebasar cuotas.
+            if (self.state == State.Plain or self.state == State.Quoted) and at < Len(part) {
+                let left = limits.MaxFieldBytes - (self.size - self.field);
+                let room = limits.MaxRecordBytes - self.size;
+                let more = if left < room then left else room;
+                let stop = if Len(part) - at < more then Len(part) else at + more;
+                let begin = at;
+                if self.state == State.Quoted {
+                    while at < stop {
+                        let c = part[at];
+                        if c == 34 or c == 10 {
+                            break;
+                        }
+                        at += 1;
+                    }
+                } else {
+                    at = PlainEnd(part, at, stop, separator);
+                }
+                self.size += at - begin;
+                self.offset += at - begin;
+            }
         }
         return Ok(false);
     }
@@ -204,6 +322,7 @@ fn Convert(span: edit Span, record: view String, field: view Field, token: view 
                     if not field.Nullable {
                         return Err(Code.NullRequired);
                     }
+                    span.integer = 0;
                     span.valid = false;
                     return Ok(());
                 }
@@ -211,7 +330,7 @@ fn Convert(span: edit Span, record: view String, field: view Field, token: view 
             None => {}
         }
     }
-    if field.Kind == Kind.Text {
+    if field.Kind == Kind.Text or span.literalInt {
         return Ok(());
     }
     if start == end or span.escapes {
@@ -338,13 +457,16 @@ fn Decode(bytes: view Slice<U8>, cursor: edit Cursor, scan: view plan.Scan, opti
     if cursor.spans.Len() != scan.Input.Len() {
         return Err(cursor.RowError(Code.WrongWidth, scan.Input));
     }
-    for i in 0..<cursor.spans.Len() {
-        let result = Convert(edit cursor.spans[i], record, scan.Input[i], options.NullToken);
-        match result {
-            Err(code) => {
-                return Err(cursor.CellError(code, scan.Input, i));
-            },
-            Ok(_) => {}
+    // Una secuencia de cifras también puede ser el token de nulo.
+    if cursor.needsConversion or options.NullToken.IsSome() {
+        for i in 0..<cursor.spans.Len() {
+            let result = Convert(edit cursor.spans[i], record, scan.Input[i], options.NullToken);
+            match result {
+                Err(code) => {
+                    return Err(cursor.CellError(code, scan.Input, i));
+                },
+                Ok(_) => {}
+            }
         }
     }
     if Matches(cursor.spans, record, scan.Tests) {
