@@ -159,3 +159,5 @@ nexo run --no-hot
 ```
 
 Para regenerar las pruebas exhaustivas, los vectores independientes y los controles de memoria sigue la [guía de verificación](tests/README.md). Los paquetes auxiliares y Python se usan únicamente al probar o medir.
+
+El [banco de rendimiento](bench/README.md) compara trabajos equivalentes con Rust y Go y separa los controles de proceso de los tiempos por operación. El [informe de mediciones](bench/resultados.md) explica la dispersión, las diferencias que requieren investigación y las latencias de ficha, cuadro y servidor. Para revisar los registros publicados sin recompilar, ejecuta `python -B bench/audit.py` con Python 3.12.14.
