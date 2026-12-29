@@ -1,0 +1,60 @@
+{
+  "build": {
+    "versions": {
+      "nexo": "nexo 0.9.0",
+      "gcc": "14.2.0",
+      "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "go": "go version go1.27.5 linux/amd64",
+      "python": "3.12.14"
+    },
+    "sources": {
+      "bench/go/crops.go": "81ba600a615d43631917f25953cf2649d86cb97411830c355acfe1d81b47b329",
+      "bench/go/go.mod": "c4dccc7db7428a3790772a5454797d66a6632880660cc437b9a952d30fcb3a5b",
+      "bench/go/main.go": "5b48cc1707e3cc4b7f41ef6dbcd4b4c53c1a1627b1ae1c90e07d97aea3c427ba",
+      "bench/go/model.go": "83bc066707c29bbad1639b46a08e438cb4bc60415d3312be312d651b47bbce67",
+      "bench/go/work.go": "08b268ad9a6f3026dd43a2d7d017c53672a64c3160143c4ab080c0bbce379221",
+      "bench/launch.c": "650b1798ce2ba4f1663c4eff65f61dc9a6d78f4015cd9b843c03cff821daeee1",
+      "bench/nexo/main.n": "95972c8725abea481af6a5d422621533438ef8a3ebd5dfb61d34f5699ca33e67",
+      "bench/nexo/model.n": "555c500c2f961f1211093d9e4cf994c24aa609904bca0ac6fb2c9e90469a0126",
+      "bench/nexo/nexo.lock": "7aed88f04e5281e5e13381ccf74931d113fadcc57115e285242a9615577a23e9",
+      "bench/nexo/nexo.toml": "fc713398954a4b6841b8f8467d3ae913bdc3b36451baba398471f3eebf0b9053",
+      "bench/nexo/work.n": "6bc930b4c0c30666aa42c8a3cd561d89126debbc7b6b2955d627307eddf8ff70",
+      "bench/reference.py": "3a450936ad3cf6418e53701219b2d53611531c6be1d8993d31da163089105a16",
+      "bench/rust/Cargo.lock": "b153664fe74bd2068c45c9c878eb6855aa2400ed4bdf0f70eeeeaacbd6beb6da",
+      "bench/rust/Cargo.toml": "1309f14defe45f0bc63a02186a6e003d6dcb3cd1fdbb3b3f5d6201885ca6b60a",
+      "bench/rust/src/main.rs": "ea1e95dc23eba5ce18a165425b9bbf470491b26ca80adb144aeb3054ddeb78ba",
+      "bench/rust/src/model.rs": "cf2cb147b61837d5434387e356562c643dbafe490fcd6f02f05f0961f02dd34b",
+      "bench/rust/src/work.rs": "340381a37ba8ed2286c0109fc9da5257eeb29de26d53f43898350785746fc3e4",
+      "bench/spec.py": "0561f5c190bb20cccdc787bbd6a245c611c84fa0a643981da98181ea648855f5",
+      "geometry.n": "e12ccd934a67f8aad55148281dd2fd24decc4871aeb89be4235452e4bf6a6073",
+      "image.n": "cbe4d23561e1360b7a7b323d66033c34457b52976228a4ce9006f677ed709250",
+      "nexo.toml": "c82a264653b12dad66d600788b7913b3bfb6c652b96b7e2504d2a6b8edc0aee1",
+      "rows.n": "12821fbc5a1e5968545ed80860e583a5f785fe5286a7328a6d02df40cbb99174"
+    },
+    "executables": {
+      "launch": "a8ae7f3d9daf7796f33939a3676857f43039690ee8560b5a6b8d80bc7a47f379",
+      "nexo": "6d680ab3b43edffc215a0898dff850520578195d4eb6b59c63ebff05c9a6e550",
+      "rust": "d24c6fbb5116b49490b7b2ada4c43268b0a557cee47c9f75dc704e11f3ecf817",
+      "go": "b209986dc55afd2bd937161927ef534503be1a965fe5219931d9eebc188df58a"
+    },
+    "options": {
+      "nexo": "build --no-hot",
+      "rust": "build --release --locked",
+      "go": "build (CGO_ENABLED=0)",
+      "gcc": "-std=c11 -O2"
+    }
+  },
+  "cpu": 2,
+  "summary": {
+    "sha256": "90e8ef9fd9876957f13958225d4c2b8de1c71a69a9c9ceefc7cc44099ca54de4",
+    "routes": 258,
+    "repeated": 60,
+    "processes": 1374,
+    "initial_median": 2.0003143771986203,
+    "checked_median": 1.982235203518072,
+    "min": 1.2549415960040304,
+    "max": 2.9946541655983805,
+    "outside": []
+  }
+}

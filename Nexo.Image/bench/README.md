@@ -28,3 +28,66 @@ En [la ejecución funcional de C](results/correction/manifest.json) coincidieron
 Los tres ejecutables suman en enteros de 64 bits con signo. Cada lote empieza en cero. Para los trabajos puntuales y la transferencia, incluso sumando cuatro canales de 255 en cada uno de los 1.024 puntos de cada ciclo se tiene `16.384 × 1.024 × 4 × 255 < 2³⁵`. Los trabajos masivos que solo suman píxeles observan a lo sumo dos por operación y dos operaciones por ciclo.
 
 El primer uso (`j=13`) crea un dueño por operación, lee el valor inicial de **cada byte**, lo suma y lo sustituye por `1+k`. Después suma también el último píxel. Rust lo hace sobre `out.as_mut()`, Go sobre `z.data` y Nexo sobre cada fila de `EditRows`. El banco de Nexo rechaza lotes de más de 16.384 ciclos. La imagen mayor ocupa `3.840 × 2.160 × 4 = 33.177.600` bytes. Incluso si todos los bytes iniciales fueran 255, el máximo de las sumas parciales sería `16.384 × (2 × 33.177.600 × 255 + 4 × (1 + 2)) = 277.226.717.380.608 < 2⁴⁸`. Por ello `WrappingAdd` en el sumador interno de Nexo conserva incluso los errores de inicialización. La suma correcta por ciclo es `3 × b` para los tres motores. Se comprueban además los bytes finales, todos a 2.
+
+## Ejecutar los perfiles y las aplicaciones
+
+Usa el directorio `work` y los ejecutables que superaron la matriz anterior. La CPU 2 de esta ejecución puede sustituirse por otra que esté permitida. Para los servidores hacen falta cuatro CPU distintas. El generador requiere Python 3.12.14, con aserciones activadas. Las rutas de biblioteca tienen categoría L y los controles C, según [la tabla de equivalencia](../docs/propuesta.md#rutas-y-equivalencia).
+
+```sh
+python -B bench/test_protocol.py
+python -B bench/apps.py "$work/bin" --preparar --cpu 2
+python -B bench/measure.py breve "$work/bin" "$work/breve" --cpu 2 --manifiesto > "$work/plan-breve.json"
+python -B bench/measure.py completo "$work/bin" "$work/completo" --cpu 2 --manifiesto > "$work/plan-completo.json"
+python -B bench/measure.py breve "$work/bin" "$work/breve" --cpu 2
+python -B bench/measure.py completo "$work/bin" "$work/completo" --cpu 2
+python -B bench/apps.py "$work/bin" "$work/completo" --cpu 2 --servidores 0,1,2,3
+python -B bench/report.py "$work/breve" --publicar-en "$work/informe-breve" --fuentes
+python -B bench/report.py "$work/completo" --publicar-en "$work/informe-completo" --fuentes
+```
+
+`--manifiesto` emite el plan sin lanzar hijos. La ejecución normal lo regenera y guarda en su propio directorio. `--preparar` compila [las aplicaciones](apps/main.n), coteja el caso de prueba interpretado y compilado y comprueba el intercambio de señales con una ficha pequeña. La ejecución de las tres cargas se hace solo al terminar el perfil completo. `--publicar-en` crea un directorio local de datos y resúmenes. Para revisar el informe ya creado se ejecuta `python -B bench/report.py "$work/informe-completo" --fuentes`.
+
+### Cómo se controla la ejecución
+
+[measure.py](measure.py) usa un [lanzador mínimo](launch.c) en Linux. Por cada muestra el lanzador crea un hijo con `fork`, fija la afinidad, invoca el ejecutable con `execv` y recoge su estado, CPU de usuario y sistema y pico absoluto RSS mediante `wait4`. Así los mapas de memoria del generador quedan fuera de la medición. El proceso de Python solo coordina las muestras y calcula sumas de control mediante coordenadas. Cada motor trabaja en una CPU, con `GOMAXPROCS=1`. Se limitan los hilos auxiliares mediante `OMP_NUM_THREADS=1` y `RAYON_NUM_THREADS=1`. Los bucles de imagen son secuenciales. El lanzador termina un hijo que supera diez segundos.
+
+| Perfil | Trabajos | Rutas y pilotos | Procesos por ronda | Por serie, 2 + 11 rondas | Máximo con pilotos y dos series | Presupuesto operativo |
+|---|---:|---:|---:|---:|---:|---:|
+| Breve | 15 | 48 | 147 | 1.911 | 3.870 | 180 s |
+| Completo | 80 | 258 | 777 | 10.101 | 20.460 | 2.700 s |
+
+[protocol.py](protocol.py) determina los lotes y verifica la secuencia completa. Los perfiles son independientes entre sí. En cada uno se ejecuta lo siguiente.
+
+1. Un piloto por ruta hace lotes de 1, 4, 16, 64, 256, 1.024, 4.096 y 16.384 ciclos, restableciendo el estado para cada lote. Se detiene tras el primero que dure al menos 3 ms, al acumular 100 ms o en la última opción. El último intervalo positivo dividido por su recuento da `τ`, en ns por ciclo. Se conserva como fracción exacta. Una calibración sin intervalos positivos falla.
+2. Los procesos de tiempo hacen `ceil(20.000.000/τ)` ciclos por ruta. Los del trabajo común hacen `floor(10.000.000/max(τ))` en **todas** las rutas del trabajo, incluyendo los controles directos. Ambos recuentos se acotan entre 1 y 16.384 y se mantienen incluso en la segunda serie.
+3. En cada ronda se parte del orden de trabajos del manifiesto y de las rutas Nexo, Rust, Go, seguidas por sus controles de bytes cuando correspondan. Se añaden por ruta tiempo, trabajo común y páginas, y al final los tres vacíos. Se baraja la lista mediante `random.Random(7300 + 100 × serie + ronda)` empezando en cero. Los controles de páginas escriben y verifican los respaldos completos, incluidas las salidas lógicas. Los vacíos interpretan argumentos y ejecutan el protocolo mínimo con reloj.
+4. Cada proceso de tiempo o trabajo común prepara los datos, ejecuta una vuelta de calentamiento fuera del reloj interno, comprueba su suma y restablece las entradas. Solo el bucle con marcadores y lecturas observables entra en el intervalo interno. Se verifican al final las sumas y todos los respaldos vivos. La CPU y el RSS del proceso sí incluyen las comprobaciones, preparaciones y el cierre. Los [experimentos previos](experimentos.md) detallan la revisión del código generado y la duplicación del trabajo.
+5. Se guardan las dos primeras rondas como descartes y se analizan las once siguientes. El tiempo usa ns por operación en la pasada de tiempo. La CPU total y el RSS usan la pasada común o el control respectivo. Una mediana cero o una MAD relativa superior al 5 % en cualquier ruta o control obliga a repetir todo el perfil una vez, conservando los descartes y lotes fijados. Se publican ambas series.
+
+Un corte por plazo o fallo de un hijo deja `status.json` y `history.jsonl` con el paso pendiente, las muestras previas y el diagnóstico. Investiga la causa y repite la misma orden de `measure.py` añadiendo `--reanudar`. El programa coteja identidad del equipo, afinidad, ejecutables, fuentes, planificación y filas existentes antes de completar las pendientes. Si encuentra una última línea incompleta, conserva el fragmento en `records.partial`. Cada reanudación queda registrada. Si cambia el entorno o una huella, empieza desde un directorio nuevo y recalibra todo el perfil. Las pruebas de [test_protocol.py](test_protocol.py) simulan interrupciones, datos truncados, adulteraciones y ambas posibilidades de repetición.
+
+### Esquema de los resultados
+
+| Archivo | Contenido verificable |
+|---|---|
+| `environment.json` | Plataforma, procesador, afinidad elegida y disponible, límites, versiones, configuración y huellas. El historial registra además la carga de la máquina al comienzo de rondas y otros hitos. |
+| `manifest.json` | Selección y huella de identificadores, descripciones, suma por ciclo, rutas L y C, fases, exclusiones, número de procesos y huella del orden de cada ronda de ambas series posibles. |
+| `lots.json` | Número congelado de ciclos por ruta en tiempo y trabajo común. |
+| `records.jsonl.gz` | Una línea por hijo, incluso pilotos y descartes. Antes de archivar se escribe `records.jsonl` y se fija su SHA-256 en `status.json`. Cada elemento de `batches` contiene ciclos, ns internos, suma observada y longitud y capacidad de la fuente y el destino en bytes. En los pilotos se conservan todos los lotes y la línea agrega los ciclos e intervalos. |
+| `noise0.json`, `noise1.json` | Métricas que excedieron la dispersión prevista o con mediana cero en cada serie ejecutada. |
+| `summary.csv` | Una fila por ruta, fase y serie. Mediana, cuartiles inclusivos y MAD relativa en porcentaje, capacidades mínima y máxima, caudales y muestras cortas por alcanzar el tope de ciclos. |
+| `comparisons.csv` | Por trabajo, serie y métrica, mediana común de Nexo, menor mediana de otra biblioteca comparable, respectivos máximos de los dos controles y advertencias. |
+| `totals.json` | Recuento de procesos, repeticiones y excedencias. Incluye capacidades superiores a la longitud en la pasada común y cualquier diferencia de capacidades entre pasadas. |
+| `applications.json` | Solo en completo. Huellas, calentamientos, afinidades, latencias, sumas, CPU y RSS individuales y percentiles por carga. |
+
+El [revisor](report.py) recalcula lotes, calendario, número de series, acumulados y estadísticas a partir de las líneas completas. Exige que el informe regenerado coincida byte a byte. `--fuentes` comprueba además las huellas de las fuentes locales, incluidas las de los programas de ejecución. Las huellas de los ejecutables se cotejan antes de medir y reanudar. Algunas incorporan rutas absolutas de compilación y pueden variar en otra instalación.
+
+Para las operaciones masivas se cuentan una vez los píxeles y bytes activos del destino. Se excluyen rellenos, marcadores y lecturas auxiliares. En `FillRect` y `CopyWithin` se cuentan solo las áreas escritas. En `New` se informan creaciones por segundo y el caudal físico se reserva al primer uso completo. `samples_capped_short` cuenta muestras de tiempo de menos de 20 ms al llegar a 16.384 ciclos. Los auxiliares de comprobación de píxeles se describen junto a la matriz de corrección. Los respaldos de cada trabajo son los de `src_bytes` y `dst_bytes`, con capacidad observada. En `Adopt` se reutiliza la misma lista y se contrasta su capacidad en cada vuelta.
+
+`over_threshold` señala si la mediana bruta del proceso supera el doble de CPU o 1,25 veces el RSS de la mejor vía externa L. Se excluyen los controles C de la elección. Si el vacío o las páginas de un motor alcanzan la mitad de su mediana se marca `base`. Una comparación sin ruta L se marca `sin_L`. Se usa un criterio conservador ante la dispersión. Basta que alguna de las series tenga mediana cero o MAD relativa superior al 5 % en esa métrica o en alguno de sus controles para marcarla como incierta. En esos casos se dejan en blanco los cocientes. Se conservan las medidas originales sin restar picos ni atribuir al núcleo los costes de ejecución o de los adaptadores.
+
+### Aplicaciones
+
+En [apps.py](apps.py) se dan 60 segundos por carga. Los dos juegos hacen ocho calentamientos y 128 medidas por proceso. La ficha pide una región de 32 × 32 en un atlas RGBA de 4.096 × 4.096 y copia a un destino reutilizado. El cuadro copia RGBA de 1.920 × 1.080. Se observa el primer píxel. En servidor cada hijo tiene sus propios datos, hace ocho calentamientos y emite `READY`. Al recibir las cuatro señales, el lanzador envía `GO` a cada uno y registra el intervalo entre el primer y último envío. Se miden 64 solicitudes por proceso, desde la validación de RGB 257 × 129 hasta observar el último píxel de la expansión RGBA preasignada. Se incluyen 256 solicitudes en el p95 conjunto. El p95 usa el elemento de posición `ceil(0,95 × n)` desde 1 en orden ascendente. Los picos de los cuatro procesos se informan por separado.
+
+Cada aplicación coteja la salida final por píxel. Python comprueba las observaciones por muestra, los recuentos y las estadísticas. No se mide red ni espera en una cola. Si se invoca de nuevo la orden con los mismos ejecutables y resultados existentes, se conserva cada carga ya completada.
