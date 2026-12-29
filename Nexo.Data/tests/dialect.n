@@ -1,0 +1,196 @@
+// Protocolo de pruebas hexadecimales. Permite entradas no UTF-8 y nulos embebidos.
+
+use data;
+use std.cli;
+use std.console;
+use std.parse;
+use std.test;
+
+fn Hex(input: view Slice<U8>) -> String {
+    let digits = "0123456789abcdef";
+    var out: Bytes = [];
+    for v in input {
+        edit out.Push(digits.ByteAt(I64(v) / 16));
+        edit out.Push(digits.ByteAt(I64(v) % 16));
+    }
+    return out.ToText().Or("");
+}
+
+fn Digit(x: view U8) -> I64 {
+    return I64(x) - (if x >= 97 then 87 else 48);
+}
+
+fn Unhex(s: view String) -> Bytes {
+    var bytes: Bytes = [];
+    for i in 0..<s.ByteLen() / 2 {
+        edit bytes.Push(U8(16 * Digit(s.ByteAt(2 * i)) + Digit(s.ByteAt(2 * i + 1))));
+    }
+    return move bytes;
+}
+
+struct Case {
+    fields: List<data.Field>;
+    options: data.Options;
+    limits: data.Limits;
+    seed: I64;
+}
+
+fn Parse(parts: view List<String>) -> Case {
+    var fields: List<data.Field> = [];
+    let names = "abcdefgh";
+    for i in 0..<parts[0].ByteLen() {
+        let letter = parts[0].ByteAt(i);
+        let kind = match letter {
+            105 or 73 => {
+                value: data.Kind.Int;
+            },
+            114 or 82 => {
+                value: data.Kind.Real;
+            },
+            102 or 70 => {
+                value: data.Kind.Flag;
+            },
+            _ => {
+                value: data.Kind.Text;
+            }
+        };
+        edit fields.Push(data.Field(names.SliceBytes(i, i + 1).Or(""), kind, letter >= 97));
+    }
+    var options = data.DefaultOptions();
+    options.Header = parts[1] == "1";
+    options.Separator = U8(test.Value(parse.I64(parts[2])));
+    options.AllowBom = parts[3] == "1";
+    if parts[4] != "-" {
+        options.NullToken = Some(test.Value(Unhex(parts[4]).ToText()));
+    }
+    var limits = data.DefaultLimits();
+    limits.BatchRows = test.Value(parse.I64(parts[5]));
+    limits.BatchBytes = test.Value(parse.I64(parts[6]));
+    limits.MaxColumns = test.Value(parse.I64(parts[7]));
+    limits.MaxFieldBytes = test.Value(parse.I64(parts[8]));
+    limits.MaxRecordBytes = test.Value(parse.I64(parts[9]));
+    return Case(move fields, move options, limits, test.Value(parse.I64(parts[10])));
+}
+
+fn Read(c: view Case, input: view Slice<U8>, split: view I64, projection: view List<String>, tests: view List<data.Predicate>) -> Result<List<data.Batch>, data.Error> {
+    var reader = data.NewCsv(c.fields, projection, tests, c.options, c.limits)?;
+    var blocks: List<data.Batch> = [];
+    var start = 0;
+    var state = c.seed;
+    while start < Len(input) {
+        var end = Len(input);
+        if split == -2 {
+            end = start + 1;
+        } else if split == -3 {
+            state = (state * 48271) % 2147483647;
+            if start + 1 + state % 13 < end {
+                end = start + 1 + state % 13;
+            }
+        } else if split > start {
+            end = split;
+        }
+        if split != -1 {
+            let empty = edit reader.Feed(input[start..<start])?;
+            AssertEq(empty.Consumed, 0);
+            test.Check(empty.Block.IsNone());
+        }
+        while start < end {
+            let step = edit reader.Feed(input[start..<end])?;
+            test.Check(step.Consumed > 0 and step.Consumed <= end - start);
+            start += step.Consumed;
+            match move step.Block {
+                Some(move b) => {
+                    test.Check(b.Len() > 0);
+                    edit blocks.Push(move b);
+                },
+                None => {
+                    AssertEq(start, end);
+                }
+            }
+        }
+    }
+    let tail = edit reader.Finish()?;
+    match move tail {
+        Some(move last) => {
+            edit blocks.Push(move last);
+        },
+        None => {}
+    }
+    return Ok(move blocks);
+}
+
+fn Encode(blocks: view List<data.Batch>, options: view data.Options) -> Result<Bytes, data.Error> {
+    var out: Bytes = [];
+    for block in blocks {
+        edit out.Append(data.EncodeCsv(block, options, false, data.DefaultLimits())?);
+    }
+    return Ok(move out);
+}
+
+fn Cuts(c: view Case, input: view Slice<U8>, split: view I64) -> Result<Bytes, data.Error> {
+    return Encode(Read(c, input, split, [], [])?, c.options);
+}
+
+fn Diagnostic(e: view data.Error) -> String {
+    return "{e.Code},{e.Offset.Or(-1)},{e.Line.Or(-1)},{e.Record.Or(-1)},{e.Column.Or(-1)},{e.Name.Or("-")},{e.Limit.Or(-1)}";
+}
+
+fn Analyses(c: view Case, input: view Slice<U8>, blocks: view List<data.Batch>) -> Result<String, data.Error> {
+    let projection = ["c", "a"];
+    let tests = [data.Predicate("b", data.Op.Ge, data.Value.Int(0)), data.Predicate("d", data.Op.Ne, data.Value.Flag(false))];
+    let early = Read(c, input, -1, projection, tests)?;
+    var late: Bytes = [];
+    for block in blocks {
+        let selected = block.Select(projection, tests, c.limits)?;
+        edit late.Append(data.EncodeCsv(selected, c.options, false, data.DefaultLimits())?);
+    }
+    AssertEq(Encode(early, c.options)?, late);
+    return Ok(Hex(late));
+}
+
+fn Run(line: view String, exhaustive: view Bool) -> String {
+    let parts = line.Split("\t");
+    let c = Parse(parts);
+    let input = Unhex(parts[11]);
+    let answer = Cuts(c, input, -1);
+    if exhaustive {
+        if input.Len() <= 512 {
+            for split in 0..=input.Len() {
+                AssertEq(Cuts(c, input, split), answer);
+            }
+            AssertEq(Cuts(c, input, -2), answer);
+        }
+        AssertEq(Cuts(c, input, -3), answer);
+    }
+    match answer {
+        Err(e) => {
+            return Diagnostic(e);
+        },
+        Ok(encoded) => {
+            var back = c;
+            back.options.Header = false;
+            AssertEq(Cuts(back, encoded, -1), answer);
+            var extra = "";
+            if parts[0] == "Iitfr" {
+                let blocks = test.Value(Read(c, input, -1, [], []));
+                extra = test.Value(Analyses(c, input, blocks));
+            }
+            return "OK,{Hex(encoded)},{extra}";
+        }
+    }
+}
+
+fn Main() -> Result<(), I64> {
+    let exhaustive = cli.Get(0).Or("") == "all";
+    while true {
+        match console.ReadLine()? {
+            Some(line) => {
+                console.Println(Run(line, exhaustive))?;
+            },
+            None => {
+                break;
+            }
+        }
+    }
+    return Ok(());
+}

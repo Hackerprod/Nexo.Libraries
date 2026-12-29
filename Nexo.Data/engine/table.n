@@ -1,0 +1,172 @@
+// Cada columna usa un único vector de valores. El bit bajo representa la primera fila.
+
+use package.engine;
+use package.engine.plan;
+use package.Error;
+use package.Field;
+use package.Kind;
+use package.Code;
+
+pub struct Column {
+    pub Kind: Kind;
+    pub Bits: Bytes;
+    pub Ints: List<I64>;
+    pub Reals: List<F64>;
+    pub Flags: List<Bool>;
+    pub Offsets: List<U32>;
+    pub Bytes: Bytes;
+}
+
+pub struct Block {
+    pub Fields: List<Field>;
+    pub Columns: List<Column>;
+    pub Rows: I64;
+}
+
+pub fn Empty(fields: view List<Field>) -> Block with no_io, no_block, no_suspend {
+    var columns: List<Column> = [];
+    edit columns.Reserve(fields.Len());
+    for field in fields {
+        var offsets: List<U32> = [];
+        if field.Kind == Kind.Text {
+            edit offsets.Push(0);
+        }
+        edit columns.Push(Column(field.Kind, [], [], [], [], move offsets, []));
+    }
+    return Block(fields, move columns, 0);
+}
+
+extend Column {
+    pub fn Valid(self: view, row: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+        return self.Bits[row / 8].BitAnd(U8(1).ShiftLeft(row % 8)) != 0;
+    }
+
+    pub fn View(self: view, row: view I64) -> Slice<U8> from(self) with no_alloc, no_io, no_block, no_suspend {
+        return self.Bytes[I64(self.Offsets[row])..<I64(self.Offsets[row + 1])];
+    }
+
+    pub fn Size(self: view, row: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        if self.Kind != Kind.Text {
+            return 9;
+        }
+        return 9 + I64(self.Offsets[row + 1] - self.Offsets[row]);
+    }
+
+    pub fn Mark(self: edit, row: view I64, valid: view Bool) with no_io, no_block, no_suspend {
+        if row % 8 == 0 {
+            edit self.Bits.Push(0);
+        }
+        if valid {
+            self.Bits[row / 8] = self.Bits[row / 8].BitOr(U8(1).ShiftLeft(row % 8));
+        }
+    }
+
+    pub fn AddInt(self: edit, row: view I64, valid: view Bool, n: view I64) with no_io, no_block, no_suspend {
+        edit self.Mark(row, valid);
+        edit self.Ints.Push(n);
+    }
+
+    // El llamante ya limitó la cantidad de texto. La conversión se comprueba siempre.
+    pub fn EndText(self: edit) -> Result<(), Error> with no_io, no_block, no_suspend {
+        match self.Bytes.Len().TryU32() {
+            Ok(end) => {
+                edit self.Offsets.Push(end);
+            },
+            Err(_) => {
+                return Err(engine.Overflow());
+            }
+        }
+        return Ok(());
+    }
+
+    pub fn CopyFrom(self: edit, target: view I64, source: view Column, row: view I64) -> Result<(), Error> with no_io, no_block, no_suspend {
+        edit self.Mark(target, source.Valid(row));
+        match self.Kind {
+            Kind.Int => {
+                edit self.Ints.Push(source.Ints[row]);
+            },
+            Kind.Flag => {
+                edit self.Flags.Push(source.Flags[row]);
+            },
+            Kind.Real => {
+                edit self.Reals.Push(source.Reals[row]);
+            },
+            Kind.Text => {
+                edit self.Bytes.Append(source.View(row));
+                edit self.EndText()?;
+            }
+        }
+        return Ok(());
+    }
+
+    fn Matches(self: view, row: view I64, test: view plan.TestAt) -> Bool {
+        let valid = self.Valid(row);
+        if not valid or test.Op == package.Op.IsNull or test.Op == package.Op.IsNotNull {
+            return plan.Satisfies(test, valid, 0, 0.0, "");
+        }
+        match self.Kind {
+            Kind.Text => {
+                return plan.Satisfies(test, true, 0, 0.0, self.View(row).ToText().Or(""));
+            },
+            Kind.Flag => {
+                return plan.Satisfies(test, true, if self.Flags[row] then 1 else 0, 0.0, "");
+            },
+            Kind.Real => {
+                return plan.Satisfies(test, true, 0, self.Reals[row], "");
+            },
+            Kind.Int => {
+                return plan.Satisfies(test, true, self.Ints[row], 0.0, "");
+            }
+        }
+    }
+}
+
+extend Block {
+    pub fn Check(self: view, row: view I64, col: view I64, kind: view Kind) -> Result<Bool, Error> with no_io, no_block, no_suspend {
+        if row < 0 or col < 0 or row >= self.Rows or col >= self.Fields.Len() {
+            return Err(engine.Problem(Code.IndexOutOfRange, "Índice fuera del bloque."));
+        }
+        if self.Fields[col].Kind != kind {
+            return Err(plan.Mismatch());
+        }
+        return Ok(self.Columns[col].Valid(row));
+    }
+
+    pub fn RowSize(self: view, row: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        var bytes = 0;
+        for col in self.Columns {
+            bytes += col.Size(row);
+        }
+        return bytes;
+    }
+
+    pub fn CopyFrom(self: edit, source: view Block, row: view I64) -> Result<(), Error> with no_io, no_block, no_suspend {
+        let target = self.Rows;
+        for j in 0..<self.Columns.Len() {
+            edit self.Columns[j].CopyFrom(target, source.Columns[j], row)?;
+        }
+        self.Rows += 1;
+        return Ok(());
+    }
+
+    pub fn Select(self: view, scan: view plan.Scan) -> Result<Block, Error> with no_io, no_block, no_suspend {
+        var out = Empty(scan.Output);
+        for row in 0..<self.Rows {
+            var keep = true;
+            for test in scan.Tests {
+                if not self.Columns[test.Index].Matches(row, test) {
+                    keep = false;
+                    break;
+                }
+            }
+            if keep {
+                let target = out.Rows;
+                for j in 0..<scan.Indices.Len() {
+                    edit out.Columns[j].CopyFrom(target, self.Columns[scan.Indices[j]], row)?;
+                }
+                out.Rows += 1;
+            }
+        }
+        return Ok(move out);
+    }
+}

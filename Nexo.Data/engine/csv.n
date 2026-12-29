@@ -1,0 +1,496 @@
+// Autómata CSV estricto. Los intervalos son relativos al registro sin su terminador.
+// La conversión se aplaza hasta conocer la estructura y validar el UTF-8 del registro.
+
+use package.engine;
+use package.engine.plan;
+use package.engine.table;
+use package.Kind;
+use package.Field;
+use package.Options;
+use package.Limits;
+use package.Error;
+use package.Code;
+use std.parse;
+use std.text;
+
+@derive(PartialEq)
+enum State {
+    Start,
+    Plain,
+    Quoted,
+    Closed,
+    Cr
+}
+
+struct Span {
+    begin: I64;
+    end: I64;
+    line: I64;
+    quoted: Bool;
+    escapes: Bool;
+    valid: Bool;
+    integer: I64;
+    real: F64;
+}
+
+extend Span {
+    fn Text(self: view, record: view String) -> String {
+        let s = record.SliceBytes(self.begin, self.end).Or("");
+        if self.escapes {
+            return s.Replace("\"\"", "\"");
+        }
+        return s;
+    }
+}
+
+struct Cursor {
+    // Coordenadas absolutas de la entrada.
+    offset: I64;
+    line: I64;
+    number: I64;
+    origin: I64;
+    firstLine: I64;
+    // Estructura del registro actual.
+    state: State;
+    size: I64;
+    field: I64;
+    fieldLine: I64;
+    quoted: Bool;
+    escapes: Bool;
+    spans: List<Span>;
+}
+
+fn Start() -> Cursor {
+    return Cursor(0, 1, 1, 0, 1, State.Start, 0, 0, 1, false, false, []);
+}
+
+extend Cursor {
+    fn At(self: view, code: view Code, offset: view I64, line: view I64, index: view I64, fields: view List<Field>, limit: view I64) -> Error {
+        let name = if index < fields.Len() then Some(fields[index].Name) else None;
+        let quota = if limit > 0 then Some(limit) else None;
+        return Error(code, "Registro CSV inválido.", Some(offset), Some(line), Some(self.number), Some(index + 1), name, quota);
+    }
+
+    fn Here(self: view, code: view Code, fields: view List<Field>, limit: view I64 = 0) -> Error {
+        return self.At(code, self.offset, self.line, self.spans.Len(), fields, limit);
+    }
+
+    fn CellError(self: view, code: view Code, fields: view List<Field>, i: view I64) -> Error {
+        let span = self.spans[i];
+        return self.At(code, self.origin + span.begin - (if span.quoted then 1 else 0), span.line, i, fields, 0);
+    }
+
+    fn RowError(self: view, code: view Code, fields: view List<Field>) -> Error {
+        return self.At(code, self.origin, self.firstLine, 0, fields, 0);
+    }
+
+    fn CrError(self: view, fields: view List<Field>) -> Error {
+        return self.At(Code.BareCr, self.offset - 1, self.line, self.spans.Len(), fields, 0);
+    }
+
+    fn EndField(self: edit) {
+        let margin = if self.quoted then 1 else 0;
+        edit self.spans.Push(Span(self.field + margin, self.size - margin, self.fieldLine, self.quoted, self.escapes, true, 0, 0.0));
+        self.field = self.size + 1;
+        self.fieldLine = self.line;
+        self.quoted = false;
+        self.escapes = false;
+    }
+
+    fn Advance(self: edit) -> Result<(), Error> {
+        if self.number == 9223372036854775807 {
+            return Err(engine.Overflow());
+        }
+        self.number += 1;
+        self.origin = self.offset;
+        self.firstLine = self.line;
+        self.fieldLine = self.line;
+        self.state = State.Start;
+        self.size = 0;
+        self.field = 0;
+        edit self.spans.Clear();
+        return Ok(());
+    }
+
+    // true si se llegó al LF exterior. Un CR pendiente nunca forma parte de size.
+    fn Scan(self: edit, part: view Slice<U8>, at: edit I64, separator: view U8, limits: view Limits, fields: view List<Field>) -> Result<Bool, Error> {
+        while at < Len(part) {
+            let b = part[at];
+            if self.state == State.Cr and b != 10 {
+                return Err(self.CrError(fields));
+            }
+            if self.state != State.Quoted and (b == 10 or b == 13) {
+                self.offset += 1;
+                at += 1;
+                if b == 13 {
+                    self.state = State.Cr;
+                    continue;
+                }
+                if self.line == 9223372036854775807 {
+                    return Err(engine.Overflow());
+                }
+                self.line += 1;
+                edit self.EndField();
+                return Ok(true);
+            }
+            let split = self.state != State.Quoted and b == separator;
+            if split and self.spans.Len() + 1 >= limits.MaxColumns {
+                return Err(self.Here(Code.ColumnLimit, fields, limits.MaxColumns));
+            }
+            if not split and self.size - self.field == limits.MaxFieldBytes {
+                return Err(self.Here(Code.FieldLimit, fields, limits.MaxFieldBytes));
+            }
+            if self.size == limits.MaxRecordBytes {
+                return Err(self.Here(Code.RecordLimit, fields, limits.MaxRecordBytes));
+            }
+            if split {
+                edit self.EndField();
+                self.state = State.Start;
+            } else if self.state == State.Quoted {
+                if b == 34 {
+                    self.state = State.Closed;
+                } else if b == 10 {
+                    if self.line == 9223372036854775807 {
+                        return Err(engine.Overflow());
+                    }
+                    self.line += 1;
+                }
+            } else if self.state == State.Closed {
+                if b != 34 {
+                    return Err(self.Here(Code.TrailingText, fields));
+                }
+                self.escapes = true;
+                self.state = State.Quoted;
+            } else if b == 34 {
+                if self.state != State.Start {
+                    return Err(self.Here(Code.UnexpectedQuote, fields));
+                }
+                self.quoted = true;
+                self.state = State.Quoted;
+            } else {
+                self.state = State.Plain;
+            }
+            at += 1;
+            self.size += 1;
+            self.offset += 1;
+        }
+        return Ok(false);
+    }
+}
+
+fn Conversion(code: view I64) -> Code {
+    return if code == -9102 then Code.OutOfRange else Code.InvalidValue;
+}
+
+fn Equals(record: view String, start: view I64, end: view I64, token: view String) -> Bool {
+    if end - start != token.ByteLen() {
+        return false;
+    }
+    for i in 0..<token.ByteLen() {
+        if record.ByteAt(start + i) != token.ByteAt(i) {
+            return false;
+        }
+    }
+    return true;
+}
+
+fn Convert(span: edit Span, record: view String, field: view Field, token: view Option<String>) -> Result<(), Code> {
+    let start = span.begin;
+    let end = span.end;
+    if not span.quoted {
+        match token {
+            Some(t) => {
+                if Equals(record, start, end, t) {
+                    if not field.Nullable {
+                        return Err(Code.NullRequired);
+                    }
+                    span.valid = false;
+                    return Ok(());
+                }
+            },
+            None => {}
+        }
+    }
+    if field.Kind == Kind.Text {
+        return Ok(());
+    }
+    if start == end or span.escapes {
+        return Err(Code.InvalidValue);
+    }
+    if field.Kind == Kind.Flag {
+        if Equals(record, start, end, "true") {
+            span.integer = 1;
+        } else if not Equals(record, start, end, "false") {
+            return Err(Code.InvalidValue);
+        }
+        return Ok(());
+    }
+    if field.Kind == Kind.Int {
+        // NumberAt entrega el entero exacto. En los casos dudosos manda la
+        // gramática del campo completo, incluso si el prefijo salió de rango.
+        if end - start <= 20 {
+            match text.NumberAt(record, start) {
+                Ok(n) => {
+                    if n.End == end {
+                        match n.Int {
+                            Some(x) => {
+                                span.integer = x;
+                                return Ok(());
+                            },
+                            None => {}
+                        }
+                    }
+                },
+                Err(_) => {}
+            }
+        }
+        match parse.I64(span.Text(record)) {
+            Ok(x) => {
+                span.integer = x;
+            },
+            Err(e) => {
+                return Err(Conversion(e));
+            }
+        }
+    } else {
+        match parse.F64(span.Text(record)) {
+            Ok(x) => {
+                span.real = x;
+            },
+            Err(e) => {
+                return Err(Conversion(e));
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn Matches(spans: view List<Span>, record: view String, tests: view List<plan.TestAt>) -> Bool {
+    for test in tests {
+        let span = spans[test.Index];
+        let s = match test.Value {
+            package.Value.Text(_) => {
+                value: span.Text(record);
+            },
+            _ => {
+                value: "";
+            }
+        };
+        if not plan.Satisfies(test, span.valid, span.integer, span.real, s) {
+            return false;
+        }
+    }
+    return true;
+}
+
+fn Append(column: edit table.Column, span: view Span, record: view String, row: view I64) -> Result<(), Error> {
+    edit column.Mark(row, span.valid);
+    match column.Kind {
+        Kind.Int => {
+            edit column.Ints.Push(span.integer);
+        },
+        Kind.Flag => {
+            edit column.Flags.Push(span.integer == 1);
+        },
+        Kind.Real => {
+            edit column.Reals.Push(span.real);
+        },
+        Kind.Text => {
+            if span.valid {
+                if span.escapes {
+                    edit column.Bytes.AppendText(span.Text(record));
+                } else {
+                    edit column.Bytes.AppendText(record, span.begin, span.end);
+                }
+            }
+            edit column.EndText()?;
+        }
+    }
+    return Ok(());
+}
+
+fn Decode(bytes: view Slice<U8>, cursor: edit Cursor, scan: view plan.Scan, options: view Options, block: edit table.Block) -> Result<(), Error> {
+    let record = match bytes.ToText() {
+        Ok(s) => {
+            value: s;
+        },
+        Err(_) => {
+            for i in 0..<cursor.spans.Len() {
+                let span = cursor.spans[i];
+                if bytes[span.begin..<span.end].ToText().IsErr() {
+                    return Err(cursor.CellError(Code.InvalidUtf8, scan.Input, i));
+                }
+            }
+            return Err(cursor.RowError(Code.InvalidUtf8, scan.Input));
+        }
+    };
+    if cursor.number == 1 and options.Header {
+        if cursor.spans.Len() != scan.Input.Len() {
+            return Err(cursor.RowError(Code.HeaderMismatch, scan.Input));
+        }
+        for i in 0..<cursor.spans.Len() {
+            if cursor.spans[i].Text(record) != scan.Input[i].Name {
+                return Err(cursor.RowError(Code.HeaderMismatch, scan.Input));
+            }
+        }
+        return Ok(());
+    }
+    if cursor.spans.Len() != scan.Input.Len() {
+        return Err(cursor.RowError(Code.WrongWidth, scan.Input));
+    }
+    for i in 0..<cursor.spans.Len() {
+        let result = Convert(edit cursor.spans[i], record, scan.Input[i], options.NullToken);
+        match result {
+            Err(code) => {
+                return Err(cursor.CellError(code, scan.Input, i));
+            },
+            Ok(_) => {}
+        }
+    }
+    if Matches(cursor.spans, record, scan.Tests) {
+        let row = block.Rows;
+        for j in 0..<scan.Indices.Len() {
+            Append(edit block.Columns[j], cursor.spans[scan.Indices[j]], record, row)?;
+        }
+        block.Rows += 1;
+    }
+    return Ok(());
+}
+
+pub struct Machine {
+    scan: plan.Scan;
+    options: Options;
+    limits: Limits;
+    cursor: Cursor;
+    prefix: I64;
+    pending: Bytes;
+    block: table.Block;
+    batchAt: I64;
+    rows: I64;
+    pub Ready: Bool;
+}
+
+pub fn New(scan: move plan.Scan, options: view Options, limits: view Limits) -> Machine with no_block, no_suspend, no_io {
+    let block = table.Empty(scan.Output);
+    var own = options;
+    match options.NullToken {
+        Some(s) => {
+            own.NullToken = Some(s.Compact());
+        },
+        None => {}
+    }
+    return Machine(move scan, move own, limits, Start(), 0, [], move block, 0, 0, false);
+}
+
+extend Machine {
+    pub fn Fields(self: view) -> List<Field> with no_block, no_suspend, no_io {
+        return self.scan.Output;
+    }
+
+    // Solo los dos primeros bytes de un posible BOM pueden necesitar repetición.
+    fn PartialBom(self: edit) -> Result<(), Error> {
+        if self.prefix > 0 {
+            let part: Array<U8, length: 2> = [239, 187];
+            var at = 0;
+            let size = self.prefix;
+            Drop(edit self.cursor.Scan(part[0..<size], edit at, self.options.Separator, self.limits, self.scan.Input)?);
+            edit self.pending.Append(part[0..<size]);
+        }
+        self.prefix = -1;
+        return Ok(());
+    }
+
+    fn Bom(self: edit, bytes: view Slice<U8>, at: edit I64) -> Result<(), Error> {
+        let bom: Array<U8, length: 3> = [239, 187, 191];
+        while at < Len(bytes) {
+            if bytes[at] != bom[self.prefix] {
+                return edit self.PartialBom();
+            }
+            self.prefix += 1;
+            at += 1;
+            if self.prefix == 3 {
+                if not self.options.AllowBom {
+                    return Err(self.cursor.Here(Code.UnexpectedBom, self.scan.Input));
+                }
+                self.prefix = -1;
+                self.cursor.origin = 3;
+                self.cursor.offset = 3;
+                self.batchAt = 3;
+                break;
+            }
+        }
+        return Ok(());
+    }
+
+    fn EndRecord(self: edit) -> Result<(), Error> {
+        if self.options.Header and self.cursor.number == 1 {
+            self.batchAt = self.cursor.offset;
+        } else {
+            self.rows += 1;
+            if self.rows >= self.limits.BatchRows or self.cursor.offset - self.batchAt >= self.limits.BatchBytes {
+                self.rows = 0;
+                self.batchAt = self.cursor.offset;
+                self.Ready = self.block.Rows > 0;
+            }
+        }
+        edit self.cursor.Advance()?;
+        return Ok(());
+    }
+
+    pub fn Feed(self: edit, bytes: view Slice<U8>) -> Result<I64, Error> with no_block, no_suspend, no_io {
+        var at = 0;
+        if self.prefix >= 0 {
+            edit self.Bom(bytes, edit at)?;
+        }
+        if Len(bytes) - at > 9223372036854775807 - self.cursor.offset {
+            return Err(engine.Overflow());
+        }
+        while at < Len(bytes) {
+            let start = at;
+            let done = edit self.cursor.Scan(bytes, edit at, self.options.Separator, self.limits, self.scan.Input)?;
+            let end = start + (self.cursor.size - self.pending.Len());
+            if done and self.pending.IsEmpty() {
+                Decode(bytes[start..<end], edit self.cursor, self.scan, self.options, edit self.block)?;
+            } else {
+                if start < end {
+                    edit self.pending.Append(bytes[start..<end]);
+                }
+                if not done {
+                    break;
+                }
+                Decode(self.pending, edit self.cursor, self.scan, self.options, edit self.block)?;
+                edit self.pending.Clear();
+            }
+            edit self.EndRecord()?;
+            if self.Ready {
+                break;
+            }
+        }
+        return Ok(at);
+    }
+
+    pub fn Finish(self: edit) -> Result<(), Error> with no_block, no_suspend, no_io {
+        edit self.PartialBom()?;
+        if self.cursor.state == State.Cr {
+            return Err(self.cursor.CrError(self.scan.Input));
+        }
+        if self.cursor.state == State.Quoted {
+            return Err(self.cursor.Here(Code.UnclosedQuote, self.scan.Input));
+        }
+        if self.cursor.size > 0 {
+            edit self.cursor.EndField();
+            Decode(self.pending, edit self.cursor, self.scan, self.options, edit self.block)?;
+            edit self.EndRecord()?;
+        }
+        if self.options.Header and self.cursor.number == 1 {
+            return Err(self.cursor.Here(Code.MissingHeader, self.scan.Input));
+        }
+        self.Ready = self.block.Rows > 0;
+        return Ok(());
+    }
+
+    pub fn Take(self: edit) -> table.Block with no_block, no_suspend, no_io {
+        self.Ready = false;
+        return Replace(edit self.block, table.Empty(self.scan.Output));
+    }
+}

@@ -138,3 +138,122 @@ fn TestDefaults() {
     AssertEq(DefaultOptions(), Options(true, 44, None, true));
     AssertEq(DefaultLimits().BatchRows, 8192);
 }
+
+// Bloque independiente del lector y de los bytes de entrada.
+pub struct Batch {
+    block: engine.table.Block;
+}
+
+extend Batch {
+    pub fn Fields(self: view) -> List<Field> with no_block, no_io, no_suspend {
+        return self.block.Fields;
+    }
+
+    pub fn Len(self: view) -> I64 with no_alloc, no_block, no_io, no_suspend {
+        return self.block.Rows;
+    }
+
+    pub fn Index(self: view, name: view String) -> Result<I64, Error> with no_block, no_io, no_suspend {
+        return engine.plan.Index(self.block.Fields, name);
+    }
+
+    pub fn Int(self: view, row: view I64, col: view I64) -> Result<Option<I64>, Error> with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Int)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].Ints[row]));
+    }
+
+    pub fn Real(self: view, row: view I64, col: view I64) -> Result<Option<F64>, Error> with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Real)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].Reals[row]));
+    }
+
+    pub fn Flag(self: view, row: view I64, col: view I64) -> Result<Option<Bool>, Error> with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Flag)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].Flags[row]));
+    }
+
+    // Texto propio. Para no copiar, usar TextBytes mientras viva el bloque.
+    pub fn Text(self: view, row: view I64, col: view I64) -> Result<Option<String>, Error> with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Text)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].View(row).ToText().OrErr(engine.Problem(Code.InvalidUtf8, "Texto inválido."))?));
+    }
+
+    pub fn TextBytes(self: view, row: view I64, col: view I64) -> Result<Option<Slice<U8>>, Error> from(self) with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Text)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].View(row)));
+    }
+
+    // Filtra en orden de entrada y proyecta en el orden solicitado.
+    pub fn Select(self: view, projection: view List<String>, predicates: view List<Predicate>, limits: view Limits) -> Result<Batch, Error> with no_block, no_io, no_suspend {
+        let scan = engine.plan.Build(self.block.Fields, projection, predicates, limits, 0)?;
+        return Ok(Batch(self.block.Select(scan)?));
+    }
+}
+
+// Se consume solo el prefijo indicado. Reenviar el resto de la vista.
+pub struct Step {
+    pub Consumed: I64;
+    pub Block: Option<Batch>;
+}
+
+pub struct Reader {
+    machine: engine.csv.Machine;
+    active: Bool;
+}
+
+// Un lector por archivo. Las listas vacías conservan todos los campos y todas las filas.
+pub fn NewCsv(fields: view List<Field>, projection: view List<String>, predicates: view List<Predicate>, options: view Options, limits: view Limits) -> Result<Reader, Error> with no_block, no_io, no_suspend {
+    var bytes = 0;
+    engine.plan.Dialect(options, edit bytes)?;
+    let scan = engine.plan.Build(fields, projection, predicates, limits, bytes)?;
+    return Ok(Reader(engine.csv.New(move scan, options, limits), true));
+}
+
+extend Reader {
+    pub fn Fields(self: view) -> List<Field> with no_block, no_io, no_suspend {
+        return self.machine.Fields();
+    }
+
+    fn Take(self: edit) -> Option<Batch> {
+        if self.machine.Ready {
+            return Some(Batch(edit self.machine.Take()));
+        }
+        return None;
+    }
+
+    // Un fragmento vacío no indica el final. Cualquier error invalida el lector.
+    pub fn Feed(self: edit, bytes: view Slice<U8>) -> Result<Step, Error> with no_block, no_io, no_suspend {
+        if not self.active {
+            return Err(engine.Closed());
+        }
+        self.active = false;
+        let count = edit self.machine.Feed(bytes)?;
+        self.active = true;
+        return Ok(Step(count, edit self.Take()));
+    }
+
+    // Valida el cierre y entrega las filas pendientes una sola vez.
+    pub fn Finish(self: edit) -> Result<Option<Batch>, Error> with no_block, no_io, no_suspend {
+        if not self.active {
+            return Err(engine.Closed());
+        }
+        self.active = false;
+        edit self.machine.Finish()?;
+        return Ok(edit self.Take());
+    }
+}
+
+// LF tras cada registro. includeHeader controla la salida con independencia de options.Header.
+pub fn EncodeCsv(batch: view Batch, options: view Options, includeHeader: view Bool, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend {
+    return engine.writer.Encode(batch.block, options, includeHeader, limits);
+}

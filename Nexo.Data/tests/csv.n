@@ -1,0 +1,247 @@
+// Pruebas de caja negra con dependencia local al paquete.
+
+use data;
+use std.test;
+use std.math;
+
+fn Single(text: view String, fields: view List<data.Field>, options: view data.Options) -> Result<data.Batch, data.Error> {
+    var reader = data.NewCsv(fields, [], [], options, data.DefaultLimits())?;
+    let step = edit reader.Feed(text.ToBytes())?;
+    AssertEq(step.Consumed, text.ByteLen());
+    test.Check(step.Block.IsNone());
+    return (edit reader.Finish()?).OrErr(data.Error(data.Code.InvalidState, "Falta bloque", None, None, None, None, None, None));
+}
+
+fn TestBasic() -> Result<(), data.Error> {
+    let fields = [data.Field("a", data.Kind.Int, true), data.Field("b", data.Kind.Text, false)];
+    let block = Single("a,b\r\n42,\"x\"\"y\"\r\n1,café", fields, data.DefaultOptions())?;
+    AssertEq(block.Fields(), fields);
+    AssertEq(block.Len(), 2);
+    AssertEq(block.Int(0, 0)?, Some(42));
+    AssertEq(block.Int(1, 0)?, Some(1));
+    AssertEq(block.Text(0, 1)?, Some("x\"y"));
+    AssertEq(block.Text(1, 1)?, Some("café"));
+    return Ok(());
+}
+
+fn Failed<T>(result: move Result<T, data.Error>) -> data.Error {
+    match move result {
+        Err(move e) => {
+            return move e;
+        },
+        Ok(_) => {
+            Fail("Se esperaba un error.");
+        }
+    }
+}
+
+fn Preserved(part: edit Bytes, limits: view data.Limits) -> Result<data.Batch, data.Error> {
+    let fields = [data.Field("v", data.Kind.Text, false)];
+    var reader = data.NewCsv(fields, [], [], data.DefaultOptions(), limits)?;
+    let step = edit reader.Feed(part)?;
+    AssertEq(step.Consumed, 8);
+    AssertEq(Failed(edit reader.Feed(part[8..<part.Len()])).Code, data.Code.UnexpectedQuote);
+    AssertEq(Failed(edit reader.Feed(part)).Code, data.Code.InvalidState);
+    AssertEq(Failed(edit reader.Finish()).Code, data.Code.InvalidState);
+    for edit b in part {
+        b = 0;
+    }
+    match move step.Block {
+        Some(move block) => {
+            return Ok(move block);
+        },
+        None => {
+            Fail("Falta bloque.");
+        }
+    }
+}
+
+fn TestOwnershipAndState() -> Result<(), data.Error> {
+    var limits = data.DefaultLimits();
+    limits.BatchRows = 1;
+    var part = "v\nniño\nx\"".ToBytes();
+    let saved = Preserved(edit part, limits)?;
+    AssertEq(saved.Index("v")?, 0);
+    AssertEq(saved.Text(0, 0)?, Some("niño"));
+    match saved.TextBytes(0, 0)? {
+        Some(view) => {
+            AssertEq(view.ToText().Or(""), "niño");
+        },
+        None => {
+            Fail("Faltan bytes.");
+        }
+    }
+    AssertEq(Failed(saved.Index("V")).Code, data.Code.UnknownColumn);
+    AssertEq(Failed(saved.Flag(0, 0)).Code, data.Code.TypeMismatch);
+    AssertEq(Failed(saved.Real(-1, 0)).Code, data.Code.IndexOutOfRange);
+    AssertEq(Failed(saved.Text(0, 1)).Code, data.Code.IndexOutOfRange);
+    var reader = data.NewCsv(saved.Fields(), [], [], data.DefaultOptions(), limits)?;
+    Drop(edit reader.Feed("v\n".ToBytes())?);
+    test.Check((edit reader.Finish()?).IsNone());
+    AssertEq(Failed(edit reader.Finish()).Code, data.Code.InvalidState);
+    AssertEq(Failed(edit reader.Feed(part)).Code, data.Code.InvalidState);
+    return Ok(());
+}
+
+fn TestBlockBoundaries() -> Result<(), data.Error> {
+    let f = [data.Field("a", data.Kind.Int, false), data.Field("b", data.Kind.Int, false)];
+    let p = [data.Predicate("a", data.Op.Gt, data.Value.Int(0))];
+    var limits = data.DefaultLimits();
+    limits.BatchRows = 2;
+    limits.BatchBytes = 9;
+    var reader = data.NewCsv(f, ["b"], p, data.DefaultOptions(), limits)?;
+    AssertEq(reader.Fields(), [f[1]]);
+    let bytes = "a,b\n0,1\n0,2\n1,3\r\n2,4\n0,bad\n".ToBytes();
+    let step = edit reader.Feed(bytes)?;
+    AssertEq(step.Consumed, 21);
+    match step.Block {
+        Some(block) => {
+            AssertEq(block.Len(), 2);
+            AssertEq(block.Int(1, 0)?, Some(4));
+        },
+        None => {
+            Fail("Faltan filas.");
+        }
+    }
+    let e = Failed(edit reader.Feed(bytes[21..<bytes.Len()]));
+    AssertEq(e.Code, data.Code.InvalidValue);
+    AssertEq(e.Record, Some(6));
+    AssertEq(e.Offset, Some(23));
+    limits.BatchRows = 100;
+    limits.BatchBytes = 4;
+    var r = data.NewCsv(f, ["a"], p, data.DefaultOptions(), limits)?;
+    let input = "a,b\n1,2\n3,x\n".ToBytes();
+    let first = edit r.Feed(input)?;
+    AssertEq(first.Consumed, 8);
+    let last = Failed(edit r.Feed(input[8..<input.Len()]));
+    AssertEq(last.Code, data.Code.InvalidValue);
+    AssertEq(last.Column, Some(2));
+    return Ok(());
+}
+
+fn TestValidityAndPredicates() -> Result<(), data.Error> {
+    let f = [data.Field("t", data.Kind.Text, true)];
+    var options = data.DefaultOptions();
+    options.NullToken = Some("n");
+    let b = Single("t\n\n\nn\na\nb\nc\nn\nn\nz", f, options)?;
+    AssertEq(b.Len(), 9);
+    AssertEq(b.Text(0, 0)?, Some(""));
+    AssertEq(b.Text(1, 0)?, Some(""));
+    AssertEq(b.Text(2, 0)?, None);
+    AssertEq(b.Text(7, 0)?, None);
+    AssertEq(b.Text(8, 0)?, Some("z"));
+    let ops = [data.Op.Eq, data.Op.Ne, data.Op.Lt, data.Op.Le, data.Op.Gt, data.Op.Ge, data.Op.IsNull, data.Op.IsNotNull];
+    let counts = [1, 5, 3, 4, 2, 3, 3, 6];
+    for i in 0..<ops.Len() {
+        let value = if i >= 6 then data.Value.Null else data.Value.Text("b");
+        let selected = b.Select([], [data.Predicate("t", ops[i], value)], data.DefaultLimits())?;
+        AssertEq(selected.Len(), counts[i]);
+    }
+    AssertEq(Failed(data.EncodeCsv(b, data.DefaultOptions(), false, data.DefaultLimits())).Code, data.Code.UnrepresentableNull);
+    return Ok(());
+}
+
+fn TestNumbersAndRoundTrip() -> Result<(), data.Error> {
+    let f = [data.Field("n", data.Kind.Int, false), data.Field("v", data.Kind.Real, false), data.Field("ok", data.Kind.Flag, false)];
+    let options = data.DefaultOptions();
+    let b = Single("n,v,ok\n-9223372036854775808,-0,true\n9223372036854775807,5e-324,false\n-0,1.7976931348623157e308,true", f, options)?;
+    AssertEq(b.Int(0, 0)?, Some(-9223372036854775808));
+    AssertEq(b.Int(1, 0)?, Some(9223372036854775807));
+    AssertEq(b.Flag(1, 2)?, Some(false));
+    let encoded = data.EncodeCsv(b, options, true, data.DefaultLimits())?;
+    let back = Single(encoded.ToText().Or(""), f, options)?;
+    for row in 0..<3 {
+        AssertEq(math.Bits((b.Real(row, 1)?).Or(1.0)), math.Bits((back.Real(row, 1)?).Or(2.0)));
+    }
+    AssertEq(math.Bits((back.Real(0, 1)?).Or(1.0)), 9223372036854775808);
+    return Ok(());
+}
+
+fn TestPlanErrors() -> Result<(), data.Error> {
+    var options = data.DefaultOptions();
+    let limits = data.DefaultLimits();
+    let field = data.Field("x", data.Kind.Real, true);
+    let fields = [field];
+    AssertEq(Failed(data.NewCsv([], [], [], options, limits)).Code, data.Code.BadSchema);
+    AssertEq(Failed(data.NewCsv([field, field], ["y"], [], options, limits)).Code, data.Code.UnknownColumn);
+    AssertEq(Failed(data.NewCsv([field, field], [], [], options, limits)).Code, data.Code.DuplicateColumn);
+    AssertEq(Failed(data.NewCsv(fields, ["x", "x"], [], options, limits)).Code, data.Code.DuplicateColumn);
+    for invalid in [data.Value.Int(1), data.Value.Text("0"), data.Value.Flag(false)] {
+        let p = data.Predicate("x", data.Op.Eq, invalid);
+        AssertEq(Failed(data.NewCsv(fields, [], [p], options, limits)).Code, data.Code.TypeMismatch);
+    }
+    for p in [data.Predicate("x", data.Op.IsNull, data.Value.Real(0.0)), data.Predicate("x", data.Op.Eq, data.Value.Null), data.Predicate("x", data.Op.Ne, data.Value.Real(math.FromBits(9218868437227405312)))] {
+        AssertEq(Failed(data.NewCsv(fields, [], [p], options, limits)).Code, data.Code.BadPredicate);
+    }
+    for raw in ["\n", ",", "\"", "\r", "﻿n"] {
+        options.NullToken = Some(raw);
+        AssertEq(Failed(data.NewCsv(fields, [], [], options, limits)).Code, data.Code.BadOptions);
+    }
+    options.NullToken = None;
+    options.Separator = 58;
+    AssertEq(Failed(data.NewCsv([], [], [], options, limits)).Code, data.Code.BadOptions);
+    return Ok(());
+}
+
+fn TestWriterLimits() -> Result<(), data.Error> {
+    var opts = data.DefaultOptions();
+    opts.Header = false;
+    let block = Single("001", [data.Field("k", data.Kind.Int, false)], opts)?;
+    opts.NullToken = Some("1");
+    for n in 2..=4 {
+        var l = data.DefaultLimits();
+        l.MaxFieldBytes = n;
+        l.MaxRecordBytes = n;
+        if n < 3 {
+            AssertEq(Failed(data.EncodeCsv(block, opts, false, l)).Code, data.Code.FieldLimit);
+            l.MaxFieldBytes = 3;
+            AssertEq(Failed(data.EncodeCsv(block, opts, false, l)).Code, data.Code.RecordLimit);
+        } else {
+            AssertEq(data.EncodeCsv(block, opts, false, l)?, "\"1\"\n".ToBytes());
+        }
+    }
+    for n in 3..=5 {
+        var l = data.DefaultLimits();
+        l.MaxOutputBytes = n;
+        if n == 3 {
+            AssertEq(Failed(data.EncodeCsv(block, opts, false, l)).Code, data.Code.OutputLimit);
+        } else {
+            AssertEq(data.EncodeCsv(block, opts, false, l)?, "\"1\"\n".ToBytes());
+        }
+    }
+    let texts = Single("a,b\n\"a\"\"b\",a\n", [data.Field("a", data.Kind.Text, false), data.Field("b", data.Kind.Text, false)], data.DefaultOptions())?;
+    var l = data.DefaultLimits();
+    l.MaxFieldBytes = 5;
+    AssertEq(Failed(data.EncodeCsv(texts, opts, false, l)).Code, data.Code.FieldLimit);
+    l.MaxFieldBytes = 6;
+    AssertEq(data.EncodeCsv(texts, opts, false, l)?, "\"a\"\"b\",a\n".ToBytes());
+    return Ok(());
+}
+
+fn TestMetadataAndPlanLimits() -> Result<(), data.Error> {
+    let options = data.DefaultOptions();
+    var limits = data.DefaultLimits();
+    let fields = [data.Field("a", data.Kind.Text, true)];
+    for n in 1048572..=1048574 {
+        let p = data.Predicate("a", data.Op.Eq, data.Value.Text("x".Repeat(n)));
+        if n <= 1048573 {
+            Drop(data.NewCsv(fields, ["a"], [p], options, limits)?);
+        } else {
+            let e = Failed(data.NewCsv(fields, ["a"], [p], options, limits));
+            AssertEq(e.Code, data.Code.BadOptions);
+            AssertEq(e.Limit, Some(1048576));
+        }
+    }
+    limits.MaxPredicates = 2;
+    let p = data.Predicate("a", data.Op.IsNull, data.Value.Null);
+    Drop(data.NewCsv(fields, [], [p], options, limits)?);
+    Drop(data.NewCsv(fields, [], [p, p], options, limits)?);
+    AssertEq(Failed(data.NewCsv(fields, [], [p, p, p], options, limits)).Code, data.Code.BadPredicate);
+    limits.MaxColumns = 2;
+    let b = data.Field("b", data.Kind.Int, true);
+    Drop(data.NewCsv([fields[0], b], [], [], options, limits)?);
+    AssertEq(Failed(data.NewCsv([fields[0], b, b], [], [], options, limits)).Code, data.Code.BadSchema);
+    limits.BatchRows = 0;
+    AssertEq(Failed(data.NewCsv(fields, [], [], options, limits)).Code, data.Code.BadOptions);
+    return Ok(());
+}
