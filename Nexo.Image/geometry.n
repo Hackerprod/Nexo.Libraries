@@ -84,12 +84,15 @@ pub fn Validate(kind: view Format, width: view I64, height: view I64, step: view
     return Ok(Region(kind, b, width, height, stride, offset));
 }
 
+// Validate garantiza 0 < ancho×canales <= paso y fin = origen + (alto−1)×paso + ancho×canales <= I64.Max.
+// Sub solo reduce ancho y alto y su fin no pasa del padre. Todos los términos son no negativos.
+// Por tanto las operaciones Wrapping de estas cantidades derivadas son exactas, aun con límites elevados.
 extend Region {
     pub fn RowBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
-        return self.Width * self.Channels;
+        return self.Width.WrappingMul(self.Channels);
     }
     pub fn Span(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
-        return (self.Height - 1) * self.Stride + self.RowBytes();
+        return self.Height.WrappingSub(1).WrappingMul(self.Stride).WrappingAdd(self.RowBytes());
     }
     pub fn IsContiguous(self: view) -> Bool with no_alloc, no_io, no_block, no_suspend {
         return self.Height == 1 or self.Stride == self.RowBytes();
@@ -97,9 +100,9 @@ extend Region {
     pub fn Contains(self: view, x: view I64, y: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
         return x >= 0 and x < self.Width and y >= 0 and y < self.Height;
     }
-    // Solo para coordenadas ya validadas. El último byte de cada píxel está por debajo de End().
+    // Solo tras comprobar x e y. x×canales <= RowBytes()−canales e y×paso <= Span()−RowBytes().
     pub fn At(self: view, x: view I64, y: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
-        return self.Offset + y * self.Stride + x * self.Channels;
+        return self.Offset.WrappingAdd(y.WrappingMul(self.Stride)).WrappingAdd(x.WrappingMul(self.Channels));
     }
     pub fn Sub(self: view, rect: view Rect) -> Result<Region, Error> with no_alloc, no_io, no_block, no_suspend {
         if rect.Width < 1 or rect.Height < 1 {

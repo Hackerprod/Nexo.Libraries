@@ -19,13 +19,13 @@ El proceso comprueba los bloqueos, costes, dependencias de confianza, documentac
 | [views.n](properties/views.n) | Las 320 ventanas del §5 de la [propuesta](../docs/propuesta.md), incluida la entrada sin último relleno, un byte menos y un sufijo. Préstamos de lista, arreglo y corte. Se contrastan todas las coordenadas, continuidad, geometría, recorte compuesto, edición, copia y expansión sobre destinos con otros pasos y orígenes. |
 | [vectors.py](vectors.py) | Un cálculo escalar por coordenadas da el recorte exacto. Se compara byte a byte con NumPy, Pillow y libvips. NumPy exige memoria compartida y rechaza la entrada corta. Pillow recibe el último relleno completo y convierte también a RGBA. libvips recibe filas compactas, sin caché de operaciones, un hilo y salida materializada. |
 | [overlap.n](properties/overlap.n) | En 42.000 traslados el modelo lee de una instantánea y contrasta el respaldo entero, incluidos los tres bytes previos, los cinco posteriores y el relleno. Hay 12.768 intersecciones, entre ellas 5.600 identidades. |
-| [limits.n](properties/limits.n) | Errores, precedencia, inmutabilidad y cero llamadas al cierre tras un rechazo. Paso máximo de una fila, tope elevado de 32.769 y rechazos antes de reservar. Python calcula con enteros sin límite 4.282 geometrías y 14.641 rectángulos sobre un padre de 5 × 4. Hay 150 rectángulos válidos, 6.897 con dimensiones inválidas y 7.594 fuera del padre. |
+| [limits.n](properties/limits.n) | Errores, precedencia, inmutabilidad y cero llamadas al cierre tras un rechazo. Final exclusivo I64 máximo con origen 5 y dos recortes compuestos, paso máximo de una fila, tope elevado de 32.769 y rechazos antes de reservar. Python calcula con enteros sin límite 4.282 geometrías y 14.641 rectángulos sobre un padre de 5 × 4. Hay 150 rectángulos válidos, 6.897 con dimensiones inválidas y 7.594 fuera del padre. |
 | [sequence.n](properties/sequence.n) | Cuatro series de 2.500 operaciones, una por formato, con `random.Random(731)` de Python. El modelo es una lista de filas con píxeles independientes. Después de cada operación se comparan errores, valor leído, número de llamadas y respaldo completo. Se observan 7.040 éxitos, 750 dimensiones inválidas, 2.033 salidas de rango y 177 incompatibilidades de tamaño. |
 | [compile_fail/](compile_fail/) | 16 programas deben fallar por su código previsto. Se cubren préstamos que escapan, alias, retención de la fila, uso tras transferencia, privacidad, tipos y efectos del cierre. |
 
 En los recortes, los 21.560 bytes directos deben tener SHA-256 `43e78a11d9c727e5d7caba0250deb032441dcc4aad22afb548bc8b7c95486a42`. Los 34.496 bytes RGBA deben tener `44b2e33c5ccf4d33db06fd9a66984ce9ff66b824d34cd54f83488a52fec270ec`. Las huellas de todos los demás vectores se fijan en [verify.py](verify.py). La verificación de bytes completos es adicional a las huellas.
 
-Cada `sequenceB.bin` contiene el respaldo inicial, seguido de registros de once bytes y el respaldo esperado tras cada operación. Los once campos son operación, x, y, ancho, alto, x e y de destino, semilla del píxel, código esperado, primer canal leído y llamadas esperadas. Se suma 16 a los seis campos de geometría. Si divergen el resultado o los bytes, se guarda el primer caso en `reduced/` como una única operación con el estado previo exacto. Se ejecuta esa reducción en ambas vías. No hubo divergencias en la corrida publicada.
+Cada `sequenceB.bin` contiene el respaldo inicial, seguido de registros de once bytes y el respaldo esperado tras cada operación. Los once campos son operación, x, y, ancho, alto, x e y de destino, semilla del píxel, código esperado, primer canal leído y llamadas esperadas. Se suma 16 a los seis campos de geometría. El consumidor informa el número de operaciones verificadas. Se contrasta también con un registro manual de fila con x negativa en ambas vías y se comprueba el rechazo de un selector desconocido. La semilla 731 pertenece solo al generador de los vectores publicados. Si divergen el resultado o los bytes, se guarda el primer caso en `reduced/` como una única operación con el estado previo exacto. Se ejecuta esa reducción en ambas vías. No hubo divergencias en la corrida publicada.
 
 ## Controles de espacio
 
@@ -35,8 +35,8 @@ El [lanzador](../bench/launch.c) solo se compila para pruebas. Hace `fork`, `exe
 
 | Lado RGBA8 | Un respaldo en KiB | Transferencia | Copia deliberada | Dos respaldos tocados | Dos respaldos con operaciones |
 |---:|---:|---:|---:|---:|---:|
-| 1.024 | 4.096 | 4.608 | 8.704 | 8.704 | 8.704 |
-| 2.048 | 16.384 | 16.896 | 33.280 | 33.280 | 33.280 |
-| 4.096 | 65.536 | 66.048 | 131.584 | 131.584 | 131.584 |
+| 1.024 | 4.096 | 4.608 | 8.832 | 8.832 | 8.704 |
+| 2.048 | 16.384 | 17.024 | 33.408 | 33.408 | 33.408 |
+| 4.096 | 65.536 | 66.176 | 131.712 | 131.712 | 131.712 |
 
 Las últimas cuatro columnas son picos de proceso en KiB en el entorno de C. Los valores pueden variar según el sistema. No se restan picos. Con un tope de direcciones de 96 MiB, la transferencia de 64 MiB termina y la duplicación deliberada sale con 101. Esta última es la única salida anómala que el verificador exige. El ensayo distingue una duplicación de la imagen. La cota de auxiliares del código se apoya además en los contratos y en que solo se guardan descriptores, cortes, índices y grupos de cuatro canales. Las listas de salida de `ToBuffer`, `ToRgba8` y `New` sí forman parte de sus costes.

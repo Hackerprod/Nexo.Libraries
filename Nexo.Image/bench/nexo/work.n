@@ -218,7 +218,8 @@ fn Create<P: Pixel8 and Copy and SuspendSafe>(job: view Job, dst: edit Bytes, cy
                 let value = U8(k + 1);
                 edit out.EditRows(Rect(0, 0, w, h), fn [edit sum, view value](y: view I64, line: edit Slice<U8>) {
                     for edit byte in line {
-                        sum += I64(byte);
+                        // Aun leyendo 255 en los 33177600 bytes, 16384 × (2 × 33177600 × 255 + 12) < 2^48.
+                        sum = sum.WrappingAdd(I64(byte));
                         byte = value;
                     }
                 })?;

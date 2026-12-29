@@ -8,7 +8,7 @@ use image::{
 };
 use std::{hint::black_box, mem::take, time::Instant};
 
-type Timing = (u128, u64);
+type Timing = (u128, i64);
 
 pub fn flat<T>(samples: T, shape: Shape, w: u32, h: u32) -> FlatSamples<T> {
     let mut layout = SampleLayout::row_major_packed(shape.b as u8, w, h);
@@ -20,10 +20,10 @@ pub fn flat<T>(samples: T, shape: Shape, w: u32, h: u32) -> FlatSamples<T> {
     }
 }
 
-fn sum(row: &[u8]) -> u64 {
-    row.iter().map(|&v| u64::from(v)).sum()
+fn sum(row: &[u8]) -> i64 {
+    row.iter().map(|&v| i64::from(v)).sum()
 }
-fn observe<P: Pixel<Subpixel = u8>>(p: P) -> u64 {
+fn observe<P: Pixel<Subpixel = u8>>(p: P) -> i64 {
     sum(black_box(p.channels()))
 }
 fn marker<P: Pixel<Subpixel = u8>>(k: usize) -> P {
@@ -280,7 +280,7 @@ pub fn run<P: Pixel<Subpixel = u8> + 'static>(
                 } else {
                     let bytes: &mut [u8] = out.as_mut();
                     for c in bytes {
-                        total += u64::from(*c);
+                        total += i64::from(*c);
                         *c = k + 1;
                     }
                 }

@@ -116,6 +116,15 @@ Las funciones falibles devuelven `Result<…, image.Error>`. Se comprueba en est
 
 Un rechazo comprobable conserva el destino completo y llama cero veces al cierre. Las transferencias explícitas consumen sus argumentos. Las excepciones provocadas por código del consumidor quedan fuera de esta garantía. Planifica conjuntamente los respaldos vivos y sus capacidades. Los presupuestos lógicos no garantizan que haya RAM suficiente ni que sea recuperable un fallo del asignador.
 
+### Por qué los índices siguen dentro de I64
+
+La descripción interna de [geometry.n](geometry.n) solo se construye al validar dimensiones o al recortar otra región validada. Los campos que relacionan la descripción con un respaldo son privados. Las operaciones `Wrapping` en los accesores derivados dan exactamente el resultado matemático dentro de estas cotas, incluso si el usuario eleva todos los límites.
+
+- Sea `M = 2⁶³ − 1`. Antes de multiplicar, `Validate` exige `w ≤ M / b`, `w ≤ M / h` y `r ≤ M / h` para `r = w × b`. Así caben la fila, el área y los bytes activos. Para el paso `s ≥ r > 0` y la altura positiva comprueba `h − 1 ≤ (M − r) / s`, luego `(h − 1) × s ≤ M − r` y el intervalo `z = (h − 1) × s + r` cabe. El origen `o` cumple `0 ≤ o ≤ M − z`. Por tanto el final exclusivo `o + z` cabe, y todos los productos y sumas parciales son no negativos.
+- Para calcular `At(x, y)` se valida que `0 ≤ x < w` y `0 ≤ y < h`. Cada término está acotado por `x × b ≤ r − b` e `y × s ≤ z − r`. El origen del píxel queda como máximo en `o + z − b` y su último canal en `o + z − 1`. Una fila comienza en `At(0, y)` y acaba como máximo en `o + z`.
+- Un recorte de tamaño positivo `u, v` exige `u ≤ w − x`, `v ≤ h − y`. Con su nuevo origen `At(x, y)`, su final es `o + (y + v − 1) × s + (x + u) × b ≤ o + z`. Su ancho activo, intervalo, superficie y número de bytes activos tampoco crecen. El mismo razonamiento sirve para recortes sucesivos y para las dos regiones de un traslado.
+- `Buffer.Set` comprueba las coordenadas. El dueño nace con longitud exacta, sus operaciones de edición solo prestan cortes de tamaño fijo e `IntoBytes` lo consume. Para otros respaldos, `Layout.Set` sigue exigiendo la longitud antes de comprobar el punto.
+
 ## Cinco usos con datos completos
 
 [El segundo consumidor](examples/uses/main.n) se ejecuta con `cd examples/uses` y `nexo run --no-hot`. Su segunda dependencia local, `ui`, pertenece solo al ejemplo.

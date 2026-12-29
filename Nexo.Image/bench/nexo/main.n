@@ -29,6 +29,9 @@ fn One<P: Pixel8 and Copy and SuspendSafe>(job: view model.Job, mode: view Strin
 }
 
 fn Dispatch(job: view model.Job, mode: view String, cycles: view I64, expected: view I64) -> Result<I64, Error> {
+    if cycles < 0 or cycles > 16384 {
+        return Err(Error.SizeOverflow);
+    }
     match job.B {
         1 => {
             return One<image.Gray8>(job, mode, cycles, expected);

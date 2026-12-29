@@ -132,6 +132,20 @@ def verify_storage(out):
     return results
 
 
+def verify_external(out):
+    """Un caso manual independiente del generador. Se exige que no invente una semilla."""
+    path = out / "external"
+    path.mkdir(exist_ok=True)
+    frame = bytes([37] * 55)  # Gray8 de 7 × 5 con origen 3, paso 10 y sufijo 5.
+    record = bytes([7, 15, 16, 17, 17, 16, 16, 0, 2, 0, 0])  # Fila 0, x = −1.
+    (path / "sequence1.bin").write_bytes(frame + record + frame)
+    for cmd in (["nexo", "run", "--no-hot", "--"], [out / "properties"]):
+        result = run(*cmd, "case", path, "1", cwd=SPEC / "properties")
+        assert result.stdout.strip() == "Operaciones de secuencia verificadas: 1."
+    invalid = run(out / "properties", "case", path, "5", expected=101)
+    assert "Formato de secuencia desconocido" in invalid.stderr
+
+
 def save_reduced(out, message):
     """Una operación y el estado original bastan para reproducir el primer desacuerdo."""
     failure = re.search(r"CASE (\d+) (\d+)", message)
@@ -181,6 +195,7 @@ def main():
         assert sha256((out / name).read_bytes()).hexdigest() == digest, name
     direct, rgba, _ = vectors.crops()
     build(out)
+    verify_external(out)
     limited = measure(out, 3, 49152, out / "properties", "limits", out)
     print(limited, flush=True)
     (out / "limits.json").write_text(json.dumps(limited, indent=2) + "\n")
@@ -191,6 +206,7 @@ def main():
     except RuntimeError as exc:
         save_reduced(out, str(exc))
         raise
+    assert "Operaciones de secuencia verificadas: 10000." in result.stdout
     print(result.stdout.strip())
     equal_bytes(out / "crops.bin", direct)
     equal_bytes(out / "expanded.bin", rgba)

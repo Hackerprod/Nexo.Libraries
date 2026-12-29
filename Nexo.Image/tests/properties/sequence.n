@@ -46,6 +46,9 @@ fn Apply<P: Pixel8 and Copy and SuspendSafe>(l: view image.Layout<P>, data: edit
             return Ok(I64(selected.AsView().Get(0, 0)?.Pack()[0]));
         },
         7 => {
+            if x < 0 or x >= l.Width() {
+                return Err(Error.OutOfBounds);
+            }
             return Ok(I64(l.Bind(data)?.Row(y)?[x * b]));
         },
         8 => {
@@ -109,6 +112,9 @@ fn Run<P: Pixel8 and Copy and SuspendSafe>(b: view I64, path: view String, count
 }
 
 pub fn Check(path: view String, selected: view String) -> Result<(), Error> with unrestricted {
+    if selected != "" and selected != "1" and selected != "2" and selected != "3" and selected != "4" {
+        Fail("Formato de secuencia desconocido");
+    }
     let count = if selected == "" then 2500 else 1;
     if selected == "" or selected == "1" {
         Run<image.Gray8>(1, path, count)?;
@@ -122,6 +128,7 @@ pub fn Check(path: view String, selected: view String) -> Result<(), Error> with
     if selected == "" or selected == "4" {
         Run<image.Rgba8>(4, path, count)?;
     }
-    Print("Secuencias verificadas, semilla 731.");
+    let total = if selected == "" then 4 * count else count;
+    Print("Operaciones de secuencia verificadas: {total}.");
     return Ok(());
 }

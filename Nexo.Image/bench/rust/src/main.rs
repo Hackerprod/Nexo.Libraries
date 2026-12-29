@@ -51,7 +51,7 @@ fn crops<P: Pixel<Subpixel = u8> + 'static>(out: &mut Vec<u8>) {
     }
 }
 
-fn dispatch(j: Job, src: &mut Vec<u8>, dst: &mut Vec<u8>, n: usize) -> (u128, u64) {
+fn dispatch(j: Job, src: &mut Vec<u8>, dst: &mut Vec<u8>, n: usize) -> (u128, i64) {
     match j.b {
         1 => work::run::<Luma<u8>>(j, src, dst, n),
         2 => work::run::<LumaA<u8>>(j, src, dst, n),
@@ -61,7 +61,7 @@ fn dispatch(j: Job, src: &mut Vec<u8>, dst: &mut Vec<u8>, n: usize) -> (u128, u6
     }
 }
 
-fn one(j: Job, mode: &str, n: usize, expected: u64) -> u128 {
+fn one(j: Job, mode: &str, n: usize, expected: i64) -> u128 {
     let pages = mode == "paginas";
     let (mut src, mut dst) = (Vec::new(), Vec::new());
     let start = Instant::now();
@@ -74,7 +74,7 @@ fn one(j: Job, mode: &str, n: usize, expected: u64) -> u128 {
         j.prepare(&mut src, &mut dst, false);
         dispatch(j, &mut src, &mut dst, n)
     };
-    assert_eq!(total, n as u64 * expected);
+    assert_eq!(total, n as i64 * expected);
     j.surface(&mut src, false, true, pages);
     j.surface(&mut dst, true, true, pages);
     if mode == "correccion" {

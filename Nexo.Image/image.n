@@ -203,7 +203,8 @@ extend Layout<P> {
     }
     // Longitud mínima del respaldo, sin exigir relleno en la última fila.
     pub fn End(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
-        return self.Offset() + self.Span();
+        // Validate y Sub mantienen Offset <= I64.Max − Span.
+        return self.Offset().WrappingAdd(self.Span());
     }
     // Una sola fila siempre es contigua.
     pub fn IsContiguous(self: view) -> Bool with no_alloc, no_io, no_block, no_suspend {
@@ -378,8 +379,13 @@ extend Buffer<P> {
     }
     // Escribe solo el píxel de coordenadas (x, y).
     pub fn Set(self: edit, x: view I64, y: view I64, pixel: view P) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
-        let layout = self.layout;
-        return layout.Set(edit self.data, x, y, pixel);
+        // El dueño se construye con longitud exacta y solo presta cortes de tamaño fijo.
+        let area = self.layout.area;
+        if not area.Contains(x, y) {
+            return Err(Error.OutOfBounds);
+        }
+        rows.Store(edit self.data, area.At(x, y), area.Channels, pixel.Pack());
+        return Ok(());
     }
     // Rellena el dueño completo.
     pub fn Fill(self: edit, pixel: view P) with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {

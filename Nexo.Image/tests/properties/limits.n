@@ -42,6 +42,18 @@ fn TestOverflow() -> Result<(), Error> {
     let compact = image.Tight<Gray8>(max, 1, giant)?;
     AssertEq(compact.End(), max);
     AssertEq(compact.Sub(Rect(max - 1, 0, 1, 1))?.End(), max);
+    // Origen, producto por fila y término de columna son todos positivos.
+    let stride = 4611686018427387895;
+    let high = image.Strided<Rgba8>(3, 3, stride, 5, giant)?;
+    AssertEq(high.RowBytes(), 12);
+    AssertEq(high.Span(), max - 5);
+    AssertEq(high.End(), max);
+    let nested = high.Sub(Rect(1, 1, 2, 2))?.Sub(Rect(1, 1, 1, 1))?;
+    AssertEq(nested.Offset(), max - 4);
+    AssertEq(nested.End(), max);
+    AssertEq(nested.Offset(), high.Sub(Rect(2, 2, 1, 1))?.Offset());
+    Reject(image.Strided<Rgba8>(3, 3, stride, 6, giant), Error.SizeOverflow);
+    Reject(image.Strided<Rgba8>(3, 3, stride + 3, 0, giant), Error.SizeOverflow);
     let huge = image.Strided<Gray8>(1, 1, max, max - 1)?;
     AssertEq(huge.Span(), 1);
     AssertEq(huge.End(), max);
