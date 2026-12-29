@@ -1,5 +1,49 @@
 # Nexo.Compression 0.1.0 · verificación independiente D
 
+## Dictamen vigente tras las optimizaciones
+
+**D funcional · PASS** en `328d3cf552a71eb3e721624ec01486d3494d26f9`, 29 de diciembre de 2026. Las rutas nuevas conservan los bytes, el consumo, los errores y los límites en los casos ensayados. `Fast` necesita una reserva inicial menos. La revisión de tiempo y RAM, los datos del banco y la documentación final siguen pendientes.
+
+Repetí desde otra extracción limpia los comandos del informe inicial, cambiando la revisión de `git archive` por `328d3cf552a71eb3e721624ec01486d3494d26f9`. Se mantienen las versiones y la afinidad de CPU. Los dos bloqueos del proyecto y el de la sonda externa coinciden en `54c736cf21fbd4bf568565d8e184796f1d4e77a0884f30487e4d75ee76f3d4e9`. Los nueve archivos modificados desde `91de19e` son seis fuentes Nexo, el README y ambos bloqueos.
+
+Pasaron las 16 pruebas, los cinco ejemplos, el formato, los controles de costes y confianza y los consumidores. Se repitieron los 36.532 casos de lectura y límites, los 4.026 del escritor y las tres semillas de 10.000 mutaciones. Los recuentos por error y todas las diferencias de terceros coinciden con las tablas del informe inicial. Volví a probar los dos conjuntos exhaustivos de 65.536 entradas, los 160 flujos de árboles profundos, las 15 ventanas y distancias, las 256 banderas, los 411 PNG, los 67 casos CLI, la paridad intérprete/ejecutable y los 336 cruces del corpus. Las ocho huellas de las salidas raw de Nexo coinciden con las de `dd3c539`.
+
+### Comprobaciones específicas de las rutas nuevas
+
+Usé el consumidor de lotes de ambas revisiones y, para aislar las operaciones, arneses locales sobre el C emitido intacto por `nexo build --no-hot --emit-c`. Activé `NX_AUDIT`, AddressSanitizer y UndefinedBehaviorSanitizer. Ninguno señaló un fallo. Los parámetros siguientes permiten reconstruir las series adicionales.
+
+| Ruta | Invariante y contraste |
+|---|---|
+| CRC-32 por grupos | Comprobé las cuatro contribuciones de la tabla y la cola de 0 a 3 bytes contra el polinomio reflejado, bit a bit, y zlib 1.4. Fueron 811.008 casos de una pieza y 13.787.136 biparticiones. |
+| Literales fijos | Con siete bits basta consultar la tabla si el código mide siete. Solo se conserva una espera de ocho bits al faltar el noveno. Probé los 288 símbolos, incluidos fin y reservados, con todos los cortes próximos y con sufijos. |
+| Distancias fijas | Contrasté los 32 códigos de cinco bits con su orden canónico e incluí las dos referencias prohibidas. El cursor no toma otro byte si el código cabe en los bits disponibles. |
+| Repetición de distancia uno | En tramos de al menos ocho bytes el valor de origen se captura antes de tocar el anillo. Comprobé el punto de cambio y los cruces del extremo. |
+| Copia de parejas por tramos | Para `n ≥ 16` y `distancia ≥ n` el tramo pasa por el destino antes de actualizar el historial. Esto conserva la fuente incluso cuando las dos zonas físicas del anillo coinciden o se superponen. Para las demás parejas se comprobó la copia progresiva. |
+| Lectura de bloques almacenados | Las dos copias usan el mismo prefijo, acotado por el historial contiguo, los límites, el resto de LEN y las dos vistas. Volví a comprobar LEN de 65.535 y el máximo de entrada predeterminado. |
+| Acumulación del escritor | Al copiar en el bloque se conserva la espera por el byte siguiente al corte de 32.768. Los ensayos incluyeron cortes duplicados y límites justo antes del corte. |
+| Emisión y drenaje | La transferencia del bloque almacenado y la entrega de la cola usan longitudes idénticas a ambos lados. Comprobé vaciados parciales, drenaje sin entrada, centinelas y ausencia de modificación fuera del prefijo. |
+| Índice unificado | Las cabezas ocupan 0–32.767 y los enlaces 32.768–65.535. Se consulta el candidato anterior antes de reemplazar su ranura. Verifiqué los extremos de ambas mitades y la distancia 32.768 con un modelo independiente de colas. |
+
+**CRC y códigos.** Para CRC utilicé 48 bytes generados con el generador de R y semilla `0x328d3cf`. Varié el inicio de la vista de 0 a 7, uno de los cuatro primeros bytes de 0 a 255, la longitud de 0 a 32 y la semilla de suma entre 0, `ffffffff` y `a5020113` hexadecimales. Incluí todos los puntos de corte.
+
+Para Huffman precargué entre cero y siete bits, también ocho al reanudar códigos de nueve. Añadí los 256 sufijos posibles de un byte y probé la entrada completa, el avance por bytes con llamadas vacías y el presupuesto exacto. Fueron 2.052.096 símbolos resueltos, incluidas 92.160 resoluciones sin tomar un byte. Se verificaron además 1.363.968 esperas y 653.312 detenciones con presupuesto insuficiente. Cada vez contrasté los bits residuales y el cursor con la codificación de RFC 1951 §3.2.6.
+
+Por la API pública generé 2.560 flujos, uno por cada símbolo literal o de distancia en las ocho alineaciones. Para variar el inicio usé de cero a siete literales de nueve bits. Para las distancias antepuse un bloque almacenado con los 256 valores repetidos 128 veces. Los códigos permitidos usaron los extras máximos y se probaron con centinela y límite exacto, completos y truncados. Para los reservados fijé la ubicación tras el código. Las 7.648 ejecuciones por revisión dieron los mismos bytes, consumos y diagnósticos. zlib C y Python confirmaron la validez y el contenido.
+
+**Copias e índice.** Para cada distancia de 1 a 32.768 comparé el anillo y la salida con una copia escalar hacia delante. Usé longitudes de 3, 7, 8, 9, 15, 16, 17, 257 y 258, diez posiciones incluidas las próximas a ambos extremos de origen y destino y primeros tramos de 1, 7, 8, 9, 15, 16, 17, 257 o 258. Se comprobaron 2.949.120 parejas en 4.296.252 pasos parciales o completos.
+
+Para el escritor añadí 20 entradas con `random.Random(0x328d3cf)`, repeticiones de bloques o medios bloques, datos alternados, prefijos variables y cuatro casos de colisión. En cada uno de estos últimos tomé los primeros 20 tríos de bytes en orden entero menor primero con índice 0, 1, 32.766 o 32.767, respectivamente. Repetí 550 veces cada secuencia, añadiendo a cada trío su posición de un byte, `ABC` y el número de vuelta en dos bytes de menor a mayor. El modelo de colas alcanzó 16 visitas. Contrasté ambas estrategias en los tres formatos con el modelo, Go y Python/zlib. Probé destinos de 1, 15, 16, 17 y 32.768 bytes, memoria completa y presupuestos de entrada, salida y bloques una unidad por debajo del coste. Las 1.440 ejecuciones por revisión coincidieron.
+
+### Reservas y límites
+
+La tabla CRC compartida pasa de 256 a 1.024 entradas `U32`, 4.096 bytes de datos constantes. Las capacidades lógicas de las listas siguen en 44.110 bytes para el lector, 753.670 para `Fast` y 65.542 para `Store`. El contador del constructor de `Fast` pasa de cinco a **cuatro reservas**. El lector mantiene cinco y `Store` dos. En este entorno, `sizeof` del estado con los descriptores dio 504 bytes para el lector y 248 para el escritor, antes 272.
+
+Se repitieron los 10.000 controles de enteros, sumas y cotas y las 132 operaciones de 4 MiB + 101 bytes. **Las 305.498 llamadas a Feed y Finish conservaron las capacidades y no hicieron reservas.** Se reprodujeron también los máximos inclusivos de 64 y 256 MiB, con los mismos errores y cursores al excederlos en un byte, bajo el tope de espacio virtual de 96 MiB del arnés. El caso de arranque de la CLI documentado en [Nexo#67](https://github.com/Hackerprod/Nexo/issues/67) sigue separado de las pruebas del ejecutable.
+
+---
+
+## Informe funcional inicial
+
 **Dictamen funcional del 29 de diciembre de 2026 · PASS** en `dd3c539d7ddfcf7b6ee67b6c2723dc0fcffcd8ca`. Pasan C1, C2 y la parte funcional de C3. El lector preserva el consumo exacto, valida la integridad y respeta los límites en las pruebas descritas. Ambos escritores generan flujos interoperables y deterministas, dentro de la cota y con las relaciones de tamaño previstas. No encontré un bloqueo funcional de la biblioteca.
 
 **Alcance pendiente.** Queda abierta la revisión final de C3 y D. Falta repetir las mediciones de tiempo y RAM, comprobar sus datos crudos, métodos, tablas y documentación, y revisar los cambios posteriores a esta revisión. Los controles de capacidad y los topes de proceso de este informe no miden el rendimiento ni el RSS.
