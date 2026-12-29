@@ -83,3 +83,35 @@ Ejecuté los ejemplos de icono, atlas, servidor, editor y tensor en el intérpre
 La exportación del primer corte aún incluía las condiciones de versión y confianza de 0.1.0 en el verificador antiguo. Por ello comprobé por separado el manifiesto, los costes y la confianza actuales y ejecuté los vectores funcionales previos con sus propias verificaciones. Pasaron los seis consumidores en intérprete y compilado, 4.282 geometrías, 14.641 rectángulos, 67.304 píxeles, 201.912 prefijos, 42.000 traslados, 320 recortes, 10.000 operaciones de secuencia y los controles de almacenamiento, incluida la duplicación que debe fallar. Queda por revisar la entrada de verificación integrada de C al cerrar la entrega.
 
 En la exportación histórica ejecuté `python -B bench/audit.py` y `python -B bench/fases/verify.py`. Se verificaron 3.960 rutas funcionales, los perfiles archivados de 3.870 y 20.460 procesos, seis de aplicaciones y 252 por fases. Las huellas de ambos índices coinciden con el [§8](propuesta-02.md#8-integración-y-decisión-de-entrega). Comparé además todos los nombres y SHA-256 de los directorios originales con sus homólogos de este corte, 35 y 10 archivos respectivamente. No hubo altas, bajas ni cambios. La auditoría conservó los tiempos históricos.
+
+## Revisión de los verificadores de C
+
+Extraje por separado `8016a0f477af161a12b45119341669a56d0859b3` y `07fc29dce6be2a7a627bc1d7f1ecb74efdc283e1`. El producto y su huella se mantuvieron iguales al primer corte. Revisé la sensibilidad de [compare.py](../tests/transform/compare.py) y [contracts.py](../tests/contracts.py) alterando una sola condición cada vez en copias temporales.
+
+### 8016a0f · FAIL de los verificadores
+
+| Hallazgo | Reproducción mínima | Resultado indebido |
+|---|---|---|
+| D1. Tolerancia en copias y cobertura cero | Cambiar el primer canal de 15 a 16 en Y de 1 × 1 con `Resize(1,1,Lanczos3)` codificado. Repetir en YA `[15,0]` con giro lineal de 90° en Expand, bilineal y Clamp, y con `Sharpen(1,1,0,Mirror)` lineal. Para YA `[(255,0),(0,0)]` reducido por área lineal a 1 × 1, entregar `[1,0]` en lugar de `[0,0]`. | `compare` admitió los cuatro cambios. Sí rechazó un vecino distinto, un cambio de alfa y el cambio de color en área codificada. |
+| D2. Reserva en un atajo | En `View.Apply` insertar `let _copy = core.FillList(U8(0), self.layout.ByteLen());` justo antes de delegar en `Run`. | `inspect_one` admitió el paquete aunque el informe registraba `grow_list` por `FillList<U8>` y `List<U8>.Reserve`. El mismo cambio en `Run` y un auxiliar nuevo sí fallaban. |
+| D3. Pérdida de declaraciones | Quitar sólo `PartialEq` de `@derive(Format, PartialEq)` en `Rgb8`. | El cambio compilaba y el control de firmas lo admitió. Las cuatro implementaciones de `Pixel8` compartían clave con sus tipos y el diccionario conservaba sólo 93 entradas de las 97 anteriores. Cambiar la firma de `Width` sí fallaba. |
+
+### 07fc29dc · correcciones comprobadas
+
+Repetí los seis cambios anteriores. Se rechazaron los seis y los controles válidos siguieron pasando. El comparador usa las dimensiones de la entrada de cada paso para reconocer las permutaciones Q30. El inventario exige también los sitios vacíos en los atajos que delegan. Al separar ruta y clase de declaración en la clave, [api-01.json](../tests/transform/api-01.json) coincidió con las 97 entradas que recuperé de `nexo doc --json` en la base anterior. Pasaron además los [controles negativos incorporados por C](../tests/transform/guards.py).
+
+En una ampliación de D1 probé Y de 1 × 1 con valor 15. El comparador aún admitía cambiarlo a 16 en `Levels(1,0)` en ambos espacios. En la disposición de conversiones lineales también admitía 16 en la luminancia de `ToGray8` y de `ToGrayAlpha8` sobre la misma entrada. Preparé ocho registros mínimos con los cuatro casos originales, las dos identidades de niveles y las conversiones lineales de Y y YA. Tanto el intérprete como el binario devolvieron todos los valores correctos, incluidos los grises de 15.
+
+### Reproducción y contraste con D
+
+El compilador principal ejecutó [la suite integrada](../tests/transform/run.py) en `07fc29dc` con un directorio nuevo. Pasaron 56 pruebas y dos documentales, los ocho bloqueos, los informes de costes y confianza y las ocho comparaciones entre intérprete y compilado. Para los motores previos recuperé de la caché los siete paquetes de Cargo y verifiqué sus SHA-256 contra `Cargo.lock`. Compilé Nexo, Rust y Go desde `8016a0f`, tras completar en ese corte las pruebas de píxeles, memoria y aritmética. En `07fc29dc` usé `--legacy-bin` con la comprobación de fuentes y ejecutables de [build.py](../bench/build.py). Ambas pasadas dieron 48 rutas y 320 recortes correctos.
+
+Descodifiqué los registros binarios de C con un lector propio. Verifiqué cada SHA-256 de entrada y reconstruí costes y salidas con los modelos del primer corte de D. Las 1.024 recetas coincidieron con mi manifiesto previo en los 4.089 pasos, el espacio y los píxeles de ambos respaldos. En los **27.397 casos** coincidieron exactamente los ocho campos de los **35.900 prefijos**, **3.459.810 bytes activos** y los **15.180 bytes** de grises y conversiones HWC y CHW. Las salidas completas de los dos cortes fueron idénticas, SHA-256 `6eb94ab8d88c24efe4c4b025e000352bb6ed83185dbb637cc2caddf7737d6200` en el formato binario de C.
+
+Comparé los [resultados publicados](../tests/transform/results) con las dos regeneraciones. Coincidieron byte a byte `corpus.json`, `precision.json`, `probes.json` y `recipes.jsonl`. Se reprodujeron 15.050 pruebas aritméticas, 80.236 ventanas y los 425 puntos de precisión, incluidas tres diferencias y una decisión de cobertura. Las siete filas de `memory.json` coincidieron en modo, altura, límite, salida y estado. Contrasté por separado el consumo observado de cada hijo. Sólo falló la tercera copia deliberada, con estado 101.
+
+Con el compilador de compatibilidad `fc1d71fd` ejecuté `--compat` en otro directorio. Pasaron de nuevo los contratos, los dos consumidores nuevos, las 56 pruebas y las dos documentales. Las 15.050 salidas aritméticas del binario y la selección de 15 del intérprete coincidieron con las del compilador principal.
+
+### Conservación del archivo
+
+Ejecuté [archive.py](../bench/transform/archive.py) tanto con el objeto Git como con `--export` de los 331 archivos de la base. Ambos informes coincidieron, incluidas las dos huellas de índices, los 35 y 10 archivos y las auditorías originales. Se rechazaron **14 alteraciones**. En la exportación histórica y en cada árbol de resultados probé modificación, baja, alta y enlace simbólico. Además alteré por separado el índice de cada árbol. Los perfiles de rendimiento de 0.1.0 se auditaron sin cronometrarlos de nuevo.
