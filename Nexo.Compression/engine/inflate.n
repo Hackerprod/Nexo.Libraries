@@ -8,6 +8,7 @@ use package.Status;
 use package.Kind;
 use package.Error;
 use package.engine.Min;
+use package.engine.CopyBytes;
 use package.engine.bits;
 use package.engine.codes;
 use package.engine.dynamic;
@@ -50,6 +51,13 @@ pub fn NewRaw(limits: view Limits) -> Raw with no_io, no_block, no_suspend {
     return Raw(cursor, 0, limits, 0, 0, 32768, core.FillList(U8(0), 32768), 0, dynamic.NewTables(), Stage.Header, false, false, 0, 0, 0);
 }
 
+fn Repeat(byte: view U8, dst: edit Slice<U8>, history: edit Slice<U8>) {
+    for i in 0..<Len(dst) {
+        dst[i] = byte;
+        history[i] = byte;
+    }
+}
+
 extend Raw {
     // El anillo puede conservar sus bytes. origin impide volver a leerlos
     // al cambiar de miembro y los límites siguen contando todo el archivo.
@@ -88,10 +96,18 @@ extend Raw {
             let start = if self.pos >= self.distance then self.pos - self.distance else self.pos + 32768 - self.distance;
             let extent = Min(32768 - self.pos, 32768 - start);
             let n = Min(Min(self.remaining, Len(dst) - put), extent);
-            for i in 0..<n {
-                let byte = self.ring[start + i];
-                self.ring[self.pos + i] = byte;
-                dst[put + i] = byte;
+            if self.distance == 1 and n >= 8 {
+                let value = self.ring[start];
+                Repeat(value, edit dst[put..<put + n], edit self.ring[self.pos..<self.pos + n]);
+            } else if self.distance >= n and n >= 16 {
+                CopyBytes(self.ring[start..<start + n], edit dst[put..<put + n]);
+                CopyBytes(dst[put..<put + n], edit self.ring[self.pos..<self.pos + n]);
+            } else {
+                for i in 0..<n {
+                    let byte = self.ring[start + i];
+                    self.ring[self.pos + i] = byte;
+                    dst[put + i] = byte;
+                }
             }
             edit self.Advance(n);
             put += n;
@@ -165,11 +181,8 @@ extend Raw {
                             return Err(self.Cursor.Failure(Kind.OutputLimit));
                         }
                         let n = Min(Min(available, room), Min(32768 - self.pos, self.remaining));
-                        for i in 0..<n {
-                            let byte = src[at + i];
-                            dst[put + i] = byte;
-                            self.ring[self.pos + i] = byte;
-                        }
+                        CopyBytes(src[at..<at + n], edit dst[put..<put + n]);
+                        CopyBytes(src[at..<at + n], edit self.ring[self.pos..<self.pos + n]);
                         edit self.Advance(n);
                         self.Cursor.Taken += n;
                         at += n;

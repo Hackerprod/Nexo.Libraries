@@ -116,9 +116,7 @@ extend Writer {
                         let room = engine.Min(32768 - self.block.Count, self.limits.MaxInput - self.input);
                         let n = engine.Min(room, Len(src) - at);
                         let start = self.block.Start + self.block.Count;
-                        for i in 0..<n {
-                            self.block.Data[start + i] = src[at + i];
-                        }
+                        engine.CopyBytes(src[at..<at + n], edit self.block.Data[start..<start + n]);
                         self.block.Count += n;
                         self.input += n;
                         at += n;

@@ -5,6 +5,7 @@ use std.core;
 use package.Format;
 use package.Strategy;
 use package.engine.Min;
+use package.engine.CopyBytes;
 use package.engine.bits;
 use package.engine.codes;
 use package.engine.search;
@@ -48,9 +49,7 @@ extend Queue {
 
     pub fn Drain(self: edit, dst: edit Slice<U8>, put: edit I64) with no_alloc, no_io, no_block, no_suspend {
         let n = Min(self.Size - self.Sent, Len(dst) - put);
-        for i in 0..<n {
-            dst[put + i] = self.data[self.Sent + i];
-        }
+        CopyBytes(self.data[self.Sent..<self.Sent + n], edit dst[put..<put + n]);
         put += n;
         self.Sent += n;
         if self.Sent == self.Size {
@@ -156,9 +155,7 @@ extend Queue {
             edit self.Byte(U8(length.ShiftRight(8)));
             edit self.Byte(inverse.WrappingU8());
             edit self.Byte(U8(inverse.ShiftRight(8)));
-            for i in 0..<block.Count {
-                self.data[self.Size + i] = block.Data[block.Start + i];
-            }
+            CopyBytes(block.Data[block.Start..<block.Start + block.Count], edit self.data[self.Size..<self.Size + block.Count]);
             self.Size += block.Count;
         }
         if not last {

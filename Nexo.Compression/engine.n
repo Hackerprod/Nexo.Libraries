@@ -39,6 +39,12 @@ fn MakeCrc() -> List<U32> {
         }
         edit table.Push(word);
     }
+    // Para un grupo de cuatro bytes, precalcular el efecto de
+    // uno, dos y tres bytes cero posteriores en la misma tabla.
+    for i in 0..<768 {
+        let word = table[i];
+        edit table.Push(table[I64(word.BitAnd(255))].BitXor(word.ShiftRight(8)));
+    }
     return move table;
 }
 
@@ -46,8 +52,17 @@ const crcTable: List<U32> = comptime MakeCrc();
 
 pub fn Crc(input: view Slice<U8>, previous: view U32) -> U32 with no_alloc, no_io, no_block, no_suspend {
     var state = previous.BitNot();
-    for byte in input {
-        let index = state.BitXor(U32(byte)).BitAnd(255);
+    let groups = Len(input) / 4;
+    for group in 0..<groups {
+        let at = 4 * group;
+        let a = I64(state.WrappingU8().BitXor(input[at]));
+        let b = I64(state.ShiftRight(8).WrappingU8().BitXor(input[at + 1]));
+        let c = I64(state.ShiftRight(16).WrappingU8().BitXor(input[at + 2]));
+        let d = I64(state.ShiftRight(24).WrappingU8().BitXor(input[at + 3]));
+        state = crcTable[768 + a].BitXor(crcTable[512 + b]).BitXor(crcTable[256 + c]).BitXor(crcTable[d]);
+    }
+    for i in 4 * groups..<Len(input) {
+        let index = state.BitXor(U32(input[i])).BitAnd(255);
         state = crcTable[I64(index)].BitXor(state.ShiftRight(8));
     }
     return state.BitNot();
@@ -62,4 +77,12 @@ fn TestIsize() {
     AssertEq(AdvanceSize(4294967294, 2), U32(0));
     AssertEq(AdvanceSize(4294967294, 3), U32(1));
     AssertEq(AdvanceSize(7, 4294967296), U32(7));
+}
+
+// Las vistas tienen la misma longitud y provienen de búferes distintos.
+// Validar ambos cortes antes de entrar en el bucle facilita la copia contigua.
+pub fn CopyBytes(src: view Slice<U8>, dst: edit Slice<U8>) with no_alloc, no_io, no_block, no_suspend {
+    for i in 0..<Len(src) {
+        dst[i] = src[i];
+    }
 }

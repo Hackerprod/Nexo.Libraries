@@ -13,15 +13,16 @@ pub struct Block {
     pub Count: I64;
     pub Tokens: List<U32>;
     pub Used: I64;
-    heads: List<I64>;
-    links: List<I64>;
+    // Una reserva contiene las 32768 cabezas y, a continuación,
+    // los 32768 enlaces circulares. La posición -1 marca el final.
+    index: List<I64>;
 }
 
 pub fn NewBlock(strategy: view Strategy) -> Block with no_io, no_block, no_suspend {
     if strategy == Strategy.Store {
-        return Block(core.FillList(U8(0), 32768), 0, 0, [], 0, [], []);
+        return Block(core.FillList(U8(0), 32768), 0, 0, [], 0, []);
     }
-    return Block(core.FillList(U8(0), 65536), 32768, 0, core.FillList(U32(0), 32768), 0, core.FillList(-1, 32768), core.FillList(-1, 32768));
+    return Block(core.FillList(U8(0), 65536), 32768, 0, core.FillList(U32(0), 32768), 0, core.FillList(-1, 65536));
 }
 
 fn Index(data: view Slice<U8>, at: view I64) -> I64 {
@@ -36,7 +37,7 @@ fn PairCost(length: view I64, distance: view I64) -> I64 {
 
 extend Block {
     pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
-        return self.Data.Capacity() + 4 * self.Tokens.Capacity() + 8 * (self.heads.Capacity() + self.links.Capacity());
+        return self.Data.Capacity() + 4 * self.Tokens.Capacity() + 8 * self.index.Capacity();
     }
 
     // Como máximo 16 candidatos, del más reciente al más viejo. Una
@@ -67,7 +68,7 @@ extend Block {
                     }
                 }
             }
-            let previous = self.links[start % 32768];
+            let previous = self.index[32768 + start % 32768];
             if previous >= candidate {
                 break;
             }
@@ -88,12 +89,12 @@ extend Block {
             var distance = 0;
             if self.Count - pos >= 3 {
                 let index = Index(self.Data, at);
-                let head = self.heads[index];
+                let head = self.index[index];
                 if head >= 0 {
                     length = self.Find(base, pos, head, edit distance);
                 }
-                self.links[pos] = head;
-                self.heads[index] = base + pos;
+                self.index[32768 + pos] = head;
+                self.index[index] = base + pos;
             }
             var pair = 0;
             if length >= 3 {
@@ -112,8 +113,8 @@ extend Block {
                 cost += pair;
                 for i in pos + 1..<Min(pos + length, self.Count - 2) {
                     let index = Index(self.Data, 32768 + i);
-                    self.links[i] = self.heads[index];
-                    self.heads[index] = base + i;
+                    self.index[32768 + i] = self.index[index];
+                    self.index[index] = base + i;
                 }
                 pos += length;
             } else {

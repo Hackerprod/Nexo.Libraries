@@ -137,7 +137,7 @@ fn FixedLiterals() -> List<I64> {
 fn FixedDistances() -> List<I64> {
     var table: List<I64> = [];
     for i in 0..<32 {
-        edit table.Push(16 * bits.Reverse(i, 5) + 5);
+        edit table.Push(bits.Reverse(i, 5));
     }
     return move table;
 }
@@ -146,9 +146,33 @@ const fixedLiterals: List<I64> = comptime FixedLiterals();
 const fixedDistances: List<I64> = comptime FixedDistances();
 
 pub fn Literal(cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
-    return Lookup(fixedLiterals, 9, 512, edit cursor, src, edit at);
+    // Al iniciar un símbolo fijo quedan como máximo siete bits. Al
+    // reanudar pueden ser ocho si faltaba el último de un código de nueve.
+    // Con siete, el fin de bloque puede caber sin tomar otro byte.
+    if cursor.Count == 7 {
+        let small = fixedLiterals[I64(cursor.Word)];
+        if small % 16 == 7 {
+            edit cursor.Skip(7);
+            return small / 16;
+        }
+    }
+    if not edit cursor.More(src, edit at) {
+        return -1;
+    }
+    let entry = fixedLiterals[I64(cursor.Word.BitAnd(511))];
+    if entry % 16 > cursor.Count {
+        if not edit cursor.More(src, edit at) {
+            return -1;
+        }
+        let full = fixedLiterals[I64(cursor.Word.BitAnd(511))];
+        edit cursor.Skip(9);
+        return full / 16;
+    }
+    edit cursor.Skip(entry % 16);
+    return entry / 16;
 }
 
 pub fn Distance(cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
-    return Lookup(fixedDistances, 5, 32, edit cursor, src, edit at);
+    let key = edit cursor.Read(src, edit at, 5);
+    return if key < 0 then -1 else fixedDistances[key];
 }

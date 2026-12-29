@@ -103,7 +103,7 @@ Los límites se copian al crear el estado. Ninguno puede ser negativo. Cero perm
 | Estado | Capacidad lógica de listas en bytes | Desglose |
 |---|---:|---|
 | Lector | 44110 | Anillo de 32768, 318 longitudes y 1378 entradas de 8 bytes para tres tablas |
-| Escritor Fast | 753670 | 65536 para historial y bloque, 32768 tokens de 4 bytes, dos tablas de 32768 índices de 8 bytes y cola de 32774 |
+| Escritor Fast | 753670 | 65536 para historial y bloque, 32768 tokens de 4 bytes, dos tablas de 32768 índices de 8 bytes en una misma lista y cola de 32774 |
 | Escritor Store | 65542 | Bloque de 32768 y cola de 32774 |
 
 El constructor fija las capacidades. `Feed` y `Finish` cumplen `no_alloc, no_io, no_block, no_suspend`. La construcción de árboles usa además dos arreglos locales de 16 enteros de 8 bytes. Los valores escalares, constantes compartidas, pila del programa y búferes del llamante se contabilizan por separado. Las operaciones completas añaden un destino de 8192 bytes y la lista de resultado, cuya capacidad puede exceder la longitud. Un límite lógico no garantiza memoria física disponible.
