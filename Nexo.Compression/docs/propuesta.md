@@ -60,8 +60,8 @@ En estas tablas `R<T>` abrevia `Result<T, Error>`. Los índices y tamaños son `
 | `edit state.Feed(src, edit dst)` | `R<Step>` en ambos estados. Lee un prefijo y escribe como máximo `dst.Len()` bytes, sin retener vistas. |
 | `edit state.Finish(edit dst)` | `R<Step>`. Declara EOF y puede requerir varias llamadas para entregar toda la salida. |
 | `Crc32(input, previous = 0)`, `Adler32(input, previous = 1)` | `U32`. Cada resultado es la suma final del prefijo y se puede pasar directamente a la siguiente llamada. Un fragmento vacío conserva la suma. |
-| `binary.ReadU16LE(src, at)`, `ReadU16BE`, `ReadU32LE`, `ReadU32BE` | `R<U16>` o `R<U32>`. Los desplazamientos empiezan en cero y pueden estar desalineados. |
-| `binary.WriteU16LE(edit dst, at, value)` y variantes BE y U32 | `R<()>`. Comprobar antes `at >= 0`, `at <= Len(dst)` y `width <= Len(dst) - at`. Un error deja intacto todo el destino. Aplicar el mismo criterio a las lecturas. |
+| `binary.ReadLittleU16(src, at)`, `binary.ReadBigU16(src, at)`, `binary.ReadLittleU32(src, at)`, `binary.ReadBigU32(src, at)` | `R<U16>` o `R<U32>`. Los desplazamientos empiezan en cero y pueden estar desalineados. |
+| `binary.WriteLittleU16(edit dst, at, value)`, `binary.WriteBigU16(edit dst, at, value)`, `binary.WriteLittleU32(edit dst, at, value)`, `binary.WriteBigU32(edit dst, at, value)` | `R<()>`. Comprobar antes `at >= 0`, `at <= Len(dst)` y `width <= Len(dst) - at`. Un error deja intacto todo el destino. Aplicar el mismo criterio a las lecturas. |
 
 ### Protocolo de avance
 
