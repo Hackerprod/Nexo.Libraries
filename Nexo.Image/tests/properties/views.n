@@ -36,6 +36,8 @@ fn Verify<P: Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, data: view 
         }
     }
     let compact = v.ToBuffer()?;
+    AssertEq(compact.Width(), w);
+    AssertEq(compact.Height(), h);
     AssertEq(compact.Info().Offset(), 0);
     AssertEq(compact.Info().Stride(), n);
     AssertEq(compact.Info().End(), count);
