@@ -1,5 +1,123 @@
 # Nexo.Data · validación independiente de la implementación
 
+## Dictamen final de los pasos 1 a 4
+
+**PASS en `302f8f0bb8cb272dc9fbc3e8fd34c082334cec05` · 29 de diciembre de 2026.** Se cumplen las condiciones de corrección y memoria y las metas de rendimiento de la [propuesta aprobada](propuesta.md#7-pruebas-y-condiciones-de-aceptación). No encontré bloqueantes para entregar Nexo.Data 0.1.0. La evaluación cubre las cargas sintéticas C y M definidas en la [propuesta](propuesta.md#6-banco-reproducible). El archivo histórico `Nexo-Real-App-Benchmark.zip` nunca estuvo disponible. No se pueden extrapolar estas cifras al conjunto histórico.
+
+Revisé los cambios de `1dab808` tras la aprobación funcional de `8def01c`. Repetí la entrega desde una extracción de `git archive` con trabajo y resultados separados. Los perfiles que consultan el historial se ejecutaron en el árbol Git de la misma revisión. Conservé las [mediciones publicadas](rendimiento.md) y comparé con ellas mis resultados. Los dos dictámenes anteriores quedan como historial al final.
+
+### Comprobación funcional y de recursos
+
+| Paso | Estado | Resultado en la revisión final |
+|---|---|---|
+| 1 · Paquete, API y construcción | PASS | Nexo 0.9.0 en `4badaa41`. Pasaron `check`, costes, confianza, formato de 13 archivos, 21 pruebas, ejemplo documentado y las comprobaciones de ambos archivos de dependencias. El consumidor externo funcionó en intérprete y compilado. El paquete mantiene la API. Las dependencias de comparación son exclusivas del banco. Los oráculos iniciales de `7ad0619` permanecen intactos. |
+| 2 · CSV, tipos y errores | PASS | Se reprodujeron los 2.073 casos compilados y 2.069 interpretados, las pruebas de propiedad, filtros y cuotas, y las fuentes de memoria, archivo y tubería. Coincidieron otra vez 85.939 casos léxicos y 36.350 conversiones adicionales. |
+| 3 · Grupos, orden y límites | PASS | Se repitieron los grupos vacíos, nulos y de alta cardinalidad, los desbordamientos intermedios y los estados de error. Coincidieron las 298 salidas de 50 bloques y los prefijos respecto del orden total. |
+| 3 · Atribución de errores de C2 | PASS | Pasaron de nuevo 256 comprobaciones del proyecto, las 240 ejecuciones del fallo original y las 282 adicionales con errores de lectura, contenido o escritura. Con uno y cuatro trabajadores el consumidor identificó el primer archivo erróneo en orden lógico. |
+| 3 · Pilotos y evidencias | PASS | En 48 ejecuciones de C y 16 de M, con calentamientos, coincidieron las respuestas. Mi generador independiente reprodujo los 192 archivos de entrada de los pilotos, el archivo único, las consultas y los bytes de salida. Se rechazaron las 48 alteraciones del banco y otras 13 propias. |
+| 4 · Mediciones, perfiles y documentación | PASS | Los cinco motores en C y los dos ejecutables en M coincidieron con los oráculos. Se cumplieron las cuotas y los objetivos en las series publicadas y en la repetición independiente. Se verificaron tablas, instrucciones y enlaces internos. |
+
+**Ruta optimizada del lector.** En [`Cursor.Plain`](../engine/csv.n) el entero provisional queda limitado a 18 cifras, incluida cualquier cifra inicial cero. El signo se aplica después. El recorrido vuelve al autómata general al encontrar un corte, CR, comilla, posible exceso o cifra adicional. Se comprueban estructura, UTF-8 y ancho antes de publicar el valor, y los tokens nulos numéricos se resuelven contra la grafía original.
+
+Con semilla 1568808 generé 5.100 entradas de una a tres filas y de una a ocho columnas I64, con y sin cabecera o BOM, los cuatro separadores, LF y CRLF, tokens como `00123`, `-0` y el máximo I64, comillas, ceros iniciales, límites de 18 y 19 cifras y ambos extremos. En uno de cada tres casos alteré la última fila con valor inválido, UTF-8 incorrecto o un vecino exterior de I64. Los 5.096 casos de hasta 512 bytes pasaron por todos los cortes en dos y la alimentación unitaria. Todos tuvieron además particiones pseudoaleatorias. Python, el binario de `8def01c` y el actual coincidieron en escritura o primer diagnóstico con coordenadas.
+
+**Ruta optimizada del orden.** [`CopyIntegers`](../engine/sort.n) anexa valores y bits solo si el destino empieza en un byte de validez nuevo, todas las columnas son I64 y el bloque cabe en las dos cuotas. En otro caso se comprueba fila por fila. Las pasadas estables de enteros guardan valor y posición, con el comparador elegido por pasada.
+
+Probé 257 filas de seis I64, las tres últimas anulables, con extremos, nulos y empates. Usé bloques de 1, 7, 8, 9, 15, 16, 17, 63, 64, 253 y 257 filas. Para cuatro órdenes de dos y tres claves contrasté el orden completo y `take` de 0, 1, 7, 30, 100 y 257 contra pasadas estables de Python. Las 308 salidas sumaron 1.367.080 bytes idénticos. Con un objetivo de 149 bytes lógicos y un máximo de 13 filas, cada bloque de salida contuvo de una a tres filas. Otras 132 combinaciones probaron `SortLimit`, `SortBytesLimit`, su prioridad al coincidir y el rechazo posterior de `Seal`.
+
+**Memoria retenida.** El nuevo listado de costes coincide con [la medición instrumentada](../bench/results/resources.json). `PlainEnd` no reserva y `Cursor.Plain` puede ampliar la lista de intervalos. Con vistas de un byte no se entra en esa vía rápida. Para campos de 64, 128, 256 y 512 KiB hubo 23, 24, 25 y 26 ampliaciones, ocho listas incluidas las copias y una conversión a texto por ejecución. Cada contador de bytes creció a lo sumo 2× por duplicación. Al descartar la nota de 1 MiB solo se retuvo un byte útil. En los cuatro ensayos de 4.096 pares se retuvieron 66.560 bytes antes de sellar y 99.328 después, bajo el límite de 545.280. El montículo pasó de 1.048.576 a cuatro bytes de texto y en orden inverso mantuvo cuatro de pico. Con 256 claves la mediana de la sonda de reserva fue de 95.148,5 ns con reserva y 111.202,5 ns sin ella. La dirección cambió entre repeticiones y no permite afirmar una ventaja temporal.
+
+### Paso 4 · Integridad de las mediciones
+
+Contrasté los 23 archivos que identifica cada informe, la versión y huella del compilador, la máquina, las afinidades, las diez huellas grandes de [la revisión de la propuesta](validacion-propuesta.md#resultados-de-las-comprobaciones) y la rotación real de los motores. En las 15 series grandes hubo 211 muestras válidas y 55 calentamientos. Recalculé por separado medianas, desviaciones absolutas medianas (MAD), máximos, tasas y cocientes de las muestras sin calentamiento. Revisé las 248 cifras o marcas de las tablas cuantitativas de [rendimiento](rendimiento.md) y sus redondeos. Al regenerar en una copia el [resumen publicado](../bench/results/summary.json) coincidió byte por byte.
+
+**Interrupción de C3.** Comparé la copia previa a la [reanudación](../bench/results/reanudacion-csv.txt) con la [evidencia final](../bench/results/csv-6400000.json). Entorno, manifiesto, oráculo, comprobaciones y las 60 ejecuciones de C1 y C2 permanecen intactos. Las 14 líneas de progreso de C3 coinciden con el registro previo y el orden rotatorio esperado. Faltaban el control final y las muestras persistidas de esa tanda. Se excluyó completa y se repitió desde el calentamiento, con los dos controles y 30 ejecuciones. Las huellas del script y del binario de reanudación coinciden. Mi compilación de Data produjo también ese ejecutable de 378.728 bytes.
+
+**Integración M.** Comprobé las huellas de `otra.n` y `medir.py`, la copia de control, la licencia y la diferencia generada por [`adapt.py`](../bench/adapt.py). La única bifurcación nueva en `ReadPart` devuelve el resultado de Data para CSV antes de la lectura completa. Se mantiene `Keep`, se comprueban sumas y anchos U32 y U16, y se contrasta por archivo el contador de filas procesadas con los hechos conservados. La suma de los recuentos CSV llega a `ready`. El lector JSONL, los índices, las consultas y su salida son los originales.
+
+Los binarios originales de M conservados para el perfil concuerdan con las huellas publicadas. En una carpeta distinta, [la compilación](../bench/adapt.py) pasa rutas absolutas que quedan grabadas en los ejecutables. Por eso pueden cambiar las huellas de binario entre carpetas. En una prueba independiente, el mismo programa compilado en dos carpetas conservó esas rutas en la tabla de diagnósticos `nx_files` del C generado. Con rutas de entrada relativas las dos compilaciones resultaron idénticas. Véase [Nexo #64](https://github.com/Hackerprod/Nexo/issues/64). El control, el adaptador y el parche generado coinciden byte por byte. Las dos verificaciones de perfiles con `--check` pasaron para la publicación y para la repetición en rutas externas.
+
+### Repetición independiente de C
+
+Ejecuté cada motor por separado, con procesos nuevos y la afinidad de la propuesta. Los tiempos son medianas ± MAD en segundos. El RSS indica máximos absolutos de Data en MiB fuera del calentamiento. Los cocientes dividen la mediana de Data por la menor de Polars, DuckDB y Arrow entre los que se midieron a igual número de hilos. También comprobé las cuotas en cada calentamiento.
+
+| Caso | Hilos | Data a 640.000 | Data a 6.400.000 | RSS a 640.000 y 6.400.000 | Referencia más rápida a 6.400.000 | Cociente |
+|---|---:|---:|---:|---:|---|---:|
+| C1 | 1 | 0,370 ± 0,078 | 2,700 ± 0,050 | 8,88† / 8,88† | Polars 1,644 | 1,64× |
+| C2 | 1 | 0,180 ± 0,010 | 1,736 ± 0,050 | 8,88† / 8,88† | Polars 0,964 | 1,80× |
+| C3 | 1 | 0,320 ± 0,011 | 4,093 ± 0,267 | 35,76 / 344,70 | DuckDB 3,172 | 1,29× |
+| C4 | 1 | 0,158 ± 0,003 | 1,465 ± 0,121 | 8,88† / 8,88† | Polars 0,631 | 2,32× |
+| C2 | 4 | 0,079 ± 0,009 | 0,591 ± 0,052 | 8,88† / 10,82† | Polars 0,322 | 1,84× |
+| C2 único | 1 | — | 1,763 ± 0,088 | — / 8,88† | — | — |
+
+† El mayor control fue de 9.088 KiB. Al menos una muestra quedó a 2 MiB o menos por encima de él. Esos máximos pueden reflejar el lanzamiento y se omiten sus cocientes de memoria. En C1, C2 y C4 con un trabajador no observé incremento entre escalas por encima del nivel del lanzador. Cada ejecución quedó bajo 256 MiB, incluido el archivo único de 439.016.030 bytes. C3 quedó por debajo de 1,5 GiB. La capacidad máxima observada de lectura fue de 65.536 bytes.
+
+Coincidieron todos los bytes de Data, Polars, DuckDB, Arrow y pandas en los cuatro casos. También pasaron C2 con cuatro trabajadores de Data, Polars y DuckDB, las variantes con bloques de 2.048 filas, los 30 primeros grupos y el archivo único. En C2 se seleccionaron 781.511 filas en 20.000 grupos. En C3 se comprobó la permutación completa de 6.400.000 identificadores y en C4 su prefijo de 100. En otra ejecución de C3 fuera del cronometraje, `strace` limitado a la salida contó 782 llamadas de cada clase a `newfstatat`, `openat`, `write` y `close`. Hubo 781 escrituras de 65.536 bytes y una de 16.384. Los 51.200.000 bytes coincidieron con el oráculo.
+
+Con un trabajador y 6.400.000 filas se cumplieron los objetivos de C2 y C3 respecto del motor más rápido entre Polars, DuckDB y Arrow. La publicación arroja 1,92× y 1,68× con metas de 2× y 3×. Mi repetición dio 1,80× y 1,29×. C4 también recorre toda la entrada y tardó 2,32 veces lo que tardó Polars. El contrato de Data obliga a validar incluso las columnas descartadas.
+
+**Interrupción de mi repetición.** Tras C1, C2 y C3 un reinicio interrumpió el calentamiento de C4. Conservé una copia y comprobé la identidad del entorno salvo la fecha, los 64 archivos, el archivo único, oráculos, código y binario. Las tres series completas tenían controles válidos y 30 ejecuciones cada una. Descarté las cuatro líneas parciales de progreso de C4 y reinicié la serie desde su calentamiento con la misma función `series` de [`bench/run.py`](../bench/run.py). Después ejecuté C2 con cuatro trabajadores y C2 de un archivo. Verifiqué que las 90 ejecuciones previas permanecieran intactas.
+
+### Repetición independiente de M
+
+Para carga y consultas usé las fases por pseudoterminal crudo. El tiempo total y el RSS proceden del medidor original por tubería. En cada celda figuran la mediana del control, la mediana de la integración y su cociente. Los tiempos se expresan en segundos.
+
+| Hilos | Carga | Consultas | Total | RSS en GiB |
+|---:|---:|---:|---:|---:|
+| 1 | 9,836 → 13,769 (1,40×) | 0,401 → 0,432 (1,08×) | 9,484 → 12,249 (1,29×) | 2,932 → 2,880 (0,98×) |
+| 4 | 4,291 → 4,508 (1,05×) | 0,162 → 0,132 (0,82×) | 3,895 → 4,420 (1,13×) | 3,185 → 2,994 (0,94×) |
+
+La publicación y la repetición cumplieron las metas a igual número de hilos. Los objetivos eran 1,5× en carga, 1,1× en consultas y 1,1× en memoria. Respectivamente, los cocientes publicados fueron 1,30×, 0,89× y 0,98× a un hilo, y 1,14×, 0,94× y 0,97× a cuatro. La carga incluye indexación. La diferencia en consultas a un hilo cambió de signo entre las dos mediciones. Con tres muestras por combinación y la misma lógica de consultas, no la atribuyo al lector.
+
+Repetí los controles de FIFO en las cuatro combinaciones. En cada prueba llegó `ready` antes de abrir el escritor de consultas y se recibieron los 76 bytes del caso mínimo. En la carga grande, ambos programas a uno y cuatro hilos produjeron 62 bytes de disponibilidad y 850.220 de respuestas, con 3.200.000 registros de cada formato, 1.200 respuestas ordenadas, 40 ausencias y 203 consultas de cuenta vacías. Lo verifiqué en la comprobación completa por tubería y en cada pasada por terminal. En las mediciones con `medir.py` se comprobaron estado, número de respuestas y prefijo de huella.
+
+Las parejas de controles de lanzamiento dieron 9.088 KiB en CSV y terminal y 0,012 GiB por tubería. Cumplieron los máximos de 24 MiB y variación de 4 MiB. El máximo de archivos de trabajo al cerrar una serie principal fue de 3.108.145.566 bytes frente a los 8 GiB disponibles para el banco. DuckDB declaró cero bytes de volcado y de espacio temporal en ambas escalas.
+
+### Diagnóstico de memoria y CPU
+
+Repetí el [contraste pareado](../tests/profile_csv.py) de `8def01c` y `1dab808` con un trabajador, seis vueltas alternadas por caso y los mismos datos. Las huellas de los dos ejecutables coincidieron con [las publicadas](../bench/results/profile-csv.json). Las primeras vueltas se excluyen de las medianas. Los perfiles de CPU se ejecutaron aparte.
+
+| Caso | Antes en s | Después en s | Reducción |
+|---|---:|---:|---:|
+| C1 | 5,480 ± 0,185 | 2,260 ± 0,138 | 58,8 % |
+| C2 | 3,096 ± 0,089 | 1,558 ± 0,081 | 49,7 % |
+| C3 | 6,033 ± 0,029 | 4,115 ± 0,126 | 31,8 % |
+| C4 | 2,911 ± 0,098 | 1,466 ± 0,074 | 49,6 % |
+
+En C3 la repetición dio 442,34 MiB de pico antes y 344,71 después. Con `nexo build --no-hot --emit-c bench` identifiqué los tipos que usa `IntegerPass` y comprobé su tamaño mediante `_Static_assert` y GCC 14.2. El elemento de la lista pasó de 24 a 16 bytes, también en la pasada descendente. [`List.Sort` de Nexo](https://github.com/Hackerprod/Nexo/blob/4badaa41d921902731fe644de9a8f8d27aefe680/compilador/std/prelude.n#L811-L848) usa otra lista para mezclar pasadas. Reducir ocho bytes por elemento en dos vectores de 6.400.000 pares equivale a 97,66 MiB, muy cerca de los 97,63 MiB observados. Esta comprobación explica el orden de magnitud del cambio. El RSS incluye todo el proceso. La sonda de C4 comprobó cada inserción y cada fila. El pico fue de 100 candidatos y la salida coincidió con los primeros 800 bytes de C3.
+
+En los perfiles de gprofng, `Integer` y `Reduce` de C1 pasaron en conjunto del 31,97 % al 7,32 % de muestras exclusivas. En C2, `DecimalAt` bajó del 14,24 % a no aparecer en la lista y `Cursor.Scan` conservó el mayor peso con un 41,01 %. En C3 los símbolos principales fueron `Ranker.Seal` y `Ranker.Next`, con el 28,95 % y el 24,35 %. En C4 el recorrido de CSV reunió el 56,25 %. Son muestras de código compilado, sensibles a la integración de funciones por GCC.
+
+En los [perfiles del lote mixto](../bench/results/profile-mixed.json) la atribución solo es válida para el proceso completo. En mi repetición con uno y cuatro hilos, `JsonPart` reunió el 23,21 % y el 29,58 %, `Cursor.Scan` el 8,65 % y el 13,47 %, y `KeepBlock` el 7,25 % y el 7,07 %. La integración paga la lectura incremental, la validación y la transferencia de columnas a la aplicación. El RSS de M incluye el texto, los hechos y los índices retenidos por la aplicación.
+
+### Cómo repetir el dictamen
+
+Usar [la guía de reproducción](pruebas.md) en la revisión indicada, con el historial local de `8def01c` y `1dab808`, Nexo en `4badaa41`, CPython 3.12.14, las versiones de [`requirements.txt`](../bench/requirements.txt), `strace` y gprofng 2.44. Para verificar la publicación sin generar datos, ejecutar desde `Nexo.Data/` con las rutas de salida predeterminadas.
+
+```sh
+python3 bench/verify_results.py --pilot
+python3 bench/verify_results.py
+python3 tests/profile_csv.py --check
+python3 tests/profile_mixed.py --check
+```
+
+Para repetir las mediciones, fijar primero `NEXO_DATA_WORK` y `NEXO_DATA_RESULTS` en carpetas privadas distintas y `NEXO_REF` en el árbol de Nexo. Ejecutar los contratos y pilotos de la guía, copiar los cuatro resúmenes de pruebas como en la [revisión funcional](#verificación-de-evidencias-y-pilotos) y continuar en serie.
+
+```sh
+python3 bench/run.py --profile csv --rows 640000
+python3 bench/run.py --profile csv --rows 6400000
+python3 bench/run.py --profile mixed --rows 6400000 --nexo-ref "$NEXO_REF"
+python3 bench/verify_results.py --folder "$NEXO_DATA_RESULTS" --write
+python3 tests/profile_csv.py
+python3 tests/profile_csv.py --check
+python3 tests/profile_mixed.py
+python3 tests/profile_mixed.py --check
+```
+
+Las sondas adicionales de esta revisión se hicieron en carpetas temporales. Para un segundo oráculo, independiente de `bench/oracle.py`, regeneré las seis palabras por fila de la semilla 6400000 en CPython. Comprobé la secuencia en orden de bytes de menor a mayor peso y usé NumPy para acumular por producto, ordenar de forma estable los importes negados y comprobar una aparición de cada identificador. En M agrupé los índices por región y estado y resolví las cuentas por máscaras e intervalos semiabiertos. Recalculé todas las consultas y respuestas y comparé la serialización compacta completa. Los 480 archivos de datos, controles y oráculos de las cinco combinaciones de perfil y escala coincidieron byte por byte con los originales conservados para la revisión.
+
+---
+
 ## Revalidación de los pasos 1 a 3
 
 **PASS en `8def01c754405102f02c3ac6359217620d585de6` · 29 de diciembre de 2026.** Se cierra el fallo de atribución de errores y se puede iniciar el paso 4. Las mediciones de 640.000 y 6.400.000 filas y sus criterios de memoria y velocidad quedan pendientes.
