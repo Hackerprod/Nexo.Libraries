@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import vectors
+import qoi_vectors
 
 HERE = Path(__file__).resolve().parent
 
@@ -56,6 +57,8 @@ def main():
         subprocess.run(['nexo','build','--no-hot','--stack','8','-o',exe],cwd=HERE,check=True)
     batch = list(vectors.bitmap())
     summary = {'bmp':check(batch,root/'bmp.bin',exe)}
+    summary['qoi'] = check(list(qoi_vectors.cases()),root/'qoi.bin',exe)
+    subprocess.run([exe,'bounds'],check=True,timeout=90)
     print(json.dumps(summary,indent=2))
     (root/'corpus.json').write_text(json.dumps(summary,indent=2)+'\n')
 

@@ -2,6 +2,7 @@
 use std.core;
 use image;
 pub mod bmp;
+pub mod qoi;
 mod internal;
 
 // Identificador de un formato de archivo, independiente del formato de píxel.
@@ -159,6 +160,7 @@ pub struct Info {
     frame: internal.Frame;
     limits: Limits;
     bitmap: bmp.Header;
+    space: qoi.Space;
     channels: internal.masks.Channels;
     colors: Array<image.Rgb8, length: 256>;
 }
@@ -259,6 +261,18 @@ extend Info {
 pub fn Detect(src: view Slice<U8>) -> Result<Option<Format>, Error> with no_alloc, no_io, no_block, no_suspend {
     if Len(src) == 0 {
         return Ok(None);
+    }
+    if src[0] == 113 {
+        let signature: Array<U8, length: 4> = [113, 111, 105, 102];
+        for i in 1..<internal.Min(Len(src), 4) {
+            if src[i] != signature[i] {
+                return Err(Error(Kind.UnknownFormat, None, i + 1, -1, Field.Signature, 0));
+            }
+        }
+        if Len(src) < 4 {
+            return Ok(None);
+        }
+        return Ok(Some(qoi.Format()));
     }
     if src[0] == 66 {
         if Len(src) < 2 {
@@ -577,7 +591,7 @@ pub fn Measure<P: image.Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, 
 
 // Mide antes de solicitar una única lista de resultado.
 pub fn Encode<P: image.Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, spec: view Spec, limits: view Limits = DefaultLimits()) -> Result<Bytes, Error> with no_io, no_block, no_suspend {
-    let cap = Two(limits, Some(bmp.Format()))?;
+    let cap = Two(limits, Some(internal.plan.Tag(spec)))?;
     let e = ForView(v, spec, cap, true)?;
     let n = Count(v, e)?;
     let p = e.Plan();
@@ -591,7 +605,7 @@ pub fn Encode<P: image.Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, s
 
 // Un error conserva todo el destino. En éxito escribe sólo el prefijo medido.
 pub fn EncodeInto<P: image.Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, spec: view Spec, dst: edit Slice<U8>, limits: view Limits = DefaultLimits()) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
-    let cap = Two(limits, Some(bmp.Format()))?;
+    let cap = Two(limits, Some(internal.plan.Tag(spec)))?;
     let e = ForView(v, spec, cap, false)?;
     let n = Count(v, e)?;
     if n > Len(dst) {

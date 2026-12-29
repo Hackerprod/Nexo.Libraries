@@ -1,0 +1,40 @@
+// QOI 1.0. El espacio describe las muestras sin cambiar sus valores.
+use std.core;
+use image;
+use package.Spec;
+use package.Info;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.internal.Profile;
+
+@derive(Format, PartialEq)
+pub enum Space {
+    Srgb,
+    Linear
+}
+
+@derive(Format, PartialEq)
+pub struct Header {
+    pub Channels: I64;
+    pub Space: Space;
+}
+
+pub fn Format() -> package.Format with no_alloc, no_io, no_block, no_suspend {
+    return package.Format(2);
+}
+
+pub fn Details(info: view Info) -> Result<Header, Error> with no_alloc, no_io, no_block, no_suspend {
+    if info.Format() != Format() {
+        return Err(info.frame.Fail(Kind.UnexpectedFormat, info.HeaderBytes(), Field.Signature));
+    }
+    return Ok(Header(info.BitsPerPixel() / 8, info.space));
+}
+
+pub fn Srgb() -> Spec with no_alloc, no_io, no_block, no_suspend {
+    return Spec(Profile.Srgb, package.Order.TopDown, 0, 0, core.FillArray(image.Rgb8(0, 0, 0)), true);
+}
+
+pub fn Linear() -> Spec with no_alloc, no_io, no_block, no_suspend {
+    return Spec(Profile.Linear, package.Order.TopDown, 0, 0, core.FillArray(image.Rgb8(0, 0, 0)), true);
+}

@@ -8,6 +8,10 @@ use package.Field;
 use package.Limits;
 use image;
 pub mod fields;
+pub mod rows;
+pub mod qoiformat;
+pub mod qoidecode;
+pub mod qoiencode;
 
 @derive(PartialEq)
 pub enum Profile {
@@ -17,7 +21,9 @@ pub enum Profile {
     Bgrx,
     Bgra,
     Rgb555,
-    Rgb565
+    Rgb565,
+    Srgb,
+    Linear
 }
 
 pub struct Frame {

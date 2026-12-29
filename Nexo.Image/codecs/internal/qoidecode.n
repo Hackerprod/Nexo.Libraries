@@ -1,0 +1,147 @@
+// Un RUN puede sobrevivir a varios RowEnd. La posición del INDEX anterior
+// se recuerda por operación, incluso si se corta justo antes de la siguiente.
+use image;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.internal.decode.State;
+use package.internal.qoiformat;
+
+pub struct Cursor {
+    cache: qoiformat.Cache;
+    op: I64;
+    last: I64;
+    payload: Array<U8, length: 4>;
+    have: I64;
+    need: I64;
+    run: I64;
+    marker: I64;
+}
+
+pub fn Begin() -> Cursor with no_alloc, no_io, no_block, no_suspend {
+    return Cursor(qoiformat.Initial(), -1, -1, [0, 0, 0, 0], 0, 0, 0, 0);
+}
+
+fn Shifted(c: view image.Rgba8, r: view I64, g: view I64, b: view I64) -> image.Rgba8 with no_alloc, no_io, no_block, no_suspend {
+    return image.Rgba8((I64(c.R) + r).WrappingU8(), (I64(c.G) + g).WrappingU8(), (I64(c.B) + b).WrappingU8(), c.A);
+}
+
+fn Apply(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let op = s.Qoi.op;
+    let extra = s.Qoi.payload;
+    let prev = s.Qoi.cache.Prior;
+    var c = prev;
+    if op == 255 {
+        c = image.Rgba8(extra[0], extra[1], extra[2], extra[3]);
+    } else if op == 254 {
+        c = image.Rgba8(extra[0], extra[1], extra[2], prev.A);
+    } else if op >= 192 {
+        let n = op - 191;
+        if n > s.Total - s.Done {
+            return Err(s.Fail(Kind.InvalidRun, Field.Operation, s.Done));
+        }
+        s.Qoi.run = n - 1;
+    } else if op >= 128 {
+        let g = op - 160;
+        let d = I64(extra[0]);
+        c = Shifted(prev, g + d / 16 - 8, g, g + d % 16 - 8);
+    } else if op >= 64 {
+        c = Shifted(prev, op / 16 - 6, op / 4 % 4 - 2, op % 4 - 2);
+    } else {
+        if s.Qoi.last == op {
+            return Err(s.Fail(Kind.InvalidIndex, Field.Operation, s.Done));
+        }
+        c = s.Qoi.cache.Entries[op];
+    }
+    // También INDEX puede devolver una entrada vacía con hash diferente.
+    s.Qoi.cache.Prior = c;
+    s.Qoi.cache.Entries[qoiformat.Hash(c)] = c;
+    s.Qoi.last = op;
+    s.Qoi.op = -1;
+    return Ok(());
+}
+
+pub fn Next(s: edit State, src: view Slice<U8>, start: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    while s.Qoi.run == 0 {
+        let end = s.Done == s.Total;
+        if end and s.Qoi.marker == 8 {
+            return Ok(2);
+        }
+        s.Pending = if end then Field.Marker else Field.Operation;
+        s.Affected = if end then -1 else s.Done;
+        if s.At - start == Len(src) {
+            return Ok(0);
+        }
+        if s.At >= s.Info.limits.MaxFile {
+            return Err(s.Fail(Kind.FileLimit, s.Pending, s.Affected));
+        }
+        if s.At >= s.Info.limits.MaxWork - s.Total {
+            return Err(s.Fail(Kind.WorkLimit, s.Pending, s.Affected));
+        }
+        let byte = src[s.At - start];
+        s.At += 1;
+        if end {
+            let mark = if s.Qoi.marker == 7 then U8(1) else U8(0);
+            if byte != mark {
+                return Err(s.Fail(Kind.InvalidMarker, Field.Marker));
+            }
+            s.Qoi.marker += 1;
+        } else {
+            if s.Qoi.op < 0 {
+                s.Qoi.op = I64(byte);
+                s.Qoi.need = if byte == 255 then 4 else if byte == 254 then 3 else if byte >= 128 and byte < 192 then 1 else 0;
+                s.Qoi.have = 0;
+            } else {
+                s.Qoi.payload[s.Qoi.have] = byte;
+                s.Qoi.have += 1;
+            }
+            if s.Qoi.have == s.Qoi.need {
+                Apply(edit s)?;
+                let c = s.Qoi.cache.Prior;
+                edit s.Color(c.R, c.G, c.B, c.A)?;
+                return Ok(1);
+            }
+        }
+    }
+    s.Qoi.run -= 1;
+    // El mismo color ya superó la prueba de representación al iniciar el RUN.
+    return Ok(1);
+}
+
+// Se puede agrupar una repetición ya validada o una serie de RGBA completos.
+// Si la cuota corta un código, lo decide el lector unitario byte a byte.
+pub fn Batch(s: edit State, src: view Slice<U8>, dst: edit Slice<U8>) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let pending = s.Info.Width() - s.Done % s.Info.Width();
+    let room = package.internal.Min(pending, Len(dst) / s.B);
+    if s.Qoi.run > 0 {
+        let n = package.internal.Min(room, s.Qoi.run);
+        package.internal.rows.Repeat(edit dst[0..<n * s.B], s.Pixel, s.B);
+        s.Qoi.run -= n;
+        return n;
+    }
+    if s.Qoi.op >= 0 or s.B != 4 {
+        return 0;
+    }
+    let quota = package.internal.Min(s.Info.limits.MaxFile, s.Info.limits.MaxWork - s.Total) - s.At;
+    let count = package.internal.Min(room, package.internal.Min(quota, Len(src)) / 5);
+    var n = 0;
+    for i in 0..<count {
+        let p = 5 * i;
+        if src[p] != 255 {
+            break;
+        }
+        let c = image.Rgba8(src[p + 1], src[p + 2], src[p + 3], src[p + 4]);
+        s.Qoi.cache.Entries[qoiformat.Hash(c)] = c;
+        s.Qoi.cache.Prior = c;
+        dst[4 * i] = c.R;
+        dst[4 * i + 1] = c.G;
+        dst[4 * i + 2] = c.B;
+        dst[4 * i + 3] = c.A;
+        n += 1;
+    }
+    if n > 0 {
+        s.At += n * 5;
+        s.Qoi.last = 255;
+    }
+    return n;
+}

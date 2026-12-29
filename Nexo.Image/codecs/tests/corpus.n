@@ -136,6 +136,12 @@ fn Decode<P: image.Pixel8 and Copy and SuspendSafe>(c: view Case, src: view Slic
 }
 
 fn Spec(c: view Case) -> codecs.Spec {
+    if c.op == 13 {
+        return codecs.qoi.Srgb();
+    }
+    if c.op == 14 {
+        return codecs.qoi.Linear();
+    }
     let order = if c.top then Order.TopDown else Order.BottomUp;
     if c.op == 2 {
         return bmp.Auto(order);

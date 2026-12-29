@@ -1,3 +1,4 @@
+mod boundaries;
 use std.cli;
 mod corpus;
 use std.test;
@@ -109,6 +110,10 @@ fn TestWrite() -> Result<(), codecs.Error> {
 }
 
 fn Main() -> Result<(), codecs.Error> {
+    if cli.Get(0).Or("") == "bounds" {
+        boundaries.Check();
+        return Ok(());
+    }
     if cli.Get(0).IsSome() {
         corpus.Run(cli.Get(0).Or(""));
         return Ok(());

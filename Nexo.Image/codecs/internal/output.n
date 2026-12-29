@@ -111,3 +111,30 @@ pub fn Sample(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block
     // El BMP completo ya se cobró al planificarlo.
     return Ok(());
 }
+
+// Transponer RGB o RGBA mientras haya píxeles enteros de una línea.
+// El relleno de una línea completa continúa por la misma cola que en Sample.
+pub fn Batch(s: edit State, src: view Slice<U8>, dst: edit Slice<U8>) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let b = s.B;
+    if not ((s.Spec.profile == Profile.Bgr and b == 3) or (s.Spec.profile == Profile.Bgra and b == 4)) {
+        return 0;
+    }
+    let room = package.internal.Min(Len(src), Len(dst)) / b;
+    let n = package.internal.Min(room, s.Plan.Width() - s.X);
+    let used = n * b;
+    if b == 3 {
+        package.internal.rows.Swap24(src[0..<used], edit dst[0..<used]);
+    } else {
+        package.internal.rows.Swap32(src[0..<used], edit dst[0..<used]);
+    }
+    s.At += used;
+    s.X += n;
+    if s.X == s.Plan.Width() {
+        s.X = 0;
+        for i in 0..<s.Pad {
+            s.Queue[i] = 0;
+        }
+        s.Count = s.Pad;
+    }
+    return used;
+}

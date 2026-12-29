@@ -1,0 +1,94 @@
+// Reglas comunes de cabecera y caché de QOI. Los límites de espacio
+// corresponden a escrituras reales, sin reservar el máximo de la imagen.
+use std.core;
+use image;
+use compression.binary;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.Alpha;
+use package.Order;
+use package.qoi;
+use package.internal.Frame;
+use package.internal.Profile;
+use package.internal.Ceil;
+use package.internal.header;
+use package.internal.encode;
+
+pub struct Cache {
+    pub Prior: image.Rgba8;
+    pub Entries: Array<image.Rgba8, length: 64>;
+}
+
+pub fn Initial() -> Cache with no_alloc, no_io, no_block, no_suspend {
+    return Cache(image.Rgba8(0, 0, 0, 255), core.FillArray(image.Rgba8(0, 0, 0, 0)));
+}
+
+pub fn Hash(c: view image.Rgba8) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return (I64(c.R) * 3 + I64(c.G) * 5 + I64(c.B) * 7 + I64(c.A) * 11) % 64;
+}
+
+// Al escribir, el primer código siempre consume un único píxel.
+pub fn Bounds(frame: edit Frame, channels: view I64, writing: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    let n = frame.Width * frame.Height;
+    frame.HeaderBytes = 14;
+    frame.Order = Order.TopDown;
+    frame.Alpha = Alpha.Possible;
+    frame.BitsPerPixel = channels * 8;
+    frame.MinFileBytes = if writing then 23 + Ceil(n - 1, 62) else 22 + Ceil(n, 62);
+    let unit = if writing then channels + 1 else 5;
+    if n <= (9223372036854775807 - 22) / unit {
+        frame.MaxFileBytes = Some(22 + n * unit);
+    }
+}
+
+pub fn Inspect(s: edit header.State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let bad = s.Fail(Kind.InvalidState, Field.None);
+    let w = I64(binary.ReadBigU32(s.Fixed, 4).OrErr(bad)?);
+    let h = I64(binary.ReadBigU32(s.Fixed, 8).OrErr(bad)?);
+    if w == 0 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Width));
+    }
+    if h == 0 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Height));
+    }
+    let channels = I64(s.Fixed[12]);
+    if channels != 3 and channels != 4 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Channels));
+    }
+    if s.Fixed[13] > 1 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.ColorSpace));
+    }
+    if w > 9223372036854775807 / h {
+        return Err(s.Fail(Kind.Image(image.Error.SizeOverflow), Field.Raster));
+    }
+    s.Info.space = if s.Fixed[13] == 0 then qoi.Space.Srgb else qoi.Space.Linear;
+    s.Info.frame.Width = w;
+    s.Info.frame.Height = h;
+    Bounds(edit s.Info.frame, channels, false);
+    let r = s.Info.limits.Raster;
+    if w > r.MaxWidth {
+        return Err(s.Fail(Kind.Image(image.Error.WidthLimit), Field.Width));
+    }
+    if h > r.MaxHeight {
+        return Err(s.Fail(Kind.Image(image.Error.HeightLimit), Field.Height));
+    }
+    if w * h > r.MaxPixels {
+        return Err(s.Fail(Kind.Image(image.Error.PixelLimit), Field.Raster));
+    }
+    return s.Info.frame.Admit(s.Info.limits, s.At);
+}
+
+pub fn Header(s: edit encode.State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let f = s.Plan.frame;
+    let bad = s.Fail(Kind.InvalidState, Field.None);
+    s.Fixed[0] = 113;
+    s.Fixed[1] = 111;
+    s.Fixed[2] = 105;
+    s.Fixed[3] = 102;
+    (binary.WriteBigU32(edit s.Fixed, 4, U32(f.Width))).OrErr(bad)?;
+    (binary.WriteBigU32(edit s.Fixed, 8, U32(f.Height))).OrErr(bad)?;
+    s.Fixed[12] = U8(f.BitsPerPixel / 8);
+    s.Fixed[13] = if s.Spec.profile == Profile.Linear then U8(1) else U8(0);
+    return Ok(());
+}

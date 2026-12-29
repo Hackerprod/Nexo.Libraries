@@ -93,3 +93,51 @@ pub fn Next(s: edit State, src: view Slice<U8>, start: view I64) -> Result<I64, 
     }
     return Ok(1);
 }
+
+// Los índices de una tabla completa de 16 colores siempre son válidos.
+// Con una tabla corta el camino unitario conserva el cursor del índice erróneo.
+fn Nibbles(s: view State, src: view Slice<U8>, dst: edit Slice<U8>) with no_alloc, no_io, no_block, no_suspend {
+    for i in 0..<Len(src) {
+        let pair = src[i];
+        let a = s.Info.colors[I64(pair.ShiftRight(4))];
+        let b = s.Info.colors[I64(pair.BitAnd(15))];
+        let p = 6 * i;
+        dst[p] = a.R;
+        dst[p + 1] = a.G;
+        dst[p + 2] = a.B;
+        dst[p + 3] = b.R;
+        dst[p + 4] = b.G;
+        dst[p + 5] = b.B;
+    }
+}
+
+pub fn Batch(s: edit State, src: view Slice<U8>, dst: edit Slice<U8>) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    if s.Raw.have != 0 or s.Raw.bits != 0 or s.Raw.pad != 0 {
+        return 0;
+    }
+    let bits = s.Info.BitsPerPixel();
+    let n = package.internal.Min(s.Info.Width() - s.Raw.x, Len(dst) / s.B);
+    var used = 0;
+    var count = 0;
+    if bits == 24 and s.B == 3 {
+        count = package.internal.Min(n, Len(src) / 3);
+        used = 3 * count;
+        package.internal.rows.Swap24(src[0..<used], edit dst[0..<used]);
+    } else if bits == 32 and s.B == 4 and s.Info.bitmap.Masks[0] == 16711680 and s.Info.bitmap.Masks[1] == 65280 and s.Info.bitmap.Masks[2] == 255 and s.Info.bitmap.Masks[3] == 4278190080 {
+        count = package.internal.Min(n, Len(src) / 4);
+        used = 4 * count;
+        package.internal.rows.Swap32(src[0..<used], edit dst[0..<used]);
+    } else if bits == 4 and s.B == 3 and s.Info.bitmap.PaletteSize == 16 {
+        used = package.internal.Min(n / 2, Len(src));
+        count = used * 2;
+        Nibbles(s, src[0..<used], edit dst[0..<count * 3]);
+    }
+    s.At += used;
+    s.Raw.x += count;
+    if s.Raw.x == s.Info.Width() {
+        s.Raw.x = 0;
+        let width = s.Info.Width() * bits;
+        s.Raw.pad = 4 * Ceil(width, 32) - Ceil(width, 8);
+    }
+    return count;
+}

@@ -147,3 +147,17 @@ pub fn Next(s: edit State, src: view Slice<U8>, start: view I64) -> Result<I64, 
     }
     return Err(BadSize(s));
 }
+
+// Al comenzar la pareja ya se comprobó el índice de RLE8 y se convirtió.
+pub fn Batch(s: edit State, dst: edit Slice<U8>) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    if s.Rle.phase != Phase.Repeat or s.Info.BitsPerPixel() != 8 {
+        return 0;
+    }
+    let n = package.internal.Min(Len(dst) / s.B, s.Rle.left);
+    package.internal.rows.Repeat(edit dst[0..<n * s.B], s.Pixel, s.B);
+    s.Rle.left -= n;
+    if s.Rle.left == 0 {
+        s.Rle.phase = Phase.Pair;
+    }
+    return n;
+}

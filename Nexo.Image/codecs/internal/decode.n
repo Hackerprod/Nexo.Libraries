@@ -10,6 +10,7 @@ use package.Status;
 use package.ReadStep;
 use package.internal.raw;
 use package.internal.rle;
+use package.internal.qoidecode;
 
 pub struct State {
     pub Info: Info;
@@ -20,6 +21,7 @@ pub struct State {
     pub Done: I64;
     pub Raw: raw.Cursor;
     pub Rle: rle.Cursor;
+    pub Qoi: qoidecode.Cursor;
     pub Pixel: Array<U8, length: 4>;
     pub Pending: Field;
     pub Affected: I64;
@@ -30,7 +32,7 @@ pub struct State {
 }
 
 pub fn Start(info: view Info, b: view I64, mode: view Mode, intent: view Intent) -> State with no_alloc, no_io, no_block, no_suspend {
-    return State(info, info.HeaderBytes(), b, intent == Intent.Indices, info.Width() * info.Height(), 0, raw.Begin(), rle.Begin(), [0, 0, 0, 0], Field.Raster, 0, mode == Mode.First, 0, 0, 0);
+    return State(info, info.HeaderBytes(), b, intent == Intent.Indices, info.Width() * info.Height(), 0, raw.Begin(), rle.Begin(), qoidecode.Begin(), [0, 0, 0, 0], Field.Raster, 0, mode == Mode.First, 0, 0, 0);
 }
 
 extend State {
@@ -66,6 +68,7 @@ extend State {
         let x = self.byteX;
         let width = self.Info.Width();
         let rowBytes = width * self.B;
+        let qoi = self.Info.Format() == package.qoi.Format();
         let compressed = self.Info.bitmap.Stride.IsNone();
         var written = 0;
         var status = Status.NeedInput;
@@ -88,7 +91,26 @@ extend State {
                 status = Status.NeedOutput;
                 break;
             }
-            let result = if compressed then rle.Next(edit self, src, start) else raw.Next(edit self, src, start);
+            if self.Done < self.Total and Len(dst) - written >= 12 {
+                let at = self.At - start;
+                let n = if qoi then qoidecode.Batch(edit self, src[at..<Len(src)], edit dst[written..<Len(dst)]) else if compressed then rle.Batch(edit self, edit dst[written..<Len(dst)]) else raw.Batch(edit self, src[at..<Len(src)], edit dst[written..<Len(dst)]);
+                if n > 0 {
+                    written += n * self.B;
+                    self.Done += n;
+                    self.byteX = x + written;
+                    if self.byteX == rowBytes {
+                        self.row += 1;
+                        self.byteX = 0;
+                        status = Status.RowEnd;
+                        break;
+                    }
+                    if written == Len(dst) {
+                        status = Status.NeedOutput;
+                        break;
+                    }
+                }
+            }
+            let result = if qoi then qoidecode.Next(edit self, src, start) else if compressed then rle.Next(edit self, src, start) else raw.Next(edit self, src, start);
             let state = result?;
             if state == 0 {
                 if eof {

@@ -13,6 +13,13 @@ use package.internal.Profile;
 use package.internal.Ceil;
 use package.internal;
 
+pub fn Tag(spec: view Spec) -> package.Format with no_alloc, no_io, no_block, no_suspend {
+    if spec.profile == Profile.Linear or spec.profile == Profile.Srgb {
+        return package.qoi.Format();
+    }
+    return bmp.Format();
+}
+
 pub fn Select(spec: view Spec, b: view I64) -> Spec with no_alloc, no_io, no_block, no_suspend {
     if spec.profile != Profile.Auto {
         return spec;
@@ -52,10 +59,10 @@ fn Bitmap(f: edit Frame, spec: view Spec) -> Result<(), Error> with no_alloc, no
 }
 
 pub fn Make<P: image.Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, spec: view Spec, limits: view Limits, span: view I64, owned: view Bool) -> Result<PlanInfo, Error> with no_alloc, no_io, no_block, no_suspend {
-    let format = bmp.Format();
+    let format = Tag(spec);
     internal.Check(limits, Some(format))?;
     var frame = Frame(format, width, height, spec.order, 0, Alpha.Absent, 0, 0, None);
-    let max = 2147483647;
+    let max = if format == bmp.Format() then 2147483647 else 4294967295;
     if width < 1 or width > max {
         return Err(frame.Fail(Kind.Image(image.Error.InvalidDimensions), 0, Field.Width));
     }
@@ -70,8 +77,12 @@ pub fn Make<P: image.Pixel8 and Copy and SuspendSafe>(width: view I64, height: v
     if width > (9223372036854775807 / b) / height {
         return Err(frame.Fail(Kind.Image(image.Error.SizeOverflow), 0, Field.Raster));
     }
-    let selected = Select(spec, b);
-    Bitmap(edit frame, selected)?;
+    if format == bmp.Format() {
+        let selected = Select(spec, b);
+        Bitmap(edit frame, selected)?;
+    } else {
+        package.internal.qoiformat.Bounds(edit frame, if b % 2 == 0 then 4 else 3, true);
+    }
     let layout = internal.Geometry<P>(frame, limits, 0)?;
     if span > limits.Raster.MaxBytes {
         return Err(frame.Fail(Kind.Image(image.Error.ByteLimit), 0, Field.Raster));

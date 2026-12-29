@@ -12,9 +12,12 @@ use package.Spec;
 use package.Limits;
 use package.internal.plan;
 use package.internal.output;
+use package.internal.qoiencode;
+use package.internal.qoiformat;
 
 pub struct State {
     pub Plan: PlanInfo;
+    pub Qoi: qoiencode.Cursor;
     pub Spec: Spec;
     pub Fixed: Array<U8, length: 138>;
     pub Queue: Array<U8, length: 8>;
@@ -34,8 +37,12 @@ pub struct State {
 
 pub fn Begin(p: view PlanInfo, spec: view Spec, limits: view Limits) -> Result<State, Error> with no_alloc, no_io, no_block, no_suspend {
     let b = p.RasterBytes() / p.Height() / p.Width();
-    var s = State(p, plan.Select(spec, b), core.FillArray(U8(0)), core.FillArray(U8(0)), 0, 0, b, image.Rgba8(0, 0, 0, 255), 0, 0, 0, 0, 0, 0, [0, 0, 0, 0], 0);
-    output.Header(edit s)?;
+    var s = State(p, qoiencode.Begin(limits, p.Width() * p.Height()), plan.Select(spec, b), core.FillArray(U8(0)), core.FillArray(U8(0)), 0, 0, b, image.Rgba8(0, 0, 0, 255), 0, 0, 0, 0, 0, 0, [0, 0, 0, 0], 0);
+    if p.Format() == package.qoi.Format() {
+        qoiformat.Header(edit s)?;
+    } else {
+        output.Header(edit s)?;
+    }
     return Ok(s);
 }
 
@@ -57,8 +64,12 @@ extend State {
         }
     }
 
+    fn Process(self: edit) -> Result<Bool, Error> with no_alloc, no_io, no_block, no_suspend {
+        return qoiencode.Sample(edit self);
+    }
     pub fn Next(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<WriteStep, Error> with no_alloc, no_io, no_block, no_suspend {
         let start = self.At;
+        let qoi = self.Plan.Format() == package.qoi.Format();
         var written = 0;
         while self.header < self.Plan.HeaderBytes() and written < Len(dst) {
             dst[written] = output.HeaderByte(self, self.header);
@@ -76,9 +87,22 @@ extend State {
             }
             self.sent = 0;
             self.Count = 0;
+            if qoi and self.have == self.B {
+                if written == Len(dst) {
+                    break;
+                }
+                if (edit self.Process())? {
+                    self.have = 0;
+                }
+                continue;
+            }
             if self.At == self.Plan.RasterBytes() {
                 if self.At - start < Len(src) {
                     return Err(self.Fail(Kind.TrailingData, Field.Raster));
+                }
+                if eof and qoi and not self.Qoi.Marked {
+                    qoiencode.Close(edit self)?;
+                    continue;
                 }
                 return Ok(WriteStep(self.At - start, written, if eof then Status.End else Status.NeedInput));
             }
@@ -91,8 +115,17 @@ extend State {
             if written == Len(dst) {
                 break;
             }
+            if self.have == 0 and Len(src) - (self.At - start) >= 12 {
+                let position = self.At;
+                let at = position - start;
+                let count = if qoi then qoiencode.Batch(edit self, src[at..<Len(src)], edit dst[written..<Len(dst)]) else output.Batch(edit self, src[at..<Len(src)], edit dst[written..<Len(dst)]);
+                if self.At != position {
+                    written += count;
+                    continue;
+                }
+            }
             edit self.Accept(src, start);
-            if self.have == self.B {
+            if self.have == self.B and not qoi {
                 output.Sample(edit self)?;
                 self.have = 0;
             }

@@ -11,7 +11,8 @@ use package.Error;
 use package.Kind;
 use package.Field;
 use package.internal.Frame;
-use package.internal.fields;
+use package.internal.qoiformat;
+use package.qoi;
 use package.internal.bitmap;
 use package.internal.masks;
 
@@ -30,7 +31,7 @@ pub struct State {
 pub fn Begin(limits: view Limits, only: view Option<Format>) -> State with no_alloc, no_io, no_block, no_suspend {
     let frame = Frame(bmp.Format(), 0, 0, package.Order.BottomUp, 0, package.Alpha.Absent, 0, 0, None);
     let details = bmp.Header(0, 0, [0, 0, 0, 0], [0, 0, 0, 0], None, 0, None, false);
-    let info = Info(frame, limits, details, masks.Empty(), core.FillArray(image.Rgb8(0, 0, 0)));
+    let info = Info(frame, limits, details, qoi.Space.Srgb, masks.Empty(), core.FillArray(image.Rgb8(0, 0, 0)));
     return State(info, 0, core.FillArray(U8(0)), false, 0, 0, [0, 0, 0, 0], None, only);
 }
 
@@ -42,6 +43,15 @@ extend State {
     pub fn Pending(self: view) -> Field with no_alloc, no_io, no_block, no_suspend {
         if self.selected.IsNone() {
             return Field.Signature;
+        }
+        if self.Info.Format() == qoi.Format() {
+            if self.At < 8 {
+                return Field.Width;
+            }
+            if self.At < 12 {
+                return Field.Height;
+            }
+            return if self.At == 12 then Field.Channels else Field.ColorSpace;
         }
         if self.At < 6 {
             return Field.FileSize;
@@ -98,6 +108,11 @@ extend State {
             if self.selected.IsNone() {
                 self.Fixed[p] = byte;
                 edit self.Identify()?;
+            } else if self.Info.Format() == qoi.Format() {
+                self.Fixed[p] = byte;
+                if self.At == 14 {
+                    qoiformat.Inspect(edit self)?;
+                }
             } else if p < 18 or p < 14 + self.Info.bitmap.DibSize {
                 self.Fixed[p] = byte;
                 if self.At == 14 {
