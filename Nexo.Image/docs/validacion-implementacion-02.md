@@ -115,3 +115,13 @@ Con el compilador de compatibilidad `fc1d71fd` ejecuté `--compat` en otro direc
 ### Conservación del archivo
 
 Ejecuté [archive.py](../bench/transform/archive.py) tanto con el objeto Git como con `--export` de los 331 archivos de la base. Ambos informes coincidieron, incluidas las dos huellas de índices, los 35 y 10 archivos y las auditorías originales. Se rechazaron **14 alteraciones**. En la exportación histórica y en cada árbol de resultados probé modificación, baja, alta y enlace simbólico. Además alteré por separado el índice de cada árbol. Los perfiles de rendimiento de 0.1.0 se auditaron sin cronometrarlos de nuevo.
+
+### 7c47a0d7 · PASS funcional y de verificadores
+
+Repetí las mutaciones de D1, D2 y D3 en la exportación `7c47a0d7ddda2b03916120cb66076fda4e65db0e`. Se rechazaron todas, incluidas las identidades de niveles y ambas conversiones de grises. También pasaron los 24 controles numéricos de C y sus dos mutaciones de código.
+
+Añadí 952 comprobaciones independientes del comparador con los cuatro formatos y los dos espacios. Cubrí niveles con sesgo +0 y −0, monocromo, convolución identidad, escalado al mismo tamaño, giros cuantizados, enfoque de cantidad cero, gris, gris con alfa y bits F32. Probé alfa 0, 7 y 255 y filas con un píxel neutro y otro rojo. Se rechazaron las 794 alteraciones indebidas y se aceptaron los 158 controles válidos, diez de ellos con una diferencia de un nivel permitida en la luminancia lineal del rojo.
+
+Tras verificar que las fuentes del producto y los consumidores eran idénticas a las de `07fc29dc`, reutilicé su binario del compilador principal y regeneré el corpus. Coincidieron las entradas, las salidas, las recetas y los datos de precisión. El lector y los modelos de D volvieron a comprobar los 35.900 prefijos y las conversiones sin diferencias.
+
+**D1, D2 y D3 cerrados.** El dictamen general queda pendiente de revisar la entrega final, auditar los bucles y resultados del banco, reproducir los 406 procesos de 0.2.0 y comprobar la documentación y el archivo en la revisión definitiva.
