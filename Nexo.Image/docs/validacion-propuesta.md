@@ -1,5 +1,64 @@
 # Nexo.Image · validación independiente de la propuesta
 
+**PASS de B sobre `917b96a064056666e2895a42efc2d250a1c22fec`, 29 de diciembre de 2026.** Quedan resueltos B1 y B2. Apruebo la hoja de ruta general y el contrato de 0.1.0 para que C construya la etapa 1. Las etapas 2 a 5 mantienen sus propios ciclos de revisión. Todavía faltan la implementación y su validación independiente de corrección, CPU y RAM.
+
+La [propuesta revisada](propuesta.md) tiene SHA-256 `1c0162df7c3a9304c14aff1725f966943f4eac8d7726c6ce6d4548dce4948cbf`. Extraje otra copia limpia del SHA, revisé las diferencias frente a `55fa7ce`, regeneré datos y recompilé las sondas y los comparadores. Se mantienen las fuentes, herramientas y versiones documentadas en el [dictamen inicial](#dictamen-inicial). El compilador y su biblioteca siguen en `4badaa41d921902731fe644de9a8f8d27aefe680`.
+
+### B1 cerrado · canales y efectos
+
+La nueva definición exige las dos vueltas, igualdad de píxeles y conservación de los bytes activos con ceros en el sobrante. También establece la responsabilidad del implementador externo por totalidad y determinismo. En un consumidor independiente comprobé lo siguiente.
+
+- El trait de mi paquete temporal coincide con el texto publicado. Un genérico que llama a `Kind`, `Unpack` y `Pack` pasó `check --costs` sin reservas en los seis tipos. Retiré una promesa cada vez de una firma cada vez. Los 12 ensayos fallaron según lo previsto, con `NX-E0412` para `no_alloc`, `NX-E0415` para `no_io`, `NX-E0413` para `no_block` y `NX-E0414` para `no_suspend`.
+- En la sonda de los tipos incorporados comprobé 67.304 valores, correspondientes a 256 grises, 65.536 parejas gris y alfa, 216 RGB y 1.296 RGBA. Para cada valor verifiqué la vuelta desde el píxel y las tres variantes de sufijo del §7 al volver desde bytes. Coincidieron los 201.912 ensayos de prefijos, incluidos los canales ocultos.
+- `Sample` conservó los 256 grises. `Mark` pasó la vuelta desde ambos booleanos y falló en 254 de los 256 arreglos `[v,71,2,63]`. El intérprete y el ejecutable dieron el mismo resultado. El comprobador de propiedades distingue al tipo defectuoso aunque cumpla los efectos.
+
+### B2 cerrado · manifiesto y lotes
+
+Partí del producto de los cinco índices, apliqué los predicados de admisión, ordené las tuplas numéricas y escribí cada una como CSV ASCII con LF. Los tres SHA-256 coinciden con los del §6. El perfil breve es subconjunto del completo y ambos son subconjuntos de la matriz de corrección. Comprobé el paso impar de las regiones desplazadas, las extensiones de entrada y destino, los límites de los puntos y las subvistas móviles, y la disponibilidad de dueño para creación y transferencia.
+
+| Conjunto | Filas | SHA-256 regenerado |
+|---|---:|---|
+| Corrección | 1.296 | `ea9c741f58c81e054c16fc097285c4e488e6c206d3698fde3d51289f3355a867` |
+| Completo | 80 | `1a019637f2c18d9371bddaad3ec7a9a022aa1079d081bfe7732af5c7c74e05c7` |
+| Breve | 15 | `4bd91ebc39060caa55bce0f601f2402ef48ef351929ad88fe0c4049af2667270` |
+
+Las doce operaciones generales conservan las 96 configuraciones. Las tres de dueño admiten 48. La muestra completa incluye todos los pares de formato y tamaño. Clasifiqué cada ruta según la interfaz empleada y añadí los controles de bytes únicamente para `j=11,f=3`. Las operaciones `1,4,5,7` tienen solo controles externos y quedan fuera de los cocientes entre bibliotecas. NumPy, Pillow y libvips siguen sirviendo como oráculos.
+
+| Perfil | Biblioteca Nexo / Rust / Go | Controles normales Rust / Go | Controles extra de bytes | Rutas | Hijos por ronda | Hijos por serie | Máximo con pilotos y dos series |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Completo | 80 / 64 / 26 | 16 / 54 | 18 | 258 | 777 | 10.101 | 20.460 |
+| Breve | 15 / 11 / 4 | 4 / 11 | 3 | 48 | 147 | 1.911 | 3.870 |
+
+Reconstruí las rondas con sus semillas, índices, controles de páginas y tres vacíos, sin identificadores duplicados. Las seis ejecuciones de aplicaciones se cuentan aparte del perfil completo. Para juegos, el p95 es el valor 122 de cada una de las dos listas de 128 latencias ordenadas. Para servidores es el valor 244 de las 256 latencias agregadas.
+
+**Calibración.** Usé aritmética racional para el último intervalo piloto positivo por ciclo. Para 4, 40 y 640 µs obtuve los lotes 5.000, 500 y 32 y un lote común de 15. Añadir un control de bytes de 9 ms al mismo trabajo redujo a uno el lote común para todas sus rutas. Probé descartes por falta de reloj positivo, valores en las fronteras de redondeo y ambos topes, 1 y 16.384. En los dos perfiles verifiqué que todas las rutas de cada trabajo mantienen la misma cuenta de CPU aun con costes simulados distintos.
+
+En una sonda real de las dos rutas externas de `2,3,2,1,0` usé un fondo uniforme RGBA de 1.920 × 1.080, paso de 7.683 bytes, prefijo 5, sufijo 11 y lectura de cuatro canales en los 1.024 puntos rotados de cada ciclo. Las sumas dieron 296.960 por ciclo. Los pilotos acabaron en 1.024 ciclos. El cálculo produjo lotes de tiempo de 1.543 ciclos en Go y 2.265 en Rust, y un lote común de 771 ciclos. Ejecutado este último en hijos nuevos, ambos dieron 228.956.160. La sonda confirma el mecanismo de ajuste. C y D recalcularán los lotes incluyendo la vía del paquete.
+
+**Equivalencia.** Probé Rust en las 96 combinaciones de formato, tamaño, disposición y fondo, y Go en las 48 de gris y RGBA. Contrasté copia entre respaldos, materialización y dos ciclos de traslados solapados en ambos sentidos contra instantáneas, incluidos los márgenes y huecos. En Rust comprobé además `FlatSamples::as_view_mut` con paso impar y las conversiones mediante `to_rgba` sobre destino y con `from_fn`. Los bytes coincidieron. Go usó `draw.Src` con tipos exactos. En las rutas de control manual y en las de Nexo queda por comprobar el código que escriba C.
+
+El método separa el tiempo normalizado por operación de CPU y RSS con trabajo idéntico. Delimita la preparación, el calentamiento y el consumo observable, fija los controles de proceso y permite una repetición por ruido. Los 45 y 3 minutos son presupuestos operativos. Su cumplimiento y la validez de los bucles optimizados deberán comprobarse al ejecutar el banco de la biblioteca. Un máximo de ejecución fijado en el plan no es una duración observada.
+
+### Resto del contrato y repetición de controles
+
+- Las fuentes y la arquitectura de las cinco etapas se mantienen. La herencia de admisión de `Sub` se explicita con la regresión de ancho 32.769. Quedan fijados los centinelas de traslado y la semilla 731 para las secuencias de aceptación.
+- Repetí la sonda de superficie pública, las pruebas del consumidor, el ejemplo literal de §3, la captura editable, la entrada corta sin llamadas, la conservación de capacidad y la integración con UI. Pasaron `check`, `check --costs`, `check --trust`, `fmt . --check`, `test` y el bloqueo del consumidor. Coincidieron intérprete y binario. Reproduje los rechazos por escape, mutación, tipo, privacidad, movimiento y retención de la fila que detalla el dictamen inicial.
+- Regeneré las 320 ventanas en NumPy, Pillow, libvips y Rust y las 160 aplicables a Go. Coincidieron byte a byte, incluidas las huellas del primer informe. Repetí los 23 casos aritméticos directos, las 1.662 variaciones, los 14.641 rectángulos y los 42.000 traslados en el modelo. Se mantuvieron las 12.768 intersecciones y las 5.600 identidades. Las operaciones enteras verificadas de Nexo coincidieron con el resultado esperado.
+- Repetí las dos series de la línea de base de §6 con procesos nuevos en la CPU 3. **Los 132 hijos dieron 4.704 y 4.385.845.053.633.856**. Las columnas emparejan las medianas de las series 1 y 2. El intervalo interno mide 64 copias. La CPU de usuario más sistema y el pico de RSS corresponden al proceso completo.
+
+| Ruta | Tiempo interno ms | CPU ms | RSS KiB | MAD relativa del intervalo % |
+|---|---:|---:|---:|---:|
+| Nexo filas | 41,76 / 48,96 | 66,02 / 76,73 | 16.768 / 16.768 | 15,80 / 11,10 |
+| Nexo compacto | 36,57 / 40,98 | 58,40 / 64,77 | 16.768 / 16.768 | 10,31 / 11,70 |
+| Go compacto | 31,51 / 37,92 | 61,04 / 72,38 | 18.496 / 18.496 | 19,09 / 12,24 |
+| Rust compacto | 40,46 / 49,36 | 57,70 / 68,28 | 17.212 / 17.208 | 9,36 / 37,62 |
+| Go draw | 33,22 / 53,64 | 66,47 / 87,99 | 18.496 / 18.496 | 17,13 / 21,94 |
+| Rust copy_from | 119,32 / 144,24 | 138,31 / 164,28 | 17.216 / 17.216 | 15,04 / 25,07 |
+
+La dispersión persistente impide clasificar la velocidad de estas rutas. La etapa C puede comenzar con los contratos corregidos y las obligaciones de §7.
+
+## Dictamen inicial
+
 **Dictamen B del 29 de diciembre de 2026 — FAIL para 0.1.0.** La hoja de ruta conserva los cinco objetivos en orden. Encontré dos bloqueos en la primera entrega y detallo cómo cerrarlos. La revisión cubre el diseño y la viabilidad de sus pruebas. Todavía no existe código del paquete para certificar.
 
 | Identificación | Valor |
