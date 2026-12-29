@@ -1,5 +1,22 @@
 # Nexo.Data · validación independiente de la propuesta
 
+**PASS de la propuesta `54d39245d397f2f958873264d56ffab8f2889693` · 29 de diciembre de 2026.** Los cuatro bloqueantes de la primera revisión quedan cerrados. El diseño puede pasar a implementación. La aprobación cubre el contrato y el protocolo de pruebas. Quedan por demostrar con la biblioteca terminada la exactitud, los límites de recursos y el rendimiento. Las cargas C y M siguen siendo sintéticas.
+
+## Revalidación de los cambios
+
+Contrasté los cambios de [la propuesta](propuesta.md) con la primera revisión, el compilador `4badaa41` y las sondas independientes. Los datos y oráculos grandes no cambiaron.
+
+| Bloqueante | Evidencia de cierre |
+|---|---|
+| **B1 · Tiempos de M** | El plan separa los totales de `medir.py` de las fases por pseudoterminal crudo. Repetí la prueba abriendo la FIFO para escritura solo después de recibir el LF de `ready`. A uno y cuatro hilos, el control intacto produjo los 76 bytes exactos del caso mínimo. En ambas ejecuciones completas recibí 62 bytes de disponibilidad, 1.200 respuestas, 850.282 bytes en total y estado cero. La comparación por trozos con el oráculo y la huella completa coincidieron. |
+| **B2 · RSS y coste** | Con un lanzador `python3 -I -S` independiente y captura de hasta 64 KiB, los controles `/bin/true` anteriores y posteriores dieron 10.368 y 11.264 KiB a un hilo, 11.264 y 11.648 KiB a cuatro. Las tres sondas con `medir.py` dieron 0,012 GiB. Se cumplen los márgenes de 24 MiB y 4 MiB. El plan obliga a invalidar las series contaminadas, separar los máximos y contar temporales además de revisar `--costs`. La sonda de anexos creció 17, 18, 19 y 20 veces, por debajo de 72, 76, 80 y 84. La frecuencia real de las asignaciones del lector se probará en la implementación. |
+| **B3 · Oráculo CSV** | La referencia parte de celdas tipadas con nulidad y decisión de citar. Python actúa sobre el subconjunto compartido. Verifiqué en CPython 3.12.14 que el límite elevado admite 131.073 letras y que la comparación por cifras significativas resuelve los 4.301 ceros, los extremos I64 con ceros iniciales y los dos vecinos fuera de rango. Las pruebas dirigidas distinguen línea vacía, texto vacío, token citado, BOM y colisiones después de formatear. Las mutaciones exigen clasificación independiente previa. |
+| **B4 · Retención** | El clasificador agrupa valores activos en columnas propias y libera cada entrada. El montículo sustituye el almacenamiento de los candidatos. Simulé en una sonda de listas Nexo la anexión de 4.096 valores unitarios desde listas con reserva de 8.192. Cada vector de I64 acabó con capacidad 4.096, cada mapa de bits con 512 bytes y los ordinales con 4.096 posiciones I64. Para dos columnas son 99.328 bytes frente al máximo de 545.280. La cota se cumplió en cada paso. Al sustituir cuatro textos de 256 KiB por textos de un byte, la capacidad total bajó a cuatro bytes frente a la cota de 264. |
+
+También quedan explícitos el estado posterior a un error mutante, la segunda llamada a `Seal`, el ancho del esquema de grupos, la suma de metadatos, las conversiones comprobadas en M y la lectura independiente de cada caso C. Los bloques de escritura de C3 suman 781 entregas de 65.536 bytes y un resto de 16.384. Los ensayos anteriores se conservan a continuación para reproducir los hallazgos y las huellas de referencia.
+
+## Dictamen inicial y antecedentes
+
 **FAIL en `cc8a26391419621c31b425ae9efc566b1439bf4d` · 29 de diciembre de 2026.** El diseño cubre lectura CSV nativa por fragmentos, bloques propios, filtros, agrupación y orden global o parcial. Ejecuté las dos cargas sintéticas completas. Los cuatro comparadores y los oráculos permiten exigir resultados exactos. Quedan cuatro bloqueantes en el protocolo de validación y la memoria retenida. Aún no existe una implementación de Data en esta revisión.
 
 ## Cambios necesarios para aprobar
