@@ -1,0 +1,148 @@
+# Nexo.Image 0.1.0 · verificación independiente de la implementación
+
+**PASS funcional de D en `6e4c3c89a7b255add95d40ba4ee97c4149b677a0`, 29 de diciembre de 2026.** En una extracción limpia de Image y UI coincidieron las salidas de los tres motores en 1.296 trabajos y 3.960 ejecuciones. Los controles adicionales de memoria, datos y préstamos tampoco revelaron divergencias. El dictamen se refiere al contrato de la [propuesta aprobada](propuesta.md), §§3–7, con [PASS de B](validacion-propuesta.md).
+
+**Queda pendiente el dictamen de rendimiento y de entrega.** Aquí se comprueban la corrección del banco, el coste de almacenamiento y las promesas de las firmas. Faltan las series definitivas de tiempos, CPU y RSS, sus controles, las latencias de aplicaciones y el análisis de dispersión y umbrales. Esta revisión no establece una clasificación de velocidad. Si cambian los bucles habrá que repetir las pruebas afectadas.
+
+## Revisión, entorno y reproducción
+
+La propuesta conserva la huella SHA-256 `1c0162df7c3a9304c14aff1725f966943f4eac8d7726c6ce6d4548dce4948cbf`. En el primer corte, `424c0207`, detecté que faltaba invocar `Buffer<P>.Height()` en las pruebas. C añadió las aserciones de ancho y alto en [views.n](../tests/properties/views.n). Es la única diferencia del corte que se dictamina. Repetí la extracción, la compilación y la matriz completas. Los dos CSV nuevos coinciden entre sí.
+
+Linux x86-64, [Nexo 0.9.0](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador) en `4badaa41d921902731fe644de9a8f8d27aefe680`, GCC 14.2.0, Rust y Cargo 1.99.1, image 0.25.10 sin características opcionales, Go 1.27.5 con CGO desactivado y Python 3.12.14. Los oráculos usan NumPy 2.3.5, Pillow 13.0.0, pyvips 3.2.0 y libvips 8.18.8. Usé carpetas privadas de compilación y salidas nuevas. La ejecución funcional quedó en las CPU 0, 1, 3 y 4, con `GOMAXPROCS=1` en la matriz y un hilo de libvips.
+
+Para repetir las pruebas publicadas desde la raíz del repositorio, con los compiladores anteriores en `PATH` y Python 3.12.14 con [las dependencias fijadas](../tests/requirements.txt), se puede ejecutar el siguiente bloque en Bash.
+
+```sh
+set -eo pipefail
+sha=6e4c3c89a7b255add95d40ba4ee97c4149b677a0
+d=$(mktemp -d)
+git archive "$sha" -- Nexo.Image Nexo.UI | tar -C "$d" -xf -
+export CARGO_HOME="$d/cargo" CARGO_TARGET_DIR="$d/target"
+export GOCACHE="$d/go-build" GOPATH="$d/gopath"
+export VIPS_CONCURRENCY=1 OPENBLAS_NUM_THREADS=1 GOMAXPROCS=1
+cd "$d/Nexo.Image"
+nexo check
+nexo check --costs
+nexo check --trust
+nexo test
+nexo test --doc
+nexo fmt . --check
+nexo doc --json > "$d/api.json"
+python -B tests/verify.py "$d/pruebas"
+cargo fetch --locked --manifest-path bench/rust/Cargo.toml
+python -B bench/build.py "$d/bin" --offline
+python -B bench/correct.py "$d/bin" "$d/matriz"
+sha256sum "$d/matriz/correction.csv"
+cmp "$d/matriz/correction.csv" bench/results/correction/correction.csv
+```
+
+El contraste con resultados publicados se hizo después de calcular los datos. Los [vectores de C](../tests/vectors.py) se regeneraron y sus seis huellas coinciden con [verify.py](../tests/verify.py). D realizó además los cálculos independientes descritos a continuación. Sus programas auxiliares se ejecutaron en directorios temporales.
+
+## Superficie, efectos y consumidores
+
+- Pasaron `check`, `check --costs`, `check --trust`, `doc --json`, el formato de los 31 archivos, **35 de 35 pruebas** y **2 de 2 ejemplos documentales**. Las pruebas incluyen 16 rechazos compilados por diagnóstico. Comprobé los bloqueos en [consumer](../examples/consumer/), [uses](../examples/uses/), [storage](../tests/storage/), [properties](../tests/properties/) y [bench/nexo](../bench/nexo/). El bloqueo identifica `image 0.1.0` con SHA-256 `e0e519e0f0d0700bc336323c9cb5bf574fa6b719e94f4ff29a90923f4a95dc3c`.
+- El JSON y el ejercicio dinámico cubren las seis funciones del paquete, los 17 métodos públicos de `Layout`, los nueve de `View`, los once de `Buffer` y las tres firmas de `Pixel8`. Revisé modos `view`, `edit` y `move`, valores predeterminados, campos, privacidad, efectos y préstamos. `Bind` depende de los bytes y puede sobrevivir al descriptor local. `AsView`, `Sub` de vista, `Row` y `Contiguous` mantienen prestado el origen.
+- El [paquete](../nexo.toml) no declara dependencias. Los módulos de producción son [image.n](../image.n), [geometry.n](../geometry.n) y [rows.n](../rows.n). El informe de confianza del paquete contiene solo `std.prelude` con `list_room`, `list_append` y `mem_capacity`. Este último aparece por la prueba de transferencia. Los seis informes de paquete y consumidores contienen únicamente módulos estándar y ninguna biblioteca enlazada por el usuario. UI pertenece a `examples/uses`. El lanzador C, los motores externos y Python pertenecen al banco y las pruebas.
+- Contrasté `nexo run --no-hot` con el ejecutable de `nexo build --no-hot`. Los cuatro consumidores funcionales dieron la misma salida. El ejemplo de columna imprimió `[81, 9, 2, 83, 10, 4, 85]`. El motor del banco sin argumentos coincidió en dos ciclos, suma 1.184, origen de longitud y capacidad 4.205 y destino vacío. Se excluye solo el tiempo de ese contraste.
+- [Los cinco ejemplos](../examples/uses/main.n) verificaron los cuatro canales de `(253,128,17,0)` divididos por 255 en F32, la ficha y sus vecinas antes del solapamiento, dos peticiones con el mismo destino y un rechazo intermedio a siete bytes, la selección independiente de 12 bytes y su restauración, y la salida CHW escalada con máscara entera `[0,7,11,255]`.
+- Aislé de nuevo los 16 programas de [compile_fail](../tests/compile_fail/) en un consumidor y añadí 26 rechazos. En total obtuve 16 `NX-E1105` por préstamos y alias, cinco `NX-E1308` por privacidad, cuatro `NX-E0102` por tipos, cuatro `NX-E1318` por escape, tres `NX-E0202` por uso tras movimiento, uno `NX-E0105` al editar una fila de lectura, uno `NX-E1320` al retenerla y cuatro de cada uno de `NX-E0412` y `NX-E0415` por reserva y E/S. Incluí la misma lista como entrada y destino en una llamada de copia o expansión, préstamo duplicado, préstamo mediante corte y extracción del dueño con una fila viva. Para cada método de `Pixel8` probé una lista y una impresión por separado. Dos controles legales compilaron al cerrar los préstamos en orden inverso o conservar solo `Info()`.
+
+## Datos, límites y operaciones
+
+| Prueba | Resultado comprobado |
+|---|---|
+| Dos leyes de `Pixel8` | 256 grises, 65.536 parejas gris/alfa, 216 RGB y 1.296 RGBA. Los 67.304 valores y sus 201.912 prefijos preservaron canales, incluidos los ocultos por alfa cero. Se reescribió el mismo punto y se probaron los dos destinos de expansión. `Sample` conservó los 256 grises. `Mark` respetó los dos booleanos y perdió exactamente 254 prefijos. |
+| Regiones del §5 | 320 combinaciones con respaldo mínimo, un byte menos y sufijo. Listas, arreglos y cortes, todas las coordenadas, filas, continuidad, recortes anidados, copia compacta y escritura con otros pasos y orígenes. NumPy compartió memoria y rechazó los 320 cortos. Pillow, libvips y Rust reprodujeron las 320 salidas y Go las 160 aplicables. |
+| Traslados | 42.000 respaldos completos frente a instantáneas, 12.768 intersecciones, 5.600 identidades. Anchos 1–5, altos 1–4, cuatro formatos, pasos compacto y con tres bytes extra, prefijo 3 y sufijo 5. El recorrido cubre bordes y los ocho sentidos. |
+| Límites | 4.282 geometrías y 14.641 rectángulos con plazo de 3 s, pila de 8 MiB y `RLIMIT_AS` de 48 MiB. Estado 0 y pico de 2.308 KiB. El modelo de D volvió a evaluar cada fila con enteros Python. En el padre de 5 × 4 hubo 150 rectángulos válidos, 6.897 dimensiones inválidas y 7.594 fuera de rango. |
+| Secuencias del §7 | 10.000 operaciones, semilla 731. Los cuatro archivos regenerados y la comparación de los estados sucesivos pasaron. El modelo incluyó resultados, llamadas y bytes exteriores. No apareció un contraejemplo que reducir. |
+
+Recalculé los recortes directamente por índices absolutos y canal con la fórmula del §5, fijé el alfa de la esquina y generé RGBA por separado. Comparé byte a byte las dos salidas de Nexo y los volcados independientes de `rust recortes` y `go recortes`.
+
+| Salida | Bytes | SHA-256 |
+|---|---:|---|
+| Activos de Nexo y Rust | 21.560 | `43e78a11d9c727e5d7caba0250deb032441dcc4aad22afb548bc8b7c95486a42` |
+| RGBA de Nexo | 34.496 | `44b2e33c5ccf4d33db06fd9a66984ce9ff66b824d34cd54f83488a52fec270ec` |
+| Gris y RGBA de Go | 10.780 | `9f6a3722d6c4d4d2993664bf02d398f679626bc81669a99506224b35e0d0d74c` |
+
+### Comprobaciones independientes de D
+
+1. **Geometría.** Con `random.Random(8401)` generé 2.048 entradas por combinación de disposición compacta o explícita y número de canales. Alterné tamaños próximos a los cocientes de `M = 2^63−1`, paso y origen cerca del último byte representable, extremos de I64, ejes y vecinos de los topes. Probé topes de fábrica, todos a M, mezclas de fronteras y presupuestos en torno al consumo exacto. Tras comprobar los signos, el ancho de fila y el paso, el modelo calculó directamente el final con enteros sin límite. Con paso suficiente, el final domina los productos previos. El lector de [limits.n](../tests/properties/limits.n) aceptó las 16.384 predicciones bajo los mismos topes de proceso. Hubo 5.673 geometrías válidas y 2.474, 622, 147, 1.327, 2.442, 1.209, 1.088, 687 y 715 errores, en el orden del enum desde `InvalidLimits` hasta `ByteLimit`. SHA-256 del CSV ASCII con LF `95c072eacecbf35b465d71cb444be66f16b07aab0029237db445fe483f994d39`.
+2. **Estado.** Con `random.Random(8402)` y `random.Random(8403)` produje dos series nuevas de 2.500 registros por formato en el [formato binario de pruebas](../tests/README.md). Varié el respaldo inicial completo, incluidos sus márgenes. El modelo usa un arreglo plano mutable y toma una instantánea antes de trasladar. El lector de [sequence.n](../tests/properties/sequence.n) imprimió su etiqueta fija «semilla 731» también al recibir entradas nuevas. Identifiqué las series por sus archivos. Los conteos en orden éxito, dimensiones inválidas, fuera de rango y tamaño incompatible fueron `7558/311/1564/567` y `7644/301/1486/569`. SHA-256 de concatenar los cuatro archivos en orden de canales `3dbaa3c956639a9ecd38cb9be4fb30a1c362e5b4d3d2cdcb5fde0843abf71d1f` y `b5ea3f6fa5fd09988e1a373b16b1a34629610e4ae3f49b40aa99ee739ceb6ffb`.
+3. **Consumidor separado.** Un paquete dependiente de `image` llamó a toda la superficie con los cuatro tipos y un quinto tipo externo gris/alfa que almacena primero alfa y después el complemento del gris. Probé geometría local que sale de ámbito, vistas anidadas, destinos separados, lectura y reescritura, `CopyWithin` en ambos sentidos, edición con índice local, copia a un dueño, capacidad adicional con `Reserve(7777)` y transferencia. La preparación de llamadas inválidas comprueba el resultado, el número de cierres y los dos respaldos antes de la siguiente escritura admitida. De 1.280 casos, 258 tenían una sola fila de entrada y paso M. Hubo 536 destinos de expansión de una fila con paso M. Los 26.786 píxeles seleccionados, todos los estados registrados y sus márgenes coincidieron con Python, tanto en intérprete como en binario y en la ejecución instrumentada.
+
+Para reproducir los datos del quinto tipo y los otros cuatro, este es el generador de entradas del consumidor de D. Los primeros 15 bytes de cada registro contienen el tipo, la geometría y los dos colores. El resto es el respaldo mínimo. En el recorte se quita un píxel de cada lado de los ejes mayores que dos. La expansión de destino empieza en `dest+1` y añade `extra+1` bytes de relleno, la copia empieza en `dest` y añade `extra`.
+
+```python
+from random import Random
+from hashlib import sha256
+
+rng = Random(8404)
+data = bytearray()
+for _ in range(256):
+    for tag, b in enumerate((1, 2, 3, 4, 2), 1):
+        w = rng.choice([1, 2, 3, 4, 8, 17, 23])
+        h = rng.choice([1, 2, 3, 5, 11])
+        off, pad = rng.randrange(12), rng.choice([0, 1, 2, 9, 22])
+        dest, extra = rng.randrange(17), rng.choice([0, 1, 3, 8, 15])
+        colors = rng.randbytes(8)
+        raw = bytearray(rng.randbytes(off + w*h*b + pad*(h-1)))
+        if b in (2, 4):
+            raw[off + (w*b + pad)*(h > 2) + b*(w > 2) + b - 1] = 0
+        data.extend(bytes([tag, w, h, off, pad, dest, extra]) + colors + raw)
+print(len(data), sha256(data).hexdigest())
+```
+
+Entrada de 158.737 bytes, SHA-256 `e986cffa5e0edbe5c32b040c9dfb4a76ae8d2d48d3b3225caa7a2311dcac2bcc`. La salida concatenó por caso las copias compacta y expandida, los dos destinos externos tras rechazar y tras copiar o expandir, el destino editado, el dueño inicial, relleno y tras la transferencia, y la entrada original. Los 1.252.387 bytes dieron `f45ea560bd93738f6e45c4ea7409e12f28c205689f2e133abc06c002e0108c2d`.
+
+### Revisión de los accesos y del rechazo
+
+- [Validate](../geometry.n#L35) comprueba signos antes de dividir. Las pruebas contra `M / b`, `M / height` y `(M − row) / stride` preceden a sus productos. La resta contra `M − span` precede al final. El tamaño incluye los huecos internos y excluye el prefijo y el relleno posterior. Un paso M de una fila nunca se suma tras la última iteración. Los casos de desbordamiento de fila, píxeles, bytes, extensión y final dieron `SizeOverflow`.
+- [Sub](../geometry.n#L104) valida tamaños positivos y esquina antes de las restas. Dentro de un padre admitido, el último byte activo de la hija queda antes del final del padre. Su nuevo origen es absoluto. La fila gris de ancho 32.769 conservó su admisión. Materializarla de nuevo con los límites predeterminados devolvió `WidthLimit`.
+- [Layout](../image.n#L223) y [ExpandInto](../image.n#L333) vuelven a exigir longitud antes de validar la operación y de escribir. [Buffer](../image.n#L358) delega tras delimitar la región. `CopyWithin` valida primero el origen y después el destino. El traslado devuelve inmediatamente la identidad. Si baja, recorre desde abajo. Si se mueve a la derecha en la misma fila, recorre los bytes hacia atrás. Las filas no se solapan entre sí porque el paso admite la fila completa.
+- [Los bucles](../rows.n) usan los canales y las longitudes admitidas. Solo agrupan filas continuas y exponen al cierre el corte activo. El píxel externo recibe cuatro bytes locales, con ceros en el sobrante. Se verificaron las 13 variantes de error. Los rechazos comprobables dejaron los destinos intactos y los cierres sin invocar. `Adopt` consume la lista también por error. Un fallo que provoque el consumidor en su propio cierre o en un método de píxel queda fuera de esta garantía.
+
+## Reservas, préstamos y espacio auxiliar
+
+De los 78 cuerpos que muestra `check --costs`, cuatro son pruebas. De los 74 restantes, **70 figuran con `never` y `verified`**, 66 con las cuatro promesas y cuatro auxiliares privados sin anotación. Los otros cuatro son `New`, `View<P>.ToBuffer`, `View<P>.ToRgba8` y el auxiliar `rows.Compact`. Tienen las tres promesas restantes, con posibilidad de reserva. La declaración del trait exige los cuatro efectos en cada método. Comprobé también las instancias de los consumidores por el límite conocido del resumen de genéricos [Nexo#73](https://github.com/Hackerprod/Nexo/issues/73).
+
+**Comprobación durante la ejecución.** A partir de `nexo build --no-hot --emit-c` generé copias temporales para instrumentar las entradas y salidas de los métodos del paquete, incluidos los auxiliares y las especializaciones. Compilé con `gcc -std=gnu11 -O2 -DNX_AUDIT` y las bibliotecas `-lm -lpthread -ldl`. Guardé el contador `nx_allocs` al entrar y exigí antes de cada retorno una diferencia de cero, salvo una en `Compact` y una por retorno exitoso de las tres operaciones que crean dueño. Cada rechazo de estas últimas exige cero. Las cuentas incluyen llamadas anidadas y excluyen a los ayudantes del consumidor. La reserva de `Compact` también forma parte de la de su llamante.
+
+| Programa y entradas | Llamadas a cuerpos del paquete sin reserva | Reservas en esas llamadas | Salidas nuevas con una reserva | Salidas rechazadas sin reserva |
+|---|---:|---:|---:|---:|
+| Propiedades `all`, `limits` y almacenamiento `transfer` y `kernels` para los tres lados | 8.883.765 | 0 | 71.422 | 20 |
+| Consumidor D, semilla 8404 | 885.945 | 0 | 3.840 | 2.560 |
+| Dos respaldos fijos, cuatro áreas activas | 39.871 | 0 | 0 | 0 |
+
+En las salidas válidas contrasté también punteros y longitudes de `Bind`, `AsView` y `View.Sub` con el respaldo original. En `Row` y `Contiguous` exigí la dirección de inicio esperada y la longitud activa. En `Adopt` e `IntoBytes` se conservaron puntero, longitud y capacidad. Las materializaciones devolvieron almacenamiento distinto. El C generado mueve y limpia el valor previo. Las mediciones anteriores cuentan solicitudes del runtime, incluidas las pequeñas. Las promesas estáticas y la revisión de los bucles complementan esta prueba sobre entradas finitas.
+
+Recompilé además el C de `tests/properties` sin la instrumentación anterior con `gcc -std=gnu11 -O1 -fno-omit-frame-pointer -fno-pie -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all` y las mismas bibliotecas. Pasaron `all` con las tres series y `limits` con ambos corpus sin diagnósticos de los sanitizadores. Los recortes y la expansión de la corrida oficial coincidieron con el ejecutable normal. Este ensayo usa el modo de asignación del runtime para AddressSanitizer y se separó de los controles de RAM.
+
+**Controles funcionales de espacio.** Picos absolutos de hijos nuevos en KiB mediante [el lanzador](../bench/launch.c), `wait4`, `MALLOC_ARENA_MAX=1` y pila de 8 MiB en [storage](../tests/storage/main.n). Se comprobaron capacidades y sumas además de la salida del proceso.
+
+| Lado | Un respaldo lógico | Transferir 64 veces | Clonar | Tocar dos respaldos | Operar con dos respaldos |
+|---:|---:|---:|---:|---:|---:|
+| 1.024 | 4.096 | 4.608 | 8.832 | 8.704 | 8.832 |
+| 2.048 | 16.384 | 16.896 | 33.280 | 33.408 | 33.408 |
+| 4.096 | 65.536 | 66.048 | 131.584 | 131.712 | 131.712 |
+
+Con `RLIMIT_AS` de 96 MiB, la transferencia de 64 MiB terminó y la copia deliberada salió con 101. Ese control positivo distingue la duplicación. La falta de memoria física al reservar una lista sigue sujeta a [Nexo#70](https://github.com/Hackerprod/Nexo/issues/70). Los límites públicos son lógicos.
+
+En otra prueba conservé **los mismos dos respaldos de 67.108.864 bytes cada uno** durante cuatro llamadas, inicialmente rellenos con 197 y 173. Dentro de una imagen RGBA de lado 4.096, crecieron las regiones superiores izquierdas de lados 64, 256, 1.024 y 4.096. Apliqué relleno `(2,3,5,0)`, marcador en la esquina inferior, traslado de un píxel en los dos ejes, edición del primer byte de cada fila a `y mod 256`, copia desde una subvista y expansión del primer tramo gris de cada fila con paso 16.384. Comprobé todos los píxeles del destino y los márgenes de ambos respaldos. Para lado `n`, la suma de los primeros canales es `173 × (4096² − n²) + 10 × n² / 4 + Σ(y mod 256 − 2)` para `0 ≤ y < n`. Resultaron 2.901.761.888, 2.891.316.608, 2.723.804.672 y 42.457.088. El binario normal y el instrumentado conservaron capacidades, terminaron bajo 160 MiB de espacio virtual y alcanzaron 131.584 KiB de pico cada uno. La función de cálculo pasó `no_alloc` y usa cortes, índices y arreglos de cuatro bytes, con espacio auxiliar constante.
+
+## Matriz de corrección y equivalencia
+
+Regeneré los productos de los cinco índices del §6, sus restricciones de admisión y las etiquetas de biblioteca y control sin tomar filas del registro publicado. Los tres conjuntos ordenados y sus huellas coincidieron con la propuesta. Solo se ejecutó el conjunto de corrección en esta parte de D.
+
+| Conjunto | Trabajos | Rutas | SHA-256 de los identificadores |
+|---|---:|---:|---|
+| Corrección | 1.296 | 3.960 | `ea9c741f58c81e054c16fc097285c4e488e6c206d3698fde3d51289f3355a867` |
+| Completo | 80 | 258 | `1a019637f2c18d9371bddaad3ec7a9a022aa1079d081bfe7732af5c7c74e05c7` |
+| Breve | 15 | 48 | `4bd91ebc39060caa55bce0f601f2402ef48ef351929ad88fe0c4049af2667270` |
+
+- En corrección hubo 1.296 rutas L de [Nexo](../bench/nexo/work.n), 912 L y 384 C de [Rust](../bench/rust/src/work.rs), 336 L y 960 C de [Go](../bench/go/work.go) y 24 controles de copia directa RGBA por motor. Las filas, los rellenos y la edición solo tienen controles externos. Rust usa `ImageBuffer` o `FlatSamples`, y `black_box` al consumir los valores. Go usa `Gray`, `NRGBA` y `draw.Src` donde hay equivalente, con coordenadas relativas al padre. La envoltura Go de una lista carece de la transferencia exclusiva de Nexo o Rust. Se conservó la clasificación de control.
+- [correct.py](../bench/correct.py) hizo arrancar un proceso por ruta, un calentamiento, restauración y dos ciclos. Contrastó sumas y **todos los bytes** de origen y destino contra [reference.py](../bench/reference.py), incluidos los prefijos, huecos y sufijos. Las longitudes y capacidades coincidieron en cada respaldo. Para revisar el supuesto de que basta un ciclo en la referencia, escribí otro modelo en Python puro con filas de `bytes`, sin usar la lógica de ese oráculo para construirlas.
+- El modelo de D ensambló cada fila por coordenadas, repitiendo el periodo de 256 píxeles de la fórmula. Ejecutó **dos ciclos sobre el mismo estado**, con rotación de las lecturas, instantánea previa a cada traslado, expansión por canales y márgenes añadidos al final. Comparé los dos respaldos completos con el modelo NumPy para cada identificador, antes de contrastar las huellas y observaciones de todas las rutas del CSV nuevo. Coincidieron **7.789.744.352 bytes**, contados una vez por trabajo, y las sumas por ciclo. El total observado de los dos ciclos, contando una ruta por trabajo, fue 227.950.560.
+- El [CSV de C](../bench/results/correction/correction.csv) y ambos CSV nuevos de D son idénticos, SHA-256 `3079b18dc16b334c9e2e109c1e6c53811a6cd240e0ba1e7eff45b030b6890ff2`. El manifiesto comparte versiones, opciones y huellas de fuentes y oráculos. Los binarios de Nexo y el lanzador coinciden byte a byte con los de C. Los de Rust y Go difieren entre entornos y contienen rutas absolutas de Cargo y de las fuentes. En D sus SHA-256 fueron respectivamente `9751428089da0aabb1cfade0002fdcf08018e7cb268caeb3355392ee742d6a56` y `4d06042f417424e5aa60a4ccbcaecb9f10f97ed556c0b772a639be97f89c034f`. Cada ejecución usó su propio manifiesto.
+
+**Cierre funcional.** No quedaron fallos de datos, alias, costes prometidos o integridad de las regiones por explicar en este corte. El control de capacidad y las pruebas con límites de proceso responden a las exigencias de espacio del núcleo. La decisión de entrega queda abierta hasta revisar el banco y los datos definitivos de CPU, RAM y aplicaciones.
