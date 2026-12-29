@@ -1,0 +1,482 @@
+// Imágenes intercaladas de ocho bits. Coordenadas locales, filas de arriba abajo y alfa recto.
+
+use std.core;
+mod geometry;
+mod rows;
+
+// Los canales se guardan en el orden Y, YA, RGB o RGBA. No hay relleno entre píxeles.
+@derive(Format, PartialEq)
+pub enum Format {
+    Gray8,
+    GrayAlpha8,
+    Rgb8,
+    Rgba8
+}
+
+// Kind es constante. Pack completa con ceros y Unpack ignora el sobrante.
+// Para b canales, Unpack(Pack(p)) = p y Pack(Unpack(raw)) = raw[0..<b] seguido de 4-b ceros.
+// Estas dos leyes, la totalidad y el determinismo corresponden al autor de la implementación.
+pub trait Pixel8 {
+    fn Kind() -> Format with no_alloc, no_io, no_block, no_suspend;
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend;
+    fn Unpack(raw: view Array<U8, length: 4>) -> Self with no_alloc, no_io, no_block, no_suspend;
+}
+
+// Gris o índice de una máscara, sin alfa.
+@derive(Format, PartialEq)
+pub struct Gray8 {
+    pub Y: U8;
+}
+
+impl Pixel8 for Gray8 {
+    fn Kind() -> Format with no_alloc, no_io, no_block, no_suspend {
+        return Format.Gray8;
+    }
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+        return [self.Y, 0, 0, 0];
+    }
+    fn Unpack(raw: view Array<U8, length: 4>) -> Gray8 with no_alloc, no_io, no_block, no_suspend {
+        return Gray8(raw[0]);
+    }
+}
+
+// Gris con alfa sin asociar.
+@derive(Format, PartialEq)
+pub struct GrayAlpha8 {
+    pub Y: U8;
+    pub A: U8;
+}
+
+impl Pixel8 for GrayAlpha8 {
+    fn Kind() -> Format with no_alloc, no_io, no_block, no_suspend {
+        return Format.GrayAlpha8;
+    }
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+        return [self.Y, self.A, 0, 0];
+    }
+    fn Unpack(raw: view Array<U8, length: 4>) -> GrayAlpha8 with no_alloc, no_io, no_block, no_suspend {
+        return GrayAlpha8(raw[0], raw[1]);
+    }
+}
+
+// Rojo, verde y azul, sin alfa.
+@derive(Format, PartialEq)
+pub struct Rgb8 {
+    pub R: U8;
+    pub G: U8;
+    pub B: U8;
+}
+
+impl Pixel8 for Rgb8 {
+    fn Kind() -> Format with no_alloc, no_io, no_block, no_suspend {
+        return Format.Rgb8;
+    }
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+        return [self.R, self.G, self.B, 0];
+    }
+    fn Unpack(raw: view Array<U8, length: 4>) -> Rgb8 with no_alloc, no_io, no_block, no_suspend {
+        return Rgb8(raw[0], raw[1], raw[2]);
+    }
+}
+
+// Rojo, verde, azul y alfa. Conserva el color oculto con alfa cero.
+@derive(Format, PartialEq)
+pub struct Rgba8 {
+    pub R: U8;
+    pub G: U8;
+    pub B: U8;
+    pub A: U8;
+}
+
+impl Pixel8 for Rgba8 {
+    fn Kind() -> Format with no_alloc, no_io, no_block, no_suspend {
+        return Format.Rgba8;
+    }
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+        return [self.R, self.G, self.B, self.A];
+    }
+    fn Unpack(raw: view Array<U8, length: 4>) -> Rgba8 with no_alloc, no_io, no_block, no_suspend {
+        return Rgba8(raw[0], raw[1], raw[2], raw[3]);
+    }
+}
+
+// Rectángulo semiabierto de tamaño positivo. La esquina (X, Y) pertenece a la región.
+@derive(Format, PartialEq)
+pub struct Rect {
+    pub X: I64;
+    pub Y: I64;
+    pub Width: I64;
+    pub Height: I64;
+}
+
+// Presupuesto inclusivo por descripción o salida. MaxBytes incluye los huecos internos.
+@derive(Format, PartialEq)
+pub struct Limits {
+    pub MaxWidth: I64;
+    pub MaxHeight: I64;
+    pub MaxPixels: I64;
+    pub MaxBytes: I64;
+}
+
+// Fallos de geometría, presupuesto, respaldo o coordenadas. Se comprueban antes de escribir.
+@derive(Format, PartialEq)
+pub enum Error {
+    InvalidLimits,
+    InvalidDimensions,
+    InvalidOffset,
+    InvalidStride,
+    SizeOverflow,
+    WidthLimit,
+    HeightLimit,
+    PixelLimit,
+    ByteLimit,
+    LengthMismatch,
+    BufferTooShort,
+    DimensionMismatch,
+    OutOfBounds
+}
+
+// 32768 por eje, 67108864 píxeles, 256 MiB por intervalo.
+pub fn DefaultLimits() -> Limits with no_alloc, no_io, no_block, no_suspend {
+    return Limits(32768, 32768, 67108864, 268435456);
+}
+
+// Descripción validada, reutilizable y sin préstamos. Toda medida de almacenamiento es en bytes.
+pub struct Layout<P> {
+    area: geometry.Region;
+}
+
+// Préstamo de lectura. Las filas y subvistas mantienen vivo el respaldo.
+pub struct View<P> {
+    layout: Layout<P>;
+    data: Slice<U8>;
+}
+
+// Imagen compacta propia. Prestar con view o edit, o entregar con move. Asignarla puede copiarla.
+pub struct Buffer<P> {
+    layout: Layout<P>;
+    data: Bytes;
+}
+
+// Valida una imagen compacta sin reservar sus píxeles.
+pub fn Tight<P: Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, limits: view Limits = DefaultLimits()) -> Result<Layout<P>, Error> with no_alloc, no_io, no_block, no_suspend {
+    return Ok(Layout<P>(geometry.Validate(P.Kind(), width, height, 0, 0, limits, true)?));
+}
+
+// Valida una imagen con desplazamiento y paso positivo. Admite pasos impares.
+pub fn Strided<P: Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, stride: view I64, offset: view I64, limits: view Limits = DefaultLimits()) -> Result<Layout<P>, Error> with no_alloc, no_io, no_block, no_suspend {
+    return Ok(Layout<P>(geometry.Validate(P.Kind(), width, height, stride, offset, limits, false)?));
+}
+
+extend Layout<P> {
+    // Ancho en píxeles.
+    pub fn Width(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.area.Width;
+    }
+    // Número de filas.
+    pub fn Height(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.area.Height;
+    }
+    // Formato utilizado al validar los tamaños.
+    pub fn Kind(self: view) -> Format with no_alloc, no_io, no_block, no_suspend {
+        return self.area.Kind;
+    }
+    // Primer byte de la vista en el respaldo original.
+    pub fn Offset(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.area.Offset;
+    }
+    // Distancia positiva entre comienzos de fila.
+    pub fn Stride(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.area.Stride;
+    }
+    // Bytes activos por fila.
+    pub fn RowBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.area.RowBytes();
+    }
+    // Bytes activos de todas las filas, sin huecos.
+    pub fn ByteLen(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.RowBytes() * self.Height();
+    }
+    // Distancia entre el primer byte y el final exclusivo. Incluye huecos internos.
+    pub fn Span(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.area.Span();
+    }
+    // Longitud mínima del respaldo, sin exigir relleno en la última fila.
+    pub fn End(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.Offset() + self.Span();
+    }
+    // Una sola fila siempre es contigua.
+    pub fn IsContiguous(self: view) -> Bool with no_alloc, no_io, no_block, no_suspend {
+        return self.area.IsContiguous();
+    }
+    // Coordenadas locales. Hereda el paso y el presupuesto ya admitido.
+    pub fn Sub(self: view, rect: view Rect) -> Result<Layout<P>, Error> with no_alloc, no_io, no_block, no_suspend {
+        return Ok(Layout<P>(self.area.Sub(rect)?));
+    }
+    // Presta exactamente el respaldo recibido. La variable de geometría puede salir de ámbito.
+    pub fn Bind(self: view, data: view Slice<U8>) -> Result<View<P>, Error> from(data) with no_alloc, no_io, no_block, no_suspend {
+        self.Require(Len(data))?;
+        return Ok(View<P>(self, data));
+    }
+}
+
+extend Layout<P> {
+    // El respaldo se comprueba de nuevo en cada préstamo, antes de validar la operación.
+    fn Require(self: view, size: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        if size < self.End() {
+            return Err(Error.BufferTooShort);
+        }
+        return Ok(());
+    }
+    // Escribe solo los canales de (x, y).
+    pub fn Set(self: view, data: edit Slice<U8>, x: view I64, y: view I64, pixel: view P) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        self.Require(Len(data))?;
+        if not self.area.Contains(x, y) {
+            return Err(Error.OutOfBounds);
+        }
+        rows.Store(edit data, self.area.At(x, y), self.area.Channels, pixel.Pack());
+        return Ok(());
+    }
+    // Rellena todos los píxeles de esta región. Los huecos y márgenes quedan intactos.
+    pub fn Fill(self: view, data: edit Slice<U8>, pixel: view P) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        self.Require(Len(data))?;
+        rows.Fill(self.area, edit data, pixel.Pack());
+        return Ok(());
+    }
+    // La fuente debe tener las mismas dimensiones y otro respaldo. Los pasos son independientes.
+    pub fn CopyFrom(self: view, data: edit Slice<U8>, src: view View<P>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        self.Require(Len(data))?;
+        if self.Width() != src.Width() or self.Height() != src.Height() or self.Kind() != src.layout.Kind() {
+            return Err(Error.DimensionMismatch);
+        }
+        rows.Copy(self.area, edit data, src.layout.area, src.data);
+        return Ok(());
+    }
+    // Traslada rect a (x, y) como si se hubiera guardado una instantánea. Espacio auxiliar constante.
+    pub fn CopyWithin(self: view, data: edit Slice<U8>, rect: view Rect, x: view I64, y: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        self.Require(Len(data))?;
+        let src = self.area.Sub(rect)?;
+        let dest = self.area.Sub(Rect(x, y, rect.Width, rect.Height))?;
+        rows.Transfer(edit data, src, dest, y > rect.Y, y == rect.Y and x > rect.X);
+        return Ok(());
+    }
+    // Llama a action una vez por fila, con índice local y préstamo editable de RowBytes() bytes.
+    pub fn EditRows<F: CallMut(view I64, edit Slice<U8>) -> () with {create(unrestricted), copy(unrestricted), call(no_alloc, no_io, no_block, no_suspend), drop(no_alloc, no_io, no_block, no_suspend)}>(self: view, data: edit Slice<U8>, action: move F) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        self.Require(Len(data))?;
+        let n = self.RowBytes();
+        for y in 0..<self.Height() {
+            let at = self.area.At(0, y);
+            edit action(y, edit data[at..<at + n]);
+        }
+        return Ok(());
+    }
+}
+
+extend View<P> {
+    // Descripción reutilizable, independiente de la vida del respaldo.
+    pub fn Info(self: view) -> Layout<P> with no_alloc, no_io, no_block, no_suspend {
+        return self.layout;
+    }
+    // Ancho en píxeles.
+    pub fn Width(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.layout.Width();
+    }
+    // Número de filas.
+    pub fn Height(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.layout.Height();
+    }
+    // Presta el rectángulo sin tocar los píxeles. La nueva esquina es (0, 0).
+    pub fn Sub(self: view, rect: view Rect) -> Result<View<P>, Error> from(self) with no_alloc, no_io, no_block, no_suspend {
+        return Ok(View<P>(self.layout.Sub(rect)?, self.data));
+    }
+    // Píxel por valor, con los canales rectos originales.
+    pub fn Get(self: view, x: view I64, y: view I64) -> Result<P, Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        let area = self.layout.area;
+        if not area.Contains(x, y) {
+            return Err(Error.OutOfBounds);
+        }
+        return Ok(P.Unpack(rows.Load(self.data, area.At(x, y), area.Channels)));
+    }
+    // Préstamo de la fila y, sin huecos ni márgenes.
+    pub fn Row(self: view, y: view I64) -> Result<Slice<U8>, Error> from(self) with no_alloc, no_io, no_block, no_suspend {
+        if y < 0 or y >= self.Height() {
+            return Err(Error.OutOfBounds);
+        }
+        let at = self.layout.area.At(0, y);
+        return Ok(self.data[at..<at + self.layout.RowBytes()]);
+    }
+    // Todos los bytes activos en un préstamo si no hay huecos entre filas.
+    pub fn Contiguous(self: view) -> Option<Slice<U8>> from(self) with no_alloc, no_io, no_block, no_suspend {
+        if not self.layout.IsContiguous() {
+            return None;
+        }
+        return Some(self.data[self.layout.Offset()..<self.layout.End()]);
+    }
+    // Crea una copia compacta independiente. Solo reserva el resultado.
+    pub fn ToBuffer(self: view, limits: view Limits = DefaultLimits()) -> Result<Buffer<P>, Error> with no_io, no_block, no_suspend {
+        let tight = geometry.Validate(self.layout.Kind(), self.Width(), self.Height(), 0, 0, limits, true)?;
+        return Ok(Buffer<P>(Layout<P>(tight), rows.Compact(self.layout.area, self.data)));
+    }
+    // Conserva el color con alfa cero. El resultado siempre es nuevo y compacto.
+    pub fn ToRgba8(self: view, limits: view Limits = DefaultLimits()) -> Result<Buffer<Rgba8>, Error> with no_io, no_block, no_suspend {
+        let target = Tight<Rgba8>(self.Width(), self.Height(), limits)?;
+        if self.layout.Kind() == Format.Rgba8 {
+            return Ok(Buffer<Rgba8>(target, rows.Compact(self.layout.area, self.data)));
+        }
+        var data: Bytes = core.FillList(U8(0), target.ByteLen());
+        rows.Expand(target.area, edit data, self.layout.area, self.data);
+        return Ok(Buffer<Rgba8>(target, move data));
+    }
+}
+
+// Repite el gris en RGB y añade alfa 255 si no existe. Mantiene el alfa y los colores presentes.
+pub fn ExpandInto<P: Pixel8 and Copy and SuspendSafe>(src: view View<P>, target: view Layout<Rgba8>, data: edit Slice<U8>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    target.Require(Len(data))?;
+    if src.Width() != target.Width() or src.Height() != target.Height() {
+        return Err(Error.DimensionMismatch);
+    }
+    rows.Expand(target.area, edit data, src.layout.area, src.data);
+    return Ok(());
+}
+
+// Imagen compacta con todos los canales a cero, incluido el alfa.
+pub fn New<P: Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, limits: view Limits = DefaultLimits()) -> Result<Buffer<P>, Error> with no_io, no_block, no_suspend {
+    let layout = Tight<P>(width, height, limits)?;
+    let data: Bytes = core.FillList(U8(0), layout.ByteLen());
+    return Ok(Buffer<P>(layout, move data));
+}
+
+// Transfiere una lista compacta de longitud exacta. También la consume en caso de error.
+pub fn Adopt<P: Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, data: move Bytes, limits: view Limits = DefaultLimits()) -> Result<Buffer<P>, Error> with no_alloc, no_io, no_block, no_suspend {
+    let layout = Tight<P>(width, height, limits)?;
+    if Len(data) != layout.ByteLen() {
+        return Err(Error.LengthMismatch);
+    }
+    return Ok(Buffer<P>(layout, move data));
+}
+
+extend Buffer<P> {
+    // Geometría compacta del dueño, por valor.
+    pub fn Info(self: view) -> Layout<P> with no_alloc, no_io, no_block, no_suspend {
+        return self.layout;
+    }
+    // Ancho en píxeles.
+    pub fn Width(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.layout.Width();
+    }
+    // Número de filas.
+    pub fn Height(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.layout.Height();
+    }
+    // Presta el dueño entero sin clonarlo.
+    pub fn AsView(self: view) -> View<P> from(self) with no_alloc, no_io, no_block, no_suspend {
+        return View<P>(self.layout, self.data[0..<Len(self.data)]);
+    }
+    // Consume el dueño y devuelve su lista original con la misma capacidad.
+    pub fn IntoBytes(self: move) -> Bytes with no_alloc, no_io, no_block, no_suspend {
+        return move self.data;
+    }
+    // Escribe solo el píxel de coordenadas (x, y).
+    pub fn Set(self: edit, x: view I64, y: view I64, pixel: view P) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        let layout = self.layout;
+        return layout.Set(edit self.data, x, y, pixel);
+    }
+    // Rellena el dueño completo.
+    pub fn Fill(self: edit, pixel: view P) with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        let area = self.layout.area;
+        rows.Fill(area, edit self.data, pixel.Pack());
+    }
+    // Rellena un rectángulo incluido por completo en la imagen.
+    pub fn FillRect(self: edit, rect: view Rect, pixel: view P) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        let target = self.layout.Sub(rect)?;
+        return target.Fill(edit self.data, pixel);
+    }
+    // Copia src desde otro respaldo. (x, y) es la esquina de destino.
+    pub fn CopyFrom(self: edit, src: view View<P>, x: view I64, y: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        let target = self.layout.Sub(Rect(x, y, src.Width(), src.Height()))?;
+        return target.CopyFrom(edit self.data, src);
+    }
+    // Traslada rect a (x, y), incluso cuando se solapan.
+    pub fn CopyWithin(self: edit, rect: view Rect, x: view I64, y: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        let layout = self.layout;
+        return layout.CopyWithin(edit self.data, rect, x, y);
+    }
+    // Filas de rect en orden ascendente. La primera tiene índice cero.
+    pub fn EditRows<F: CallMut(view I64, edit Slice<U8>) -> () with {create(unrestricted), copy(unrestricted), call(no_alloc, no_io, no_block, no_suspend), drop(no_alloc, no_io, no_block, no_suspend)}>(self: edit, rect: view Rect, action: move F) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        let target = self.layout.Sub(rect)?;
+        return target.EditRows(edit self.data, move action);
+    }
+}
+
+fn TestCropAndExpand() -> Result<(), Error> {
+    let data: Array<U8, length: 7> = [81, 1, 2, 83, 3, 4, 85];
+    let layout = Strided<Gray8>(2, 2, 3, 1)?;
+    let full = layout.Bind(data)?;
+    let col = full.Sub(Rect(1, 0, 1, 2))?;
+    AssertEq(col.Info().Offset(), 2);
+    AssertEq(col.Info().End(), 6);
+    AssertEq(col.Info().ByteLen(), 2);
+    AssertEq(col.Info().Span(), 4);
+    AssertEq(col.Row(1)?[0], U8(4));
+    AssertEq(col.Contiguous().IsNone(), true);
+    let own = col.ToBuffer()?;
+    AssertEq(own.AsView().Get(0, 1)?, Gray8(4));
+    let rgba = col.ToRgba8()?;
+    AssertEq(rgba.AsView().Get(0, 0)?, Rgba8(2, 2, 2, 255));
+    AssertEq(rgba.AsView().Get(0, 1)?, Rgba8(4, 4, 4, 255));
+    return Ok(());
+}
+
+fn TestMoveAndOverlap() -> Result<(), Error> {
+    var src: Bytes = [1, 2, 3, 4, 5, 6];
+    edit src.Reserve(8192);
+    let capacity = src.Capacity();
+    var frame = Adopt<Gray8>(3, 2, move src)?;
+    edit frame.CopyWithin(Rect(0, 0, 2, 2), 1, 0)?;
+    edit frame.FillRect(Rect(0, 0, 1, 2), Gray8(9))?;
+    edit frame.Set(2, 1, Gray8(8))?;
+    var sum = 0;
+    edit frame.EditRows(Rect(1, 0, 2, 2), fn [edit sum](y: view I64, row: edit Slice<U8>) {
+        sum += I64(row[0]);
+        row[0] = U8(20 + y);
+    })?;
+    AssertEq(sum, 5);
+    let out = move frame.IntoBytes();
+    AssertEq(out.Capacity(), capacity);
+    let expected: Bytes = [9, 20, 2, 9, 21, 8];
+    AssertEq(out, expected);
+    return Ok(());
+}
+
+fn TestTransparent() -> Result<(), Error> {
+    var frame = New<Rgba8>(3, 2)?;
+    AssertEq(frame.AsView().Get(2, 1)?, Rgba8(0, 0, 0, 0));
+    edit frame.Fill(Rgba8(8, 7, 6, 0));
+    let copy = frame.AsView().ToRgba8()?;
+    edit frame.Fill(Rgba8(255, 255, 255, 255));
+    edit frame.CopyFrom(copy.AsView(), 0, 0)?;
+    AssertEq(frame.AsView().Get(2, 1)?, Rgba8(8, 7, 6, 0));
+    let target = Strided<Rgba8>(1, 2, 5, 1)?;
+    var dest: Bytes = [7, 1, 2, 3, 4, 7, 1, 2, 3, 4];
+    let full = frame.AsView();
+    let sample = full.Sub(Rect(1, 0, 1, 2))?;
+    ExpandInto(sample, target, edit dest)?;
+    let expected: Bytes = [7, 8, 7, 6, 0, 7, 8, 7, 6, 0];
+    AssertEq(dest, expected);
+    return Ok(());
+}
+
+fn TestRejectBeforeWrite() -> Result<(), Error> {
+    let area = Strided<Rgb8>(1, 2, 4, 1)?;
+    var data: Bytes = [1, 2, 3, 4, 5, 6, 7];
+    let before = data;
+    AssertEq(area.Set(edit data, -1, 0, Rgb8(0, 0, 0)), Err(Error.BufferTooShort));
+    var calls = 0;
+    AssertEq(area.EditRows(edit data, fn [edit calls](y: view I64, row: edit Slice<U8>) {
+        row[0] = 0;
+        calls += 1;
+    }), Err(Error.BufferTooShort));
+    AssertEq(calls, 0);
+    AssertEq(data, before);
+    return Ok(());
+}

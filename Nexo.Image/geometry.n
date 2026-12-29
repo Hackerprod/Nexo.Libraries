@@ -1,0 +1,117 @@
+// Aritmética común. Las operaciones interiores parten siempre de una región validada.
+
+use package.Format;
+use package.Rect;
+use package.Limits;
+use package.Error;
+
+pub struct Region {
+    pub Kind: Format;
+    pub Channels: I64;
+    pub Width: I64;
+    pub Height: I64;
+    pub Stride: I64;
+    pub Offset: I64;
+}
+
+fn Channels(kind: view Format) -> I64 {
+    return match kind {
+        Format.Gray8 => {
+            value: 1;
+        },
+        Format.GrayAlpha8 => {
+            value: 2;
+        },
+        Format.Rgb8 => {
+            value: 3;
+        },
+        Format.Rgba8 => {
+            value: 4;
+        }
+    };
+}
+
+// La precedencia de los errores es parte de la API. Multiplicandos y sumandos no negativos.
+pub fn Validate(kind: view Format, width: view I64, height: view I64, step: view I64, offset: view I64, limits: view Limits, compact: view Bool) -> Result<Region, Error> with no_alloc, no_io, no_block, no_suspend {
+    if limits.MaxWidth < 0 or limits.MaxHeight < 0 or limits.MaxPixels < 0 or limits.MaxBytes < 0 {
+        return Err(Error.InvalidLimits);
+    }
+    if width < 1 or height < 1 {
+        return Err(Error.InvalidDimensions);
+    }
+    if offset < 0 {
+        return Err(Error.InvalidOffset);
+    }
+    if not compact and step < 1 {
+        return Err(Error.InvalidStride);
+    }
+    let b = Channels(kind);
+    let m = 9223372036854775807;
+    if width > m / b {
+        return Err(Error.SizeOverflow);
+    }
+    let row = width * b;
+    let stride = if compact then row else step;
+    if stride < row {
+        return Err(Error.InvalidStride);
+    }
+    if width > m / height {
+        return Err(Error.SizeOverflow);
+    }
+    let pixels = width * height;
+    if row > m / height {
+        return Err(Error.SizeOverflow);
+    }
+    if height - 1 > (m - row) / stride {
+        return Err(Error.SizeOverflow);
+    }
+    let span = (height - 1) * stride + row;
+    if offset > m - span {
+        return Err(Error.SizeOverflow);
+    }
+    if width > limits.MaxWidth {
+        return Err(Error.WidthLimit);
+    }
+    if height > limits.MaxHeight {
+        return Err(Error.HeightLimit);
+    }
+    if pixels > limits.MaxPixels {
+        return Err(Error.PixelLimit);
+    }
+    if span > limits.MaxBytes {
+        return Err(Error.ByteLimit);
+    }
+    return Ok(Region(kind, b, width, height, stride, offset));
+}
+
+extend Region {
+    pub fn RowBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.Width * self.Channels;
+    }
+    pub fn Span(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return (self.Height - 1) * self.Stride + self.RowBytes();
+    }
+    pub fn IsContiguous(self: view) -> Bool with no_alloc, no_io, no_block, no_suspend {
+        return self.Height == 1 or self.Stride == self.RowBytes();
+    }
+    pub fn Contains(self: view, x: view I64, y: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+        return x >= 0 and x < self.Width and y >= 0 and y < self.Height;
+    }
+    // Solo para coordenadas ya validadas. El último byte de cada píxel está por debajo de End().
+    pub fn At(self: view, x: view I64, y: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.Offset + y * self.Stride + x * self.Channels;
+    }
+    pub fn Sub(self: view, rect: view Rect) -> Result<Region, Error> with no_alloc, no_io, no_block, no_suspend {
+        if rect.Width < 1 or rect.Height < 1 {
+            return Err(Error.InvalidDimensions);
+        }
+        if not self.Contains(rect.X, rect.Y) {
+            return Err(Error.OutOfBounds);
+        }
+        if rect.Width > self.Width - rect.X or rect.Height > self.Height - rect.Y {
+            return Err(Error.OutOfBounds);
+        }
+        let origin = self.At(rect.X, rect.Y);
+        return Ok(Region(self.Kind, self.Channels, rect.Width, rect.Height, self.Stride, origin));
+    }
+}

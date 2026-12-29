@@ -1,0 +1,25 @@
+use image.Gray8;
+use image.Rgba8;
+
+fn Main() -> Result<(), image.Error> {
+    var bytes: Bytes = [81, 1, 2, 83, 3, 4, 85];
+    let layout = image.Strided<Gray8>(2, 2, stride: 3, offset: 1)?;
+    let full = layout.Bind(bytes)?;
+    let col = full.Sub(image.Rect(1, 0, 1, 2))?;
+    let row = col.Row(1)?;
+    AssertEq(row[0], U8(4));
+    let rgba = col.ToRgba8()?;
+    Drop(row);
+    Drop(col);
+    Drop(full);
+    layout.EditRows(edit bytes, fn(y: view I64, line: edit Slice<U8>) {
+        line[0] = U8(9 + y);
+    })?;
+    AssertEq(rgba.AsView().Get(0, 1)?, Rgba8(4, 4, 4, 255));
+    Print(bytes);
+    return Ok(());
+}
+
+fn TestColumn() -> Result<(), image.Error> {
+    return Main();
+}

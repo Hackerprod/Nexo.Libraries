@@ -1,0 +1,179 @@
+// Bucles sobre regiones ya validadas. Cada corte se presta como Slice, sin materializar una fila.
+
+use package.geometry.Region;
+
+pub fn Load(data: view Slice<U8>, index: view I64, b: view I64) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+    var raw: Array<U8, length: 4> = [data[index], 0, 0, 0];
+    if b > 1 {
+        raw[1] = data[index + 1];
+    }
+    if b > 2 {
+        raw[2] = data[index + 2];
+    }
+    if b > 3 {
+        raw[3] = data[index + 3];
+    }
+    return raw;
+}
+
+pub fn Store(data: edit Slice<U8>, index: view I64, b: view I64, raw: view Array<U8, length: 4>) with no_alloc, no_io, no_block, no_suspend {
+    data[index] = raw[0];
+    if b > 1 {
+        data[index + 1] = raw[1];
+    }
+    if b > 2 {
+        data[index + 2] = raw[2];
+    }
+    if b > 3 {
+        data[index + 3] = raw[3];
+    }
+}
+
+fn FillRow(row: edit Slice<U8>, b: view I64, raw: view Array<U8, length: 4>) {
+    let a = raw[0];
+    let c = raw[1];
+    let d = raw[2];
+    let e = raw[3];
+    if b == 1 {
+        for edit x in row {
+            x = a;
+        }
+    } else if b == 2 {
+        for x in 0..<Len(row) / 2 {
+            row[2 * x] = a;
+            row[2 * x + 1] = c;
+        }
+    } else if b == 3 {
+        for x in 0..<Len(row) / 3 {
+            row[3 * x] = a;
+            row[3 * x + 1] = c;
+            row[3 * x + 2] = d;
+        }
+    } else {
+        for x in 0..<Len(row) / 4 {
+            row[4 * x] = a;
+            row[4 * x + 1] = c;
+            row[4 * x + 2] = d;
+            row[4 * x + 3] = e;
+        }
+    }
+}
+
+pub fn Fill(area: view Region, data: edit Slice<U8>, raw: view Array<U8, length: 4>) with no_alloc, no_io, no_block, no_suspend {
+    if area.IsContiguous() {
+        FillRow(edit data[area.Offset..<area.Offset + area.Span()], area.Channels, raw);
+        return;
+    }
+    let n = area.RowBytes();
+    for y in 0..<area.Height {
+        let at = area.At(0, y);
+        FillRow(edit data[at..<at + n], area.Channels, raw);
+    }
+}
+
+fn CopyRow(dest: edit Slice<U8>, src: view Slice<U8>) {
+    if Len(dest) == Len(src) {
+        for i in 0..<Len(src) {
+            dest[i] = src[i];
+        }
+    }
+}
+
+pub fn Copy(dest: view Region, data: edit Slice<U8>, src: view Region, input: view Slice<U8>) with no_alloc, no_io, no_block, no_suspend {
+    let n = src.RowBytes();
+    if dest.IsContiguous() and src.IsContiguous() {
+        let bytes = src.Span();
+        CopyRow(edit data[dest.Offset..<dest.Offset + bytes], input[src.Offset..<src.Offset + bytes]);
+        return;
+    }
+    for y in 0..<src.Height {
+        let a = dest.At(0, y);
+        let b = src.At(0, y);
+        CopyRow(edit data[a..<a + n], input[b..<b + n]);
+    }
+}
+
+// Una sola referencia editable. Si cambian las filas, los tramos de una iteración son disjuntos.
+pub fn Transfer(data: edit Slice<U8>, src: view Region, dest: view Region, down: view Bool, right: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    if src.Offset == dest.Offset {
+        return;
+    }
+    let bytes = src.RowBytes();
+    for i in 0..<src.Height {
+        let y = if down then src.Height - 1 - i else i;
+        let a = dest.At(0, y);
+        let b = src.At(0, y);
+        if right {
+            for j in 0..<bytes {
+                let k = bytes - 1 - j;
+                data[a + k] = data[b + k];
+            }
+        } else {
+            for j in 0..<bytes {
+                data[a + j] = data[b + j];
+            }
+        }
+    }
+}
+
+fn ExpandRow(dest: edit Slice<U8>, src: view Slice<U8>, b: view I64) {
+    let width = Len(dest) / 4;
+    if b == 1 {
+        for x in 0..<width {
+            let v = src[x];
+            dest[4 * x] = v;
+            dest[4 * x + 1] = v;
+            dest[4 * x + 2] = v;
+            dest[4 * x + 3] = 255;
+        }
+    } else if b == 2 {
+        for x in 0..<width {
+            let v = src[2 * x];
+            dest[4 * x] = v;
+            dest[4 * x + 1] = v;
+            dest[4 * x + 2] = v;
+            dest[4 * x + 3] = src[2 * x + 1];
+        }
+    } else {
+        for x in 0..<width {
+            dest[4 * x] = src[3 * x];
+            dest[4 * x + 1] = src[3 * x + 1];
+            dest[4 * x + 2] = src[3 * x + 2];
+            dest[4 * x + 3] = 255;
+        }
+    }
+}
+
+pub fn Expand(dest: view Region, data: edit Slice<U8>, src: view Region, input: view Slice<U8>) with no_alloc, no_io, no_block, no_suspend {
+    if src.Channels == 4 {
+        Copy(dest, edit data, src, input);
+        return;
+    }
+    if src.IsContiguous() and dest.IsContiguous() {
+        ExpandRow(edit data[dest.Offset..<dest.Offset + dest.Span()], input[src.Offset..<src.Offset + src.Span()], src.Channels);
+        return;
+    }
+    let fromSize = src.RowBytes();
+    let toSize = dest.RowBytes();
+    for y in 0..<src.Height {
+        let a = dest.At(0, y);
+        let b = src.At(0, y);
+        ExpandRow(edit data[a..<a + toSize], input[b..<b + fromSize], src.Channels);
+    }
+}
+
+// Reserve una vez para todas las filas. Ningún Append rebasa la capacidad solicitada.
+pub fn Compact(area: view Region, data: view Slice<U8>) -> Bytes with no_io, no_block, no_suspend {
+    let n = area.RowBytes();
+    var out: Bytes = [];
+    edit out.Reserve(n * area.Height);
+    if area.IsContiguous() {
+        edit out.Append(data[area.Offset..<area.Offset + area.Span()]);
+    } else {
+        for y in 0..<area.Height {
+            let at = area.At(0, y);
+            edit out.Append(data[at..<at + n]);
+        }
+    }
+    return move out;
+}
