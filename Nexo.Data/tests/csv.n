@@ -452,3 +452,108 @@ fn TestSorterStateAndLimits() -> Result<(), data.Error> {
     }
     return Ok(());
 }
+
+fn ApplyLimit(l: edit data.Limits, index: view I64, value: view I64) {
+    match index {
+        0 => {
+            l.MaxColumns = value;
+        },
+        1 => {
+            l.MaxPredicates = value;
+        },
+        2 => {
+            l.MaxFieldBytes = value;
+        },
+        3 => {
+            l.MaxRecordBytes = value;
+        },
+        4 => {
+            l.BatchRows = value;
+        },
+        5 => {
+            l.BatchBytes = value;
+        },
+        6 => {
+            l.MaxGroups = value;
+        },
+        7 => {
+            l.MaxGroupBytes = value;
+        },
+        8 => {
+            l.MaxSortRows = value;
+        },
+        9 => {
+            l.MaxSortBytes = value;
+        },
+        _ => {
+            l.MaxOutputBytes = value;
+        }
+    }
+}
+
+fn TestAllLimits() -> Result<(), data.Error> {
+    let max = [1024, 64, 1048576, 4194304, 8192, 4194304, 1000000, 134217728, 8000000, 536870912, 67108864];
+    let fields = [data.Field("x", data.Kind.Text, true)];
+    for i in 0..<max.Len() {
+        for n in [0, 1, max[i] - 1, max[i], max[i] + 1] {
+            var limits = data.DefaultLimits();
+            ApplyLimit(edit limits, i, n);
+            if n > 0 and n <= max[i] {
+                Drop(data.NewCsv(fields, [], [], data.DefaultOptions(), limits)?);
+            } else {
+                AssertEq(Failed(data.NewCsv(fields, [], [], data.DefaultOptions(), limits)).Code, data.Code.BadOptions);
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn TestHeapByteAccounting() -> Result<(), data.Error> {
+    let f = [data.Field("id", data.Kind.Int, false), data.Field("s", data.Kind.Text, true)];
+    var l = data.DefaultLimits();
+    l.MaxSortBytes = 69;
+    let order = [data.SortKey("id", true, false)];
+    var s = data.NewSort(f, order, Some(1), l)?;
+    let opts = data.DefaultOptions();
+    edit s.Add(Single("id,s\n1,abc\n2,x\n1,ignored", f, opts)?)?;
+    let larger = Single("id,s\n3,abcd", f, opts)?;
+    AssertEq(Failed(edit s.Add(move larger)).Code, data.Code.SortBytesLimit);
+    AssertEq(Failed(edit s.Seal()).Code, data.Code.InvalidState);
+    l.MaxSortBytes = 70;
+    l.BatchBytes = 18;
+    var other = data.NewSort(f, order, Some(1), l)?;
+    edit other.Add(Single("id,s\n1,abc\n2,x\n3,abcd", f, opts)?)?;
+    edit other.Seal()?;
+    match edit other.Next()? {
+        Some(block) => {
+            AssertEq(block.Text(0, 1)?, Some("abcd"));
+        },
+        None => {
+            Fail("Falta el candidato ganador.");
+        }
+    }
+    return Ok(());
+}
+
+fn TestOrderedOutputTarget() -> Result<(), data.Error> {
+    let fields = [data.Field("n", data.Kind.Int, false), data.Field("text", data.Kind.Text, false)];
+    let input = Single("n,text\n1,z\n1,x\n1,y", fields, data.DefaultOptions())?;
+    let order = [data.SortKey("n", false, true)];
+    var l = data.DefaultLimits();
+    for target in 18..=20 {
+        l.BatchBytes = target;
+        var sorter = data.NewSort(fields, order, None, l)?;
+        edit sorter.Add(input)?;
+        edit sorter.Seal()?;
+        match edit sorter.Next()? {
+            Some(b) => {
+                AssertEq(b.Len(), if target > 19 then 2 else 1);
+                AssertEq(b.Text(0, 1)?, Some("z"));
+            },
+            None => {
+                Fail("Falta salida ordenada.");
+            }
+        }
+    }
+    return Ok(());
+}

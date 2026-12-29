@@ -89,6 +89,7 @@ def duckdb():
                f"from {scan} where status=1 and amount>=0 group by product order by 4 desc,2 desc,1 asc")
     else:
         sql = f"select id from {scan} order by amount desc,id asc" + (" limit 100" if CASE == "C4" else "")
+    TARGET.with_suffix(".duck.json").unlink(missing_ok=True)
     profile = str(TARGET.with_suffix(".duck.json")).replace("'", "''")
     con.execute("SET enable_profiling='json'")
     con.execute(f"SET profiling_output='{profile}'")

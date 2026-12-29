@@ -1,0 +1,102 @@
+# Reproducción y comprobaciones
+
+La [propuesta](propuesta.md) fija entradas, resultados y criterios. La [validación independiente](validacion-propuesta.md) fija las huellas grandes. Los dos pilotos publicados aquí ejercitan el protocolo con 6.400 filas sintéticas. El archivo histórico `Nexo-Real-App-Benchmark.zip` sigue ausente.
+
+## Preparar el entorno
+
+Usa Linux con `pidfd_open`, `wait4`, pseudoterminal, al menos cuatro CPU disponibles y CPython 3.12.14. Para comparar con la máquina de validación usa 16 GiB de RAM y cuota de cuatro CPU. Fija el árbol local de Hackerprod/Nexo en `4badaa41d921902731fe644de9a8f8d27aefe680` y pon el binario de esa revisión en `PATH`. Se necesita un compilador de C para `nexo build`. Las dependencias Python de los cuatro motores se instalan solo para el banco. Desde `Nexo.Data/`:
+
+```sh
+export NEXO_REF=/ruta/al/arbol/de/Nexo
+git -C "$NEXO_REF" rev-parse HEAD
+nexo --version
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r bench/requirements.txt
+mkdir -p bench/.work
+nexo check
+nexo check --costs
+nexo check --trust
+nexo fmt . --check
+nexo test
+nexo test --doc
+(cd examples/consumer && nexo lock --check)
+(cd bench && nexo lock --check)
+nexo check examples/consumer
+nexo run examples/consumer
+nexo build --no-hot examples/consumer -o bench/.work/consumer
+bench/.work/consumer
+nexo build --no-hot bench -o bench/.work/data-bench
+```
+
+Los datos y copias temporales van a `bench/.work/`. Puedes cambiarla con `NEXO_DATA_WORK` y separar las muestras de `bench/results/` con `NEXO_DATA_RESULTS`. Usa un directorio de trabajo privado por ejecución y mide un motor cada vez. Se comprueba el límite de 8 GiB y se reutilizan los archivos de salida. Los resultados incluyen las opciones, CPU, afinidad, cuotas de memoria y CPU, disco, huellas de código, datos y ejecutable del compilador.
+
+## Contratos y oráculos
+
+```sh
+python3 bench/baseline.py
+python3 tests/sources.py
+python3 tests/differential.py --seed 6400000
+python3 tests/resources.py
+python3 tests/reserve.py
+```
+
+- El primer script comprueba las tres filas iniciales, entradas y respuestas de los dos pilotos contra [baseline.json](../bench/baseline.json), fijado antes del lector. La generación y los oráculos son procesos independientes. Se releen las entradas con CSV estricto y JSON de Python. SQLite ordena los pares de C3 en disco. El oráculo de M calcula búsquedas, detalles y totales de las consultas a partir de las filas originales.
+- La prueba de fuentes ejecuta el consumidor externo en memoria, por archivo y por tubería. Comprueba un registro multilínea, una última lectura menor de 65.536 bytes, EOF sin LF, archivo ausente, error después del prefijo y un error de sintaxis sin informe publicado. `TestFileError` simula un fallo posterior a una lectura positiva. La salida del ámbito suelta el lector de archivo.
+- El [oráculo del dialecto](../tests/differential.py) guarda el valor tipado, grafía, decisión de citar, nulidad, terminadores y posiciones en bytes en `dialect/cases.jsonl`. Genera 1.000 ejemplos y 1.000 mutaciones. La mitad cambia un terminador de manera válida y la otra mitad sustituye un campo por una infracción clasificada antes de ejecutar Data. Comprueba las cifras significativas de I64 antes de convertir y cada suma intermedia. El control con Python CSV usa `strict=True`, `newline=""` y un límite ampliado. La referencia tipada distingue el nulo de la misma grafía citada y la línea vacía de la ausencia de registro.
+- El [programa de contraste](../tests/dialect.n) compara por cada entrada corta la lectura completa, cada corte en dos, un byte por llamada, fragmentos vacíos y cortes pseudoaleatorios. Contrasta bytes de escritura y relectura, selección temprana y tardía, grupos, orden de cuatro claves y los primeros dos. Los errores incluyen código, coordenadas, nombre y límite. El intérprete se compara con la misma referencia en los 2.069 casos cortos. El binario cubre los 2.073, incluidos cuatro largos. En caso de fallo se conserva el caso individual con semilla e índice en `dialect/failure.json` y la entrada aislada en `dialect/failure.tsv`.
+- [Las pruebas de contrato](../tests/csv.n) cubren además los límites de configuración, expansión de comillas, desbordamiento sin compensación, estados fallidos, todas las medidas nulas, propiedad del bloque y prefijos de 0, 1, 30, 100 y más filas que las disponibles. El orden completo de enteros usa la ordenación estable de Nexo sobre posiciones decoradas. El caso general mezcla únicamente posiciones. El montículo compara antes de copiar y reemplaza el almacenamiento completo del candidato.
+- [reserve.py](../tests/reserve.py) compara dos copias con y sin una reserva inicial limitada a 256 posiciones del mapa entero. Sobre 8.192 filas valida cada clave y recuento. Usa una CPU, dos pasadas en orden inverso, una vuelta de calentamiento y cinco muestras por pasada. En [esta sonda](../bench/results/reserve.json), para 256 claves las medianas fueron 93.566 y 97.542 ns con y sin reserva. La diferencia es pequeña y específica del ensayo. La reserva nunca supera los máximos lógicos de grupos o bytes y solo se solicita al insertar el primer grupo entero.
+
+## Capacidad y coste de las copias
+
+[resources.py](../tests/resources.py) crea dos copias temporales con una prueba interna. La segunda añade contadores a los sitios identificados por `nexo check --costs`. Se mide el tiempo en la primera. Ambas comprueban valores y el mismo diagnóstico. El [registro de la sonda](../bench/results/resources.json) identifica la salida de costes por SHA-256. El listado completo queda en `resources/costs.txt`.
+
+En el caso ASCII de una columna sin cabecera se suministran vistas unitarias preparadas antes del cronómetro. `examined` cuenta bytes del autómata, `residue` los anexados al registro partido, `validation` el intervalo convertido por `ToText` y `retained` los transferidos a la columna con `AppendText`. Las listas `growth` contabilizan incrementos de capacidad por separado y en este orden.
+
+| Índices | Búferes |
+|---|---|
+| 0, 1 | Residuo y rangos de campos |
+| 2, 3, 4 | Texto, validez y desplazamientos de la columna |
+| 5, 6, 7 | Columnas, copia de campos y desplazamientos del bloque siguiente |
+
+La entrada no empieza por BOM. No se activa la copia de un prefijo truncado. El lector recibe una vista y devuelve `None` en el paso intermedio. `EndField` añade un rango al consumir LF. El único `Decode` valida el residuo completo. Al ser texto ASCII sin escapes, sin token y sin filtros se omiten las conversiones numéricas, el desescape y las subcadenas. La emisión crea el siguiente bloque con una lista de columnas, seis vectores por columna y una copia del esquema. Se contabilizan incluso las listas inicialmente vacías. Se registra una creación de texto por `ToText` y ocho listas o copias, con un máximo permitido de 64 temporales. Las cotas se aplican al binario, pues el intérprete puede elegir otras capacidades.
+
+| N en KiB | Examinados | Residuo | Validación | Retenidos | Ampliaciones |
+|---:|---:|---:|---:|---:|---:|
+| 64 | 65.537 | 65.536 | 65.536 | 65.536 | 23 |
+| 128 | 131.073 | 131.072 | 131.072 | 131.072 | 24 |
+| 256 | 262.145 | 262.144 | 262.144 | 262.144 | 25 |
+| 512 | 524.289 | 524.288 | 524.288 | 524.288 | 26 |
+| 1.024 descartados tras `x,` | 1.048.579 | 1.048.578 | 1.048.578 | 1 | 28 |
+
+El orden de 4.096 pares retuvo 66.560 bytes antes de sellar y 99.328 después, frente a la cota final de 545.280. Coincidieron el bloque denso, los 4.096 bloques unitarios con capacidad de entrada para 8.192 enteros por columna, los lectores de una fila y las selecciones dispersas. Se comprueba la cota en cada incorporación. En el montículo de cuatro puestos se reemplazó 1 MiB de texto por cuatro bytes y se verificó la misma salida al invertir el flujo. Los RSS de estas sondas coinciden con el control vacío de 9.088 KiB y pueden estar dominados por el lanzamiento. No se deduce la capacidad del RSS.
+
+## Pilotos y medidas completas
+
+```sh
+python3 bench/run.py --profile csv --rows 6400
+python3 bench/run.py --profile mixed --rows 6400 --nexo-ref "$NEXO_REF"
+python3 bench/verify_results.py --pilot
+```
+
+Los [pilotos C](../bench/results/csv-6400.json) y [M](../bench/results/mixed-6400.json) incluyen una vuelta de calentamiento y una de comprobación por combinación. En C se seleccionaron 793 filas y 777 grupos, con los primeros identificadores 3725, 3500, 4638 y 1374. Coincidieron todos los bytes de los cinco motores en C1 a C4, incluidos los 51.200 bytes de C3. En M, tanto el control como la integración produjeron los mismos 414.815 bytes, con 40 búsquedas ausentes, a uno y cuatro trabajadores. Se verificó en ambos casos la señal de disponibilidad antes de abrir la FIFO. Estos pilotos validan el procedimiento. La evaluación de escala usa las órdenes siguientes.
+
+```sh
+python3 bench/run.py --profile csv --rows 640000
+python3 bench/run.py --profile csv --rows 6400000
+python3 bench/run.py --profile mixed --nexo-ref "$NEXO_REF"
+python3 bench/verify_results.py --write
+```
+
+El verificador sin `--pilot` exige las tres series grandes completas, huellas independientes, muestras válidas, topes de memoria y crecimiento entre escalas. `--write` guarda estadísticas y cocientes en `summary.json`. Con una carpeta de muestras alternativa, pasa `--folder` y conserva también los registros `dialect.json` y `resources.json` de la ejecución verificada.
+
+### Qué se mide
+
+Cada operación C vuelve a abrir los archivos. Un reloj monótono mide desde la configuración concluida hasta cerrar la salida. En C3, los enteros se escriben en orden de bytes de menor a mayor peso por fragmentos de 65.536 bytes. Data usa una apertura con `WriteBytes` y después `AppendBytes`. En 6.400.000 filas son 781 bloques completos y un resto de 16.384, con 782 aperturas y cierres incluidos. Los oráculos comprueban los bytes fuera del intervalo. El C2 paralelo de Data mantiene hasta cuatro archivos pendientes y combina subtotales con `Map` en orden de archivo. En estos datos toda suma parcial cabe en I64. Las comprobaciones adicionales incluyen primeros 30 productos, bloques de 2.048 filas y C2 de un solo archivo.
+
+Los [comparadores](../bench/reference.py) reciben tipos explícitos. Polars usa el plan de streaming y se registran sus planes físicos. En el piloto de C2 proyecta tres columnas y aplica el filtro en el escaneo. DuckDB registra memoria de búfer, espacio temporal y bytes volcados. Arrow abre CSV multilínea de un hilo. pandas usa lotes de 50.000 con motor C. Esos motores pueden evitar la conversión de campos sin proyectar. Data valida todo el registro. La equivalencia de resultados se exige para los archivos válidos generados. Los datos defectuosos se comprueban con el oráculo del dialecto.
+
+En M, [adapt.py](../bench/adapt.py) verifica la revisión y las huellas de `otra.n` y `medir.py`. Conserva la [fuente original de Hackerprod/Nexo](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador/medidas/velocidad/transacciones) bajo Apache-2.0 y genera una copia local con la licencia y `mixed-build/adapter.diff`. La única bifurcación nueva se sitúa antes de abrir cada CSV en `ReadPart`. El [adaptador](../bench/adapter.n.in) invoca `Keep`, valida desplazamientos U32 y longitudes U16, contrasta las filas procesadas con el número de hechos del archivo y retorna antes de llegar al lector histórico. El contador `ccount` original suma esas longitudes y se verifica en `ready`. El control conserva la carga JSONL, los índices y las consultas. El piloto ensaya ausencias, intervalos vacíos, extremos, duplicados y notas demasiado largas.
+
+En Linux [launch.py](../bench/launch.py) se inicia con `python3 -I -S`, usa `pidfd_open` para esperar al hijo y recoge su RSS con una sola llamada a `wait4`. No importa motores ni retiene las tablas. Los controles vacíos abren y cierran cada serie. Se conserva cada intento inválido por contaminación del lanzamiento. Todo máximo dentro de 2 MiB del mayor control se marca y se excluye de cocientes de memoria. Las operaciones M bajo `medir.py` usan su tiempo total, CPU y GiB originales. La segunda serie conecta solo stdout a un pseudoterminal crudo y mide hasta el primer y último LF, hasta EOF y hasta la salida del hijo. Requiere la prueba de FIFO previa con plazo de 10 s. El plazo de las ejecuciones grandes es 300 s.
