@@ -1,6 +1,78 @@
 # Nexo.Compression 0.1.0 · verificación independiente D
 
-## Dictamen vigente tras las optimizaciones
+## Dictamen final de la entrega
+
+**D · PASS** en `ffa4e69fbfb864293b61e5661ef7a7071acbceda`, 29 de diciembre de 2026. Quedan verificadas C1, C2 y C3, incluidas las mediciones y su documentación. No encontré bloqueos para la versión 0.1.0 en la plataforma ensayada. El producto coincide con `328d3cf552a71eb3e721624ec01486d3494d26f9`. Desde esa revisión cambiaron el banco, sus resultados y la documentación. Se conservaron la biblioteca, el ejemplo y las pruebas funcionales.
+
+La repetición confirmó los bytes de las 2.180 configuraciones y la estabilidad de las capacidades internas. El tamaño mínimo y todas las opciones que lo alcanzan coincidieron entre series. **La opción con menor mediana de tiempo cambió en 84 de los 354 grupos.** Las posiciones de velocidad describen una ejecución y pueden variar aun con las mismas fuentes, entradas y afinidad.
+
+### Procedimiento y procedencia
+
+Trabajé en un clon local limpio con historial, en Linux x86-64, Debian 13, núcleo 6.18.64 y AMD EPYC 9V74. Reservé la CPU lógica 2 para el banco, sin otras pruebas de la sesión durante las medidas. El contenedor tenía una cuota de 400.000 µs de CPU por periodo de 100.000 µs y 16 GiB de memoria. Usé Nexo 0.9.0 en `4badaa41`, GCC 14.2.0, Go 1.27.5, Rust y Cargo 1.99.1, Python 3.12.14 con zlib 1.3.2 y GNU gzip 1.13. Los [metadatos de la serie publicada](../bench/results/system.json) detallan instrucciones, opciones, versiones y huellas.
+
+Seguí los comandos de [repetición del banco](../bench/README.md#repetir-el-banco) desde `Nexo.Compression` con un directorio vacío externo, las dos distribuciones C verificadas y la caché de Cargo ya preparada. Para auditar la serie publicada y la repetición ejecuté, con `work` apuntando al directorio de esta última, lo siguiente.
+
+```sh
+python3 -B bench/verify.py
+(cd bench/results && sha256sum --check SHA256SUMS)
+python3 -B bench/verify.py --against "$work"
+python3 -B bench/verify.py "$work/resultados"
+(cd "$work/resultados" && sha256sum --check SHA256SUMS)
+```
+
+- Contrasté con Git los 43 archivos que intervienen en el banco, las ocho herramientas y plantillas auxiliares y los 13 archivos del producto en cada versión del piloto. Comprobé los dos archivos de distribución, las bibliotecas estáticas de zlib 1.4 y libdeflate 1.27 y los seis paquetes de los bloqueos Rust, incluidos flate2 1.2.0 y miniz_oxide 0.9.1.
+- Coincidieron las huellas del lanzador, del trabajador Nexo, de los dos binarios del piloto, del perfil y de ambas bibliotecas estáticas. Los trabajadores C, Go y Rust incorporan rutas absolutas. Aislé esa diferencia fuera de la medición con `-ffile-prefix-map` en GCC, `go build` desde la ruta original tras cotejar `worker.go` y `--remap-path-prefix` en rustc para la caché de Cargo. Las tres recompilaciones coincidieron byte a byte con los respectivos ejecutables de la serie publicada. Para medir usé los binarios originales de D.
+- Para contrastar también el punto de partida del piloto, usé otro clon temporal en `45c254a`, con `bench` y `tests` de `ffa4e69`. Regeneré `bench/nexo/nexo.lock` con `nexo lock` y repetí `bench/run.py` con `--build --prepare` en la CPU 0. Coincidieron byte a byte `cases.json`, `corpus.json`, los 92 archivos de entrada y los 134 del sumidero. La huella SHA-256 de [cases.json](../bench/results/cases.json) es `e5be2642b115c1b5df9731ee1d94be70f5ad0ca4eb7a43176b44bbebe39f6bf9`. Las muestras y los auxiliares de D quedaron fuera del repositorio. La huella de su `SHA256SUMS` es `19c2d6078fe8b48ebf0e589f636d2fa0a001e3eb5743ac5a606a0037e7e98b13`.
+
+### Controles independientes del banco
+
+Regeneré Z, R, L, P, los diez mensajes y las colisiones C. Comprobé los 16 tamaños raw de la propuesta. Recalculé las 46 variantes de escritura Nexo de estas entradas con un modelo ajeno al banco. Guardé las últimas 16 posiciones por índice en colas y formé los códigos canónicos y los bits extra por separado. Al elegir bloque incluí la alineación, el relleno final y la preferencia por almacenar en empate. Los bytes coincidieron en las 130 configuraciones de escritura correspondientes. También coincidió el coste fijo anterior a la decisión de almacenar, en bits, para los cinco perfiles de búsqueda.
+
+Agrupé las 2.180 configuraciones por huella del comprimido y comprobé los [341 cruces](../bench/results/cross.tsv). Go y Rust releyeron 323 flujos y GNU gzip los 18 de escritura larga. En un control adicional obtuve de nuevo cada comprimido a partir de su fuente o de su trabajador. Leí con Python/zlib los datos completos y comprobé cada fin, incluidos los dos miembros de `multi`. Para los archivos largos usé trozos de hasta un MiB. Donde se publican bloques, otro lector local de RFC 1951 comprobó sus tipos, longitudes, parejas y distancias máximas. Recalculé FNV-1a y las sumas de los bytes sondeados por los trabajadores de memoria en las dos series.
+
+La serie principal de D transcurrió de 07:24:02 a 08:10:03 UTC sin errores ni reinicios. Verifiqué las 19.620 muestras, 2.664 controles de sumidero, 198 muestras del piloto, 108 de los perfiles y 18 de la réplica en cada serie. Cada lote alcanzó los 100 ms. Reconstruí el plan y el orden desde la semilla `0x1951c3`, sin usar sus funciones de planificación. Para cada fila usé las rondas 2 a 8 tras los dos calentamientos. Calculé la mediana y la desviación absoluta mediana (MAD) del tiempo por llamada, de la tasa sobre bytes sin comprimir y del máximo residente. Comprobé además los controles de memoria, los 354 grupos comparables, las 130 opciones cercanas, las mejoras simultáneas de tiempo y tamaño y los 18 pares de memoria incremental. Los verificadores recalcularon los nueve informes y tablas. El [README](../README.md#rendimiento-observado) reproduce las cifras de la serie publicada.
+
+**Controles negativos.** `bench/resume.py` recuperó una interrupción y una fila parcial y rechazó cambios de orden, fuentes y trabajador. En copias desechables introduje 22 alteraciones de metadatos, tamaños, controles, registros de ejecución, orden, integridad de filas, lecturas cruzadas, capacidades, piloto, perfiles y tablas. `bench/verify.py` rechazó las 22 y aceptó la copia restaurada. Con los trabajadores probé además 19 combinaciones de motor y modo sobre un gzip de dos miembros. Las 19 devolvieron los bytes completos y rechazaron el corte del último byte, el cambio de CRC del segundo miembro y el cambio de ISIZE. Las cinco combinaciones con destino preasignado rechazaron además un destino un byte más corto que la salida. Fueron 62 rechazos esperados.
+
+### Resultados y diferencias
+
+La tabla compara la escritura Fast raw en memoria completa. Cada tasa es la mediana ± MAD en MiB/s. El RSS es la mediana del máximo del proceso en KiB. C corresponde a las [muestras publicadas](../bench/results/samples) y D a mi repetición.
+
+| Datos | Bytes Fast | MiB/s C | MiB/s D | RSS C | RSS D |
+|---|---:|---:|---:|---:|---:|
+| Z | 6.708 | 213,5 ± 9,4 | 220,9 ± 43,6 | 2.600 | 2.600 |
+| R | 1.048.736 | 27,2 ± 2,3 | 24,6 ± 2,3 | 3.608 | 3.608 |
+| L | 329.048 | 37,2 ± 3,1 | 29,1 ± 4,6 | 2.968 | 2.968 |
+| P | 11.897 | 192,0 ± 5,2 | 166,2 ± 21,0 | 2.604 | 2.608 |
+
+En ambas series hubo alternativas externas con menor tamaño y menor mediana de tiempo en los cuatro casos. Para L, zlib 1 con `Z_FIXED` produjo 351.452 bytes a 119,6 MiB/s en D. En R, Go en nivel 9 produjo dos bytes más que Fast a 79,7 MiB/s y alcanzó 11.912 KiB de RSS mediano. Store produjo exactamente los mismos bytes que Fast sobre R, en 174,1 µs frente a 40,67 ms en D.
+
+- **Trabajo comparable.** Confirmé la entrada común por fila de lectura, la creación de estado por llamada, los destinos preasignados y los tramos de 64 y 4 KiB. libdeflate participa en memoria completa y destino conocido. En lectura con reserva propia usa un tope fijo de 2 MiB para este corpus. GNU gzip se presenta aparte con el coste de proceso. Los flujos incluyen el sumidero. En la lectura gzip dinámica de Z a 64 KiB medí 3,17 ms y el control de FNV sobre bytes residentes tomó 2,10 ms. Se conservan ambos tiempos sin restarlos.
+- **Archivos.** Se repitieron los recuentos de operaciones del adaptador Nexo. Al escribir R en gzip, Fast hizo 34 aperturas y copió 65.714 bytes en 17 entregas parciales. Al leer R dinámico en gzip fueron 19 aperturas y 1.048.576 bytes copiados en 17 entregas. Las pruebas usan la caché del sistema y carecen de sincronización explícita de datos.
+- **Piloto.** Sobre R con destino preasignado, Store pasó de 2.530,16 a 131,67 µs y la lectura almacenada de 1.129,31 a 76,60 µs en D. Con Fast, el mensaje de un byte pasó de 136,33 a 12,64 µs. En L, la mediana de Fast subió ligeramente en C y bajó en D de 27,63 a 24,59 ms. En la lectura dinámica raw de L bajó en C y subió de 4,90 ± 0,39 a 5,21 ± 0,51 ms en D. La variación entre series y la dispersión limitan la interpretación de pequeñas diferencias.
+- **Perfil.** En D, inicializar y liberar lector, Store y Fast tomó 1,26, 1,32 y 13,91 µs. Sobre R, la copia tomó 40,55 µs, Adler-32 1,28 ms y CRC-32 1,37 ms. La búsqueda y los tokens tomaron 39,00 ms en R y 25,83 ms en L. La sonda instrumentada de códigos fijos duró 22,12 ms frente a 10,74 ms del lector raw completo de R fijo. Son cargas distintas y sus tiempos no se suman.
+
+### Memoria y regresión funcional
+
+El control vacío dio 384 KiB en nueve procesos antes y otros nueve después de mantener 128 MiB adicionales residentes en el organizador. El padre llegó a 146.816 KiB. En los cinco lectores, el destino preasignado para R raw almacenado aumentó la mediana del control en 1.024 KiB. El RSS incluye la entrada, los búferes, el código y el entorno de ejecución. Su diferencia con el control es orientativa.
+
+En D, ninguno de los 18 pares de 8 y 128 MiB aumentó su RSS mediano. Sobre Z, el lector Nexo mantuvo 1.048 KiB y Store 1.944 KiB. Fast pasó de 2.648 a 2.584 KiB. Sobre R, lector y Store mantuvieron 1.944 KiB y Fast 2.584 KiB. La única subida en C, la lectura de Z con zlib, fue de 804 a 836 KiB con intervalos solapados. En D pasó de 836 a 804 KiB. Las réplicas dieron 804 en ambos tamaños en C y 836 en ambos en D.
+
+Las 12 pruebas de capacidad abarcaron 19.862 llamadas. El lector conservó 44.110 bytes de listas en 4.628 llamadas, Store 65.542 en 8.704 y Fast 753.670 en 6.530. Se confirmaron los 504 y 248 bytes de los estados en línea y los tamaños de 1, 4 y 8 bytes de U8, U32 e I64.
+
+Repetí los [comandos del informe inicial](#repetición-desde-la-raíz-del-repositorio) desde el clon final, incluyendo también `bench/nexo` en los controles de consumidor. La raíz pasó 17 pruebas y seis ejemplos. Pasaron `check --costs`, `check --trust`, `fmt . --check`, `lock --check` y `build --no-hot` donde corresponde. Los tres bloqueos apuntan a la misma huella `54c736cf21fbd4bf568565d8e184796f1d4e77a0884f30487e4d75ee76f3d4e9`. Los ejecutables y el C emitido de `examples/consumer` y `tests/stream` coinciden byte a byte con la revisión optimizada. `nexo doc` conserva la superficie pública. Los cuatro pasos `Feed` y `Finish` del lector y escritor conservan `no_alloc` verificado. El producto sigue sin módulos de confianza ni bibliotecas C.
+
+Volvieron a pasar las 36.532 pruebas de lectura y límites y las 4.026 de escritura. Añadí `python3 -B tests/differential.py "$ARCHIVOS" --seed 0xd1950205` a las tres semillas anteriores. En total fueron 4.096 entradas generadas y 40.000 mutaciones. En la semilla nueva contrasté individualmente las 94 discrepancias con la lectura de bits de D. En 89, Rust aceptó distancias mayores que el historial disponible. En el caso 345, Go aceptó la bandera reservada `80` hexadecimal de gzip. libdeflate aceptó los símbolos reservados 287 y 286 en los casos 9 y 3.578, con la misma salida que el 285. También aceptó la rama ausente de alfabetos unitarios en 4.435 y 7.874. Los índices comienzan en cero. Cambiar solo el símbolo o bit implicado reprodujo la salida de libdeflate con zlib. Nexo y zlib coincidieron en todos los resultados de esa serie.
+
+Repetí las sondas independientes de los informes siguientes, incluidos los dos barridos de 65.536 entradas, los 411 PNG, los 67 casos CLI y las 336 comprobaciones externas del corpus. Para el control estricto de ventana, compilar solo `inflate.c` con `-DINFLATE_STRICT` dejó pasar la distancia 257 bajo CINFO=0 por la ruta rápida. Al aplicarlo también a `inffast.c` reproduje el oráculo estricto anterior y las 15 comprobaciones correctas de ventana. Las medidas usan la compilación normal de zlib. Contrasté los cinco modos del trabajador Nexo entre `run --no-hot` y el ejecutable, con resultados y contadores equivalentes en nueve pares.
+
+También se repitieron sin hallazgos de los sanitizadores los controles de CRC, símbolos, copias, enteros y reservas sobre el C emitido. Se confirmaron las 305.498 llamadas sin reservas posteriores a la inicialización y los topes inclusivos de 64 MiB de entrada y 256 MiB de salida del arnés. Persiste la limitación de la CLI de [Nexo#67](https://github.com/Hackerprod/Nexo/issues/67). Con `ulimit -v 1048576`, `nexo --version` terminó con 101 y el consumidor ya compilado funcionó. Con `ulimit -v 1572864` funcionaron la CLI y la sonda en el intérprete. Este límite afecta al espacio de direcciones y se evalúa aparte del RSS del banco.
+
+Las dos revisiones siguientes conservan el histórico funcional. La verificación de las medidas que allí quedaba pendiente se cierra con este dictamen.
+
+---
+
+## Revisión funcional tras las optimizaciones
 
 **D funcional · PASS** en `328d3cf552a71eb3e721624ec01486d3494d26f9`, 29 de diciembre de 2026. Las rutas nuevas conservan los bytes, el consumo, los errores y los límites en los casos ensayados. `Fast` necesita una reserva inicial menos. La revisión de tiempo y RAM, los datos del banco y la documentación final siguen pendientes.
 
