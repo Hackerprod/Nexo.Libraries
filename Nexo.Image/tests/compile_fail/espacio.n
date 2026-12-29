@@ -1,0 +1,11 @@
+// compile_fail NX-E1308
+use image;
+use std.test;
+
+fn Main() {
+    var bytes: Bytes = [7];
+    let shape = test.Value(image.Tight<image.Gray8>(1, 1));
+    let src = test.Value(shape.Bind(bytes));
+    var work = image.EmptyWorkspace();
+    let other = image.Workspace([], [], []);
+}

@@ -1,0 +1,12 @@
+// compile_fail NX-E1105
+use image;
+use std.test;
+
+fn Main() {
+    var bytes: Bytes = [7];
+    let shape = test.Value(image.Tight<image.Gray8>(1, 1));
+    let src = test.Value(shape.Bind(bytes));
+    var work = image.EmptyWorkspace();
+    let layers: Array<image.Layer, length: 1> = [src.AsLayer()];
+    test.Value(image.RunInto(src, [], shape, edit bytes, edit work, layers));
+}

@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 import vectors
+import contracts
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT / "tests"
@@ -23,7 +24,7 @@ PINNED = {
     "sequence4.bin": "b2b9c8f02c60ee61d86dbe942a6047196ef581932d3ae253ca3e52eef0d00691",
 }
 FLAGS = ("--no-hot", "--stack", "8")
-CONSUMERS = ("examples/consumer", "examples/uses", "tests/storage", "tests/properties")
+CONSUMERS = (*contracts.OLD, *contracts.NEW)
 
 
 def run(*cmd, cwd=ROOT, expected=0, timeout=180):
@@ -33,46 +34,8 @@ def run(*cmd, cwd=ROOT, expected=0, timeout=180):
     return result
 
 
-def verify_costs(out):
-    for project in ("", *CONSUMERS):
-        cwd = ROOT / project
-        name = cwd.name
-        if project:
-            run("nexo", "lock", "--check", cwd=cwd)
-        run("nexo", "check", cwd=cwd)
-        for option in ("--costs", "--trust"):
-            raw = run("nexo", "check", option, "--json", cwd=cwd).stdout
-            (out / f"{name}.{option[2:]}.json").write_text(raw)
-            report = json.loads(raw)
-            assert report["errors"] == []
-            if option == "--trust":
-                assert all(m["library"] and not m["links"] for m in report["modules"]), report
-                if not project:
-                    allowed = {"list_room", "list_append", "mem_capacity"}
-                    assert {fn["symbol"] for fn in report["functions"]} <= allowed
-                continue
-            items = {fn["name"]: fn for fn in report["functions"]}
-            required = {"storage": ["RoundTrip", "Kernels"], "uses": ["Serve", "Channels"]}
-            if not project:
-                allocate = {"New", "View<P>.ToBuffer", "View<P>.ToRgba8", "rows.Compact"}
-                assert all(items[fn]["allocates"] != "never" for fn in allocate)
-                names = {k for k in items if not k.startswith("Test")} - allocate
-                assert {"Tight", "Strided", "Adopt", "ExpandInto", "View<P>.Sub"} <= names
-            else:
-                names = required.get(name, [])
-            for key in names:
-                fn = items[key]
-                assert fn["allocates"] == "never" and fn["certainty"] == "verified", fn
-                assert all(u["allocates"] == "never" for u in fn["uses"]), fn
-                if project or fn["promises"]:
-                    assert set(fn["promises"]) == {"no_alloc", "no_io", "no_suspend", "no_block"}, fn
-        doc = run("nexo", "doc", "--json", cwd=cwd).stdout
-        assert json.loads(doc)["version"] == "0.1.0"
-        (out / f"{name}.doc.json").write_text(doc)
-
-
 def build(out):
-    verify_costs(out)
+    contracts.verify(out)
     run("nexo", "fmt", ".", "--check")
     for args in [(), ("--doc",)]:
         tests = run("nexo", "test", *args)
@@ -81,11 +44,16 @@ def build(out):
         "bench/launch.c", "-o", out / "launch")
     for project in CONSUMERS:
         cwd = ROOT / project
-        exe = out / cwd.name
+        exe = out / (project.replace("/", "-") if project in contracts.NEW else cwd.name)
         run("nexo", "build", *FLAGS, "-o", exe, cwd=cwd)
         interpreted = run("nexo", "run", "--no-hot", cwd=cwd).stdout
         actual = run(exe, cwd=cwd).stdout
-        assert actual == interpreted, (project, actual, interpreted)
+        if project == "bench/nexo":
+            # El segundo campo es tiempo monotónico y queda fuera del resultado funcional.
+            assert actual.split()[0] == interpreted.split()[0]
+            assert actual.split()[2:] == interpreted.split()[2:]
+        else:
+            assert actual == interpreted, (project, actual, interpreted)
         print(f"{project}: intérprete y ejecutable coinciden.", flush=True)
 
 

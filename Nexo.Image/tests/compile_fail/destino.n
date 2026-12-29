@@ -1,0 +1,13 @@
+// compile_fail NX-E0102
+use image;
+use std.test;
+
+fn Main() {
+    var bytes: Bytes = [7];
+    let shape = test.Value(image.Tight<image.Gray8>(1, 1));
+    let src = test.Value(shape.Bind(bytes));
+    var work = image.EmptyWorkspace();
+    let target = test.Value(image.Tight<image.Rgba8>(1, 1));
+    var out: Bytes = [0, 0, 0, 0];
+    test.Value(image.RunInto(src, [], target, edit out, edit work));
+}

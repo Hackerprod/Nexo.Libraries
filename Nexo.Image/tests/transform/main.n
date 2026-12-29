@@ -1,0 +1,247 @@
+// Consumidor externo. Compara todos los prefijos, las filas activas y cada centinela.
+
+use std.core;
+use std.test;
+use std.cli;
+use std.parse;
+use std.fs;
+use image.Step;
+use image.Rect;
+use image.Layer;
+use image.Pixel8;
+use image.Policy;
+use image.TransformError;
+mod wire;
+mod contracts;
+mod errors;
+mod storage;
+
+// Un formato conforme definido fuera de la biblioteca.
+struct Label {
+    id: U8;
+}
+
+impl Pixel8 for Label {
+    fn Kind() -> image.Format with no_alloc, no_io, no_block, no_suspend {
+        return image.Format.Gray8;
+    }
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+        return [self.id, 0, 0, 0];
+    }
+    fn Unpack(raw: view Array<U8, length: 4>) -> Label with no_alloc, no_io, no_block, no_suspend {
+        return Label(raw[0]);
+    }
+}
+
+fn TestExternal() -> Result<(), TransformError> {
+    var a = test.Value(image.Adopt<Label>(2, 1, [0, 1]));
+    let resized = a.AsView().Resize(3, 1, image.Sampler.Nearest)?;
+    let expected: Bytes = [0, 1, 1];
+    AssertEq(move resized.IntoBytes(), expected);
+    edit a.ApplyLocal(Step.Invert)?;
+    let sample = test.Value(a.AsView().Get(0, 0));
+    AssertEq(sample.id, U8(255));
+    return Ok(());
+}
+
+fn Backing(layout: view I64, w: view I64, h: view I64, b: view I64, src: view Bytes) -> Bytes {
+    if layout == 0 {
+        return src;
+    }
+    let inset = if layout == 2 then 2 else 0;
+    let pad = if layout >= 10 then layout - 10 else 11;
+    let stride = (w + 2 * inset) * b + pad;
+    let suffix = if layout == 1 then 7 else 0;
+    var data = core.FillList(if layout >= 10 then U8(165) else U8(173), 3 + (h + 2 * inset - 1) * stride + (w + 2 * inset) * b + suffix);
+    for y in 0..<h {
+        let at = 3 + (y + inset) * stride + inset * b;
+        for j in 0..<w * b {
+            data[at + j] = src[y * w * b + j];
+        }
+    }
+    return move data;
+}
+
+fn Shape<P: Pixel8 and Copy and SuspendSafe>(layout: view I64, w: view I64, h: view I64, b: view I64) -> image.Layout<P> {
+    if layout == 0 {
+        return test.Value(image.Tight<P>(w, h));
+    }
+    let inset = if layout == 2 then 2 else 0;
+    let pad = if layout >= 10 then layout - 10 else 11;
+    return test.Value(image.Strided<P>(w + 2 * inset, h + 2 * inset, (w + 2 * inset) * b + pad, 3));
+}
+
+fn Active<P: Pixel8 and Copy and SuspendSafe>(src: view image.View<P>, input: view wire.Input, layers: view Slice<Layer>, out: edit Bytes) -> Result<(), TransformError> {
+    if input.Layout != 2 {
+        return Prefixes(src, input, layers, edit out);
+    }
+    let r = Rect(1, 1, src.Width() - 2, src.Height() - 2);
+    let first = test.Value(src.Sub(r));
+    let second = test.Value(first.Sub(Rect(1, 1, r.Width - 2, r.Height - 2)));
+    return Prefixes(second, input, layers, edit out);
+}
+
+fn Pack<P: Pixel8 and Copy and SuspendSafe>(src: view image.View<P>) -> Bytes {
+    let copied = test.Value(src.ToBuffer());
+    return move copied.IntoBytes();
+}
+
+fn CheckInto<P: Pixel8 and Copy and SuspendSafe>(src: view image.View<P>, steps: view Slice<Step>, layers: view Slice<Layer>, policy: view Policy, expected: view Bytes, out: edit Bytes) -> Result<(), TransformError> {
+    let need = src.Info().Estimate(steps, layers, policy)?;
+    let target = need.Output();
+    for n in [target.Width(), target.Height(), need.FirstBytes(), need.SecondBytes(), need.Values(), need.ScratchBytes(), need.LiveBytes(), need.Work()] {
+        wire.Write(edit out, n);
+    }
+    let actual = test.Value(image.Strided<P>(target.Width(), target.Height(), target.RowBytes() + 13, 5));
+    var data = core.FillList(U8(173), actual.End() + 7);
+    let capacity = data.Capacity();
+    var scratch = image.NewWorkspace(need);
+    AssertEq(scratch.FirstBytes(), need.FirstBytes());
+    AssertEq(scratch.SecondBytes(), need.SecondBytes());
+    AssertEq(scratch.Values(), need.Values());
+    image.RunInto(src, steps, actual, edit data, edit scratch, layers, policy)?;
+    AssertEq(capacity, data.Capacity());
+    var padded = core.FillList(U8(173), actual.End() + 7);
+    AssertEq(Len(expected), target.ByteLen());
+    for y in 0..<target.Height() {
+        for j in 0..<target.RowBytes() {
+            padded[5 + y * actual.Stride() + j] = expected[y * target.RowBytes() + j];
+        }
+    }
+    AssertEq(data, padded);
+    return Ok(());
+}
+
+fn Export<P: Pixel8 and Copy and SuspendSafe>(src: view image.View<P>, b: view I64, policy: view Policy, out: edit Bytes) -> Result<(), TransformError> {
+    let y = src.ToGray8(policy)?;
+    let ya = src.ToGrayAlpha8(policy)?;
+    edit out.Append(move y.IntoBytes());
+    edit out.Append(move ya.IntoBytes());
+    let allMeans: Array<F32, length: 4> = [F32(0), F32(127.125), F32(-2), F32(83.7)];
+    let allScales: Array<F32, length: 4> = [F32(1), F32(0), F32(-0.03125), F32(1) / F32(255)];
+    let n = src.Info().ByteLen();
+    for order in [image.ChannelOrder.Hwc, image.ChannelOrder.Chw] {
+        var values = core.FillList(F32(4321.0), n + 6);
+        let cap = values.Capacity();
+        image.ChannelsInto(src, edit values[3..<n + 3], order, allMeans[0..<b], allScales[0..<b], policy)?;
+        AssertEq(cap, values.Capacity());
+        for i in 0..<3 {
+            AssertEq(values[i], F32(4321.0));
+            AssertEq(values[n + 3 + i], F32(4321.0));
+        }
+        for i in 0..<n {
+            wire.Float(edit out, values[3 + i]);
+        }
+    }
+    return Ok(());
+}
+
+fn Prefixes<P: Pixel8 and Copy and SuspendSafe>(src: view image.View<P>, input: view wire.Input, layers: view Slice<Layer>, out: edit Bytes) -> Result<(), TransformError> {
+    var policy = image.DefaultPolicy();
+    if input.Linear {
+        policy.Space = image.Space.LinearSrgb;
+    }
+    if input.Layout == 3 {
+        return Export(src, input.B, policy, edit out);
+    }
+    var previous = test.Value(src.ToBuffer());
+    let first = if Len(input.Steps) > 0 then 1 else 0;
+    for n in first..=Len(input.Steps) {
+        let steps: Slice<Step> = input.Steps[0..<n];
+        if n > 0 {
+            let next = previous.AsView().Apply(steps[n - 1], layers, policy)?;
+            previous = move next;
+        }
+        let expected = Pack(previous.AsView());
+        let result = src.Run(steps, layers, policy)?;
+        AssertEq(result.Width(), previous.Width());
+        AssertEq(result.Height(), previous.Height());
+        AssertEq(move result.IntoBytes(), expected);
+        var own = test.Value(src.ToBuffer());
+        edit own.Transform(steps, layers, policy)?;
+        AssertEq(move own.IntoBytes(), expected);
+        CheckInto(src, steps, layers, policy, expected, edit out)?;
+        edit out.Append(expected);
+        AssertEq(Pack(src), input.Image);
+    }
+    return Ok(());
+}
+
+fn WithLayer<Q: Pixel8 and Copy and SuspendSafe>(input: view wire.Input, out: edit Bytes) -> Result<(), TransformError> {
+    let layerData = Backing(1, input.Lw, input.Lh, input.Lb, input.Front);
+    let saved = layerData;
+    let front = test.Value(Shape<Q>(1, input.Lw, input.Lh, input.Lb).Bind(layerData));
+    let layers: Array<Layer, length: 2> = [front.AsLayer(), front.AsLayer()];
+    let bytes = Backing(input.Layout, input.W, input.H, input.B, input.Image);
+    let original = bytes;
+    match input.B {
+        1 => {
+            let full = test.Value(Shape<image.Gray8>(input.Layout, input.W, input.H, input.B).Bind(bytes));
+            Active(full, input, layers, edit out)?;
+        },
+        2 => {
+            let full = test.Value(Shape<image.GrayAlpha8>(input.Layout, input.W, input.H, input.B).Bind(bytes));
+            Active(full, input, layers, edit out)?;
+        },
+        3 => {
+            let full = test.Value(Shape<image.Rgb8>(input.Layout, input.W, input.H, input.B).Bind(bytes));
+            Active(full, input, layers, edit out)?;
+        },
+        4 => {
+            let full = test.Value(Shape<image.Rgba8>(input.Layout, input.W, input.H, input.B).Bind(bytes));
+            Active(full, input, layers, edit out)?;
+        },
+        _ => {
+            Fail("Formato desconocido");
+        }
+    }
+    AssertEq(layerData, saved);
+    AssertEq(bytes, original);
+    return Ok(());
+}
+
+fn File(path: view String) -> Result<(), TransformError> {
+    let data = test.Value(fs.ReadBytes("{path}.bin"));
+    var out: Bytes = [];
+    var i = 0;
+    var count = 0;
+    while i < Len(data) {
+        let input = wire.Read(data, edit i);
+        match input.Lb {
+            1 => {
+                WithLayer<image.Gray8>(input, edit out)?;
+            },
+            2 => {
+                WithLayer<image.GrayAlpha8>(input, edit out)?;
+            },
+            3 => {
+                WithLayer<image.Rgb8>(input, edit out)?;
+            },
+            4 => {
+                WithLayer<image.Rgba8>(input, edit out)?;
+            },
+            _ => {
+                Fail("Formato de capa desconocido");
+            }
+        }
+        count += 1;
+    }
+    test.Value(fs.WriteBytes("{path}.out", out));
+    Print("{count} {Len(out)}");
+    return Ok(());
+}
+
+fn Main() -> Result<(), TransformError> {
+    let mode = cli.Get(0).Or("quick");
+    if mode == "storage" {
+        return storage.Check(cli.Get(1).Or("pages"), test.Value(parse.I64(cli.Get(2).Or("0"))));
+    }
+    if mode == "file" {
+        return File(cli.Get(1).Or("cases"));
+    }
+    TestExternal()?;
+    contracts.Check()?;
+    errors.Check(mode == "all")?;
+    Print("Consumidor de transformaciones verificado.");
+    return Ok(());
+}
