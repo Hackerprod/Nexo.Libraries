@@ -12,7 +12,7 @@ La revisión vigente de [propuesta.md](propuesta.md) tiene SHA-256 `6fdc1b86a508
 | B2 · Subdesbordamiento | **PASA**. Las líneas 57–60, 93, 110, 122, 152–153 y 174–204 separan la referencia matemática de la secuencia IEEE y los extremos de las cotas ordinarias. Los casos se clasifican antes de ejecutar Nexo. Las divisiones de sustitución con numerador no nulo cuyo cociente redondea a cero exigen `OutOfRange`. La propuesta delimita la pérdida anterior a la división, conserva los subnormales no nulos y acepta el numerador cero. Verifiqué los bits de las operaciones subyacentes en los tres modos de Nexo. |
 | B3 · Vista prestada | **PASA**. Las líneas 28 y 158 exigen `NX-E1318` al devolver la vista de un propietario local y `from(a)` para el préstamo del llamante. Se aceptó el positivo de un consumidor con descriptor devuelto por método. Las cuatro pruebas negativas aisladas pasaron con `nexo test`. |
 | B4 · Interpretación de tiempos | **PASA**. Las líneas 218–249 definen LU-1, LU-16 y SPD-1 como costes de llamadas públicas para datos válidos comunes. Cada cociente debe identificar los controles y costes incluidos. Se especifican la copia de la matriz, la vida del factor, los segundos miembros, las soluciones propietarias, la suma de control y las liberaciones. LU-16 cronometra 16 llamadas separadas y distingue tiempo por lote y por solución. Reproduje las diferencias de Eigen del primer dictamen y contrasté en nalgebra 0.34.1 `src/linalg/lu.rs:93,221–234` y `src/linalg/cholesky.rs:134–142,194–198` la propiedad de las entradas, la copia de los segundos miembros y los retornos opcionales. |
-| [Nexo#38](https://github.com/Hackerprod/Nexo/issues/38) · Cero con signo | **PASA**. Las líneas 74 y 155 exigen directamente bits 0 en la norma de secuencias de ceros, también negativos, y de la entrada vacía. La prueba siguiente confirma que en esta versión no se puede deducir esa propiedad de `math.Abs`. |
+| [Nexo#38](https://github.com/Hackerprod/Nexo/issues/38) · Cero con signo | **PASA**. Las líneas 74 y 155 exigen directamente bits 0 en la norma de secuencias de ceros, también negativos, y de la entrada vacía. En `b87b8031` no se puede deducir esa propiedad de `math.Abs`. |
 
 ### Comprobaciones adicionales
 
@@ -27,8 +27,12 @@ En cada par comprobé igualdad bit a bit entre `float((Fraction.from_float(a)+Fr
 
 Para B2 y #38 se comprobaron los redondeos con `nexo run --no-hot`, `nexo build --no-hot` y `nexo build --no-hot --debug`. El resultado de la tercera operación es precisamente el cero que la resolución deberá detectar al producir `OutOfRange`.
 
+Para repetir la prueba con la biblioteca implementada, guardar el programa como `Nexo.Math/ejemplos/redondeos.n` y ejecutar `nexo run --no-hot redondeos.n` desde esa carpeta. Los dos programas de coma flotante de este documento comprueban que `z` es −0 y que la norma de ambos vectores es +0. Por defecto, la última línea muestra los bits de la norma de `[z, z]`. El argumento `abs` conserva las comprobaciones y muestra en esa línea los bits de `math.Abs(z)`, la medida original.
+
 ```nexo
+use std.cli;
 use std.math;
+
 fn Main() {
     let x = math.Pow(2.0, -538.0);
     let y = math.Pow(2.0, -537.0);
@@ -38,11 +42,28 @@ fn Main() {
     Print(math.Bits(math.Pow(2.0, -1000.0)/divisor));
     Print(math.Bits(1.0/divisor));
     Print(math.Bits(0.0/divisor));
-    Print(math.Bits(math.Abs(-0.0)));
+    let z = -0.0;
+    AssertEq(math.Bits(z), 9223372036854775808);
+    let absoluto = math.Abs(z);
+    let bitsNorma = math.Bits(nexomath.numeric.Norm([z, z]));
+    AssertEq(bitsNorma, 0);
+    AssertEq(math.Bits(nexomath.numeric.Norm([z, absoluto])), 0);
+    Print(if cli.Get(0) == Some("abs") then math.Bits(absoluto) else bitsNorma);
 }
 ```
 
 ```salida
+0
+1
+0
+2251799813685248
+0
+0
+```
+
+Salida original de `b87b8031`, reproducible con `nexo run --no-hot redondeos.n abs`. En [`4badaa41`](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador) solo cambia la última línea, de `9223372036854775808` a `0`. Ambas revisiones anuncian Nexo 0.9.0. La segunda incluye la [corrección 914417b0](https://github.com/Hackerprod/Nexo/commit/914417b088f99badd215136e570705c97c53164e) que elimina el signo de −0 en `std.math.Abs`.
+
+```text
 0
 1
 0
@@ -88,10 +109,12 @@ Revisión de [propuesta.md](propuesta.md) con SHA-256 `fd1f1e58d8b1acc0a6b8a41ca
 
 ### Evidencia reproducible
 
-Desde `Nexo.Libraries` se cargó `source ../entorno-local.sh`. Las pruebas se hicieron en un directorio aislado, sin cambios en Nexo o en la propuesta. Para repetir los resultados de coma flotante, guardar este programa como `valores.n`.
+Desde `Nexo.Libraries` se cargó `source ../entorno-local.sh`. Las pruebas se hicieron en un directorio aislado, sin cambios en Nexo o en la propuesta. Para repetir los resultados de coma flotante con la biblioteca implementada, guardar esta adaptación como `Nexo.Math/ejemplos/valores.n` y ejecutar las órdenes desde esa carpeta. La última línea muestra por defecto los bits de la norma de `[z, z]`. Con `abs` muestra los de `math.Abs(z)`.
 
 ```nexo
+use std.cli;
 use std.math;
+
 fn Main() {
     let a = 1.0;
     let b = 10000000000000000.0;
@@ -100,11 +123,27 @@ fn Main() {
     Print(math.Bits(s + (4.0 * s - s) / 2.0));
     Print(math.Bits(math.Pow(2.0, -538.0) * math.Pow(2.0, -537.0)));
     Print(math.Bits(math.Pow(2.0, -1000.0) / math.Pow(2.0, 1023.0)));
-    Print(math.Bits(math.Abs(math.FromBits(9223372036854775808))));
+    let z = math.FromBits(9223372036854775808);
+    AssertEq(math.Bits(z), 9223372036854775808);
+    let absoluto = math.Abs(z);
+    let bitsNorma = math.Bits(nexomath.numeric.Norm([z, z]));
+    AssertEq(bitsNorma, 0);
+    AssertEq(math.Bits(nexomath.numeric.Norm([z, absoluto])), 0);
+    Print(if cli.Get(0) == Some("abs") then math.Bits(absoluto) else bitsNorma);
 }
 ```
 
 ```salida
+5000000000000001.0
+3
+0
+0
+0
+```
+
+Salida original de `b87b8031` con `abs`. En `4badaa41` solo cambia la última línea, de `9223372036854775808` a `0`.
+
+```text
 5000000000000001.0
 3
 0
@@ -115,11 +154,12 @@ fn Main() {
 ```sh
 nexo check valores.n --costs
 nexo run --no-hot valores.n
-nexo build --no-hot valores.n -o valores && ./valores
-nexo build --no-hot --debug valores.n -o valores-dbg && ./valores-dbg
+nexo run --no-hot valores.n abs
+nexo build --no-hot valores.n -o valores && ./valores && ./valores abs
+nexo build --no-hot --debug valores.n -o valores-dbg && ./valores-dbg && ./valores-dbg abs
 ```
 
-Los tres modos coincidieron con la salida indicada. La última línea muestra que `math.Abs(−0.0)` conserva el signo en esta revisión. Está registrado en [Nexo#38](https://github.com/Hackerprod/Nexo/issues/38). Al calcular la norma del vector nulo se debe devolver expresamente +0 y verificar sus bits. Este comportamiento de `std` no impide implementar la propuesta.
+En la revisión inicial, los tres modos coincidieron con la salida original. La última línea muestra que `math.Abs(−0.0)` conservaba el signo en `b87b8031`. Está registrado en [Nexo#38](https://github.com/Hackerprod/Nexo/issues/38). Al calcular la norma del vector nulo se debe devolver expresamente +0 y verificar sus bits. Este comportamiento de `std` no impide implementar la propuesta.
 
 Negativo mínimo para B3. Con `nexo check vista.n` el diagnóstico señala el valor de retorno. Con `nexo test vista.n` pasa la prueba indicada.
 
