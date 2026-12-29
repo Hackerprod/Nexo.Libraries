@@ -1,0 +1,181 @@
+// Se añade a una copia temporal de la raíz mediante components.py para medir
+// funciones internas sin exportarlas en el producto.
+use std.cli;
+use std.fs;
+use std.mem;
+use std.parse;
+use std.test;
+use std.time;
+
+// @compression
+
+fn Reserve(name: view String) -> I64 {
+    if name == "reader" {
+        let decoder = test.Value(NewDecoder(Format.Raw, Mode.Whole, DefaultLimits()));
+        return decoder.reader.Body.Payload();
+    }
+    let kind = if name == "store" then Strategy.Store else Strategy.Fast;
+    let encoder = test.Value(NewEncoder(Format.Raw, kind, DefaultLimits()));
+    return encoder.writer.Payload();
+}
+
+fn Analyze(src: view Slice<U8>, ns: edit I64) -> I64 {
+    var block = engine.search.NewBlock(Strategy.Fast);
+    var at = 0;
+    var bits = 0;
+    while at < Len(src) {
+        let n = engine.Min(32768, Len(src) - at);
+        engine.CopyBytes(src[at..<at + n], edit block.Data[32768..<32768 + n]);
+        block.Count = n;
+        let before = time.Ticks();
+        let cost = edit block.Analyze(at);
+        ns += time.Ticks() - before;
+        bits += cost;
+        at += n;
+        if at < Len(src) {
+            edit block.Next();
+        }
+    }
+    return bits;
+}
+
+fn Fixed(src: view Slice<U8>) -> I64 {
+    var cursor = engine.bits.Cursor(0, 0, 0, Len(src), 0);
+    var at = 0;
+    AssertEq(edit cursor.Read(src, edit at, 3), 3);
+    var sum = 0;
+    var count = 0;
+    while true {
+        let code = engine.huffman.Literal(edit cursor, src, edit at);
+        if code == 256 {
+            break;
+        }
+        if code < 0 or code > 255 {
+            Fail("Se esperaba un literal");
+        }
+        sum += code;
+        count += 1;
+    }
+    AssertEq(at, Len(src));
+    AssertEq(count, 1048576);
+    return sum;
+}
+
+fn Profile(name: view String, src: view Slice<U8>, target: view I64) {
+    var dst = core.FillList(U8(0), if name == "copy" then Len(src) else 0);
+    var calls = 0;
+    var elapsed = 0;
+    var probe = 0;
+    var check = 0;
+    while elapsed < target {
+        if name == "search" {
+            check = Analyze(src, edit elapsed);
+        } else if name == "copy" {
+            let before = time.Ticks();
+            engine.CopyBytes(src, edit dst);
+            elapsed += time.Ticks() - before;
+            check = I64(dst[calls % Len(dst)]);
+        } else if name == "crc" {
+            let before = time.Ticks();
+            check = I64(Crc32(src));
+            elapsed += time.Ticks() - before;
+        } else if name == "adler" {
+            let before = time.Ticks();
+            check = I64(Adler32(src));
+            elapsed += time.Ticks() - before;
+        } else if name == "fixed" {
+            let before = time.Ticks();
+            check = Fixed(src);
+            elapsed += time.Ticks() - before;
+        } else {
+            let before = time.Ticks();
+            check = Reserve(name);
+            elapsed += time.Ticks() - before;
+        }
+        probe += check;
+        calls += 1;
+    }
+    if name == "copy" {
+        for i in 0..<Len(src) {
+            AssertEq(dst[i], src[i]);
+        }
+    }
+    Print("{elapsed} {calls} {check} {probe}");
+}
+
+trait ProfileState {
+    fn Update(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Step;
+    fn Reserved(self: view) -> I64;
+}
+
+impl ProfileState for Encoder {
+    fn Update(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Step {
+        return test.Value(if eof then edit self.Finish(edit dst) else edit self.Feed(src, edit dst));
+    }
+
+    fn Reserved(self: view) -> I64 {
+        return self.writer.Payload();
+    }
+}
+
+impl ProfileState for Decoder {
+    fn Update(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Step {
+        return test.Value(if eof then edit self.Finish(edit dst) else edit self.Feed(src, edit dst));
+    }
+
+    fn Reserved(self: view) -> I64 {
+        return self.reader.Body.Payload();
+    }
+}
+
+fn Capacity<T: ProfileState>(state: edit T, src: view Slice<U8>, repeat: view I64) {
+    let initial = state.Reserved();
+    var dst = core.FillList(U8(0), 65536);
+    var calls = 0;
+    var read = 0;
+    var made = 0;
+    for i in 0..<repeat + 1 {
+        let eof = i == repeat;
+        var at = 0;
+        while true {
+            let end = if eof then 0 else at + engine.Min(65536, Len(src) - at);
+            while true {
+                let step = edit state.Update(eof, src[at..<end], edit dst);
+                AssertEq(state.Reserved(), initial);
+                at += step.Consumed;
+                read += step.Consumed;
+                made += step.Written;
+                calls += 1;
+                if step.Status != Status.NeedOutput {
+                    AssertEq(step.Status == Status.End, eof);
+                    AssertEq(at, end);
+                    break;
+                }
+            }
+            if eof or at == Len(src) {
+                break;
+            }
+        }
+    }
+    Print("{initial} {state.Reserved()} {calls} {read} {made} {mem.SizeOf<T>()} {mem.SizeOf<U8>()} {mem.SizeOf<U32>()} {mem.SizeOf<I64>()}");
+}
+
+fn Main() {
+    let args = cli.Args();
+    let name = args[0];
+    let src = test.Value(fs.ReadBytes(args[1]));
+    let target = test.Value(parse.I64(args[2]));
+    if target > 128 {
+        Profile(name, src, target);
+        return;
+    }
+    let limits = Limits(536870912, 536870912, 65536, 1024, 131072);
+    if name == "reader" {
+        var decoder = test.Value(NewDecoder(Format.Gzip, Mode.Whole, limits));
+        Capacity(edit decoder, src, target);
+    } else {
+        let strategy = if name == "fast" then Strategy.Fast else Strategy.Store;
+        var encoder = test.Value(NewEncoder(Format.Gzip, strategy, limits));
+        Capacity(edit encoder, src, target);
+    }
+}

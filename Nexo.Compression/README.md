@@ -82,7 +82,7 @@ En PNG, un único lector zlib recibe los datos de todos los IDAT consecutivos, i
 
 ## Estrategias y presupuestos
 
-`Strategy.Store` solo emite bloques almacenados. `Strategy.Fast` busca hasta 16 candidatos LZ77 por posición y compara como máximo 258 bytes de cada uno. Elige por coste en bits entre Huffman fijo y almacenamiento directo. En empate usa el bloque almacenado. Los cortes son cada 32768 bytes de entrada y se conserva el historial. Un bloque lleno espera el byte siguiente o el fin. La partición del llamante no determina la codificación. No se ofrece vaciado intermedio ni escritura dinámica.
+`Strategy.Store` solo emite bloques almacenados. `Strategy.Fast` busca hasta 16 candidatos LZ77 por posición y compara como máximo 258 bytes de cada uno. Elige por coste en bits entre Huffman fijo y almacenamiento directo. En empate usa el bloque almacenado. Los cortes son cada 32768 bytes de entrada y se conserva el historial. Un bloque lleno espera el byte siguiente o el fin. La partición del llamante no determina la codificación. No se ofrece vaciado intermedio ni escritura dinámica. El análisis de un bloque completo se hace en una llamada, incluso si el fragmento que la provoca tiene un solo byte. Los límites de memoria no garantizan una latencia máxima por llamada.
 
 `EncodedBound(format, n)` devuelve `Result<I64, Error>`. La cota es `n + 6 * max(1, ceil(n/32768))` más 0, 6 o 18 bytes según el formato. Se rechazan negativos y desbordamientos. Los límites se aplican al tamaño real y hace falta espacio también para la envoltura.
 
@@ -131,3 +131,16 @@ fn Main() -> Result<(), compression.Error> {
 ```
 
 La [guía de pruebas](tests/README.md) reúne comandos, controles externos y diferencias conocidas. La [propuesta](docs/propuesta.md) detalla fuentes, criterios y alcance.
+
+## Rendimiento observado
+
+En el [banco reproducible](bench/README.md), Fast obtuvo estos resultados de escritura raw en memoria completa sobre una CPU lógica AMD EPYC 9V74. El rendimiento usa bytes de entrada. El RSS es el máximo del proceso, incluidos los datos residentes. La tabla muestra medianas de siete rondas tras dos calentamientos.
+
+| Entrada | Bytes originales | Bytes Fast | MiB/s | RSS en KiB |
+|---|---:|---:|---:|---:|
+| Z, ceros | 1.048.576 | 6.708 | 213,5 | 2.600 |
+| R, ruido reproducible | 1.048.576 | 1.048.736 | 27,2 | 3.608 |
+| L, registros | 1.081.344 | 329.048 | 37,2 | 2.968 |
+| P, filas de imagen | 1.049.600 | 11.897 | 192,0 | 2.604 |
+
+En R, Fast buscó parejas y terminó almacenando los 32 bloques. Store entregó los mismos bytes en menos tiempo. En las cuatro entradas hubo opciones externas que mejoraron tanto el tiempo como el tamaño frente a Fast. Los [resultados completos](bench/results/README.md) incluyen las lecturas, los formatos con envoltura, el destino preasignado, los flujos, las medidas de memoria y los comparadores. Para comprobar las cifras desde este directorio, ejecutar `python3 -B bench/verify.py`.
