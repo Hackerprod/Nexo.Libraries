@@ -1,18 +1,22 @@
 # Verificar las transformaciones
 
-Desde la raíz de Nexo.Image, usa el compilador 0.9.0 de [4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador), Python 3.12.14, GCC 14.2, Rust 1.99.1 y Go 1.27.5 en Linux x86-64. La prueba corta de los motores anteriores utiliza las dependencias de Cargo fijadas. Elige dos directorios de salida distintos de la biblioteca.
+Desde la raíz de Nexo.Image, usa el compilador 0.9.0 de [bc58b9b](https://github.com/Hackerprod/Nexo/tree/bc58b9b20bae1bdea09893579591d61b54f5f867/compilador), Python 3.12.14, GCC 14.2, Rust 1.99.1 y Go 1.27.5 en Linux x86-64. La prueba corta de los motores anteriores utiliza las dependencias de Cargo fijadas. Elige dos directorios de salida distintos de la biblioteca.
 
 ```sh
+# NEXO_REF apunta al repositorio limpio de Nexo que produjo el ejecutable en PATH.
+export NEXO_REF=/ruta/a/Nexo
 work=$(mktemp -d)
 python3.12 -m venv "$work/env"
 "$work/env/bin/python" -m pip install -r tests/requirements.txt
 export CARGO_TARGET_DIR="$work/target"
 (cd bench/rust && cargo fetch --locked)
 "$work/env/bin/python" -B tests/transform/run.py "$work/check"
-"$work/env/bin/python" -B bench/transform/archive.py
+"$work/env/bin/python" -B tests/history.py
 ```
 
-Para compatibilidad, con [fc1d71fd](https://github.com/Hackerprod/Nexo/tree/fc1d71fd9028b034fa278e92670b1e399c59214f/compilador) en PATH, ejecuta `python -B tests/transform/run.py "$work/compat" --compat`. Si se define `NEXO_REF`, debe apuntar a la copia de la revisión correspondiente. Para un árbol sin Git puedes extraer `Nexo.Image` y `Nexo.UI` de `05bb3698cb5275b26b578b223573c4d8287f38d5` e indicar la carpeta que contiene ambos con `--export` a [archive.py](../../bench/transform/archive.py). Este programa exige el inventario completo de 331 ficheros exportados, las dos huellas históricas y el mismo conjunto y contenido de ficheros de resultados en el árbol actual. No vuelve a cronometrar las series de 0.1.0.
+Para comprobar sólo el núcleo aislado, usa [4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador) o [fc1d71fd](https://github.com/Hackerprod/Nexo/tree/fc1d71fd9028b034fa278e92670b1e399c59214f/compilador) en PATH y su repositorio en NEXO_REF. Ejecuta `python -B tests/compatible.py "$work/compat"`. Con `--previous` ejecuta el perfil original de 0.2.0 en una exportación de su publicación. Allí `fc1d71fd` usa la opción histórica `--compat`. Las dos revisiones anteriores carecen de las funciones de la estándar que necesitan los códecs.
+
+[history.py](../history.py) compara los 66 archivos de resultados publicados, conserva los controles de rechazo y ejecuta los verificadores originales en sus exportaciones sin repetir el banco. Si faltan objetos de Git usa `--base01`, `--base02` y `--tools` con exportaciones íntegras de Nexo.Image y Nexo.UI. Consulta `--help` para ver las tres revisiones. La comparación exige los inventarios completos. El perfil funcional actual usa las 200 firmas de 0.2.0 y las ocho rutas corregidas en [Nexo#73](https://github.com/Hackerprod/Nexo/issues/73).
 
 ## Qué se ejecutó
 
