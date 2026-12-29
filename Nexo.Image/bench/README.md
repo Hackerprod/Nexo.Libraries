@@ -2,6 +2,8 @@
 
 Los motores en [Nexo](nexo/), [Rust](rust/) y [Go](go/) son consumidores separados. El núcleo de imagen no los enlaza. La [propuesta, §6](../docs/propuesta.md) fija qué hace cada operación y cómo se seleccionan y comparan las rutas. Ejecución reproducible en Linux x86-64.
 
+El [complemento de CPU y memoria por fases](fases/README.md) observa el lote entre señales y la memoria residente con los respaldos vivos en seis trabajos del perfil completo.
+
 ## Compilar y contrastar todos los bytes
 
 Usa el mismo entorno Python 3.12.14 de [las pruebas funcionales](../tests/README.md), Nexo 0.9.0 revisión 4badaa41, GCC 14.2.0, Go 1.27.5 y Rust 1.99.1. Desde `Nexo.Image/` y una carpeta temporal de tu elección, con los programas en PATH, ejecuta lo siguiente.
