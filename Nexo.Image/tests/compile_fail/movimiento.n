@@ -1,0 +1,10 @@
+// compile_fail NX-E0202
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    let data: Bytes = [1];
+    let owner = image.Adopt<Gray8>(1, 1, move data)?;
+    Print(data);
+    return Ok(());
+}

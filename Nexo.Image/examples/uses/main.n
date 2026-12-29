@@ -1,0 +1,139 @@
+// Cinco aplicaciones. Las únicas dependencias de este ejecutable son los dos paquetes locales.
+
+use std.core;
+use image.Gray8;
+use image.Rgb8;
+use image.Rgba8;
+use image.Rect;
+use image.Error;
+
+// Una muestra transparente conserva su RGB hasta llegar al renderizador.
+fn TestUi() -> Result<(), Error> {
+    let bytes: Array<U8, length: 4> = [253, 128, 17, 0];
+    let p = image.Tight<Rgba8>(1, 1)?.Bind(bytes)?.Get(0, 0)?;
+    let color = ui.RgbaFromBytes(p.R, p.G, p.B, p.A);
+    AssertEq(color.R, F32(253) / F32(255));
+    AssertEq(color.G, F32(128) / F32(255));
+    AssertEq(color.B, F32(17) / F32(255));
+    AssertEq(color.A, F32(0));
+    return Ok(());
+}
+
+// Tres fichas de 2 x 2. El desplazamiento a la derecha comparte dos columnas con su origen.
+fn TestAtlas() -> Result<(), Error> {
+    var atlas = image.New<Gray8>(6, 2)?;
+    edit atlas.Fill(Gray8(1));
+    let tile = Rect(2, 0, 2, 2);
+    edit atlas.EditRows(tile, fn(y: view I64, row: edit Slice<U8>) {
+        row[0] = U8(2 + 2 * y);
+        row[1] = U8(3 + 2 * y);
+    })?;
+    let all = atlas.AsView();
+    let picked = all.Sub(tile)?;
+    AssertEq(picked.Get(1, 1)?, Gray8(5));
+    for y in 0..<2 {
+        for x in [0, 1, 4, 5] {
+            AssertEq(all.Get(x, y)?, Gray8(1));
+        }
+    }
+    Drop(picked);
+    Drop(all);
+    edit atlas.CopyWithin(Rect(0, 0, 4, 2), 2, 0)?;
+    let expected: Bytes = [1, 1, 1, 1, 2, 3, 1, 1, 1, 1, 4, 5];
+    AssertEq(move atlas.IntoBytes(), expected);
+    return Ok(());
+}
+
+// Consultar el coste de salida antes de tocar los bytes reservados para la sesión.
+fn Serve(src: view Slice<U8>, dst: edit Slice<U8>, budget: view image.Limits) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let shape = image.Tight<Rgb8>(2, 1, budget)?;
+    let target = image.Tight<Rgba8>(shape.Width(), shape.Height(), budget)?;
+    return image.ExpandInto(shape.Bind(src)?, target, edit dst);
+}
+
+fn TestServer() -> Result<(), Error> {
+    let input: Bytes = [3, 8, 9, 10, 14, 20];
+    var budget = image.Limits(2, 1, 2, 8);
+    let output = image.Tight<Rgba8>(2, 1, budget)?;
+    var reusable = core.FillList(U8(0), output.ByteLen());
+    Serve(input, edit reusable, budget)?;
+    let previous: Bytes = [3, 8, 9, 255, 10, 14, 20, 255];
+    AssertEq(reusable, previous);
+    let next: Bytes = [10, 11, 12, 13, 14, 15];
+    budget.MaxBytes = 7;
+    AssertEq(Serve(next, edit reusable, budget), Err(Error.ByteLimit));
+    AssertEq(reusable, previous);
+    budget.MaxBytes = 8;
+    Serve(next, edit reusable, budget)?;
+    let expected: Bytes = [10, 11, 12, 255, 13, 14, 15, 255];
+    AssertEq(reusable, expected);
+    return Ok(());
+}
+
+// El historial solo guarda la selección, sin retener el préstamo del lienzo completo.
+fn TestEditor() -> Result<(), Error> {
+    var canvas = image.New<Rgba8>(5, 3)?;
+    let selection = Rect(1, 1, 3, 1);
+    let hidden = Rgba8(17, 24, 99, 0);
+    edit canvas.FillRect(selection, hidden)?;
+    var undo = canvas.AsView().Sub(selection)?.ToBuffer()?;
+    AssertEq(undo.Info().ByteLen(), 12);
+    edit canvas.FillRect(selection, Rgba8(90, 80, 70, 255))?;
+    AssertEq(undo.AsView().Get(1, 0)?, hidden);
+    edit canvas.CopyFrom(undo.AsView(), selection.X, selection.Y)?;
+    edit undo.Fill(Rgba8(1, 2, 3, 4));
+    for x in 1..<4 {
+        AssertEq(canvas.AsView().Get(x, 1)?, hidden);
+    }
+    AssertEq(canvas.AsView().Get(4, 1)?, Rgba8(0, 0, 0, 0));
+    return Ok(());
+}
+
+// CHW contiguo en memoria del consumidor. Las clases de la máscara conservan sus enteros.
+fn Channels(src: view image.View<Rgb8>, scale: view F32, out: edit Slice<F32>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    if Len(out) != src.Info().ByteLen() {
+        return Err(Error.LengthMismatch);
+    }
+    let plane = src.Width() * src.Height();
+    for y in 0..<src.Height() {
+        let row = src.Row(y)?;
+        for x in 0..<src.Width() {
+            let at = y * src.Width() + x;
+            for c in 0..<3 {
+                out[c * plane + at] = F32(row[3 * x + c]) * scale;
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn TestTensor() -> Result<(), Error> {
+    let input: Bytes = [1, 10, 21, 2, 11, 22, 165, 3, 12, 23, 4, 13, 255];
+    let layout = image.Strided<Rgb8>(2, 2, 7, 0)?;
+    let mask: Bytes = [0, 7, 11, 255];
+    let classes = image.Tight<Gray8>(2, 2)?.Bind(mask)?;
+    var tensor: Array<F32, length: 12> = core.FillArray(F32(0));
+    let scale = F32(1) / F32(255);
+    Channels(layout.Bind(input)?, scale, edit tensor)?;
+    let chw: Bytes = [1, 2, 3, 4, 10, 11, 12, 13, 21, 22, 23, 255];
+    for i in 0..<Len(chw) {
+        AssertEq(tensor[i], F32(chw[i]) * scale);
+    }
+    for y in 0..<2 {
+        let labels = classes.Row(y)?;
+        for x in 0..<2 {
+            AssertEq(labels[x], mask[y * 2 + x]);
+        }
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), Error> {
+    TestUi()?;
+    TestAtlas()?;
+    TestServer()?;
+    TestEditor()?;
+    TestTensor()?;
+    Print("UI, atlas, servidor, editor y tensor CHW verificados.");
+    return Ok(());
+}

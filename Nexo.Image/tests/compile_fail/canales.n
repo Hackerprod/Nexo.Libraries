@@ -1,0 +1,9 @@
+// compile_fail NX-E0102
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    var owner = image.New<Gray8>(1, 1)?;
+    edit owner.Set(0, 0, image.Rgba8(8, 7, 6, 0))?;
+    return Ok(());
+}

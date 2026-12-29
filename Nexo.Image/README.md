@@ -116,9 +116,23 @@ Las funciones falibles devuelven `Result<…, image.Error>`. Se comprueba en est
 
 Un rechazo comprobable conserva el destino completo y llama cero veces al cierre. Las transferencias explícitas consumen sus argumentos. Las excepciones provocadas por código del consumidor quedan fuera de esta garantía. Planifica conjuntamente los respaldos vivos y sus capacidades. Los presupuestos lógicos no garantizan que haya RAM suficiente ni que sea recuperable un fallo del asignador.
 
+## Cinco usos con datos completos
+
+[El segundo consumidor](examples/uses/main.n) se ejecuta con `cd examples/uses` y `nexo run --no-hot`. Su segunda dependencia local, `ui`, pertenece solo al ejemplo.
+
+| Función del ejemplo | Qué comprobar |
+|---|---|
+| `TestUi` | Un píxel transparente llega a `ui.RgbaFromBytes` con los cuatro canales divididos por 255 en F32. |
+| `TestAtlas` | Editar una ficha conserva sus dos vecinas. Un desplazamiento posterior mueve columnas solapadas. |
+| `TestServer` | Dos peticiones reutilizan una salida. Entre ellas una petición con un byte menos de presupuesto conserva la respuesta anterior. |
+| `TestEditor` | El historial guarda una selección de 12 bytes. Modificar la selección después de restaurarla conserva el lienzo. |
+| `TestTensor` | Una imagen RGB con paso impar se transforma en planos CHW con escala elegida por el consumidor. La máscara mantiene índices enteros. |
+
 ## Coste y comprobación
 
 Para los cuatro píxeles incluidos, describir, prestar, consultar una fila o un píxel, escribir un píxel, entregar o recuperar una lista cuestan tiempo y espacio constantes. Copiar, rellenar y expandir recorren los bytes activos afectados con espacio auxiliar constante. La edición añade una llamada por fila más el trabajo del cierre. Estas rutas prometen `no_alloc, no_io, no_block, no_suspend`. `New`, `ToBuffer` y `ToRgba8` mantienen las tres últimas promesas, tardan tiempo lineal y reservan una lista de salida.
+
+Comprueba también el proyecto que instancia los genéricos. En `examples/uses/`, `nexo check --costs` verifica por separado que `Serve` y `Channels` no reservan. En la revisión indicada el encabezado de coste de un método genérico puede omitir una reserva transitiva de otro método genérico, aunque la instancia concreta y la verificación de `no_alloc` sí la señalen. Hay una [reproducción en Nexo#73](https://github.com/Hackerprod/Nexo/issues/73). La materialización usa un auxiliar no genérico para hacer visible la reserva.
 
 Desde `Nexo.Image/` se pueden consultar las firmas con `nexo doc` y ejecutar las comprobaciones siguientes.
 

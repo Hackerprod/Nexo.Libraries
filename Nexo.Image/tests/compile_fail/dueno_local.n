@@ -1,0 +1,8 @@
+// compile_fail NX-E1318
+use image;
+use image.Gray8;
+
+fn Escape() -> Result<image.View<Gray8>, image.Error> {
+    let owner = image.New<Gray8>(1, 1)?;
+    return Ok(owner.AsView());
+}

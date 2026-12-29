@@ -1,0 +1,11 @@
+// compile_fail NX-E1105
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    var owner = image.New<Gray8>(1, 1)?;
+    let borrowed = owner.AsView();
+    edit owner.Fill(Gray8(2));
+    Drop(borrowed);
+    return Ok(());
+}

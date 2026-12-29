@@ -1,0 +1,9 @@
+// compile_fail NX-E1308
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    let l = image.Tight<Gray8>(1, 1)?;
+    let x = image.Buffer<Gray8>(l, [1]);
+    return Ok(());
+}

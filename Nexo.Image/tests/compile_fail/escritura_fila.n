@@ -1,0 +1,11 @@
+// compile_fail NX-E0105
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    let data: Bytes = [1];
+    let v = image.Tight<Gray8>(1, 1)?.Bind(data)?;
+    var row = v.Row(0)?;
+    row[0] = 2;
+    return Ok(());
+}
