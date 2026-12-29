@@ -1,0 +1,71 @@
+// Se ejecuta en procesos nuevos bajo RLIMIT_AS. Los controles tocan todos los bytes.
+
+use std.core;
+use std.test;
+use image.Rgba8;
+use image.Step;
+use image.TransformError;
+use image.TransformCause;
+
+fn Sum(d: view Bytes) -> I64 {
+    var s = 0;
+    for v in d {
+        s += I64(v);
+    }
+    return s;
+}
+
+pub fn Check(mode: view String, height: view I64) -> Result<(), TransformError> with unrestricted {
+    if mode == "reject" {
+        let shape = test.Value(image.Tight<Rgba8>(1, 1));
+        let data: Bytes = [1, 2, 3, 4];
+        let src = test.Value(shape.Bind(data));
+        var p = image.DefaultPolicy();
+        p.Limits.MaxBytes = 268435455;
+        match src.Resize(8192, 8192, image.Sampler.Nearest, p) {
+            Ok(_) => {
+                Fail("Se reservó una salida rechazada");
+            },
+            Err(e) => {
+                AssertEq(e, TransformError(0, TransformCause.Image(image.Error.ByteLimit)));
+            }
+        }
+        Print("268435456 0 0");
+        return Ok(());
+    }
+    if mode == "ring" {
+        let shape = test.Value(image.Tight<Rgba8>(512, height));
+        let data = core.FillList(U8(127), shape.ByteLen());
+        let src = test.Value(shape.Bind(data));
+        let steps: Array<Step, length: 1> = [Step.Blur(3, 1.0, image.Edge.Mirror)];
+        let need = shape.Estimate(steps)?;
+        AssertEq(need.Values(), 14343);
+        AssertEq(need.ScratchBytes(), 14343 * 8);
+        var workspace = image.NewWorkspace(need);
+        var destination = core.FillList(U8(0), shape.ByteLen());
+        image.RunInto(src, steps, shape, edit destination, edit workspace)?;
+        AssertEq(Sum(destination), shape.ByteLen() * 127);
+        Print("{shape.ByteLen()} {workspace.Values()} {Sum(destination)}");
+        return Ok(());
+    }
+    let shape = test.Value(image.Tight<Rgba8>(4096, 4096));
+    let n = shape.ByteLen();
+    let data = core.FillList(U8(27), n);
+    var dst = core.FillList(U8(37), n);
+    let ca = data.Capacity();
+    let cb = dst.Capacity();
+    if mode == "control" {
+        let extra = data;
+        dst[0] = extra[0];
+        Print("{ca} {cb} {Sum(extra)+Sum(data)+Sum(dst)}");
+    } else {
+        if mode == "copy" {
+            var scratch = image.EmptyWorkspace();
+            image.RunInto(test.Value(shape.Bind(data)), [], shape, edit dst, edit scratch)?;
+        }
+        AssertEq(data.Capacity(), ca);
+        AssertEq(dst.Capacity(), cb);
+        Print("{ca} {cb} {Sum(data)+Sum(dst)}");
+    }
+    return Ok(());
+}

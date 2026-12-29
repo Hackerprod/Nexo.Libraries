@@ -1,0 +1,148 @@
+// Cobertura y color exactos para área y bilineal, incluso a escala Q30.
+// En la ruta corta se usa sólo Low. En la ancha, base 2^32 y acumuladores no negativos.
+
+use package.color;
+use package.geometry.Region;
+use package.mapping;
+use package.mapping.Axis;
+use package.Edge;
+
+const base: I64 = comptime 4294967296;
+pub const Threshold: I64 = comptime 70921738076545;
+
+pub struct Pair {
+    pub High: I64;
+    pub Low: I64;
+}
+
+pub fn Split(v: view I64) -> Pair with no_alloc, no_io, no_block, no_suspend {
+    return Pair(v / base, v % base);
+}
+
+// En acumulaciones, m ≤ 65.025 y High ≤ 2^30 antes de multiplicar.
+// En comparaciones, m ≤ 509 para la cobertura y m = 2 para el color.
+fn Times(p: view Pair, m: view I64) -> Pair {
+    let low = p.Low * m;
+    return Pair(p.High * m + low / base, low % base);
+}
+
+fn Sum(x: view Pair, y: view Pair) -> Pair {
+    let low = x.Low + y.Low;
+    return Pair(x.High + y.High + low / base, low % base);
+}
+
+pub fn Half(x: view Pair, y: view Pair) -> U8 with no_alloc, no_io, no_block, no_suspend {
+    let twice = Times(x, 2);
+    var lo = 0;
+    var hi = 256;
+    while hi - lo > 1 {
+        let k = (lo + hi) / 2;
+        let cut = Times(y, 2 * k - 1);
+        if twice.High > cut.High or (twice.High == cut.High and twice.Low >= cut.Low) {
+            lo = k;
+        } else {
+            hi = k;
+        }
+    }
+    return U8(lo);
+}
+
+pub struct Total {
+    coverage: Pair;
+    encoded: Array<Pair, length: 3>;
+    light: Array<F64, length: 3>;
+}
+
+pub fn Zero() -> Total with no_alloc, no_io, no_block, no_suspend {
+    let p = Pair(0, 0);
+    return Total(p, [p, p, p], [0.0, 0.0, 0.0]);
+}
+
+// Para Zero exterior, a es 0 o 255 según el formato. El término de color es cero.
+pub fn Add(total: edit Total, w: view I64, a: view I64, input: view Slice<U8>, at: view I64, colors: view I64, linear: view Bool, wide: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    if wide {
+        let pair = Split(w);
+        total.coverage = Sum(total.coverage, Times(pair, a));
+        if not linear {
+            for c in 0..<colors {
+                let n = Times(pair, a * I64(input[at + c]));
+                total.encoded[c] = Sum(total.encoded[c], n);
+            }
+        }
+    } else {
+        let wa = w * a;
+        total.coverage.Low += wa;
+        if not linear {
+            for c in 0..<colors {
+                total.encoded[c].Low += wa * I64(input[at + c]);
+            }
+        }
+    }
+    if linear {
+        let weight = F64(w) * F64(a);
+        for c in 0..<colors {
+            total.light[c] += weight * color.Decode(input[at + c], true);
+        }
+    }
+}
+
+pub fn Finish(total: view Total, den: view I64, data: edit Slice<U8>, at: view I64, colors: view I64, alpha: view Bool, linear: view Bool, wide: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    let t = total.coverage;
+    if alpha {
+        let a = if wide then Half(t, Split(den)) else color.Half(t.Low, den);
+        data[at + colors] = a;
+        if a == 0 {
+            for c in 0..<colors {
+                data[at + c] = 0;
+            }
+            return;
+        }
+    }
+    if linear {
+        let divisor = F64(t.High) * 4294967296.0 + F64(t.Low);
+        for c in 0..<colors {
+            data[at + c] = color.Encode(total.light[c] / divisor, true);
+        }
+    } else if wide {
+        for c in 0..<colors {
+            data[at + c] = Half(total.encoded[c], t);
+        }
+    } else {
+        for c in 0..<colors {
+            data[at + c] = color.Half(total.encoded[c].Low, t.Low);
+        }
+    }
+}
+
+pub fn Sample(src: view Region, input: view Slice<U8>, data: edit Slice<U8>, at: view I64, ax: view Axis, ay: view Axis, edge: view Edge, colors: view I64, linear: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    let den = ax.Q * ay.Q;
+    let wide = den > Threshold;
+    let alpha = colors != src.Channels;
+    var total = Zero();
+    for j in ay.Start..<ay.End {
+        let y = mapping.Index(j, src.Height, edge);
+        let vy = ay.Weight(j);
+        for i in ax.Start..<ax.End {
+            let x = mapping.Index(i, src.Width, edge);
+            let w = vy * ax.Weight(i);
+            if x >= 0 and y >= 0 {
+                let p = src.At(x, y);
+                let a = if alpha then I64(input[p + colors]) else 255;
+                Add(edit total, w, a, input, p, colors, linear, wide);
+            } else if not alpha {
+                Add(edit total, w, 255, input, 0, 0, linear, wide);
+            }
+        }
+    }
+    Finish(total, den, edit data, at, colors, alpha, linear, wide);
+}
+
+fn TestWide() {
+    let den = 4611686018427387904;
+    let m = Sum(Times(Split(den - 1), 65025), Split(65025));
+    AssertEq(Half(m, Times(Split(den), 255)), U8(255));
+    AssertEq(Half(Split(den / 2), Split(den)), U8(1));
+    AssertEq(Half(Split(den / 2 - 1), Split(den)), U8(0));
+    AssertEq(Half(Split(392), Split(16)), U8(25));
+    AssertEq(Half(Split(5), Split(10)), U8(1));
+}

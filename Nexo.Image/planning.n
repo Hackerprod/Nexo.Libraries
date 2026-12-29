@@ -1,0 +1,293 @@
+// Admisión en dos fases. Ninguna operación de este módulo lee píxeles.
+
+use std.math;
+use package.geometry;
+use package.geometry.Region;
+use package.mapping;
+use package.Format;
+use package.Step;
+use package.Policy;
+use package.Error;
+use package.TransformError;
+use package.TransformCause;
+use package.Sampler;
+use package.Interpolation;
+
+const limit: I64 = comptime 9223372036854775807;
+
+pub fn Image(i: view I64, e: view Error) -> TransformError with no_alloc, no_io, no_block, no_suspend {
+    return TransformError(i, TransformCause.Image(e));
+}
+
+pub fn Add(a: view I64, b: view I64, i: view I64) -> Result<I64, TransformError> with no_alloc, no_io, no_block, no_suspend {
+    if a > limit - b {
+        return Err(Image(i, Error.SizeOverflow));
+    }
+    return Ok(a + b);
+}
+
+fn Product(a: view I64, b: view I64, i: view I64) -> Result<I64, TransformError> {
+    if b > 0 and a > limit / b {
+        return Err(Image(i, Error.SizeOverflow));
+    }
+    return Ok(a * b);
+}
+
+pub fn Begin(p: view Policy, steps: view I64, layers: view I64) -> Result<(), TransformError> with no_alloc, no_io, no_block, no_suspend {
+    let l = p.Limits;
+    if l.MaxWidth < 0 or l.MaxHeight < 0 or l.MaxPixels < 0 or l.MaxBytes < 0 or p.MaxSteps < 0 or p.MaxLayers < 0 or p.MaxScratchBytes < 0 or p.MaxLiveBytes < 0 or p.MaxWork < 0 {
+        return Err(Image(-1, Error.InvalidLimits));
+    }
+    if steps > p.MaxSteps {
+        return Err(TransformError(-1, TransformCause.StepLimit));
+    }
+    if layers > p.MaxLayers {
+        return Err(TransformError(-1, TransformCause.LayerLimit));
+    }
+    return Ok(());
+}
+
+pub fn IsLocal(step: view Step) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    return match step {
+        Step.Orient(o) => {
+            value: not mapping.Swaps(o);
+        },
+        Step.Invert or Step.Over(_, _, _, _) or Step.Levels(_, _) or Step.Monochrome => {
+            value: true;
+        },
+        _ => {
+            value: false;
+        }
+    };
+}
+
+pub fn Compact(kind: view Format, w: view I64, h: view I64, p: view Policy, i: view I64) -> Result<Region, TransformError> with no_alloc, no_io, no_block, no_suspend {
+    match geometry.Validate(kind, w, h, 0, 0, p.Limits, true) {
+        Err(e) => {
+            return Err(Image(i, e));
+        },
+        Ok(area) => {
+            return Ok(area);
+        }
+    }
+}
+
+fn Parameters(step: view Step, src: view Region, layers: view I64, i: view I64) -> Result<(), TransformError> {
+    match step {
+        Step.Over(k, _, _, _) => {
+            if k < 0 or k >= layers {
+                return Err(TransformError(i, TransformCause.LayerIndex));
+            }
+        },
+        Step.Crop(rect) => {
+            match src.Sub(rect) {
+                Err(e) => {
+                    return Err(Image(i, e));
+                },
+                Ok(_) => {}
+            }
+        },
+        Step.Rotate(a, _, _, _) => {
+            if not math.IsFinite(a) {
+                return Err(TransformError(i, TransformCause.InvalidAngle));
+            }
+        },
+        Step.Levels(g, b) => {
+            if not (g >= 0.0 and g <= 16.0 and b >= -1.0 and b <= 1.0) {
+                return Err(TransformError(i, TransformCause.InvalidLevels));
+            }
+        },
+        Step.Convolve3(k, _) => {
+            for v in k {
+                if not (v >= -64.0 and v <= 64.0) {
+                    return Err(TransformError(i, TransformCause.InvalidKernel));
+                }
+            }
+        },
+        Step.Blur(r, s, _) or Step.Sharpen(r, s, _, _) => {
+            if r < 1 or r > 64 {
+                return Err(TransformError(i, TransformCause.InvalidRadius));
+            }
+            if not (s >= 0.25 and s <= 32.0) {
+                return Err(TransformError(i, TransformCause.InvalidSigma));
+            }
+            match step {
+                Step.Sharpen(_, _, t, _) => {
+                    if not (t >= 0.0 and t <= 4.0) {
+                        return Err(TransformError(i, TransformCause.InvalidAmount));
+                    }
+                },
+                _ => {}
+            }
+        },
+        Step.Resize(w, h, _) => {
+            if w < 1 or h < 1 {
+                return Err(Image(i, Error.InvalidDimensions));
+            }
+        },
+        _ => {}
+    }
+    return Ok(());
+}
+
+fn Shape(step: view Step, src: view Region, p: view Policy, i: view I64) -> Result<Region, TransformError> {
+    let ranged = match step {
+        Step.Rotate(_, _, _, _) or Step.Resize(_, _, _) => {
+            value: true;
+        },
+        _ => {
+            value: false;
+        }
+    };
+    if ranged and (src.Width > mapping.Unit or src.Height > mapping.Unit) {
+        return Err(TransformError(i, TransformCause.CoordinateRange));
+    }
+    let size = mapping.Dimensions(step, src.Width, src.Height);
+    if ranged and (size.X > mapping.Unit or size.Y > mapping.Unit) {
+        return Err(TransformError(i, TransformCause.CoordinateRange));
+    }
+    return Compact(src.Kind, size.X, size.Y, p, i);
+}
+
+fn Contributions(step: view Step, src: view Region, dst: view Region, i: view I64) -> Result<I64, TransformError> {
+    let n = dst.Width * dst.Height;
+    match step {
+        Step.Over(_, _, _, _) => {
+            return Product(n, 2, i);
+        },
+        Step.Resize(_, _, Sampler.Bilinear) or Step.Rotate(_, _, Interpolation.Bilinear, _) => {
+            return Product(n, 4, i);
+        },
+        Step.Resize(_, _, Sampler.CatmullRom) => {
+            return Product(n, 16, i);
+        },
+        Step.Resize(_, _, Sampler.Lanczos3) => {
+            return Product(n, 36, i);
+        },
+        Step.Resize(w, h, Sampler.Area) => {
+            let x = mapping.Ceil(src.Width, w) + 1;
+            let y = mapping.Ceil(src.Height, h) + 1;
+            return Product(Product(n, x, i)?, y, i);
+        },
+        Step.Convolve3(_, _) => {
+            return Product(n, 9, i);
+        },
+        Step.Blur(r, _, _) or Step.Sharpen(r, _, _, _) => {
+            let row = Product(2 * r + 1, dst.Width, i)?;
+            let line = Product(row, Add(dst.Height, 2 * r, i)?, i)?;
+            let total = Add(line, Product(row, dst.Height, i)?, i)?;
+            match step {
+                Step.Sharpen(_, _, _, _) => {
+                    return Add(total, n, i);
+                },
+                _ => {
+                    return Ok(total);
+                }
+            }
+        },
+        _ => {
+            return Ok(n);
+        }
+    }
+}
+
+pub struct Plan {
+    pub Output: Region;
+    pub First: I64;
+    pub Second: I64;
+    pub Values: I64;
+    pub Bytes: I64;
+    pub Work: I64;
+}
+
+pub fn Check(src: view Region, steps: view Slice<Step>, layers: view I64, p: view Policy, local: view Bool) -> Result<Plan, TransformError> with no_alloc, no_io, no_block, no_suspend {
+    var result = Plan(src, 0, 0, 0, 0, 0);
+    if Len(steps) == 0 {
+        result.Output = Compact(src.Kind, src.Width, src.Height, p, -1)?;
+        if not local {
+            result.Work = src.Width * src.Height;
+        }
+        if result.Work > p.MaxWork {
+            return Err(TransformError(-1, TransformCause.WorkLimit));
+        }
+    }
+    for i in 0..<Len(steps) {
+        let step = steps[i];
+        if local and not IsLocal(step) {
+            return Err(TransformError(i, TransformCause.NeedsOutput));
+        }
+        let current = result.Output;
+        Parameters(step, current, layers, i)?;
+        let next = Shape(step, current, p, i)?;
+        result.Work = Add(result.Work, Contributions(step, current, next, i)?, i)?;
+        if result.Work > p.MaxWork {
+            return Err(TransformError(i, TransformCause.WorkLimit));
+        }
+        if not local and i < Len(steps) - 1 {
+            if i % 2 == 0 {
+                result.First = mapping.Max(result.First, next.Span());
+            } else {
+                result.Second = mapping.Max(result.Second, next.Span());
+            }
+        }
+        match step {
+            Step.Blur(r, _, _) or Step.Sharpen(r, _, _, _) => {
+                let k = 2 * r + 1;
+                let values = Add(Product(k, next.RowBytes(), i)?, k, i)?;
+                result.Values = mapping.Max(result.Values, values);
+            },
+            _ => {}
+        }
+        result.Bytes = Add(Add(result.First, result.Second, i)?, Product(result.Values, 8, i)?, i)?;
+        if result.Bytes > p.MaxScratchBytes {
+            return Err(TransformError(i, TransformCause.ScratchLimit));
+        }
+        result.Output = next;
+    }
+    return Ok(result);
+}
+
+pub fn Live(bytes: view I64, p: view Policy) -> Result<(), TransformError> with no_alloc, no_io, no_block, no_suspend {
+    if bytes > p.MaxLiveBytes {
+        return Err(TransformError(-1, TransformCause.LiveLimit));
+    }
+    return Ok(());
+}
+
+pub fn Conversion(src: view Region, kind: view Format, p: view Policy) -> Result<Region, TransformError> with no_alloc, no_io, no_block, no_suspend {
+    Begin(p, 1, 0)?;
+    let dst = Compact(kind, src.Width, src.Height, p, 0)?;
+    if src.Width * src.Height > p.MaxWork {
+        return Err(TransformError(0, TransformCause.WorkLimit));
+    }
+    Live(Add(src.Span(), dst.Span(), -1)?, p)?;
+    return Ok(dst);
+}
+
+pub fn Channels(src: view Region, n: view I64, means: view Slice<F32>, scales: view Slice<F32>, p: view Policy) -> Result<(), TransformError> with no_alloc, no_io, no_block, no_suspend {
+    Begin(p, 1, 0)?;
+    let count = src.RowBytes() * src.Height;
+    let bytes = Product(count, 4, 0)?;
+    let dst = Compact(src.Kind, src.Width, src.Height, p, 0)?;
+    if bytes > p.Limits.MaxBytes {
+        return Err(Image(0, Error.ByteLimit));
+    }
+    if n != count or Len(means) != dst.Channels or Len(scales) != dst.Channels {
+        return Err(Image(-1, Error.LengthMismatch));
+    }
+    let maxFloat = 340282346638528859811704183484516925440.0;
+    for c in 0..<src.Channels {
+        let m = F64(means[c]);
+        let s = F64(scales[c]);
+        let a = -m * s;
+        let b = (255.0 - m) * s;
+        if not (a >= -maxFloat and a <= maxFloat and b >= -maxFloat and b <= maxFloat) {
+            return Err(TransformError(0, TransformCause.InvalidNormalization));
+        }
+    }
+    if src.Width * src.Height > p.MaxWork {
+        return Err(TransformError(0, TransformCause.WorkLimit));
+    }
+    Live(Add(src.Span(), bytes, -1)?, p)?;
+    return Ok(());
+}

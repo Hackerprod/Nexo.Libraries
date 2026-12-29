@@ -1,0 +1,332 @@
+// Precedencia, topes inclusivos y rechazo antes de escribir.
+
+use std.math;
+use std.core;
+use std.test;
+use image.Gray8;
+use image.Rgba8;
+use image.Step;
+use image.Edge;
+use image.Sampler;
+use image.Rect;
+use image.Orientation;
+use image.TransformError;
+use image.TransformCause;
+use image.Error;
+use image.Policy;
+
+const m: I64 = comptime 9223372036854775807;
+const q: I64 = comptime 1073741824;
+
+fn Cause(e: view Error) -> TransformCause {
+    return TransformCause.Image(e);
+}
+
+fn Huge() -> Policy {
+    return Policy(image.Space.Encoded, image.Limits(m, m, m, m), m, m, m, m, m);
+}
+
+struct Bad {
+    step: Step;
+    cause: TransformCause;
+}
+
+fn Invalid(k: view I64) -> Bad {
+    let nan = math.FromBits(9221120237041090560);
+    let inf = math.FromBits(9218868437227405312);
+    match k {
+        0 => {
+            return Bad(Step.Over(-1, 0, 0, 255), TransformCause.LayerIndex);
+        },
+        1 => {
+            return Bad(Step.Rotate(inf, image.Canvas.Expand, image.Interpolation.Nearest, Edge.Zero), TransformCause.InvalidAngle);
+        },
+        2 => {
+            return Bad(Step.Levels(nan, 0.0), TransformCause.InvalidLevels);
+        },
+        3 => {
+            return Bad(Step.Convolve3([0.0, 0.0, 0.0, -64.1, 0.0, 0.0, 0.0, 0.0, 0.0], Edge.Clamp), TransformCause.InvalidKernel);
+        },
+        4 => {
+            return Bad(Step.Sharpen(65, nan, inf, Edge.Mirror), TransformCause.InvalidRadius);
+        },
+        5 => {
+            return Bad(Step.Sharpen(1, 0.0, inf, Edge.Clamp), TransformCause.InvalidSigma);
+        },
+        6 => {
+            return Bad(Step.Sharpen(1, 1.0, nan, Edge.Zero), TransformCause.InvalidAmount);
+        },
+        7 => {
+            return Bad(Step.Resize(0, 1, Sampler.Area), Cause(Error.InvalidDimensions));
+        },
+        8 => {
+            return Bad(Step.Resize(q + 1, 1, Sampler.Nearest), TransformCause.CoordinateRange);
+        },
+        9 => {
+            return Bad(Step.Crop(Rect(m, 0, 1, 1)), Cause(Error.OutOfBounds));
+        },
+        10 => {
+            return Bad(Step.Resize(32769, 1, Sampler.Nearest), Cause(Error.WidthLimit));
+        },
+        11 => {
+            return Bad(Step.Resize(1, 32769, Sampler.Nearest), Cause(Error.HeightLimit));
+        },
+        12 => {
+            return Bad(Step.Resize(8192, 8193, Sampler.Nearest), Cause(Error.PixelLimit));
+        },
+        13 => {
+            return Bad(Step.Resize(8192, 8192, Sampler.Lanczos3), TransformCause.WorkLimit);
+        },
+        14 => {
+            return Bad(Step.Levels(1.0, -inf), TransformCause.InvalidLevels);
+        },
+        15 => {
+            return Bad(Step.Blur(1, 32.01, Edge.Mirror), TransformCause.InvalidSigma);
+        },
+        16 => {
+            return Bad(Step.Convolve3([nan, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], Edge.Clamp), TransformCause.InvalidKernel);
+        },
+        17 => {
+            return Bad(Step.Blur(0, 0.0, Edge.Clamp), TransformCause.InvalidRadius);
+        },
+        18 => {
+            return Bad(Step.Rotate(nan, image.Canvas.Keep, image.Interpolation.Bilinear, Edge.Mirror), TransformCause.InvalidAngle);
+        },
+        _ => {
+            return Bad(Step.Sharpen(2, 1.0, 4.01, Edge.Zero), TransformCause.InvalidAmount);
+        }
+    }
+}
+
+fn Expect<P: image.Pixel8 and Copy and SuspendSafe>(shape: view image.Layout<P>, steps: view Slice<Step>, p: view Policy, index: view I64, code: view TransformCause) {
+    match shape.Estimate(steps, [], p) {
+        Ok(_) => {
+            Fail("La receta debió fallar");
+        },
+        Err(e) => {
+            AssertEq(e, TransformError(index, code));
+        }
+    }
+}
+
+fn Pair(i: view I64, j: view I64) {
+    let a = Invalid(i);
+    let b = Invalid(j);
+    let steps: Array<Step, length: 4> = [Step.Invert, Step.Orient(Orientation.Half), a.step, b.step];
+    let shape = test.Value(image.Tight<Gray8>(2, 2));
+    let p = image.DefaultPolicy();
+    let error = TransformError(2, a.cause);
+    Expect(shape, steps, p, 2, a.cause);
+    let original: Bytes = [1, 27, 3, 9];
+    let src = test.Value(shape.Bind(original));
+    var dst: Bytes = [91, 77, 13, 65, 251];
+    let saved = dst;
+    let cap = dst.Capacity();
+    var scratch = image.EmptyWorkspace();
+    AssertEq(image.RunInto(src, steps, shape, edit dst, edit scratch), Err(error));
+    AssertEq(dst, saved);
+    AssertEq(cap, dst.Capacity());
+    var bytes = original;
+    edit bytes.Reserve(1000);
+    let capacity = bytes.Capacity();
+    var owner = test.Value(image.Adopt<Gray8>(2, 2, move bytes));
+    AssertEq(edit owner.Transform(steps), Err(error));
+    let result = move owner.IntoBytes();
+    AssertEq(result, original);
+    AssertEq(result.Capacity(), capacity);
+    match src.Run(steps) {
+        Err(e) => {
+            AssertEq(e, error);
+        },
+        Ok(_) => {
+            Fail("Se admitió un paso inválido");
+        }
+    }
+}
+
+fn TestPrecedence() {
+    let shape = test.Value(image.Tight<Gray8>(2, 2));
+    let data: Bytes = [23, 77, 12, 91];
+    let src = test.Value(shape.Bind(data));
+    let layers: Array<image.Layer, length: 1> = [src.AsLayer()];
+    let steps: Array<Step, length: 2> = [Step.Invert, Invalid(4).step];
+    var dst: Bytes = [1, 2, 3];
+    let saved = dst;
+    var scratch = image.EmptyWorkspace();
+    var p = image.DefaultPolicy();
+    p.MaxSteps = 0;
+    p.MaxLayers = 0;
+    p.MaxLiveBytes = -1;
+    AssertEq(image.RunInto(src, steps, shape, edit dst, edit scratch, layers, p), Err(TransformError(-1, Cause(Error.InvalidLimits))));
+    p.MaxLiveBytes = 0;
+    AssertEq(image.RunInto(src, steps, shape, edit dst, edit scratch, layers, p), Err(TransformError(-1, TransformCause.StepLimit)));
+    p.MaxSteps = 2;
+    AssertEq(image.RunInto(src, steps, shape, edit dst, edit scratch, layers, p), Err(TransformError(-1, TransformCause.LayerLimit)));
+    p.MaxLayers = 1;
+    AssertEq(image.RunInto(src, steps, shape, edit dst, edit scratch, layers, p), Err(TransformError(-1, Cause(Error.BufferTooShort))));
+    AssertEq(dst, saved);
+    var owner = test.Value(src.ToBuffer());
+    AssertEq(edit owner.ApplyLocal(steps[1]), Err(TransformError(0, TransformCause.NeedsOutput)));
+    AssertEq(edit owner.ApplyLocal(Step.Orient(Orientation.Right)), Err(TransformError(0, TransformCause.NeedsOutput)));
+    AssertEq(edit owner.ApplyLocal(Step.Over(0, 0, 0, 0)), Err(TransformError(0, TransformCause.LayerIndex)));
+    p.MaxWork = 0;
+    p.MaxScratchBytes = 0;
+    p.MaxLiveBytes = 4;
+    test.Value(edit owner.Transform([], [], p));
+    Expect(shape, [], p, -1, TransformCause.WorkLimit);
+    AssertEq(move owner.IntoBytes(), data);
+    Pair(4, 5);
+    Pair(5, 4);
+}
+
+fn TestEnds() {
+    var p = Huge();
+    let one = test.Value(image.Tight<Gray8>(1, 1));
+    let tall = test.Value(image.Tight<Gray8>(1, m, p.Limits));
+    let big = test.Value(image.Tight<Gray8>(m, 1, p.Limits));
+    let high = test.Value(image.Tight<Gray8>(q, q, p.Limits));
+    let turn: Array<Step, length: 1> = [Step.Rotate(45.0, image.Canvas.Expand, image.Interpolation.Nearest, Edge.Zero)];
+    let blur: Array<Step, length: 1> = [Step.Blur(2, 1.0, Edge.Mirror)];
+    let moveLarge: Array<Step, length: 1> = [Step.Resize(q, q, Sampler.CatmullRom)];
+    let squeeze: Array<Step, length: 1> = [Step.Resize(1, 1, Sampler.Area)];
+    Expect(tall, turn, p, 0, TransformCause.CoordinateRange);
+    Expect(big, squeeze, p, 0, TransformCause.CoordinateRange);
+    Expect(high, turn, p, 0, TransformCause.CoordinateRange);
+    Expect(one, moveLarge, p, 0, Cause(Error.SizeOverflow));
+    Expect(tall, blur, p, 0, Cause(Error.SizeOverflow));
+    Expect(big, blur, p, 0, Cause(Error.SizeOverflow));
+    Expect(big, [], p, -1, Cause(Error.SizeOverflow));
+    let overflow = test.Value(image.Tight<Gray8>(m / 20, 1, p.Limits));
+    Expect(overflow, blur, p, 0, Cause(Error.SizeOverflow));
+    let add = test.Value(image.Tight<Gray8>(m / 2 + 1, 1, p.Limits));
+    let chain: Array<Step, length: 2> = [Step.Invert, Step.Monochrome];
+    Expect(add, chain, p, 1, Cause(Error.SizeOverflow));
+    let chain2: Array<Step, length: 3> = [Step.Resize(q, q, Sampler.Bilinear), Step.Resize(q, q, Sampler.Bilinear), Step.Resize(1, 1, Sampler.Nearest)];
+    Expect(one, chain2, p, 1, Cause(Error.SizeOverflow));
+    p.MaxWork = 0;
+    Expect(one, moveLarge, p, 0, Cause(Error.SizeOverflow));
+    p = Huge();
+    p.Limits.MaxWidth = 8;
+    let late: Array<Step, length: 2> = [Step.Resize(9, 1, Sampler.Nearest), Step.Resize(1, 1, Sampler.Nearest)];
+    Expect(one, late, p, 0, Cause(Error.WidthLimit));
+}
+
+fn TestCaps() -> Result<(), TransformError> {
+    let s = test.Value(image.Tight<Rgba8>(4, 3));
+    let steps: Array<Step, length: 3> = [Step.Invert, Step.Orient(Orientation.Right), Step.Blur(2, 1.0, Edge.Zero)];
+    let n = s.Estimate(steps)?;
+    var p = Policy(image.Space.Encoded, image.Limits(4, 4, 12, 48), 3, 0, n.ScratchBytes(), n.LiveBytes(), n.Work());
+    let exact = s.Estimate(steps, [], p)?;
+    AssertEq(exact.Values(), 65);
+    p.Limits.MaxWidth = 3;
+    Expect(s, steps, p, 0, Cause(Error.WidthLimit));
+    p.Limits.MaxWidth = 4;
+    p.Limits.MaxHeight = 3;
+    Expect(s, steps, p, 1, Cause(Error.HeightLimit));
+    p.Limits.MaxHeight = 4;
+    p.Limits.MaxPixels = 11;
+    Expect(s, steps, p, 0, Cause(Error.PixelLimit));
+    p.Limits.MaxPixels = 12;
+    p.Limits.MaxBytes = 47;
+    Expect(s, steps, p, 0, Cause(Error.ByteLimit));
+    p.Limits.MaxBytes = 48;
+    p.MaxWork -= 1;
+    Expect(s, steps, p, 2, TransformCause.WorkLimit);
+    p.MaxWork += 1;
+    p.MaxScratchBytes -= 1;
+    Expect(s, steps, p, 2, TransformCause.ScratchLimit);
+    p.MaxScratchBytes += 1;
+    p.MaxLiveBytes -= 1;
+    Expect(s, steps, p, -1, TransformCause.LiveLimit);
+    p.MaxLiveBytes += 1;
+    p.MaxSteps -= 1;
+    Expect(s, steps, p, -1, TransformCause.StepLimit);
+    p.MaxSteps += 1;
+    let bytes = core.FillList(U8(127), 48);
+    let src = test.Value(s.Bind(bytes));
+    let target = test.Value(image.Strided<Rgba8>(3, 4, 15, 5));
+    var output = core.FillList(U8(123), target.End() + 7);
+    let saved = output;
+    var empty = image.EmptyWorkspace();
+    AssertEq(image.RunInto(src, steps, s, edit output, edit empty, [], p), Err(TransformError(-1, Cause(Error.DimensionMismatch))));
+    AssertEq(image.RunInto(src, steps, target, edit output, edit empty, [], p), Err(TransformError(-1, Cause(Error.ByteLimit))));
+    p.Limits.MaxBytes = target.Span();
+    p.MaxLiveBytes += 8;
+    AssertEq(image.RunInto(src, steps, target, edit output, edit empty, [], p), Err(TransformError(-1, TransformCause.LiveLimit)));
+    p.MaxLiveBytes += 1;
+    AssertEq(image.RunInto(src, steps, target, edit output, edit empty, [], p), Err(TransformError(-1, TransformCause.WorkspaceTooSmall)));
+    AssertEq(output, saved);
+    var scratch = image.NewWorkspace(n);
+    image.RunInto(src, steps, target, edit output, edit scratch, [], p)?;
+    return Ok(());
+}
+
+fn TestChannelErrors() -> Result<(), TransformError> {
+    let input: Bytes = [0, 255];
+    let layout = test.Value(image.Tight<Gray8>(2, 1));
+    let src = test.Value(layout.Bind(input));
+    let inf = math.FromBits32(2139095040);
+    let nan = math.FromBits32(2143289344);
+    let maxFloat = math.FromBits32(2139095039);
+    let valid: Array<F32, length: 1> = [F32(1)];
+    let zero: Array<F32, length: 1> = [F32(0)];
+    let invalid: Array<F32, length: 2> = [inf, nan];
+    let order = image.ChannelOrder.Chw;
+    var dst = core.FillList(F32(33), 3);
+    let cap = dst.Capacity();
+    let saved = dst;
+    let size = TransformError(-1, Cause(Error.LengthMismatch));
+    for n in [0, 2] {
+        AssertEq(image.ChannelsInto(src, edit dst[0..<n + 1], order, invalid, invalid), Err(size));
+        AssertEq(image.ChannelsInto(src, edit dst[0..<2], order, invalid[0..<n], invalid), Err(size));
+        AssertEq(image.ChannelsInto(src, edit dst[0..<2], order, valid, invalid[0..<n]), Err(size));
+    }
+    let bad = TransformError(0, TransformCause.InvalidNormalization);
+    for v in [inf, -inf, nan, maxFloat, -maxFloat] {
+        let a: Array<F32, length: 1> = [v];
+        AssertEq(image.ChannelsInto(src, edit dst[0..<2], order, zero, a), Err(bad));
+        if v == maxFloat or v == -maxFloat {
+            AssertEq(image.ChannelsInto(src, edit dst[0..<2], order, a, a), Err(bad));
+        } else {
+            AssertEq(image.ChannelsInto(src, edit dst[0..<2], order, a, zero), Err(bad));
+        }
+    }
+    var p = image.DefaultPolicy();
+    p.Limits.MaxBytes = 7;
+    AssertEq(image.ChannelsInto(src, edit dst, order, invalid, invalid, p), Err(TransformError(0, Cause(Error.ByteLimit))));
+    p.Limits.MaxBytes = 8;
+    p.MaxLiveBytes = 9;
+    AssertEq(image.ChannelsInto(src, edit dst[0..<2], order, zero, valid, p), Err(TransformError(-1, TransformCause.LiveLimit)));
+    p.MaxWork = 1;
+    AssertEq(image.ChannelsInto(src, edit dst[0..<2], order, zero, valid, p), Err(TransformError(0, TransformCause.WorkLimit)));
+    AssertEq(dst, saved);
+    AssertEq(dst.Capacity(), cap);
+    p.MaxLiveBytes = 10;
+    p.MaxWork = 2;
+    let high: Array<F32, length: 1> = [maxFloat];
+    image.ChannelsInto(src, edit dst[0..<2], order, high, valid, p)?;
+    AssertEq(dst[0], -maxFloat);
+    image.ChannelsInto(src, edit dst[0..<2], order, zero, valid, p)?;
+    AssertEq(dst[1], F32(255));
+    AssertEq(dst[2], F32(33));
+    return Ok(());
+}
+
+pub fn Check(all: view Bool) -> Result<(), TransformError> with unrestricted {
+    TestPrecedence();
+    TestEnds();
+    TestCaps()?;
+    TestChannelErrors()?;
+    if all {
+        let shape = test.Value(image.Tight<Gray8>(2, 2));
+        for i in 0..<20 {
+            let a = Invalid(i);
+            let steps: Array<Step, length: 1> = [a.step];
+            Expect(shape, steps, image.DefaultPolicy(), 0, a.cause);
+            for j in 0..<20 {
+                Pair(i, j);
+            }
+        }
+    }
+    return Ok(());
+}

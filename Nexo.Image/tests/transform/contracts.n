@@ -1,0 +1,58 @@
+// Las instancias concretas permiten comprobar los efectos más allá de la cabecera genérica.
+
+use image.Pixel8;
+use image.Step;
+use image.TransformError;
+use std.test;
+use std.core;
+
+fn Borrowed<P: Pixel8 and Copy and SuspendSafe>(owner: edit image.Buffer<P>, src: view image.View<P>, data: edit Slice<U8>, floats: edit Slice<F32>, b: view I64) -> Result<(), TransformError> with no_alloc, no_io, no_block, no_suspend {
+    let layers: Array<image.Layer, length: 1> = [src.AsLayer()];
+    let steps: Array<Step, length: 1> = [Step.Over(0, 0, 0, 0)];
+    let need = src.Info().Estimate(steps, layers)?;
+    var scratch = image.EmptyWorkspace();
+    let requires = need.FirstBytes() + need.SecondBytes() + need.Values() + need.ScratchBytes();
+    let got = scratch.FirstBytes() + scratch.SecondBytes() + scratch.Values();
+    if requires != got or need.Work() != 2 or need.LiveBytes() != 3 * b {
+        return Err(TransformError(-1, image.TransformCause.LiveLimit));
+    }
+    image.RunInto(src, steps, need.Output(), edit data, edit scratch, layers)?;
+    edit owner.ApplyLocal(steps[0], layers)?;
+    let means: Array<F32, length: 4> = [F32(0), F32(0), F32(0), F32(0)];
+    let scales: Array<F32, length: 4> = [F32(1), F32(1), F32(1), F32(1)];
+    image.ChannelsInto(src, edit floats, image.ChannelOrder.Hwc, means[0..<b], scales[0..<b])?;
+    return Ok(());
+}
+
+fn Make<P: Pixel8 and Copy and SuspendSafe>(b: view I64) -> Result<(), TransformError> {
+    let bytes: Array<U8, length: 4> = [1, 2, 3, 4];
+    let src = test.Value(image.Tight<P>(1, 1));
+    let v = test.Value(src.Bind(bytes));
+    var owner = test.Value(image.New<P>(1, 1));
+    var dst: Array<U8, length: 4> = [0, 0, 0, 0];
+    var values: Array<F32, length: 4> = core.FillArray(F32(0));
+    Borrowed(edit owner, v, edit dst, edit values[0..<b], b)?;
+    for i in 0..<b {
+        AssertEq(dst[i], bytes[i]);
+        AssertEq(values[i], F32(bytes[i]));
+    }
+    let chosen = v.Orient(image.Orientation.Identity)?;
+    let crop = v.Crop(image.Rect(0, 0, 1, 1))?;
+    let sized = v.Resize(1, 1, image.Sampler.Area)?;
+    let rotated = v.Rotate(90.0, image.Canvas.Expand, image.Interpolation.Bilinear, image.Edge.Zero)?;
+    let mixed = v.Over(v, 0, 0, 0)?;
+    let steps: Array<Step, length: 1> = [Step.Monochrome];
+    edit owner.Transform(steps)?;
+    let y = v.ToGray8()?;
+    let ya = v.ToGrayAlpha8()?;
+    AssertEq(chosen.Width() + crop.Width() + sized.Width() + rotated.Width() + mixed.Width() + y.Width() + ya.Width(), 7);
+    return Ok(());
+}
+
+pub fn Check() -> Result<(), TransformError> with unrestricted {
+    Make<image.Gray8>(1)?;
+    Make<image.GrayAlpha8>(2)?;
+    Make<image.Rgb8>(3)?;
+    Make<image.Rgba8>(4)?;
+    return Ok(());
+}

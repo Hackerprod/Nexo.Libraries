@@ -1,8 +1,21 @@
-# Nexo.Image 0.1.0
+# Nexo.Image 0.2.0
 
 Una ficha de 32 × 32 en un atlas RGBA8 de 4096 × 4096 se puede leer sin copiar ninguno de sus 64 MiB. `Sub` conserva el paso del atlas. `ToBuffer` independiza la ficha en 4096 bytes. `EditRows` presta 128 bytes cada vez para modificarla en su sitio.
 
-Esta entrega trabaja sobre **píxeles en memoria**. El paquete `image` es Nexo puro con biblioteca estándar, probado con [Nexo 0.9.0, 4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador). Las transformaciones, los códecs, el trabajo por bloques y los metadatos quedan para las [etapas siguientes](docs/propuesta.md).
+Esta entrega trabaja sobre **píxeles en memoria**. El paquete `image` es Nexo puro con biblioteca estándar, probado con [Nexo 0.9.0, 4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador). La versión 0.2.0 incorpora recorte, orientaciones, giro libre, cambio de tamaño, composición, filtros, conversiones a gris y exportación de canales F32. Los códecs, la interfaz pública de bloques y los metadatos quedan para [etapas siguientes](docs/propuesta.md).
+
+## Crear una miniatura
+
+Una vista ofrece `Resize(320, 240, Sampler.Area)` para obtener una imagen independiente. Para una máscara de clases usa `Sampler.Nearest`. Si los colores deben mezclarse en luz lineal sRGB, cambia `Space` en la política. La [guía de transformaciones](docs/transformaciones.md) incluye una receta con destino reutilizable, la elección de bordes, las reglas del alfa y el cálculo del presupuesto.
+
+| Quieres | Usa |
+|---|---|
+| Recortar sin reservar o independizar la selección | `Sub` presta la región y `Crop` devuelve otro dueño. |
+| Combinar varios pasos | `Run` entrega la salida nueva. `Transform` edita el dueño y valida todos los pasos antes del primero. |
+| Reutilizar memoria | Calcula `Estimate` y prepara la salida y `NewWorkspace`. Las llamadas sucesivas a `RunInto` no reservan. |
+| Obtener un gris o un tensor | `ToGray8` descarta alfa, `ToGrayAlpha8` lo conserva y `ChannelsInto` escribe valores F32 en HWC o CHW. |
+
+El [ejemplo ejecutable](examples/transform/main.n) cubre un icono para Nexo.UI, una ficha de atlas, un servidor con memoria reutilizable, un editor y un tensor. Para actualizar un proyecto que ya depende del paquete, ejecuta `nexo lock` y verifica con `nexo lock --check` desde el directorio de ese proyecto. Se conservan los tipos y contratos previos.
 
 ## Leer una columna y modificar otra
 
@@ -56,7 +69,7 @@ El byte 81 precede a la imagen. Las filas son `[1, 2]` y `[3, 4]`, separadas por
 | Crear una salida independiente | `v.ToBuffer()` copia los bytes activos. `v.ToRgba8()` los expande. Ambas entregan un dueño compacto nuevo, también cuando la entrada ya es compacta y del mismo tipo. |
 | Reutilizar una salida | `layout.CopyFrom(edit dst, src)` exige dimensiones iguales. `image.ExpandInto(src, target, edit dst)` requiere `Layout<Rgba8>` de las mismas dimensiones. Se admiten pasos y desplazamientos distintos. |
 
-El almacenamiento es intercalado. Cada canal ocupa un byte y el alfa es recto. Se conservan incluso los colores ocultos por alfa cero. No se aplica corrección de gamma, perfil de color ni normalización.
+El almacenamiento es intercalado. Cada canal ocupa un byte y el alfa es recto. Se conservan incluso los colores ocultos por alfa cero. El acceso y la copia de píxeles no aplican curvas de transferencia ni normalización.
 
 | Píxel | Bytes de entrada | Resultado RGBA8 |
 |---|---|---|
@@ -106,7 +119,7 @@ fn Main() -> Result<(), image.Error> {
 | `End()` | `Offset()` + `Span()`. El prefijo exige respaldo y el último relleno es opcional. |
 | `IsContiguous()` | Una fila o paso igual al ancho activo de fila. |
 
-Las funciones falibles devuelven `Result<…, image.Error>`. Se comprueba en este orden.
+Las operaciones de almacenamiento devuelven sus fallos en `image.Error`. Las transformaciones tienen su propio [tipo de error con índice](docs/transformaciones.md#presupuestos-y-fallos). Para el almacenamiento se comprueba en este orden.
 
 1. Límites negativos, dimensiones no positivas, origen negativo o paso no positivo dan `InvalidLimits`, `InvalidDimensions`, `InvalidOffset` o `InvalidStride`.
 2. Las cuentas de fila, píxeles, bytes activos, extensión y final deben caber en `I64` o se recibe `SizeOverflow`. Justo tras la fila se rechaza un paso menor con `InvalidStride`.
@@ -139,7 +152,7 @@ La descripción interna de [geometry.n](geometry.n) solo se construye al validar
 
 ## Coste y comprobación
 
-Para los cuatro píxeles incluidos, describir, prestar, consultar una fila o un píxel, escribir un píxel, entregar o recuperar una lista cuestan tiempo y espacio constantes. Copiar, rellenar y expandir recorren los bytes activos afectados con espacio auxiliar constante. La edición añade una llamada por fila más el trabajo del cierre. Estas rutas prometen `no_alloc, no_io, no_block, no_suspend`. `New`, `ToBuffer` y `ToRgba8` mantienen las tres últimas promesas, tardan tiempo lineal y reservan una lista de salida.
+En las operaciones de almacenamiento de los cuatro píxeles incluidos, describir, prestar, consultar una fila o un píxel, escribir un píxel, entregar o recuperar una lista cuestan tiempo y espacio constantes. Copiar, rellenar y expandir recorren los bytes activos afectados con espacio auxiliar constante. La edición añade una llamada por fila más el trabajo del cierre. Estas rutas prometen `no_alloc, no_io, no_block, no_suspend`. `New`, `ToBuffer` y `ToRgba8` mantienen las tres últimas promesas, tardan tiempo lineal y reservan una lista de salida.
 
 Comprueba también el proyecto que instancia los genéricos. En `examples/uses/`, `nexo check --costs` verifica por separado que `Serve` y `Channels` no reservan. En la revisión indicada el encabezado de coste de un método genérico puede omitir una reserva transitiva de otro método genérico, aunque la instancia concreta y la verificación de `no_alloc` sí la señalen. Hay una [reproducción en Nexo#73](https://github.com/Hackerprod/Nexo/issues/73). La materialización usa un auxiliar no genérico para hacer visible la reserva.
 
@@ -160,4 +173,16 @@ nexo run --no-hot
 
 Para regenerar las pruebas exhaustivas, los vectores independientes y los controles de memoria sigue la [guía de verificación](tests/README.md). Los paquetes auxiliares y Python se usan únicamente al probar o medir.
 
-El [banco de rendimiento](bench/README.md) compara trabajos equivalentes con Rust y Go y separa los controles de proceso de los tiempos por operación. El [informe de mediciones](bench/resultados.md) explica la dispersión, las diferencias que requieren investigación y las latencias de ficha, cuadro y servidor. Para revisar los registros publicados sin recompilar, ejecuta `python -B bench/audit.py` con Python 3.12.14.
+### Resultados y reproducción
+
+El [banco de 0.2.0](bench/transform/README.md) compara 29 caminos en Nexo, Rust y OpenCV. El [informe](bench/transform/resultados.md) separa los costes por fase y explica el ruido de la CPU, el margen de memoria y las diferencias de cuantización. Las siguientes órdenes requieren Python 3.12.14 y comprueban datos ya publicados.
+
+```sh
+# Serie de transformaciones de 6716196dc33609c3463b06a413426bb8f680ae84
+python -B bench/transform/verify.py bench/transform/results
+
+# Archivo de almacenamiento de 05bb3698cb5275b26b578b223573c4d8287f38d5
+python -B bench/transform/archive.py
+```
+
+La segunda orden contrasta cada archivo histórico con la exportación fijada y ejecuta en ella los verificadores del [banco inicial](bench/README.md) y de sus [lecturas por fases](bench/fases/README.md). Esas cifras pertenecen a la versión 0.1.0. Para trabajar sin Git puedes indicar `--export` seguido del directorio que contenga `Nexo.Image` y `Nexo.UI` exportados de ese SHA.

@@ -1,0 +1,310 @@
+// Coordenadas globales de destino, matrices Q30 y extensiones sobre la vista actual.
+
+use std.math;
+use package.Orientation;
+use package.Edge;
+use package.Canvas;
+use package.Sampler;
+use package.Interpolation;
+use package.Step;
+use package.Rect;
+
+pub const Unit: I64 = comptime 1073741824;
+
+pub struct Point {
+    pub X: I64;
+    pub Y: I64;
+}
+
+pub struct Matrix {
+    pub C: I64;
+    pub S: I64;
+}
+
+pub fn Min(a: view I64, b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if a < b then a else b;
+}
+
+pub fn Max(a: view I64, b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if a > b then a else b;
+}
+
+pub fn Ceil(n: view I64, d: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return n / d + (if n % d == 0 then 0 else 1);
+}
+
+pub fn Floor(n: view I64, d: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return n / d - (if n % d < 0 then 1 else 0);
+}
+
+pub fn Mod(n: view I64, d: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let r = n % d;
+    return if r < 0 then r + d else r;
+}
+
+pub fn Swaps(o: view Orientation) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    return match o {
+        Orientation.Identity or Orientation.FlipX or Orientation.Half or Orientation.FlipY => {
+            value: false;
+        },
+        _ => {
+            value: true;
+        }
+    };
+}
+
+// Índice de origen para una coordenada del destino.
+pub fn Inverse(o: view Orientation, x: view I64, y: view I64, w: view I64, h: view I64) -> Point with no_alloc, no_io, no_block, no_suspend {
+    return match o {
+        Orientation.Identity => {
+            value: Point(x, y);
+        },
+        Orientation.FlipX => {
+            value: Point(w - 1 - x, y);
+        },
+        Orientation.Half => {
+            value: Point(w - 1 - x, h - 1 - y);
+        },
+        Orientation.FlipY => {
+            value: Point(x, h - 1 - y);
+        },
+        Orientation.Transpose => {
+            value: Point(y, x);
+        },
+        Orientation.Right => {
+            value: Point(y, h - 1 - x);
+        },
+        Orientation.Transverse => {
+            value: Point(w - 1 - y, h - 1 - x);
+        },
+        Orientation.Left => {
+            value: Point(w - 1 - y, x);
+        }
+    };
+}
+
+pub fn Turn(degrees: view F64) -> Matrix with no_alloc, no_io, no_block, no_suspend {
+    let r = math.Fmod(degrees, 360.0);
+    if r == 0.0 {
+        return Matrix(Unit, 0);
+    }
+    if r == 90.0 or r == -270.0 {
+        return Matrix(0, Unit);
+    }
+    if r == -90.0 or r == 270.0 {
+        return Matrix(0, -Unit);
+    }
+    if r == 180.0 or r == -180.0 {
+        return Matrix(-Unit, 0);
+    }
+    let theta = r * math.Pi() / 180.0;
+    return Matrix(I64(math.Round(F64(Unit) * math.Cos(theta))), I64(math.Round(F64(Unit) * math.Sin(theta))));
+}
+
+pub fn InvertTurn(m: view Matrix, x: view I64, y: view I64, w: view I64, h: view I64, width: view I64, height: view I64) -> Point with no_alloc, no_io, no_block, no_suspend {
+    let d = 2 * x + 1 - width;
+    let e = 2 * y + 1 - height;
+    return Point(w * Unit + m.C * d + m.S * e, h * Unit - m.S * d + m.C * e);
+}
+
+pub fn Dimensions(step: view Step, w: view I64, h: view I64) -> Point with no_alloc, no_io, no_block, no_suspend {
+    match step {
+        Step.Crop(rect) => {
+            return Point(rect.Width, rect.Height);
+        },
+        Step.Resize(width, height, _) => {
+            return Point(width, height);
+        },
+        Step.Orient(o) => {
+            if Swaps(o) {
+                return Point(h, w);
+            }
+        },
+        Step.Rotate(a, Canvas.Expand, _, _) => {
+            let m = Turn(a);
+            let c = if m.C < 0 then -m.C else m.C;
+            let s = if m.S < 0 then -m.S else m.S;
+            return Point(Ceil(c * w + s * h, Unit), Ceil(s * w + c * h, Unit));
+        },
+        _ => {}
+    }
+    return Point(w, h);
+}
+
+// −1 equivale a una muestra exterior de Zero. Un reflejo basta para distancias pequeñas.
+// Si no basta, la longitud es pequeña y el período es representable.
+fn Mirror(distance: view I64, n: view I64) -> I64 {
+    if n == 1 {
+        return 0;
+    }
+    if distance < n {
+        return distance;
+    }
+    let period = 2 * (n - 1);
+    let r = distance % period;
+    return Min(r, period - r);
+}
+
+// El giro tiene coordenadas acotadas. Los filtros pueden llegar al extremo de I64.
+pub fn Index(i: view I64, n: view I64, edge: view Edge) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    if i >= 0 and i < n {
+        return i;
+    }
+    if edge == Edge.Zero {
+        return -1;
+    }
+    if edge == Edge.Clamp {
+        return if i < 0 then 0 else n - 1;
+    }
+    return if i < 0 then Mirror(-i, n) else n - 1 - Mirror(i - (n - 1), n);
+}
+
+pub fn Neighbor(i: view I64, delta: view I64, n: view I64, edge: view Edge) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    if delta > 0 and delta >= n - i {
+        if edge == Edge.Zero {
+            return -1;
+        }
+        if edge == Edge.Clamp {
+            return n - 1;
+        }
+        return n - 1 - Mirror(delta - ((n - 1) - i), n);
+    }
+    return Index(i + delta, n, edge);
+}
+
+pub fn Nearest(j: view I64, n: view I64, m: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return ((2 * j + 1) * n) / (2 * m);
+}
+
+// La fase se guarda antes de extender los índices. Para área, P es el borde izquierdo.
+pub struct Axis {
+    pub Start: I64;
+    pub End: I64;
+    pub P: I64;
+    pub Q: I64;
+    pub Cell: I64;
+}
+
+pub fn Linear(p: view I64, q: view I64) -> Axis with no_alloc, no_io, no_block, no_suspend {
+    let i = Floor(p, q);
+    return Axis(i, i + 2, Mod(p, q), q, 0);
+}
+
+pub fn Scale(j: view I64, n: view I64, m: view I64, s: view Sampler) -> Axis with no_alloc, no_io, no_block, no_suspend {
+    if n == m {
+        return Axis(j, j + 1, 0, 1, 0);
+    }
+    if s == Sampler.Area {
+        return Axis(j * n / m, Ceil((j + 1) * n, m), j * n, n, m);
+    }
+    if s == Sampler.Nearest {
+        let i = Nearest(j, n, m);
+        return Axis(i, i + 1, 0, 1, 0);
+    }
+    let a = Linear((2 * j + 1) * n - m, 2 * m);
+    let d = if s == Sampler.CatmullRom then 1 else (if s == Sampler.Lanczos3 then 2 else 0);
+    return Axis(a.Start - d, a.End + d, a.P, a.Q, 0);
+}
+
+extend Axis {
+    pub fn Weight(self: view, i: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        if self.Cell > 0 {
+            return Min(self.P + self.Q, (i + 1) * self.Cell) - Max(self.P, i * self.Cell);
+        }
+        return if i == self.Start then self.Q - self.P else self.P;
+    }
+}
+
+// Región de cruce sobre la ventana. Una dimensión nula representa ausencia de lectura.
+pub fn Cross(window: view Rect, x: view I64, y: view I64, w: view I64, h: view I64) -> Rect with no_alloc, no_io, no_block, no_suspend {
+    let right = window.X + window.Width;
+    let bottom = window.Y + window.Height;
+    if x <= window.X - w or x >= right or y <= window.Y - h or y >= bottom {
+        return Rect(0, 0, 0, 0);
+    }
+    let left = Max(x, window.X);
+    let top = Max(y, window.Y);
+    return Rect(left, top, Min(w - (left - x), right - left), Min(h - (top - y), bottom - top));
+}
+
+// Ventanas de lectura de un paso. La segunda está en coordenadas de la capa.
+pub struct Reads {
+    pub Source: Rect;
+    pub Layer: Rect;
+}
+
+fn Hull(a: view Point, b: view Point) -> Rect {
+    let x = Min(a.X, b.X);
+    let y = Min(a.Y, b.Y);
+    return Rect(x, y, Max(a.X, b.X) - x + 1, Max(a.Y, b.Y) - y + 1);
+}
+
+// Devuelve primero y último índice incluidos. La envolvente afín usa los cuatro centros
+// de esquina. Cuando Mirror cruza un extremo se incluyen también los puntos de retorno.
+fn Reach(low: view I64, high: view I64, n: view I64, interp: view Interpolation, edge: view Edge) -> Point {
+    let bilinear = interp == Interpolation.Bilinear;
+    let d = if bilinear then Unit else 0;
+    let lo = Floor(low - d, 2 * Unit);
+    let hi = Floor(high - d, 2 * Unit) + (if bilinear then 1 else 0);
+    if edge != Edge.Mirror or n == 1 {
+        return Point(Index(lo, n, Edge.Clamp), Index(hi, n, Edge.Clamp));
+    }
+    let l = Index(lo, n, edge);
+    let r = Index(hi, n, edge);
+    let period = 2 * (n - 1);
+    let a = Min(l, r);
+    let bottom = if Mod(-lo, period) <= hi - lo then 0 else a;
+    let top = if Mod(n - 1 - lo, period) <= hi - lo then n - 1 else Max(l, r);
+    return Point(bottom, top);
+}
+
+fn Expanded(v: view Rect, r: view I64, w: view I64, h: view I64) -> Rect {
+    let left = Min(v.X, r);
+    let top = Min(v.Y, r);
+    return Rect(v.X - left, v.Y - top, v.Width + left + Min(w - v.X - v.Width, r), v.Height + top + Min(h - v.Y - v.Height, r));
+}
+
+pub fn Footprint(step: view Step, v: view Rect, w: view I64, h: view I64, lw: view I64, lh: view I64) -> Reads with no_alloc, no_io, no_block, no_suspend {
+    let x = v.X + v.Width - 1;
+    let y = v.Y + v.Height - 1;
+    var input = v;
+    var layer = Rect(0, 0, 0, 0);
+    match step {
+        Step.Crop(r) => {
+            input = Rect(r.X + v.X, r.Y + v.Y, v.Width, v.Height);
+        },
+        Step.Orient(o) => {
+            input = Hull(Inverse(o, v.X, v.Y, w, h), Inverse(o, x, y, w, h));
+        },
+        Step.Resize(width, height, s) => {
+            let left = Max(0, Scale(v.X, w, width, s).Start);
+            let top = Max(0, Scale(v.Y, h, height, s).Start);
+            input = Rect(left, top, Min(w, Scale(x, w, width, s).End) - left, Min(h, Scale(y, h, height, s).End) - top);
+        },
+        Step.Rotate(degrees, _, interp, e) => {
+            let m = Turn(degrees);
+            let size = Dimensions(step, w, h);
+            let a = InvertTurn(m, v.X, v.Y, w, h, size.X, size.Y);
+            let b = InvertTurn(m, v.X, y, w, h, size.X, size.Y);
+            let c = InvertTurn(m, x, v.Y, w, h, size.X, size.Y);
+            let d = InvertTurn(m, x, y, w, h, size.X, size.Y);
+            let xx = Reach(Min(Min(a.X, b.X), Min(c.X, d.X)), Max(Max(a.X, b.X), Max(c.X, d.X)), w, interp, e);
+            let yy = Reach(Min(Min(a.Y, b.Y), Min(c.Y, d.Y)), Max(Max(a.Y, b.Y), Max(c.Y, d.Y)), h, interp, e);
+            input = Rect(xx.X, yy.X, xx.Y - xx.X + 1, yy.Y - yy.X + 1);
+        },
+        Step.Over(_, dx, dy, _) => {
+            let c = Cross(v, dx, dy, lw, lh);
+            if c.Width > 0 {
+                layer = Rect(c.X - dx, c.Y - dy, c.Width, c.Height);
+            }
+        },
+        Step.Convolve3(_, _) => {
+            input = Expanded(v, 1, w, h);
+        },
+        Step.Blur(r, _, _) or Step.Sharpen(r, _, _, _) => {
+            input = Expanded(v, r, w, h);
+        },
+        _ => {}
+    }
+    return Reads(input, layer);
+}

@@ -1,0 +1,142 @@
+// Convolución y filtros separables sobre la zona de destino solicitada.
+// Los únicos intermedios dependientes del tamaño son las k filas y los k pesos.
+
+use std.math;
+use package.geometry.Region;
+use package.mapping;
+use package.color;
+use package.interior;
+use package.Rect;
+use package.Edge;
+
+pub fn Accumulate(sums: edit Array<F64, length: 4>, input: view Slice<U8>, i: view I64, weight: view F64, colors: view I64, alpha: view Bool, linear: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    let a = if alpha then F64(input[i + colors]) / 255.0 else 1.0;
+    if alpha {
+        sums[colors] += weight * a;
+    }
+    for c in 0..<colors {
+        let p = a * color.Decode(input[i + c], linear);
+        sums[c] += weight * p;
+    }
+}
+
+pub fn Convolve(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, k: view Array<F64, length: 9>, edge: view Edge, linear: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    let colors = color.Colors(src.Channels);
+    let alpha = src.Channels > colors;
+    let middle = not linear and not alpha and v.Width > 2 and v.Height > 2;
+    if middle {
+        interior.Kernel(src, input, dst, edit data, v, k);
+    }
+    for y in v.Y..<v.Y + v.Height {
+        let rows: Array<I64, length: 3> = [mapping.Neighbor(y, 1, src.Height, edge), y, mapping.Neighbor(y, -1, src.Height, edge)];
+        let sides = middle and y > v.Y and y < v.Y + v.Height - 1;
+        let width = if sides then 2 else v.Width;
+        for col in 0..<width {
+            let x = if sides and col == 1 then v.X + v.Width - 1 else v.X + col;
+            let columns: Array<I64, length: 3> = [mapping.Neighbor(x, 1, src.Width, edge), x, mapping.Neighbor(x, -1, src.Width, edge)];
+            var sums: Array<F64, length: 4> = [0.0, 0.0, 0.0, 0.0];
+            for j in 0..<3 {
+                if rows[j] >= 0 {
+                    for i in 0..<3 {
+                        if columns[i] >= 0 {
+                            Accumulate(edit sums, input, src.At(columns[i], rows[j]), k[3 * j + i], colors, alpha, linear);
+                        }
+                    }
+                }
+            }
+            color.Finish(edit data, dst.At(x, y), colors, alpha, sums, linear);
+        }
+    }
+}
+
+fn Normalize(f: edit Slice<F64>, r: view I64, sigma: view F64) {
+    let denom = 2.0 * sigma * sigma;
+    var total = 0.0;
+    for i in 0..<2 * r + 1 {
+        let d = i - r;
+        let weight = math.Exp(-F64(d * d) / denom);
+        total += weight;
+        f[i] = weight;
+    }
+    for i in 0..<2 * r + 1 {
+        f[i] /= total;
+    }
+}
+
+// Una fila exterior Zero se conserva con todos sus términos nulos.
+// En Y y RGB no hace falta almacenar la cobertura implícita.
+fn Horizontal(src: view Region, input: view Slice<U8>, v: view Rect, y: view I64, f: edit Slice<F64>, base: view I64, r: view I64, edge: view Edge, colors: view I64, linear: view Bool) {
+    let alpha = src.Channels > colors;
+    let k = 2 * r + 1;
+    for x in v.X..<v.X + v.Width {
+        var sums: Array<F64, length: 4> = [0.0, 0.0, 0.0, 0.0];
+        if y >= 0 {
+            for i in 0..<k {
+                let sx = mapping.Neighbor(x, i - r, src.Width, edge);
+                if sx >= 0 {
+                    Accumulate(edit sums, input, src.At(sx, y), f[i], colors, alpha, linear);
+                }
+            }
+        }
+        let j = base + (x - v.X) * src.Channels;
+        for c in 0..<src.Channels {
+            f[j + c] = sums[c];
+        }
+    }
+}
+
+fn Unsharp(input: view Slice<U8>, p: view I64, data: edit Slice<U8>, q: view I64, sums: view Array<F64, length: 4>, colors: view I64, alpha: view Bool, linear: view Bool, amount: view F64) {
+    let a = if alpha then color.Clip(sums[colors]) else 1.0;
+    let copy = amount == 0.0 or a == 0.0 or (alpha and input[p + colors] == 0);
+    if alpha {
+        data[q + colors] = input[p + colors];
+    }
+    for c in 0..<colors {
+        if copy {
+            data[q + c] = input[p + c];
+        } else {
+            let initial = color.Decode(input[p + c], linear);
+            let blurred = color.Clip(sums[c] / a);
+            data[q + c] = color.Encode(initial + amount * (initial - blurred), linear);
+        }
+    }
+}
+
+// Un amount negativo representa Blur. En Sharpen se conserva la cobertura original.
+pub fn Gaussian(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, f: edit Slice<F64>, r: view I64, sigma: view F64, amount: view F64, edge: view Edge, linear: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    Normalize(edit f, r, sigma);
+    if src.Channels == 1 and not linear and v.Width == src.Width and v.Height == src.Height and src.Width > 2 * r {
+        interior.Gray(src, input, dst, edit data, edit f, r, amount, edge);
+        return;
+    }
+    let k = 2 * r + 1;
+    let b = src.Channels;
+    let colors = color.Colors(b);
+    let alpha = b > colors;
+    let stride = v.Width * b;
+    for row in 0..<v.Height + 2 * r {
+        let source = mapping.Index(v.Y + row - r, src.Height, edge);
+        Horizontal(src, input, v, source, edit f, k + (row % k) * stride, r, edge, colors, linear);
+        if row >= 2 * r {
+            let y = v.Y + row - 2 * r;
+            let head = (row - 2 * r) % k;
+            for x in v.X..<v.X + v.Width {
+                var sums: Array<F64, length: 4> = [0.0, 0.0, 0.0, 0.0];
+                let start = k + (x - v.X) * b;
+                for i in 0..<k {
+                    let slot = if head + i >= k then head + i - k else head + i;
+                    let j = start + slot * stride;
+                    for c in 0..<b {
+                        sums[c] += f[i] * f[j + c];
+                    }
+                }
+                let at = dst.At(x, y);
+                if amount < 0.0 {
+                    color.Finish(edit data, at, colors, alpha, sums, linear);
+                } else {
+                    Unsharp(input, src.At(x, y), edit data, at, sums, colors, alpha, linear, amount);
+                }
+            }
+        }
+    }
+}

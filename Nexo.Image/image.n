@@ -3,6 +3,13 @@
 use std.core;
 mod geometry;
 mod rows;
+mod mapping;
+mod planning;
+mod color;
+mod rational;
+mod filters;
+mod interior;
+mod sampling;
 
 // Los canales se guardan en el orden Y, YA, RGB o RGBA. No hay relleno entre píxeles.
 @derive(Format, PartialEq)
@@ -484,5 +491,446 @@ fn TestRejectBeforeWrite() -> Result<(), Error> {
     }), Err(Error.BufferTooShort));
     AssertEq(calls, 0);
     AssertEq(data, before);
+    return Ok(());
+}
+
+// Cada variante indica el destino de los píxeles. Right gira 90 grados en sentido horario.
+@derive(Format, PartialEq)
+pub enum Orientation {
+    Identity,
+    FlipX,
+    Half,
+    FlipY,
+    Transpose,
+    Right,
+    Transverse,
+    Left
+}
+
+// Nearest conserva clases. Area promedia la superficie de las celdas de entrada.
+@derive(Format, PartialEq)
+pub enum Sampler {
+    Nearest,
+    Bilinear,
+    Area,
+    CatmullRom,
+    Lanczos3
+}
+
+// Keep centra la salida en el lienzo actual. Expand incluye los bordes externos transformados.
+@derive(Format, PartialEq)
+pub enum Canvas {
+    Keep,
+    Expand
+}
+
+// Giro libre alrededor del centro geométrico.
+@derive(Format, PartialEq)
+pub enum Interpolation {
+    Nearest,
+    Bilinear
+}
+
+// Mirror refleja sin repetir el extremo. Zero aporta negro, transparente si hay alfa.
+@derive(Format, PartialEq)
+pub enum Edge {
+    Clamp,
+    Mirror,
+    Zero
+}
+
+// La transferencia nunca se aplica al alfa.
+@derive(Format, PartialEq)
+pub enum Space {
+    Encoded,
+    LinearSrgb
+}
+
+// Canales intercalados por píxel o planos consecutivos.
+@derive(Format, PartialEq)
+pub enum ChannelOrder {
+    Hwc,
+    Chw
+}
+
+// Datos propios. Over identifica por índice una capa prestada al ejecutar la receta.
+@derive(Format, PartialEq)
+pub enum Step {
+    Crop(Rect),
+    Orient(Orientation),
+    Resize(width: I64, height: I64, sampler: Sampler),
+    Rotate(degrees: F64, canvas: Canvas, interpolation: Interpolation, edge: Edge),
+    Over(layer: I64, x: I64, y: I64, opacity: U8),
+    Invert,
+    Levels(gain: F64, bias: F64),
+    Monochrome,
+    Convolve3(Array<F64, length: 9>, Edge),
+    Blur(radius: I64, sigma: F64, edge: Edge),
+    Sharpen(radius: I64, sigma: F64, amount: F64, edge: Edge)
+}
+
+// Límites inclusivos para cada resultado y para la receta completa.
+@derive(Format, PartialEq)
+pub struct Policy {
+    pub Space: Space;
+    pub Limits: Limits;
+    pub MaxSteps: I64;
+    pub MaxLayers: I64;
+    pub MaxScratchBytes: I64;
+    pub MaxLiveBytes: I64;
+    pub MaxWork: I64;
+}
+
+// Valores codificados, 64 pasos, 16 capas, 512 MiB auxiliares y 1 GiB simultáneo.
+pub fn DefaultPolicy() -> Policy with no_alloc, no_io, no_block, no_suspend {
+    return Policy(Space.Encoded, DefaultLimits(), 64, 16, 536870912, 1073741824, 536870912);
+}
+
+// Fallos de preparación de un paso, del destino o del presupuesto total.
+@derive(Format, PartialEq)
+pub enum TransformCause {
+    Image(Error),
+    StepLimit,
+    LayerLimit,
+    NeedsOutput,
+    LayerIndex,
+    InvalidAngle,
+    InvalidLevels,
+    InvalidKernel,
+    InvalidRadius,
+    InvalidSigma,
+    InvalidAmount,
+    InvalidNormalization,
+    CoordinateRange,
+    WorkLimit,
+    ScratchLimit,
+    LiveLimit,
+    WorkspaceTooSmall
+}
+
+// Índice desde cero. El valor −1 indica un fallo de la petición o del destino.
+@derive(Format, PartialEq)
+pub struct TransformError {
+    pub StepIndex: I64;
+    pub Cause: TransformCause;
+}
+
+// Capa prestada. La lista de capas puede mezclar formatos.
+pub struct Layer {
+    area: geometry.Region;
+    data: Slice<U8>;
+}
+
+// Longitudes de trabajo necesarias para las dimensiones consultadas.
+pub struct Need<P> {
+    output: Layout<P>;
+    first: I64;
+    second: I64;
+    values: I64;
+    scratch: I64;
+    live: I64;
+    work: I64;
+}
+
+extend Need<P> {
+    // Geometría compacta de la salida final.
+    pub fn Output(self: view) -> Layout<P> with no_alloc, no_io, no_block, no_suspend {
+        return self.output;
+    }
+    // Mayor intermedio de índice par.
+    pub fn FirstBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.first;
+    }
+    // Mayor intermedio de índice impar.
+    pub fn SecondBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.second;
+    }
+    // Cantidad de valores F64 del anillo y los pesos gaussianos.
+    pub fn Values(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.values;
+    }
+    // Suma de las tres longitudes en bytes.
+    pub fn ScratchBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.scratch;
+    }
+    // Intervalos de entrada y capas, auxiliares requeridos y salida compacta.
+    pub fn LiveBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.live;
+    }
+    // Cota de contribuciones de píxel, incluidos los pasos que permiten atajos.
+    pub fn Work(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.work;
+    }
+}
+
+// Almacenamiento reutilizable. No guarda préstamos ni el contenido de la receta.
+pub struct Workspace {
+    a: Bytes;
+    b: Bytes;
+    f: List<F64>;
+}
+
+extend Workspace {
+    // Longitud disponible en la lista de intermedios pares.
+    pub fn FirstBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return Len(self.a);
+    }
+    // Longitud disponible en la lista de intermedios impares.
+    pub fn SecondBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return Len(self.b);
+    }
+    // Número de valores F64 disponibles.
+    pub fn Values(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return Len(self.f);
+    }
+}
+
+// Para un solo paso sin anillo y para la copia vacía.
+pub fn EmptyWorkspace() -> Workspace with no_alloc, no_io, no_block, no_suspend {
+    return Workspace([], [], []);
+}
+
+// Reserva los máximos consultados. Pasar el resultado con edit para reutilizarlo.
+pub fn NewWorkspace<P: Pixel8 and Copy and SuspendSafe>(need: view Need<P>) -> Workspace with no_io, no_block, no_suspend {
+    return Workspace(core.FillList(U8(0), need.first), core.FillList(U8(0), need.second), core.FillList(0.0, need.values));
+}
+
+extend View<P> {
+    // Presta la misma zona de la vista, sin expandir formatos ni leer píxeles.
+    pub fn AsLayer(self: view) -> Layer from(self) with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        return Layer(self.layout.area, self.data);
+    }
+}
+
+// Validar el total al final da precedencia a las causas propias de cada paso.
+fn Budget(src: view geometry.Region, layers: view Slice<Layer>, plan: view planning.Plan, output: view I64, policy: view Policy) -> Result<I64, TransformError> with no_alloc, no_io, no_block, no_suspend {
+    var live = src.Span();
+    for layer in layers {
+        live = planning.Add(live, layer.area.Span(), -1)?;
+    }
+    live = planning.Add(planning.Add(live, plan.Bytes, -1)?, output, -1)?;
+    planning.Live(live, policy)?;
+    return Ok(live);
+}
+
+extend Layout<P> {
+    // Valida toda la receta y calcula los máximos sin reservar ni leer píxeles.
+    pub fn Estimate(self: view, steps: view Slice<Step>, layers: view Slice<Layer> = [], policy: view Policy = DefaultPolicy()) -> Result<Need<P>, TransformError> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        planning.Begin(policy, Len(steps), Len(layers))?;
+        let plan = planning.Check(self.area, steps, Len(layers), policy, false)?;
+        let live = Budget(self.area, layers, plan, plan.Output.Span(), policy)?;
+        return Ok(Need<P>(Layout<P>(plan.Output), plan.First, plan.Second, plan.Values, plan.Bytes, live, plan.Work));
+    }
+}
+
+fn TestEstimate() -> Result<(), TransformError> {
+    let src = Tight<Rgba8>(500, 680).OrErr(planning.Image(-1, Error.InvalidDimensions))?;
+    let logo = New<Rgba8>(32, 32).OrErr(planning.Image(-1, Error.InvalidDimensions))?;
+    let viewLogo = logo.AsView();
+    let layers: Array<Layer, length: 1> = [viewLogo.AsLayer()];
+    let steps: Array<Step, length: 5> = [Step.Orient(Orientation.Right), Step.Crop(Rect(40, 20, 640, 480)), Step.Resize(320, 240, Sampler.Area), Step.Over(0, 8, 8, 224), Step.Sharpen(2, 1.0, 0.5, Edge.Mirror)];
+    let need = src.Estimate(steps, layers)?;
+    AssertEq(need.FirstBytes(), 1360000);
+    AssertEq(need.SecondBytes(), 1228800);
+    AssertEq(need.Values(), 6405);
+    AssertEq(need.ScratchBytes(), 2640040);
+    AssertEq(need.LiveBytes(), 4311336);
+    AssertEq(need.Work(), 2343200);
+    return Ok(());
+}
+
+// Precondición de esta capa interior: receta admitida íntegramente. La ventana está
+// en coordenadas del destino completo, incluidas las fases de los interpoladores.
+fn Window(src: view geometry.Region, input: view Slice<U8>, dst: view geometry.Region, data: edit Slice<U8>, f: edit Slice<F64>, step: view Step, layers: view Slice<Layer>, space: view Space, v: view Rect) with no_alloc, no_io, no_block, no_suspend {
+    let linear = space == Space.LinearSrgb;
+    match step {
+        Step.Crop(r) => {
+            sampling.Copy(src, input, dst, edit data, v, r.X, r.Y);
+        },
+        Step.Orient(o) => {
+            sampling.Orient(src, input, dst, edit data, v, o);
+        },
+        Step.Resize(_, _, s) => {
+            sampling.Resize(src, input, dst, edit data, v, s, linear);
+        },
+        Step.Rotate(a, _, interp, edge) => {
+            sampling.Rotate(src, input, dst, edit data, v, a, interp, edge, linear);
+        },
+        Step.Convolve3(k, edge) => {
+            filters.Convolve(src, input, dst, edit data, v, k, edge, linear);
+        },
+        Step.Blur(r, sigma, edge) => {
+            filters.Gaussian(src, input, dst, edit data, v, edit f, r, sigma, -1.0, edge, linear);
+        },
+        Step.Sharpen(r, sigma, amount, edge) => {
+            filters.Gaussian(src, input, dst, edit data, v, edit f, r, sigma, amount, edge, linear);
+        },
+        Step.Invert or Step.Monochrome or Step.Levels(_, _) or Step.Over(_, _, _, _) => {
+            sampling.Copy(src, input, dst, edit data, v, 0, 0);
+            Local(dst, edit data, step, layers, space, v);
+        }
+    }
+}
+
+fn Local(dst: view geometry.Region, data: edit Slice<U8>, step: view Step, layers: view Slice<Layer>, space: view Space, v: view Rect) with no_alloc, no_io, no_block, no_suspend {
+    match step {
+        Step.Orient(o) => {
+            sampling.Flip(dst, edit data, o);
+        },
+        Step.Over(k, x, y, opacity) => {
+            color.Over(layers[k].area, layers[k].data, dst, edit data, v, x, y, opacity, space);
+        },
+        _ => {
+            color.Point(step, dst, edit data, v, space);
+        }
+    }
+}
+
+// Cada préstamo dura un paso. No se conservan vistas en Workspace.
+fn Execute(src: view geometry.Region, input: view Slice<U8>, steps: view Slice<Step>, target: view geometry.Region, data: edit Slice<U8>, scratch: edit Workspace, layers: view Slice<Layer>, space: view Space) with no_alloc, no_io, no_block, no_suspend {
+    if Len(steps) == 0 {
+        rows.Copy(target, edit data, src, input);
+        return;
+    }
+    var current = src;
+    for i in 0..<Len(steps) {
+        let step = steps[i];
+        let last = i == Len(steps) - 1;
+        var dst = target;
+        if not last {
+            let size = mapping.Dimensions(step, current.Width, current.Height);
+            dst = geometry.Region(src.Kind, src.Channels, size.X, size.Y, size.X * src.Channels, 0);
+        }
+        let v = Rect(0, 0, dst.Width, dst.Height);
+        let n = dst.Span();
+        if i == 0 {
+            if last {
+                Window(current, input, dst, edit data, edit scratch.f, step, layers, space, v);
+            } else {
+                Window(current, input, dst, edit scratch.a[0..<n], edit scratch.f, step, layers, space, v);
+            }
+        } else if i % 2 == 1 {
+            if last {
+                Window(current, scratch.a[0..<current.Span()], dst, edit data, edit scratch.f, step, layers, space, v);
+            } else {
+                Window(current, scratch.a[0..<current.Span()], dst, edit scratch.b[0..<n], edit scratch.f, step, layers, space, v);
+            }
+        } else if last {
+            Window(current, scratch.b[0..<current.Span()], dst, edit data, edit scratch.f, step, layers, space, v);
+        } else {
+            Window(current, scratch.b[0..<current.Span()], dst, edit scratch.a[0..<n], edit scratch.f, step, layers, space, v);
+        }
+        current = dst;
+    }
+}
+
+// Revalida los tamaños y escribe sólo los píxeles activos del destino prestado.
+pub fn RunInto<P: Pixel8 and Copy and SuspendSafe>(src: view View<P>, steps: view Slice<Step>, target: view Layout<P>, data: edit Slice<U8>, scratch: edit Workspace, layers: view Slice<Layer> = [], policy: view Policy = DefaultPolicy()) -> Result<(), TransformError> with no_alloc, no_io, no_block, no_suspend {
+    planning.Begin(policy, Len(steps), Len(layers))?;
+    if Len(data) < target.End() {
+        return Err(planning.Image(-1, Error.BufferTooShort));
+    }
+    let plan = planning.Check(src.layout.area, steps, Len(layers), policy, false)?;
+    let dst = plan.Output;
+    if target.Width() != dst.Width or target.Height() != dst.Height or target.Kind() != dst.Kind {
+        return Err(planning.Image(-1, Error.DimensionMismatch));
+    }
+    if target.Span() > policy.Limits.MaxBytes {
+        return Err(planning.Image(-1, Error.ByteLimit));
+    }
+    Budget(src.layout.area, layers, plan, target.Span(), policy)?;
+    if scratch.FirstBytes() < plan.First or scratch.SecondBytes() < plan.Second or scratch.Values() < plan.Values {
+        return Err(TransformError(-1, TransformCause.WorkspaceTooSmall));
+    }
+    Execute(src.layout.area, src.data, steps, target.area, edit data, edit scratch, layers, policy.Space);
+    return Ok(());
+}
+
+extend View<P> {
+    // Devuelve una imagen compacta independiente. Una receta vacía equivale a una copia.
+    pub fn Run(self: view, steps: view Slice<Step>, layers: view Slice<Layer> = [], policy: view Policy = DefaultPolicy()) -> Result<Buffer<P>, TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        let need = self.layout.Estimate(steps, layers, policy)?;
+        var scratch = NewWorkspace(need);
+        var data: Bytes = core.FillList(U8(0), need.output.ByteLen());
+        Execute(self.layout.area, self.data, steps, need.output.area, edit data, edit scratch, layers, policy.Space);
+        return Ok(Buffer<P>(need.output, move data));
+    }
+    // Ejecuta una receta de un paso.
+    pub fn Apply(self: view, step: view Step, layers: view Slice<Layer> = [], policy: view Policy = DefaultPolicy()) -> Result<Buffer<P>, TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        let steps: Array<Step, length: 1> = [step];
+        return self.Run(steps, layers, policy);
+    }
+    // Copia un rectángulo completamente contenido en la vista.
+    pub fn Crop(self: view, rect: view Rect, policy: view Policy = DefaultPolicy()) -> Result<Buffer<P>, TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        return self.Apply(Step.Crop(rect), [], policy);
+    }
+    // Permuta los píxeles sin cambiar sus bytes.
+    pub fn Orient(self: view, orientation: view Orientation, policy: view Policy = DefaultPolicy()) -> Result<Buffer<P>, TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        return self.Apply(Step.Orient(orientation), [], policy);
+    }
+    // Tamaño exacto y extensión por el borde. Nearest conserva los índices de máscara.
+    pub fn Resize(self: view, width: view I64, height: view I64, sampler: view Sampler, policy: view Policy = DefaultPolicy()) -> Result<Buffer<P>, TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        return self.Apply(Step.Resize(width, height, sampler), [], policy);
+    }
+    // Grados positivos en sentido horario. El centro geométrico se mantiene fijo.
+    pub fn Rotate(self: view, degrees: view F64, canvas: view Canvas, interpolation: view Interpolation, edge: view Edge, policy: view Policy = DefaultPolicy()) -> Result<Buffer<P>, TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        return self.Apply(Step.Rotate(degrees, canvas, interpolation, edge), [], policy);
+    }
+    // Compone top sobre la vista, recortando el cruce. Conserva el formato del fondo.
+    pub fn Over<Q: Pixel8 and Copy and SuspendSafe>(self: view, top: view View<Q>, x: view I64, y: view I64, opacity: view U8 = 255, policy: view Policy = DefaultPolicy()) -> Result<Buffer<P>, TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        let layers: Array<Layer, length: 1> = [top.AsLayer()];
+        return self.Apply(Step.Over(0, x, y, opacity), layers, policy);
+    }
+    // Luminancia del color recto, incluido el color oculto. Descarta alfa.
+    pub fn ToGray8(self: view, policy: view Policy = DefaultPolicy()) -> Result<Buffer<Gray8>, TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        let dst = planning.Conversion(self.layout.area, Format.Gray8, policy)?;
+        var data: Bytes = core.FillList(U8(0), dst.Span());
+        color.Convert(self.layout.area, self.data, dst, edit data, policy.Space);
+        return Ok(Buffer<Gray8>(Layout<Gray8>(dst), move data));
+    }
+    // Luminancia del color recto. Conserva el alfa o incorpora 255.
+    pub fn ToGrayAlpha8(self: view, policy: view Policy = DefaultPolicy()) -> Result<Buffer<GrayAlpha8>, TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        let dst = planning.Conversion(self.layout.area, Format.GrayAlpha8, policy)?;
+        var data: Bytes = core.FillList(U8(0), dst.Span());
+        color.Convert(self.layout.area, self.data, dst, edit data, policy.Space);
+        return Ok(Buffer<GrayAlpha8>(Layout<GrayAlpha8>(dst), move data));
+    }
+}
+
+extend Buffer<P> {
+    fn Direct(self: edit, steps: view Slice<Step>, layers: view Slice<Layer>, policy: view Policy) -> Result<(), TransformError> with no_alloc, no_io, no_block, no_suspend {
+        let src = self.layout.area;
+        let plan = planning.Check(src, steps, Len(layers), policy, true)?;
+        Budget(src, layers, plan, 0, policy)?;
+        let v = Rect(0, 0, src.Width, src.Height);
+        for step in steps {
+            Local(src, edit self.data, step, layers, policy.Space, v);
+        }
+        return Ok(());
+    }
+    // Una edición sin reserva. Las operaciones que necesitan otro destino dan NeedsOutput.
+    pub fn ApplyLocal(self: edit, step: view Step, layers: view Slice<Layer> = [], policy: view Policy = DefaultPolicy()) -> Result<(), TransformError> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        planning.Begin(policy, 1, Len(layers))?;
+        let steps: Array<Step, length: 1> = [step];
+        return edit self.Direct(steps, layers, policy);
+    }
+    // Valida antes de cambiar. Mantiene la lista si todos los pasos admiten edición directa.
+    pub fn Transform(self: edit, steps: view Slice<Step>, layers: view Slice<Layer> = [], policy: view Policy = DefaultPolicy()) -> Result<(), TransformError> with no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe {
+        planning.Begin(policy, Len(steps), Len(layers))?;
+        for step in steps {
+            if not planning.IsLocal(step) {
+                let next = self.AsView().Run(steps, layers, policy)?;
+                self = move next;
+                return Ok(());
+            }
+        }
+        return edit self.Direct(steps, layers, policy);
+    }
+}
+
+// Escribe F32((byte − media) × escala), calculado en F64. Incluye el canal alfa.
+pub fn ChannelsInto<P: Pixel8 and Copy and SuspendSafe>(src: view View<P>, dst: edit Slice<F32>, order: view ChannelOrder, means: view Slice<F32>, scales: view Slice<F32>, policy: view Policy = DefaultPolicy()) -> Result<(), TransformError> with no_alloc, no_io, no_block, no_suspend {
+    planning.Channels(src.layout.area, Len(dst), means, scales, policy)?;
+    color.Export(src.layout.area, src.data, edit dst, order, means, scales);
     return Ok(());
 }

@@ -1,0 +1,346 @@
+// Un proceso por trabajo. La salida del último ciclo sigue viva hasta la señal F.
+
+use std.cli;
+use std.console;
+use std.core;
+use std.fs;
+use std.math;
+use std.parse;
+use std.test;
+use std.time;
+use image.Pixel8;
+use image.Step;
+use image.Sampler;
+use image.Rect;
+use image.Rgba8;
+use image.TransformError;
+
+struct Job {
+    id: String;
+    w: I64;
+    h: I64;
+    b: I64;
+    width: I64;
+    height: I64;
+    fresh: Bool;
+}
+
+fn JobFor(id: view String) -> Job {
+    return match id {
+        "r" => {
+            value: Job(id, 1024, 768, 4, 768, 1024, true);
+        },
+        "g" => {
+            value: Job(id, 320, 180, 1, 1280, 720, true);
+        },
+        "b" => {
+            value: Job(id, 512, 384, 3, 1024, 768, true);
+        },
+        "c" => {
+            value: Job(id, 1920, 1080, 2, 1280, 720, false);
+        },
+        "a" => {
+            value: Job(id, 1920, 1080, 1, 480, 270, false);
+        },
+        "p" => {
+            value: Job(id, 512, 384, 4, 512, 384, true);
+        },
+        "i" => {
+            value: Job(id, 1920, 1080, 4, 1920, 1080, false);
+        },
+        "k" => {
+            value: Job(id, 1024, 768, 3, 1024, 768, false);
+        },
+        "u" => {
+            value: Job(id, 1280, 720, 1, 1280, 720, false);
+        },
+        "q" => {
+            value: Job(id, 1280, 720, 1, 1280, 720, true);
+        },
+        "t" => {
+            value: Job(id, 640, 480, 3, 640, 480, false);
+        },
+        "h" => {
+            value: Job(id, 384, 512, 4, 512, 384, true);
+        },
+        "x" => {
+            value: Job(id, 257, 129, 2, 284, 199, false);
+        },
+        "z" => {
+            value: Job(id, 257, 129, 4, 321, 181, true);
+        },
+        _ => {
+            Fail("Trabajo desconocido");
+        }
+    };
+}
+
+fn Barrier(mark: view String, check: view Bool) {
+    if not check {
+        test.Value(console.Println(mark));
+        AssertEq(test.Value(console.ReadLine()), Some("GO"));
+    }
+}
+
+fn Input(w: view I64, h: view I64, b: view I64, gap: view I64, seed: view I64) -> Bytes {
+    let stride = w * b + gap;
+    let prefix = if gap == 0 then 0 else 3;
+    let n = if gap == 0 then stride * h else stride * h - 1;
+    var data = core.FillList(U8(173), n);
+    for y in 0..<h {
+        let start = prefix + y * stride;
+        for x in 0..<w {
+            for c in 0..<b {
+                data[start + x * b + c] = (17 * x + 37 * y + 53 * c + 11 + seed).WrappingU8();
+            }
+        }
+    }
+    return move data;
+}
+
+// Los coeficientes son argumentos de la operación. La validación ocurre en cada llamada.
+fn Steps(j: view Job) -> Array<Step, length: 5> {
+    var seq: Array<Step, length: 5> = core.FillArray(Step.Invert);
+    seq[0] = match j.id {
+        "r" or "h" => {
+            value: Step.Orient(image.Orientation.Right);
+        },
+        "g" => {
+            value: Step.Resize(j.width, j.height, Sampler.Nearest);
+        },
+        "b" => {
+            value: Step.Resize(j.width, j.height, Sampler.Bilinear);
+        },
+        "c" => {
+            value: Step.Crop(Rect(319, 179, j.width, j.height));
+        },
+        "a" => {
+            value: Step.Resize(j.width, j.height, Sampler.Area);
+        },
+        "p" => {
+            value: Step.Over(0, 0, 0, 255);
+        },
+        "k" => {
+            value: Step.Convolve3([0.0, 0.125, 0.0, 0.125, 0.5, 0.125, 0.0, 0.0, 0.125], image.Edge.Mirror);
+        },
+        "u" => {
+            value: Step.Blur(3, 1.0, image.Edge.Mirror);
+        },
+        "q" => {
+            value: Step.Sharpen(3, 1.0, 0.5, image.Edge.Mirror);
+        },
+        "x" => {
+            value: Step.Rotate(17.0, image.Canvas.Expand, image.Interpolation.Bilinear, image.Edge.Zero);
+        },
+        "z" => {
+            value: Step.Resize(j.width, j.height, Sampler.Lanczos3);
+        },
+        _ => {
+            value: Step.Invert;
+        }
+    };
+    if j.id == "h" {
+        seq[1] = Step.Crop(Rect(128, 96, 256, 192));
+        seq[2] = Step.Resize(512, 384, Sampler.Nearest);
+        seq[3] = Step.Over(0, 0, 0, 255);
+    }
+    return seq;
+}
+
+fn Sample(j: view Job, out: view Bytes, tensor: view List<F32>, offset: view I64) -> U64 {
+    if j.id == "t" {
+        return U64(math.Bits32(tensor[offset % Len(tensor)]));
+    }
+    let row = j.width * j.b;
+    let i = offset % (row * j.height);
+    let k = if j.id == "c" then 5 + i + 13 * (i / row) else i;
+    return U64(out[k]);
+}
+
+// Para F32 se escribe por bloques pequeños en el mismo orden LE que los demás motores.
+fn Dump(prefix: view String, src: view Bytes, top: view Bytes, out: view Bytes, tensor: view List<F32>) {
+    test.Value(fs.WriteBytes("{prefix}s", src));
+    if Len(top) > 0 {
+        test.Value(fs.WriteBytes("{prefix}l", top));
+    }
+    if Len(out) > 0 {
+        test.Value(fs.WriteBytes("{prefix}d", out));
+    }
+    if Len(tensor) > 0 {
+        var block: Bytes = [];
+        edit block.Reserve(16384);
+        test.Value(fs.WriteBytes("{prefix}d", block));
+        for value in tensor {
+            let bits = math.Bits32(value);
+            for n in 0..<4 {
+                edit block.Push(bits.ShiftRight(n * 8).WrappingU8());
+            }
+            if Len(block) == 16384 {
+                test.Value(fs.AppendBytes("{prefix}d", block));
+                edit block.Clear();
+            }
+        }
+        if Len(block) > 0 {
+            test.Value(fs.AppendBytes("{prefix}d", block));
+        }
+    }
+}
+
+fn Local(j: view Job, n: view I64, check: view Bool) -> Result<(), TransformError> {
+    let bytes = Input(j.w, j.h, j.b, 0, 0);
+    var owner = test.Value(image.Adopt<Rgba8>(j.w, j.h, move bytes));
+    Barrier("P", check);
+    edit owner.ApplyLocal(Step.Invert)?;
+    Barrier("W", check);
+    let warm = move owner.IntoBytes();
+    let first = warm[0];
+    test.Value(fs.WriteBytes("ws", warm));
+    owner = test.Value(image.Adopt<Rgba8>(j.w, j.h, move warm));
+    edit owner.ApplyLocal(Step.Invert)?;
+    Barrier("E", check);
+    Barrier("S", check);
+    var sum = U64(0);
+    let start = time.Ticks();
+    for i in 0..<n {
+        edit owner.ApplyLocal(Step.Invert)?;
+        let current = owner.AsView();
+        let index = (31 * i + 7) % (j.w * j.h * j.b);
+        let line = test.Value(current.Row(index / (j.w * j.b)));
+        sum += U64(line[index % Len(line)]);
+    }
+    let elapsed = time.Ticks() - start;
+    Barrier("F", check);
+    let data = move owner.IntoBytes();
+    test.Value(fs.WriteBytes("fs", data));
+    Print("{n} {elapsed} {first} {sum} {Len(data)} {data.Capacity()} 0 0 0 0 0 0 0 0");
+    return Ok(());
+}
+
+fn Destination<P: Pixel8 and Copy and SuspendSafe>(j: view Job, src: view image.View<P>, target: view image.Layout<P>, data: edit Bytes, tensor: edit List<F32>, scratch: edit image.Workspace) -> Result<(), TransformError> with no_alloc, no_io, no_block, no_suspend {
+    if j.id == "t" {
+        let means: Array<F32, length: 3> = core.FillArray(F32(0));
+        let scales: Array<F32, length: 3> = core.FillArray(F32(1) / F32(255));
+        return image.ChannelsInto(src, edit tensor, image.ChannelOrder.Chw, means, scales);
+    }
+    let seq = Steps(j);
+    return image.RunInto(src, seq[0..<1], target, edit data, edit scratch);
+}
+
+fn Batch<P: Pixel8 and Copy and SuspendSafe>(j: view Job, n: view I64, check: view Bool, input: view Bytes, top: view Bytes, src: view image.View<P>, layers: view Slice<image.Layer>) -> Result<(), TransformError> {
+    var p = image.DefaultPolicy();
+    if j.id == "z" {
+        p.Space = image.Space.LinearSrgb;
+    }
+    let seq = Steps(j);
+    let count = if j.id == "h" then 5 else 1;
+    let steps: Slice<Step> = seq[0..<count];
+    let need = src.Info().Estimate(steps, layers, p)?;
+    let target = if j.id == "c" then test.Value(image.Strided<P>(j.width, j.height, j.width * j.b + 13, 5)) else need.Output();
+    AssertEq(target.Width(), j.width);
+    AssertEq(target.Height(), j.height);
+    let length = if j.fresh or j.id == "t" then 0 else target.End() + (if j.id == "c" then 7 else 0);
+    var data = core.FillList(U8(173), length);
+    var tensor = core.FillList(F32(0), if j.id == "t" then j.width * j.height * j.b else 0);
+    var scratch = if j.fresh then image.EmptyWorkspace() else image.NewWorkspace(need);
+    Barrier("P", check);
+    if check and j.id == "h" {
+        for k in 1..<5 {
+            let stage = src.Run(steps[0..<k], layers, p)?;
+            let raw = move stage.IntoBytes();
+            test.Value(fs.WriteBytes("step{k}", raw));
+        }
+    }
+    if j.fresh {
+        let output = src.Run(steps, layers, p)?;
+        data = move output.IntoBytes();
+    } else {
+        Destination(j, src, target, edit data, edit tensor, edit scratch)?;
+    }
+    Barrier("W", check);
+    let first = Sample(j, data, tensor, 0);
+    Dump("w", input, top, data, tensor);
+    if j.fresh {
+        data = [];
+    } else {
+        for edit value in data {
+            value = 173;
+        }
+        for edit value in tensor {
+            value = F32(0);
+        }
+    }
+    Barrier("E", check);
+    Barrier("S", check);
+    var sum = U64(0);
+    let start = time.Ticks();
+    for i in 0..<n {
+        if j.fresh {
+            data = [];
+            let output = src.Run(steps, layers, p)?;
+            data = move output.IntoBytes();
+        } else {
+            Destination(j, src, target, edit data, edit tensor, edit scratch)?;
+        }
+        sum += Sample(j, data, tensor, 31 * i + 7);
+    }
+    let elapsed = time.Ticks() - start;
+    Barrier("F", check);
+    Dump("f", input, top, data, tensor);
+    let lengthOut = Len(data) + Len(tensor);
+    let capacity = if j.id == "t" then tensor.Capacity() else data.Capacity();
+    Print("{n} {elapsed} {first} {sum} {Len(input)} {input.Capacity()} {Len(top)} {top.Capacity()} {lengthOut} {capacity} {scratch.FirstBytes()} {scratch.SecondBytes()} {scratch.Values()} 0");
+    return Ok(());
+}
+
+fn WithInput<P: Pixel8 and Copy and SuspendSafe>(j: view Job, n: view I64, check: view Bool) -> Result<(), TransformError> {
+    let crop = j.id == "c";
+    let input = Input(j.w, j.h, j.b, if crop then 11 else 0, 0);
+    let shape = if crop then test.Value(image.Strided<P>(j.w, j.h, j.w * j.b + 11, 3)) else test.Value(image.Tight<P>(j.w, j.h));
+    let src = test.Value(shape.Bind(input));
+    if j.id == "p" or j.id == "h" {
+        let top = Input(512, 384, 4, 0, 71);
+        let layout = test.Value(image.Tight<Rgba8>(512, 384));
+        let front = test.Value(layout.Bind(top));
+        let layers: Array<image.Layer, length: 1> = [front.AsLayer()];
+        return Batch(j, n, check, input, top, src, layers);
+    }
+    return Batch(j, n, check, input, [], src, []);
+}
+
+fn Main() -> Result<(), TransformError> {
+    let id = cli.Get(0).Or("");
+    if id == "" {
+        return TestSmall();
+    }
+    let j = JobFor(id);
+    let n = test.Value(parse.I64(cli.Get(1).Or("1")));
+    let check = cli.Get(2).Or("check") == "check";
+    Barrier("A", check);
+    Barrier("B", check);
+    if id == "i" {
+        return Local(j, n, check);
+    }
+    match j.b {
+        1 => {
+            return WithInput<image.Gray8>(j, n, check);
+        },
+        2 => {
+            return WithInput<image.GrayAlpha8>(j, n, check);
+        },
+        3 => {
+            return WithInput<image.Rgb8>(j, n, check);
+        },
+        _ => {
+            return WithInput<Rgba8>(j, n, check);
+        }
+    }
+}
+
+fn TestSmall() -> Result<(), TransformError> {
+    let data = Input(2, 2, 3, 0, 0);
+    let src = test.Value(image.Tight<image.Rgb8>(2, 2));
+    let v = test.Value(src.Bind(data));
+    let output = v.Resize(4, 4, Sampler.Bilinear)?;
+    AssertEq(test.Value(output.AsView().Get(1, 1)).R, U8(25));
+    return Ok(());
+}

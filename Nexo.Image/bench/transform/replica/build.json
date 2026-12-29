@@ -1,0 +1,208 @@
+{
+  "revision": "6716196dc33609c3463b06a413426bb8f680ae84",
+  "nexo": "4badaa41d921902731fe644de9a8f8d27aefe680",
+  "versions": {
+    "nexo": "nexo 0.9.0",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+    "g++": "g++ (Debian 14.2.0-19) 14.2.0",
+    "opencv": "4.10.0 1 0 SSE SSE2 *SSE4.1 *SSE4.2 *FP16 *AVX *AVX2 *AVX512-SKX",
+    "python": "3.12.14",
+    "numpy": "2.3.5"
+  },
+  "nexo_exe": "42b99e4ad49159a7bf0f28cb6f775b11408a05d7eed3b063744931e225f43ea0",
+  "emitted": {
+    "Gray8": {
+      "calls": [
+        "_Gray8_Run(",
+        "_Destination_Gray8(",
+        "_Sample("
+      ],
+      "sha256": "d92b66890aff43931a8f3b922027051115ad512dc23d8e8414b67e1329ed9097"
+    },
+    "GrayAlpha8": {
+      "calls": [
+        "_GrayAlpha8_Run(",
+        "_Destination_GrayAlpha8(",
+        "_Sample("
+      ],
+      "sha256": "743ea2b39c9acbd86877c22c4b0e196c8743fa7d869973c5fe92c8d84d548e0e"
+    },
+    "Rgb8": {
+      "calls": [
+        "_Rgb8_Run(",
+        "_Destination_Rgb8(",
+        "_Sample("
+      ],
+      "sha256": "80c8061a866dfde98f9793fa6fd03d83dac7c73d4a8d0f1c0a029cb8384ef00e"
+    },
+    "Rgba8": {
+      "calls": [
+        "_Rgba8_Run(",
+        "_Destination_Rgba8(",
+        "_Sample("
+      ],
+      "sha256": "9a23d9e3a75caefe08d3d898505f8f046fbd541fde4ce538ef8608e32e5b0207"
+    },
+    "local": {
+      "calls": [
+        "_ApplyLocal("
+      ],
+      "sha256": "bcbf22f6cccd79662cf771574497662643f229496371d521e78296207d5755ae"
+    }
+  },
+  "flags": {
+    "N": [
+      "--no-hot",
+      "--stack",
+      "8"
+    ],
+    "R": [
+      "cargo",
+      "build",
+      "--release",
+      "--locked",
+      "--offline"
+    ],
+    "O": [
+      "g++",
+      "-std=c++17",
+      "-O3",
+      "-DNDEBUG",
+      "opencv.cpp",
+      "-l:libopencv_core.so.410",
+      "-l:libopencv_imgproc.so.410"
+    ]
+  },
+  "sources": {
+    "bench/launch.c": "650b1798ce2ba4f1663c4eff65f61dc9a6d78f4015cd9b843c03cff821daeee1",
+    "bench/rust/Cargo.lock": "b153664fe74bd2068c45c9c878eb6855aa2400ed4bdf0f70eeeeaacbd6beb6da",
+    "bench/transform/analysis.py": "9e6117050ad7a19182e0da49996172fa27ec96b1bfd34227ea5a269035655b7a",
+    "bench/transform/archive.py": "789b2e7e02d1f4a1a3206394392e861deab14a8d65c65ba9b9b280872f8f2b22",
+    "bench/transform/build.py": "375163e27b47b3898254d1ae93bb157b273a68ee4a382a87e221cda929709625",
+    "bench/transform/design.py": "5b51788190e0a4f55f7b7965ed66732279672482b3501cdc27f260e08262f199",
+    "bench/transform/diagnosis.py": "16dfd6106b8f920277b6e5937ac507adf600c290c5b6990c1f0d97e88cdfdc5a",
+    "bench/transform/model.py": "50316332b12a421579eb4a116b07fb99859b474eff420ffea4c8d21f484213ef",
+    "bench/transform/nexo/main.n": "37ae09b1c65639e582856894dcaa3939f208b6fc2eac8c1b900129d4db0bd18b",
+    "bench/transform/nexo/nexo.lock": "b9af689782b3fb6baface84f10f25ae7c80524650fb78c6af6a26ec43372bc69",
+    "bench/transform/nexo/nexo.toml": "3aab657c2a4a423da52d31ca31091d6aba2d4a40791402e3077c7a58546cd760",
+    "bench/transform/opencv.cpp": "c8ba0b473a31453fa57eec61a93ade97254e1b53351bee7f26d1ce39bf049f32",
+    "bench/transform/record.py": "d02cf5bcf976d481ea257cecc24aff13cdab35e05ad82466a82523ce7e9dcab1",
+    "bench/transform/run.py": "d73a9415a11230af2afe6d2db86f0c79021617607b2c83ca8cf5d7ba1da8d728",
+    "bench/transform/rust/Cargo.lock": "b153664fe74bd2068c45c9c878eb6855aa2400ed4bdf0f70eeeeaacbd6beb6da",
+    "bench/transform/rust/Cargo.toml": "496075c7cf016b9c03c10c99a27c533393162a94b7099997304ce80533e67b82",
+    "bench/transform/rust/src/main.rs": "32584fdf9880180109d700415f2060f6dcb6362dba76e816552cd6e4883eaa11",
+    "bench/transform/verify.py": "fa20a515b698ba0152b90dfee674bbf64cb88e6d813791c542bce9f25ec7144f",
+    "color.n": "9fa2daaca1ee34eb50362c0304e9063863229229de49919e25bcc593b98f239b",
+    "docs/propuesta-02.md": "0e760cd63ffe2c3a63186ae11a6b3d357248f542d07b740d5d30990d46549149",
+    "filters.n": "b944818c95f04ba7af8ca19233845c0672676271fffaa7114e5152c9cf6abd42",
+    "geometry.n": "be0523dd87ac969e1d34c1e933be63066598da08d2497e320c98393e81e36989",
+    "image.n": "6e1755552927d4a30a2a28781c36c7c084bb8cc5dd7980d6c22a9aa654cd9b7d",
+    "interior.n": "f26a0194c349fc5e6a4073318f1c0f791cc43a5e34ebb77ac4bc0ac16de98c1c",
+    "mapping.n": "d43eeb575b08822b23b4d92d8162094b2269193a23eea021f7541bf8bf7e688f",
+    "nexo.toml": "783b9ed6368773134153e3899da52f346975691231159ca4eeda2d385eaa8896",
+    "planning.n": "4b03b3a8e0b626563ec3da6179ce6f4f1b566914628c417aab91fa66110fb80f",
+    "rational.n": "e72c5e3a4fa1bf61d3715048931a3dc29d28850d0d2b53dc241164dd9801cf2f",
+    "rows.n": "12821fbc5a1e5968545ed80860e583a5f785fe5286a7328a6d02df40cbb99174",
+    "sampling.n": "ed42a59ac1167116940f829ae753c9557fbf571ca5787586ced535a8f81505a8",
+    "tests/requirements.txt": "2f0dfc40470da07b901758d66a728e358a258629f67134b51c63265c506a96ec",
+    "tests/transform/cases.py": "6a444968ede1ecdc8b3bdb3e2bb3660710b39262d2c12af5c4393bdcc86dd003",
+    "tests/transform/numeric.n.txt": "57900911428056287c66817e343bd2c1f8171aa378c79bc129537adfb45678a3",
+    "tests/transform/oracle.py": "f6c376beffa31061e0bdb6bcfca8b21a82249a4e9bb507998d0581613739d97d"
+  },
+  "libraries": {
+    "libm.so.6": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+    "libc.so.6": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92",
+    "libgcc_s.so.1": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af",
+    "libopencv_core.so.410": "f858246820b4cfa078c0c0776ac08d56d2e664c7be89fd214b3dfe777bfab2fe",
+    "libopencv_imgproc.so.410": "423afee50896b6f58c477d1696f973adc8c9dcd9cf3e9efdffedf0b8f89b234e",
+    "libstdc++.so.6": "972bb2a18b71140dab0240f8a1f68ab3fb1d56bcd4c4f824a91b70888faf5a00",
+    "libz.so.1": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+    "libGLX.so.0": "6b9525981881bb388b8726c8862d2ac5c2484e81328738d924415692d873018c",
+    "liblapack.so.3": "7efae004d2cafae3d37c7690bbf3c1ad9e4cd01db01c125755d2db74f7a565b1",
+    "libblas.so.3": "2b3fdbf8e9daa85ce62e449b9738cad4c8b50ba220342f51501c9ade19670895",
+    "libtbb.so.12": "134b73cd640bf9ae6b8b7e266332a421bd19f892ce428032b4c173eefeecde0c",
+    "libGLdispatch.so.0": "890baeef03fd73560a2fde85ebe9fb49ca3e90686923c5ee22101b28ec8ee7aa",
+    "libX11.so.6": "b03e563b316b8b53c7988f0ee91d6656cc425538e00947a8b14482d179e80099",
+    "libgfortran.so.5": "d1c716d10039872bb5481b921d2142577c7873cad4d8d9f09028231aa7e42127",
+    "libxcb.so.1": "a1cde2cec9b7b8b38e4cca450c55c63651efb80a2458d76964b56b763043f533",
+    "libXau.so.6": "4275ec5b14bec21770c44447b3a52977e211c7ba08745008f3a1783878e091bb",
+    "libXdmcp.so.6": "761409b24c818719f8c8a2a64a61c8ac6a3067f3d8882485dca64a98d7500040"
+  },
+  "cargo": [
+    {
+      "name": "autocfg",
+      "version": "1.5.2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
+    },
+    {
+      "name": "bytemuck",
+      "version": "1.25.2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
+    },
+    {
+      "name": "byteorder-lite",
+      "version": "0.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "8f1fe948ff07f4bd06c30984e69f5b4899c516a3ef74f34df92a2df2ab535495"
+    },
+    {
+      "name": "image",
+      "version": "0.25.10",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104",
+      "dependencies": [
+        "bytemuck",
+        "byteorder-lite",
+        "moxcms",
+        "num-traits"
+      ]
+    },
+    {
+      "name": "image-check",
+      "version": "0.1.0",
+      "dependencies": [
+        "image"
+      ]
+    },
+    {
+      "name": "moxcms",
+      "version": "0.8.2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "c43bc72de2af4ccf9054523f29f90a5d5358c7fa55b10cbed92de2208ba71191",
+      "dependencies": [
+        "num-traits",
+        "pxfm"
+      ]
+    },
+    {
+      "name": "num-traits",
+      "version": "0.2.19",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "dependencies": [
+        "autocfg"
+      ]
+    },
+    {
+      "name": "pxfm",
+      "version": "0.2.5",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "740e594f0899d249fa3a476bb2bdb6e1854ab64aa7729113a19b16db138a0a1c"
+    }
+  ],
+  "headers": "2790a12791e6d542d2ac75b781b6b7f1ef4c8fd0d0b17d8cdaec1f966b32a805",
+  "sha256": {
+    "N": "9caf4117574a220126316896f3ca249be4a227b2c6f0cc39daa125b0e5a1697c",
+    "R": "ab2a4e4171c2c25470348e5c250c70d3371ab109a5f5c145ec1c5f68cc7de22c",
+    "O": "17789866252a16a958aa84f30f3452f3b6c6a5e7747997b905975cce435b2ac7",
+    "launch": "a3b1a410d53a0c31d7480eb4fd9868404eec205cf1f6c80d8b40a7a6c1fdec62",
+    "nexo.c": "177c2b1dceefc487cffa870eb7207e24404a13e72c09ca7d17f3690263d3568b",
+    "launch.c": "72452972d963ee22da21bf3d42d9bf91cf946d0eaab9ef28ab5b1e193d44b2b5",
+    "manifest.csv": "1ee8d863335be332b2e2c7d72ebb9cd02e497fb1233230610e10e818672b23bb",
+    "check.json": "7342675f0ba50a7a2173a634f3ff1cfb274066d96c49dbb26d2d5fc19d40961e"
+  }
+}
