@@ -1,0 +1,21 @@
+
+extend Ranker {
+    pub fn CapacityBytes(self: view) -> I64 with no_io,no_block,no_suspend {
+        var result = 8 * self.positions.Capacity();
+        for col in self.values.Columns {
+            result += 8*(col.Ints.Capacity()+col.Reals.Capacity()) + col.Flags.Capacity();
+            result += col.Bytes.Capacity() + col.Bits.Capacity() + 4*col.Offsets.Capacity();
+        }
+        return result;
+    }
+
+    pub fn HeapSize(self: view) -> Array<I64,length:3> with no_io,no_block,no_suspend {
+        var capacity = 0;
+        var live = 0;
+        for item in self.heap {
+            capacity += item.text.Capacity();
+            live += item.text.Len();
+        }
+        return [self.heap.Len(),live,capacity];
+    }
+}

@@ -1,0 +1,47 @@
+"""Reanuda la primera serie sin control final sin cambiar run.py ni las series válidas."""
+import sys,os,pathlib,shutil,datetime
+sys.path.insert(0,'bench')
+import run
+from verify_results import compare_control,inspect
+from fixtures import checked
+T=pathlib.Path(os.environ['T'])
+root=run.folder('csv',run.SEED)
+ref=pathlib.Path(os.environ['NEXO_REF'])
+source=run.source_dir(ref)
+path=run.RESULTS/'csv-6400000.json'
+report=run.fetch(path)
+env=run.environment('csv',run.SEED,ref)
+date=env.pop('date')
+assert env=={k:v for k,v in report['environment'].items() if k!='date'}
+assert report['complete'] is False and 'failure' not in report
+assert run.fetch(root/'manifest.json')==report['manifest']
+assert run.fetch(root/'oracle.json')==report['oracle']
+assert run.fingerprint([root/'one.csv'])==report['checks']['one']
+shards=sorted((root/'shards').glob('*.csv'))
+assert len(shards)==64 and checked('csv',shards,run.SEED)==report['manifest']['inputs']['csv']
+for f in shards:assert run.fingerprint([f])['sha256']==report['manifest']['files'][f.name]['sha256']
+for k,v in report['oracle']['outputs'].items():assert checked(k,[root/k],run.SEED)==v
+assert run.BIN.exists()
+assert [(s['case'],s['workers']) for s in report['series']]==[('C1',1),('C2',1)]
+for record in report['series']:
+ assert record['valid'] and len(record['samples'])==30
+ compare_control(record)
+ for sample in record['samples']:assert sample['output']==report['oracle']['outputs'][record['case']]
+shutil.copyfile(path,T/'phase4-6400000-before-resume.json')
+log=(T/'phase4-6400000.log').read_text()
+seen=[l for l in log.splitlines() if l.startswith('C3 ')]
+assert len(seen)==14
+report['interruptions']=[dict(case='C3',workers=1,resumed_utc=date,completed_stdout=seen,
+   reason='Interrupción de la sesión sin control final ni muestras persistidas de C3. Se conservan C1 y C2 y se repite C3 desde el calentamiento.',
+   binary=run.fingerprint([run.BIN]),recovery_script=run.fingerprint([pathlib.Path(__file__)]))]
+run.save(path,report)
+try:
+ for case,threads,engines,repeats in [('C3',1,run.ENGINES,5),('C4',1,run.ENGINES,5),('C2',4,run.ENGINES[:3],5),('C2one',1,['data'],3)]:
+    run.series(source,root,case,engines,threads,repeats,report,path)
+ report['complete']=True
+except BaseException as e:
+ report['failure']=str(e);raise
+finally:
+ run.save(path,report)
+inspect(path,"csv",run.SEED)
+print('Reanudación completa y verificada.')

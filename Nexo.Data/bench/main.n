@@ -1,0 +1,418 @@
+// Perfil sintético C. El cronómetro abarca todas las aperturas y la salida cerrada.
+
+use std.app;
+use std.cli;
+use std.fs;
+use std.time;
+use std.task;
+use std.map;
+use std.parse;
+use std.core;
+
+fn Schema() -> List<data.Field> {
+    var fields: List<data.Field> = [];
+    for name in ["id", "account", "ts", "region", "product", "amount", "status", "channel", "merchant", "note"] {
+        let k = if fields.Len() < 7 then data.Kind.Int else data.Kind.Text;
+        edit fields.Push(data.Field(name, k, false));
+    }
+    return move fields;
+}
+
+fn Path(dir: view String, i: view I64) -> String {
+    return "{dir}/shard{if i < 10 then "00" else "0"}{i}.csv";
+}
+
+// cli.Exit y el último detalle de E/S son estado del proceso. Las tareas
+// devuelven la ruta y la causa por valor mientras haya trabajo concurrente.
+enum Failure {
+    Data(String, data.Error),
+    Io(String, I64),
+    Invalid(String)
+}
+
+fn Checked<T>(r: move Result<T, data.Error>, file: view String) -> Result<T, Failure> from(r) {
+    match move r {
+        Ok(move v) => {
+            return Ok(move v);
+        },
+        Err(move e) => {
+            return Err(Failure.Data(file, move e));
+        }
+    }
+}
+
+fn Io<T>(r: move Result<T, I64>, file: view String) -> Result<T, Failure> from(r) {
+    match move r {
+        Ok(move v) => {
+            return Ok(move v);
+        },
+        Err(code) => {
+            return Err(Failure.Io(file, code));
+        }
+    }
+}
+
+// Solo Main forma el diagnóstico final, después de abandonar la región.
+fn Report(failure: view Failure) -> I64 {
+    match failure {
+        Failure.Data(file, e) => {
+            return cli.Exit(2, "{file} {e}");
+        },
+        Failure.Io(file, code) => {
+            return cli.Exit(1, "{app.Describe(code)}: {file} ({code})");
+        },
+        Failure.Invalid(message) => {
+            return cli.Exit(2, message);
+        }
+    }
+}
+
+struct Worker {
+    case: String;
+    fields: List<data.Field>;
+    projection: List<String>;
+    predicates: List<data.Predicate>;
+    limits: data.Limits;
+    sums: List<I64>;
+    groups: Option<data.Groups>;
+    sorter: Option<data.Sorter>;
+    capacity: I64;
+}
+
+fn NewWorker(which: view String, limits: view data.Limits, path: view String) -> Result<Worker, Failure> {
+    let fields = Schema();
+    var projection: List<String> = [];
+    var predicates: List<data.Predicate> = [];
+    var groups: Option<data.Groups> = None;
+    var sorter: Option<data.Sorter> = None;
+    if which.StartsWith("C2") {
+        projection = ["product", "amount"];
+        predicates = [data.Predicate("status", data.Op.Eq, data.Value.Int(1)), data.Predicate("amount", data.Op.Ge, data.Value.Int(0))];
+        groups = Some(Checked(data.NewGroups([fields[4], fields[5]], ["product"], "amount", limits), path)?);
+    } else if which == "C3" or which == "C4" {
+        projection = ["id", "amount"];
+        let order = [data.SortKey("amount", true, false), data.SortKey("id", false, false)];
+        let take = if which == "C4" then Some(100) else None;
+        sorter = Some(Checked(data.NewSort([fields[0], fields[5]], order, take, limits), path)?);
+    } else if which != "C1" {
+        return Err(Failure.Invalid("Caso desconocido."));
+    }
+    return Ok(Worker(which, move fields, move projection, move predicates, limits, core.FillList(0, 11), move groups, move sorter, 0));
+}
+
+fn Integer(block: view data.Batch, row: view I64, col: view I64, path: view String) -> Result<I64, Failure> {
+    match block.Int(row, col) {
+        Err(move e) => {
+            return Err(Failure.Data(path, move e));
+        },
+        Ok(Some(n)) => {
+            return Ok(n);
+        },
+        Ok(None) => {
+            return Err(Failure.Invalid("{path} entero nulo inesperado."));
+        }
+    }
+}
+
+fn Reduce(sums: edit List<I64>, block: view data.Batch, path: view String) -> Result<(), Failure> {
+    sums[0] += block.Len();
+    for col in 0..<7 {
+        var sum = 0;
+        for row in 0..<block.Len() {
+            sum += Integer(block, row, col, path)?;
+        }
+        sums[col + 1] += sum;
+    }
+    for col in 7..<10 {
+        var sum = 0;
+        for row in 0..<block.Len() {
+            match block.TextBytes(row, col) {
+                Err(move e) => {
+                    return Err(Failure.Data(path, move e));
+                },
+                Ok(Some(bytes)) => {
+                    sum += Len(bytes);
+                },
+                Ok(None) => {
+                    return Err(Failure.Invalid("{path} texto nulo inesperado."));
+                }
+            }
+        }
+        sums[col + 1] += sum;
+    }
+    return Ok(());
+}
+
+extend Worker {
+    fn Add(self: edit, input: move Option<data.Batch>, path: view String) -> Result<(), Failure> {
+        match move input {
+            Some(move block) => {
+                match edit self.groups {
+                    Some(edit g) => {
+                        return Checked(edit g.Add(block), path);
+                    },
+                    None => {}
+                }
+                match edit self.sorter {
+                    Some(edit s) => {
+                        return Checked(edit s.Add(move block), path);
+                    },
+                    None => {}
+                }
+                Reduce(edit self.sums, block, path)?;
+            },
+            None => {}
+        }
+        return Ok(());
+    }
+
+    fn Read(self: edit, path: view String, bytes: edit Bytes) -> Result<(), Failure> {
+        var file = Io(fs.OpenRead(path), path)?;
+        var reader = Checked(data.NewCsv(self.fields, self.projection, self.predicates, data.DefaultOptions(), self.limits), path)?;
+        while Io(edit file.Read(edit bytes, most: 65536), path)? > 0 {
+            if bytes.Capacity() > self.capacity {
+                self.capacity = bytes.Capacity();
+            }
+            var at = 0;
+            while at < bytes.Len() {
+                let step = Checked(edit reader.Feed(bytes[at..<bytes.Len()]), path)?;
+                at += step.Consumed;
+                edit self.Add(move step.Block, path)?;
+            }
+        }
+        edit self.Add(Checked(edit reader.Finish(), path)?, path)?;
+        return Ok(());
+    }
+
+    fn Totals(self: edit, path: view String) -> Result<data.Batch, Failure> {
+        match edit self.groups {
+            Some(edit group) => {
+                return Checked(edit group.Finish(), path);
+            },
+            None => {
+                return Err(Failure.Invalid("Falta un operador del plan."));
+            }
+        }
+    }
+}
+
+fn Write(path: view String, buffer: view Bytes, first: view Bool) -> Result<(), Failure> {
+    if first {
+        return Io(fs.WriteBytes(path, buffer), path);
+    }
+    return Io(fs.AppendBytes(path, buffer), path);
+}
+
+fn Ids(s: edit data.Sorter, path: view String) -> Result<(), Failure> {
+    Checked(edit s.Seal(), path)?;
+    var buffer: Bytes = [];
+    edit buffer.Reserve(65536);
+    var first = true;
+    while true {
+        match Checked(edit s.Next(), path)? {
+            Some(block) => {
+                for row in 0..<block.Len() {
+                    let id = U64(Integer(block, row, 0, path)?);
+                    for j in 0..<8 {
+                        edit buffer.Push(id.ShiftRight(j * 8).WrappingU8());
+                    }
+                    if buffer.Len() == 65536 {
+                        Write(path, buffer, first)?;
+                        first = false;
+                        edit buffer.Clear();
+                    }
+                }
+            },
+            None => {
+                break;
+            }
+        }
+    }
+    if first or not buffer.IsEmpty() {
+        Write(path, buffer, first)?;
+    }
+    return Ok(());
+}
+
+fn Products(block: move data.Batch, path: view String, top: view Bool, limits: view data.Limits) -> Result<(), Failure> {
+    let order = [data.SortKey("sum", true, false), data.SortKey("count", true, false), data.SortKey("product", false, false)];
+    var s = Checked(data.NewSort(block.Fields(), order, if top then Some(30) else None, limits), path)?;
+    Checked(edit s.Add(move block), path)?;
+    Checked(edit s.Seal(), path)?;
+    var first = true;
+    while true {
+        match Checked(edit s.Next(), path)? {
+            Some(b) => {
+                let output = Checked(data.EncodeCsv(b, data.DefaultOptions(), false, limits), path)?;
+                Write(path, output, first)?;
+                first = false;
+            },
+            None => {
+                break;
+            }
+        }
+    }
+    if first {
+        Io(fs.WriteBytes(path, []), path)?;
+    }
+    return Ok(());
+}
+
+fn Serial(which: view String, dir: view String, destination: view String, limits: view data.Limits) -> Result<I64, Failure> {
+    var worker = NewWorker(which, limits, dir)?;
+    var part: Bytes = [];
+    if which == "C2one" {
+        edit worker.Read(dir, edit part)?;
+    } else {
+        for i in 0..<64 {
+            edit worker.Read(Path(dir, i), edit part)?;
+        }
+    }
+    if which == "C1" {
+        var bytes: Bytes = [];
+        for i in 0..<worker.sums.Len() {
+            if i > 0 {
+                edit bytes.Push(44);
+            }
+            edit bytes.AppendText("{worker.sums[i]}");
+        }
+        edit bytes.Push(10);
+        Io(fs.WriteBytes(destination, bytes), destination)?;
+    } else if which.StartsWith("C2") {
+        Products(edit worker.Totals(dir)?, destination, which == "C2top", limits)?;
+    } else {
+        match edit worker.sorter {
+            Some(edit s) => {
+                Ids(edit s, destination)?;
+            },
+            None => {
+                return Err(Failure.Invalid("Falta un operador del plan."));
+            }
+        }
+    }
+    return Ok(worker.capacity);
+}
+
+// Para este perfil, cualquier subtotal cabe en I64 (6.400.000 × 100.000.000).
+struct Totals {
+    product: I64;
+    count: I64;
+    valid: I64;
+    sum: I64;
+    min: I64;
+    max: I64;
+}
+
+impl Order for Totals {
+    fn Compare(self: view, other: view Totals) -> I64 with no_io, no_block {
+        if self.sum != other.sum {
+            return if self.sum > other.sum then -1 else 1;
+        }
+        if self.count != other.count {
+            return if self.count > other.count then -1 else 1;
+        }
+        return if self.product < other.product then -1 else if self.product == other.product then 0 else 1;
+    }
+}
+
+fn Combine(combined: edit Map<I64, Totals>, partial: view data.Batch, path: view String) -> Result<(), Failure> {
+    for i in 0..<partial.Len() {
+        let key = Integer(partial, i, 0, path)?;
+        var row = Totals(key, Integer(partial, i, 1, path)?, Integer(partial, i, 2, path)?, Integer(partial, i, 3, path)?, Integer(partial, i, 4, path)?, Integer(partial, i, 5, path)?);
+        match combined.Get(key) {
+            Some(old) => {
+                row.count += old.count;
+                row.valid += old.valid;
+                row.sum += old.sum;
+                if old.min < row.min {
+                    row.min = old.min;
+                }
+                if old.max > row.max {
+                    row.max = old.max;
+                }
+            },
+            None => {}
+        }
+        edit combined.Set(key, row);
+    }
+    return Ok(());
+}
+
+struct Partial {
+    totals: data.Batch;
+    capacity: I64;
+}
+
+async fn One(path: move String, limits: move data.Limits) -> Result<Partial, Failure> {
+    var worker = NewWorker("C2", limits, path)?;
+    var part: Bytes = [];
+    edit worker.Read(path, edit part)?;
+    let totals = edit worker.Totals(path)?;
+    return Ok(Partial(move totals, worker.capacity));
+}
+
+// Ventana móvil. Consumir el primero libera una plaza, sin esperar a los demás.
+async fn Parallel(dir: move String, destination: move String, limits: move data.Limits) -> Result<I64, Failure> {
+    var combined = map.New<I64, Totals>();
+    var capacity = 0;
+    region jobs(capacity: 0, executor: migrable) {
+        var queue: List<TaskHandle<Result<Partial, Failure>>> = [];
+        for i in 0..<4 {
+            edit queue.Push(jobs.Spawn(One(Path(dir, i), limits)));
+        }
+        for i in 0..<64 {
+            let oldest = (edit queue.RemoveAt(0)).OrErr(Failure.Invalid("Cola vacía."))?;
+            match await move oldest {
+                Completed(move answer) => {
+                    let partial = move answer?;
+                    Combine(edit combined, partial.totals, Path(dir, i))?;
+                    if partial.capacity > capacity {
+                        capacity = partial.capacity;
+                    }
+                },
+                Cancelled => {
+                    return Err(Failure.Invalid("{Path(dir,i)} tarea cancelada."));
+                }
+            }
+            if i + 4 < 64 {
+                edit queue.Push(jobs.Spawn(One(Path(dir, i + 4), limits)));
+            }
+        }
+    }
+    var rows: List<Totals> = [];
+    combined.Visit(fn [edit rows](key: view I64, item: view Totals) {
+        edit rows.Push(item);
+    });
+    edit rows.Sort();
+    var bytes: Bytes = [];
+    for g in rows {
+        edit bytes.AppendText("{g.product},{g.count},{g.valid},{g.sum},{g.min},{g.max}\n");
+    }
+    Io(fs.WriteBytes(destination, bytes), destination)?;
+    return Ok(capacity);
+}
+
+fn Main() -> Result<(), I64> {
+    let which = cli.Require(0)?;
+    let dir = cli.Require(1)?;
+    let destination = cli.Require(2)?;
+    let threads = parse.I64(cli.Require(3)?)?;
+    var limits = data.DefaultLimits();
+    limits.BatchRows = parse.I64(cli.Get(4).Or("8192"))?;
+    if threads != 1 and (threads != 4 or which != "C2") {
+        return Err(cli.Exit(2, "Configuración no admitida."));
+    }
+    let start = time.Ticks();
+    let result = if threads == 1 then Serial(which, dir, destination, limits) else task.Run(Parallel(dir, destination, limits));
+    let capacity = match result {
+        Ok(n) => {
+            value: n;
+        },
+        Err(failure) => {
+            return Err(Report(failure));
+        }
+    };
+    let elapsed = time.Ticks() - start;
+    Print("{{\"ns\":{elapsed},\"capacity\":{capacity},\"workers\":{threads},\"batch_rows\":{limits.BatchRows}}}");
+    return Ok(());
+}

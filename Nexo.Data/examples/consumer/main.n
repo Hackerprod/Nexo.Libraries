@@ -1,0 +1,123 @@
+// Informe por producto. Sin argumentos usa fragmentos en memoria. Con - lee stdin.
+// Con una ruta, abre el archivo sin materializarlo y conserva los códigos de E/S.
+
+use std.cli;
+use std.console;
+use std.fs;
+use std.test;
+
+struct Report {
+    reader: data.Reader;
+    groups: data.Groups;
+    limits: data.Limits;
+}
+
+fn Start() -> Result<Report, data.Error> {
+    let fields = [data.Field("product", data.Kind.Text, false), data.Field("amount", data.Kind.Int, false), data.Field("state", data.Kind.Text, false), data.Field("note", data.Kind.Text, false)];
+    let tests = [data.Predicate("state", data.Op.Eq, data.Value.Text("paid"))];
+    var limits = data.DefaultLimits();
+    limits.BatchRows = 2;
+    let reader = data.NewCsv(fields, ["product", "amount"], tests, data.DefaultOptions(), limits)?;
+    let groups = data.NewGroups(reader.Fields(), ["product"], "amount", limits)?;
+    return Ok(Report(move reader, move groups, limits));
+}
+
+extend Report {
+    fn Feed(self: edit, part: view Slice<U8>) -> Result<(), data.Error> {
+        var start = 0;
+        while start < Len(part) {
+            let step = edit self.reader.Feed(part[start..<Len(part)])?;
+            start += step.Consumed;
+            match step.Block {
+                Some(block) => {
+                    edit self.groups.Add(block)?;
+                },
+                None => {}
+            }
+        }
+        return Ok(());
+    }
+
+    fn Finish(self: edit) -> Result<Bytes, data.Error> {
+        match edit self.reader.Finish()? {
+            Some(block) => {
+                edit self.groups.Add(block)?;
+            },
+            None => {}
+        }
+        let totals = edit self.groups.Finish()?;
+        let keys = [data.SortKey("sum", true, false), data.SortKey("product", false, false)];
+        var sorter = data.NewSort(totals.Fields(), keys, None, self.limits)?;
+        var out: Bytes = [];
+        if totals.Len() == 0 {
+            return data.EncodeCsv(totals, data.DefaultOptions(), true, self.limits);
+        }
+        edit sorter.Add(move totals)?;
+        edit sorter.Seal()?;
+        while true {
+            match edit sorter.Next()? {
+                None => {
+                    break;
+                },
+                Some(block) => {
+                    let bytes = data.EncodeCsv(block, data.DefaultOptions(), out.IsEmpty(), self.limits)?;
+                    edit out.Append(bytes);
+                }
+            }
+        }
+        return Ok(move out);
+    }
+}
+
+fn Checked<T>(result: move Result<T, data.Error>, path: view String) -> Result<T, I64> from(result) {
+    match move result {
+        Ok(move value) => {
+            return Ok(move value);
+        },
+        Err(e) => {
+            return Err(cli.Exit(2, "{path} {e.Code} {e.Detail} byte {e.Offset}, línea {e.Line}, registro {e.Record}, columna {e.Column}"));
+        }
+    }
+}
+
+fn File(path: view String, report: edit Report, inject: view Bool) -> Result<(), I64> {
+    var file = fs.OpenRead(path)?;
+    var part: Bytes = [];
+    while (edit file.Read(edit part, most: 65536)?) > 0 {
+        Checked(edit report.Feed(part), path)?;
+        // La prueba simula un fallo de la siguiente lectura tras un prefijo válido.
+        if inject {
+            return Err(-9212);
+        }
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    let path = cli.Get(0).Or("");
+    var report = Checked(Start(), path)?;
+    if path == "" {
+        for part in ["product,amount,state,note\r", "\ncafé,100,paid,\"fila\nsegunda \"", "\"línea\"\"\"\nagua,900,void,x\nagua,120,paid,y\ncafé,50,paid,z"] {
+            Checked(edit report.Feed(part.ToBytes()), "memoria")?;
+        }
+    } else if path == "-" {
+        var part: Bytes = [];
+        while console.ReadBytes(edit part, most: 65536)? > 0 {
+            Checked(edit report.Feed(part), "stdin")?;
+        }
+    } else {
+        File(path, edit report, false)?;
+    }
+    let result = Checked(edit report.Finish(), path)?;
+    return console.Print(result.ToText()?);
+}
+
+fn TestFileError() -> Result<(), I64> {
+    let path = "{test.TempDir()}/ventas.csv";
+    var report = Checked(Start(), path)?;
+    AssertEq(File(path, edit report, false), Err(-9201));
+    fs.WriteText(path, "product,amount,state,note\nagua,20,paid,\"sin cierre")?;
+    AssertEq(File(path, edit report, true), Err(-9212));
+    fs.Delete(path)?;
+    return Ok(());
+}

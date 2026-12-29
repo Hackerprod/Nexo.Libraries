@@ -1,0 +1,254 @@
+{
+  "date": "2026-12-29T04:33:42.625116+00:00",
+  "scripts": {
+    "profile_mixed.py": {
+      "bytes": 4679,
+      "sha256": "ba3ed661ad24c5b2d52d55bc986a91befa38cdb9e43ceaef7910a3e04e1d5748"
+    },
+    "profile_csv.py": {
+      "bytes": 11405,
+      "sha256": "79dce3cd56f5599fe088744d8eb71c574cda2b95752aab32f1f813cfab1ed655"
+    }
+  },
+  "measurement": {
+    "bytes": 50724,
+    "sha256": "e51fa8740fb8d751d70d0666774161bb955851766166a322731b97d520119b90"
+  },
+  "provenance": {
+    "reference": "4badaa41d921902731fe644de9a8f8d27aefe680",
+    "control": "29a14acbb0d636b0318acf90d5220fc3160227ccc6f915c21857676f11f45040",
+    "meter": "354253c57c7c02b2af91e21bd31b72f62916d765e61223e68795136d89aad407",
+    "license": "Apache-2.0",
+    "origin": "https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador/medidas/velocidad/transacciones",
+    "adapter": {
+      "bytes": 53226,
+      "sha256": "24966aa2a07a6d80005a281262cfda452282123cf2046a05833ec50fe3ef90d6"
+    },
+    "patch": {
+      "bytes": 4440,
+      "sha256": "7d8a745f98eec4e1ace8da999b46a5412732927bdda85c76a2864f9965a17887"
+    },
+    "change": "Insertar adapter.n.in y desviar solo CSV al entrar en ReadPart, antes de ReadBytes."
+  },
+  "profiler": "GNU gprofng-collect-app binutils version 2.44",
+  "interval_ms": 1,
+  "profiles": [
+    {
+      "engine": "original",
+      "workers": 1,
+      "output": {
+        "bytes": 850282,
+        "sha256": "4b7c2a8e71f85ab036913400ef68fa6489dbc4c3a4f8f9fd165782f31891ef51"
+      },
+      "top": [
+        "Functions sorted by metric: Exclusive Total CPU Time",
+        "",
+        "Excl. Total   Incl. Total    Name",
+        "CPU           CPU",
+        " sec.      %   sec.      %",
+        "3.338 100.00  3.338 100.00   <Total>",
+        "1.197  35.86  1.197  35.86   <static>@0x161e67 (<libc.so.6>)",
+        "1.194  35.77  2.678  80.23   f86_ReadPart",
+        "0.303   9.08  0.338  10.13   f90_IdsOf",
+        "0.144   4.31  0.144   4.31   f81_WholeAt.constprop.0",
+        "0.119   3.57  0.123   3.68   f112_Query",
+        "0.116   3.48  0.116   3.48   <static>@0x9a6fc (<libc.so.6>)",
+        "0.066   1.98  0.068   2.04   f89_OrderBy",
+        "0.033   0.99  0.033   0.99   f341_String_SliceBytes",
+        "0.032   0.96  0.566  16.96   f365_Slice_U8_ToText",
+        "0.029   0.87  0.029   0.87   f78_Keep",
+        "0.024   0.72  0.553  16.57   nx_text_append",
+        "0.018   0.54  0.018   0.54   munmap",
+        "0.016   0.48  0.016   0.48   f75_At",
+        "0.010   0.30  0.010   0.30   brk",
+        "0.010   0.30  0.010   0.30   f628_Map_I64_I64_Link.isra.0",
+        "0.008   0.24  0.008   0.24   f80_ChannelOf",
+        "0.007   0.21  0.037   1.11   <static>@0x9fc63 (<libc.so.6>)",
+        "0.002   0.06  0.002   0.06   fstatat",
+        "0.002   0.06  0.007   0.21   malloc",
+        "0.002   0.06  0.008   0.24   nx_alloc",
+        "0.001   0.03  0.001   0.03   <static>@0x9de00 (<libc.so.6>)",
+        "0.001   0.03  0.001   0.03   f53_RawBytes",
+        "0.001   0.03  0.001   0.03   f68_ByteText",
+        "0.001   0.03  0.026   0.78   free",
+        "0.001   0.03  0.001   0.03   mremap",
+        "0.001   0.03  0.001   0.03   nx_array_grow"
+      ],
+      "binary": {
+        "bytes": 346344,
+        "sha256": "97cbbef8752157c38e2cf1659a0519ebfd1f8b35d4fa39ea3eafd35c477a56e4"
+      }
+    },
+    {
+      "engine": "integrated",
+      "workers": 1,
+      "output": {
+        "bytes": 850282,
+        "sha256": "4b7c2a8e71f85ab036913400ef68fa6489dbc4c3a4f8f9fd165782f31891ef51"
+      },
+      "top": [
+        "Functions sorted by metric: Exclusive Total CPU Time",
+        "",
+        "Excl. Total   Incl. Total    Name",
+        "CPU           CPU",
+        " sec.      %   sec.      %",
+        "3.548 100.00  3.548 100.00   <Total>",
+        "0.941  26.52  1.400  39.46   f83_JsonPart",
+        "0.877  24.72  0.877  24.72   <static>@0x161e67 (<libc.so.6>)",
+        "0.384  10.82  0.384  10.82   f485_Cursor_Scan",
+        "0.302   8.51  0.599  16.88   f88_KeepBlock",
+        "0.217   6.12  0.244   6.88   f95_IdsOf",
+        "0.175   4.93  0.175   4.93   <static>@0x9a6fc (<libc.so.6>)",
+        "0.113   3.18  0.115   3.24   f117_Query",
+        "0.080   2.25  0.287   8.09   f432_Slice_U8_ToText",
+        "0.060   1.69  0.207   5.83   f168_Decode",
+        "0.058   1.63  0.058   1.63   f408_String_SliceBytes.part.0",
+        "0.047   1.32  1.371  38.64   f90_DataCsv",
+        "0.041   1.16  0.041   1.16   f250_DecimalAt",
+        "0.039   1.10  0.075   2.11   f452_Batch_Text.part.0.isra.0",
+        "0.038   1.07  0.040   1.13   f94_OrderBy",
+        "0.021   0.59  0.021   0.59   munmap",
+        "0.019   0.54  0.019   0.54   f78_Keep",
+        "0.019   0.54  0.499  14.06   nx_text_append",
+        "0.018   0.51  0.059   1.66   f249_NumberAt",
+        "0.014   0.39  0.019   0.54   nx_alloc",
+        "0.012   0.34  0.207   5.83   nx_str_new",
+        "0.011   0.31  0.101   2.85   <static>@0x9fc63 (<libc.so.6>)",
+        "0.011   0.31  0.018   0.51   f408_String_SliceBytes",
+        "0.010   0.28  0.010   0.28   brk",
+        "0.005   0.14  0.008   0.23   f476_Span_Text",
+        "0.005   0.14  0.005   0.14   f814_Map_I64_I64_Link.isra.0",
+        "0.004   0.11  0.004   0.11   fstatat",
+        "0.003   0.08  0.010   0.28   <static>@0x9de00 (<libc.so.6>)",
+        "0.003   0.08  0.003   0.08   f489_Machine_EndRecord",
+        "0.003   0.08  0.003   0.08   mmap",
+        "0.003   0.08  0.003   0.08   nx_free",
+        "0.003   0.08  0.108   3.04   nx_realloc",
+        "0.003   0.08  0.003   0.08   nx_slab_less",
+        "0.002   0.06  0.002   0.06   mprotect",
+        "0.001   0.03  0.001   0.03   f400_String_Find",
+        "0.001   0.03  0.001   0.03   f414_String_Compact",
+        "0.001   0.03  0.029   0.82   free",
+        "0.001   0.03  0.001   0.03   madvise",
+        "0.001   0.03  0.008   0.23   malloc",
+        "0.001   0.03  0.172   4.85   read",
+        "0.001   0.03  0.103   2.90   realloc"
+      ],
+      "binary": {
+        "bytes": 421880,
+        "sha256": "8ac070f4e1c3ee1caf07640b7354f4af6301ae9a6dbc8e24ffd1fdcad5f0667b"
+      }
+    },
+    {
+      "engine": "original",
+      "workers": 4,
+      "output": {
+        "bytes": 850282,
+        "sha256": "4b7c2a8e71f85ab036913400ef68fa6489dbc4c3a4f8f9fd165782f31891ef51"
+      },
+      "top": [
+        "Functions sorted by metric: Exclusive Total CPU Time",
+        "",
+        "Excl. Total   Incl. Total    Name",
+        "CPU           CPU",
+        " sec.      %   sec.      %",
+        "2.932 100.00  2.932 100.00   <Total>",
+        "1.315  44.85  2.143  73.09   f86_ReadPart",
+        "0.598  20.40  0.598  20.40   <static>@0x161e67 (<libc.so.6>)",
+        "0.269   9.17  0.297  10.13   f90_IdsOf",
+        "0.233   7.95  0.239   8.15   f112_Query",
+        "0.163   5.56  0.163   5.56   f81_WholeAt.constprop.0",
+        "0.100   3.41  0.100   3.41   <static>@0x9a6fc (<libc.so.6>)",
+        "0.064   2.18  0.065   2.22   f89_OrderBy",
+        "0.036   1.23  0.036   1.23   munmap",
+        "0.035   1.19  0.035   1.19   f341_String_SliceBytes",
+        "0.026   0.89  0.301  10.27   nx_text_append",
+        "0.025   0.85  0.184   6.28   f365_Slice_U8_ToText",
+        "0.015   0.51  0.015   0.51   f75_At",
+        "0.014   0.48  0.014   0.48   f78_Keep",
+        "0.009   0.31  0.009   0.31   f628_Map_I64_I64_Link.isra.0",
+        "0.006   0.20  0.006   0.20   brk",
+        "0.005   0.17  0.041   1.40   <static>@0x9fc63 (<libc.so.6>)",
+        "0.003   0.10  0.003   0.10   f80_ChannelOf",
+        "0.003   0.10  0.003   0.10   madvise",
+        "0.002   0.07  0.002   0.07   <static>@0x9de00 (<libc.so.6>)",
+        "0.002   0.07  0.002   0.07   f102_RowText",
+        "0.002   0.07  0.006   0.20   nx_alloc",
+        "0.002   0.07  0.002   0.07   nx_slab_more",
+        "0.001   0.03  0.001   0.03   <static>@0x283d1 (<ld-linux-x86-64.so.2>)",
+        "0.001   0.03  0.001   0.03   fstatat",
+        "0.001   0.03  0.001   0.03   mprotect",
+        "0.001   0.03  0.001   0.03   mremap",
+        "0.001   0.03  0.001   0.03   pthread_mutex_lock"
+      ],
+      "binary": {
+        "bytes": 346344,
+        "sha256": "97cbbef8752157c38e2cf1659a0519ebfd1f8b35d4fa39ea3eafd35c477a56e4"
+      }
+    },
+    {
+      "engine": "integrated",
+      "workers": 4,
+      "output": {
+        "bytes": 850282,
+        "sha256": "4b7c2a8e71f85ab036913400ef68fa6489dbc4c3a4f8f9fd165782f31891ef51"
+      },
+      "top": [
+        "Functions sorted by metric: Exclusive Total CPU Time",
+        "",
+        "Excl. Total   Incl. Total    Name",
+        "CPU           CPU",
+        " sec.      %   sec.      %",
+        "3.737 100.00  3.737 100.00   <Total>",
+        "1.113  29.78  1.562  41.80   f83_JsonPart",
+        "0.691  18.49  0.691  18.49   <static>@0x161e67 (<libc.so.6>)",
+        "0.500  13.38  0.500  13.38   f485_Cursor_Scan",
+        "0.267   7.14  0.516  13.81   f88_KeepBlock",
+        "0.224   5.99  0.261   6.98   f95_IdsOf",
+        "0.134   3.59  0.134   3.59   <static>@0x9a6fc (<libc.so.6>)",
+        "0.103   2.76  0.112   3.00   f117_Query",
+        "0.082   2.19  0.082   2.19   f250_DecimalAt",
+        "0.080   2.14  0.080   2.14   f408_String_SliceBytes.part.0",
+        "0.080   2.14  0.254   6.80   f432_Slice_U8_ToText",
+        "0.076   2.03  0.077   2.06   f94_OrderBy",
+        "0.073   1.95  0.199   5.33   f168_Decode",
+        "0.050   1.34  0.086   2.30   f452_Batch_Text.part.0.isra.0",
+        "0.045   1.20  1.356  36.29   f90_DataCsv",
+        "0.038   1.02  0.038   1.02   munmap",
+        "0.030   0.80  0.112   3.00   f249_NumberAt",
+        "0.020   0.54  0.020   0.54   f78_Keep",
+        "0.019   0.51  0.379  10.14   nx_text_append",
+        "0.016   0.43  0.032   0.86   f408_String_SliceBytes",
+        "0.014   0.37  0.022   0.59   nx_alloc",
+        "0.009   0.24  0.009   0.24   f814_Map_I64_I64_Link.isra.0",
+        "0.008   0.21  0.008   0.21   f107_RowText",
+        "0.007   0.19  0.007   0.19   mmap",
+        "0.006   0.16  0.077   2.06   <static>@0x9fc63 (<libc.so.6>)",
+        "0.006   0.16  0.006   0.16   brk",
+        "0.005   0.13  0.011   0.29   f476_Span_Text",
+        "0.004   0.11  0.004   0.11   mprotect",
+        "0.004   0.11  0.004   0.11   nx_free",
+        "0.004   0.11  0.067   1.79   nx_realloc",
+        "0.004   0.11  0.174   4.66   nx_str_new",
+        "0.003   0.08  0.003   0.08   f400_String_Find",
+        "0.003   0.08  0.003   0.08   f489_Machine_EndRecord",
+        "0.003   0.08  0.003   0.08   mremap",
+        "0.003   0.08  0.003   0.08   nx_slab_less",
+        "0.003   0.08  0.003   0.08   nx_text_slice",
+        "0.002   0.05  0.009   0.24   <static>@0x9de00 (<libc.so.6>)",
+        "0.002   0.05  0.002   0.05   fstatat",
+        "0.001   0.03  0.001   0.03   <static>@0x283d1 (<ld-linux-x86-64.so.2>)",
+        "0.001   0.03  2.443  65.37   f100_PartJob",
+        "0.001   0.03  0.001   0.03   madvise",
+        "0.001   0.03  0.025   0.67   nx_copy_130",
+        "0.001   0.03  0.001   0.03   nx_copy_91",
+        "0.001   0.03  0.060   1.61   realloc"
+      ],
+      "binary": {
+        "bytes": 421880,
+        "sha256": "8ac070f4e1c3ee1caf07640b7354f4af6301ae9a6dbc8e24ffd1fdcad5f0667b"
+      }
+    }
+  ],
+  "complete": true
+}

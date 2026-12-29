@@ -1,0 +1,49 @@
+// Contrasta claves recurrentes y una distinta por fila. Generación fuera de la medida.
+
+use data;
+use std.time;
+use std.test;
+
+fn Probe(keys: view I64) -> Result<(), data.Error> {
+    let fields = [data.Field("k", data.Kind.Int, false), data.Field("m", data.Kind.Int, false)];
+    let limits = data.DefaultLimits();
+    var input: Bytes = [];
+    for i in 0..<8192 {
+        edit input.AppendText("{i % keys},1\n");
+    }
+    var reader = data.NewCsv(fields, [], [], data.Options(false, 44, None, true), limits)?;
+    let step = edit reader.Feed(input)?;
+    AssertEq(step.Consumed, input.Len());
+    match step.Block {
+        Some(block) => {
+            for i in 0..<6 {
+                let start = time.Ticks();
+                var groups = data.NewGroups(fields, ["k"], "m", limits)?;
+                edit groups.Add(block)?;
+                let out = edit groups.Finish()?;
+                let end = time.Ticks();
+                AssertEq(out.Len(), keys);
+                for row in 0..<keys {
+                    AssertEq(out.Int(row, 0)?, Some(row));
+                    AssertEq(out.Int(row, 1)?, Some(8192 / keys));
+                    AssertEq(out.Int(row, 3)?, Some(8192 / keys));
+                }
+                if i > 0 {
+                    Print("{keys} {end-start}");
+                }
+            }
+        },
+        None => {
+            Fail("Falta el bloque de prueba.");
+        }
+    }
+    test.Check((edit reader.Finish()?).IsNone());
+    return Ok(());
+}
+
+fn Main() -> Result<(), data.Error> {
+    for keys in [1, 256, 8192] {
+        Probe(keys)?;
+    }
+    return Ok(());
+}

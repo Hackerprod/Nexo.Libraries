@@ -1,0 +1,125 @@
+// Codificación por registro. Se comprueba la longitud escapada antes del anexo.
+
+use package.engine;
+use package.engine.plan;
+use package.engine.table;
+use package.Kind;
+use package.Options;
+use package.Limits;
+use package.Error;
+use package.Code;
+use std.text;
+
+fn Format(column: view table.Column, row: view I64) -> String {
+    match column.Kind {
+        Kind.Int => {
+            return text.FromI64(column.Ints[row]);
+        },
+        Kind.Real => {
+            return text.General(column.Reals[row], 17);
+        },
+        Kind.Flag => {
+            return if column.Flags[row] then "true" else "false";
+        },
+        Kind.Text => {
+            return column.View(row).ToText().Or("");
+        }
+    }
+}
+
+fn NeedQuotes(s: view String, options: view Options) -> Bool {
+    match options.NullToken {
+        Some(token) => {
+            if s == token {
+                return true;
+            }
+        },
+        None => {}
+    }
+    return plan.HasBom(s) or plan.NeedsQuote(s, options.Separator);
+}
+
+fn Field(out: edit Bytes, s: view String, quote: view Bool, origin: view I64, limits: view Limits) -> Result<(), Error> {
+    var size = s.ByteLen();
+    if quote {
+        size = size.TryAdd(2).OrErr(engine.Overflow())?;
+        for j in 0..<s.ByteLen() {
+            if s.ByteAt(j) == 34 {
+                size += 1;
+            }
+        }
+    }
+    let recordLeft = limits.MaxRecordBytes - (out.Len() - origin);
+    let outputLeft = limits.MaxOutputBytes - out.Len();
+    if size > limits.MaxFieldBytes and limits.MaxFieldBytes <= recordLeft and limits.MaxFieldBytes <= outputLeft {
+        return Err(engine.Quota(Code.FieldLimit, limits.MaxFieldBytes));
+    }
+    if size > recordLeft and recordLeft <= outputLeft {
+        return Err(engine.Quota(Code.RecordLimit, limits.MaxRecordBytes));
+    }
+    if size > outputLeft {
+        return Err(engine.Quota(Code.OutputLimit, limits.MaxOutputBytes));
+    }
+    if quote {
+        edit out.Push(34);
+        var start = 0;
+        for j in 0..<s.ByteLen() {
+            if s.ByteAt(j) == 34 {
+                edit out.AppendText(s, start, j + 1);
+                start = j;
+            }
+        }
+        edit out.AppendText(s, start);
+        edit out.Push(34);
+    } else {
+        edit out.AppendText(s);
+    }
+    return Ok(());
+}
+
+fn Emit(out: edit Bytes, block: view table.Block, row: view I64, options: view Options, limits: view Limits) -> Result<(), Error> {
+    let origin = out.Len();
+    for i in 0..<block.Fields.Len() {
+        if i > 0 {
+            if out.Len() - origin == limits.MaxRecordBytes {
+                return Err(engine.Quota(Code.RecordLimit, limits.MaxRecordBytes));
+            }
+            if out.Len() == limits.MaxOutputBytes {
+                return Err(engine.Quota(Code.OutputLimit, limits.MaxOutputBytes));
+            }
+            edit out.Push(options.Separator);
+        }
+        if row >= 0 and not block.Columns[i].Valid(row) {
+            match options.NullToken {
+                None => {
+                    return Err(engine.Problem(Code.UnrepresentableNull, "Falta un token para el nulo."));
+                },
+                Some(s) => {
+                    Field(edit out, s, false, origin, limits)?;
+                }
+            }
+        } else {
+            let s = if row < 0 then block.Fields[i].Name else Format(block.Columns[i], row);
+            Field(edit out, s, NeedQuotes(s, options), origin, limits)?;
+        }
+    }
+    if out.Len() == limits.MaxOutputBytes {
+        return Err(engine.Quota(Code.OutputLimit, limits.MaxOutputBytes));
+    }
+    edit out.Push(10);
+    return Ok(());
+}
+
+pub fn Encode(block: view table.Block, options: view Options, includeHeader: view Bool, limits: view Limits) -> Result<Bytes, Error> with no_block, no_suspend, no_io {
+    var bytes = 0;
+    plan.Dialect(options, edit bytes)?;
+    plan.Schema(block.Fields, limits, edit bytes)?;
+    var out: Bytes = [];
+    if includeHeader {
+        Emit(edit out, block, -1, options, limits)?;
+    }
+    for row in 0..<block.Rows {
+        Emit(edit out, block, row, options, limits)?;
+    }
+    return Ok(move out);
+}
