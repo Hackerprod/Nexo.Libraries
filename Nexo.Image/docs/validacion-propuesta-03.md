@@ -1,5 +1,46 @@
 # Nexo.Image 0.3.0 · validación independiente del diseño
 
+**PASS provisional de B sobre `065e10541da012a9143f76ed21826dd331655a9e` · 29 de diciembre de 2026.** La [propuesta corregida](propuesta-03.md) resuelve B1, B2 y B3. SHA-256 del texto revisado `0f7a358fbfa7b5823aacdeca703d669796356d64d68d732c2cf08c7833f51bca`. **Antes de iniciar C, A y B deben ratificar el diseño sobre el SHA de integración de 0.2.0 en la rama principal**. El [dictamen inicial](#dictamen-inicial) queda como registro de las objeciones y de los ensayos de base.
+
+Usé CPU 4 y el mismo entorno de la primera revisión. Las pruebas de los contratos se hicieron con modelos independientes en Python, sondas Nexo y lectores y escritores de referencia. Las series de rendimiento y los autómatas de producción pertenecen a C y D.
+
+## B1 cerrado · prioridad de admisión de V5
+
+Los §§4 y 5 separan el control de cada byte efectivamente leído de la admisión del perfil. Al completar la cabecera fija, tras validar sus campos básicos, el lector identifica el espacio de color antes de exigir la igualdad del tamaño aplicable a perfiles admitidos. El cursor de grupo es 138 en V5 y 122 en V4.
+
+Reconstruí los V5 de 730 y 151 bytes. Los SHA-256 de los primeros 138 bytes coincidieron con `2ce8b1c2dae7df85bcde1b64c15095615754f25644f3eb5044d2714f48a639cb` y `0f876ac3d2395007f624a86b31ad71a3456b9123be253d4e5b91c690d842000a`. Usé un perfil sRGB de 588 bytes en el primero. En el segundo traté la cola de nueve bytes como datos opacos. No se resolvió el vínculo.
+
+- Probé todos los cortes en dos tramos con `MaxFile=138` y con tope amplio. En **1.766 recorridos** el modelo se detuvo en `(Unsupported,Tb,138,−1,ColorSpace,CSType)` sin consultar la fila. También comprobé la entrega de un byte con las tres cuotas en 138.
+- Para cada perfil y cada posición de 18 a 137 inclusive, los 240 finales físicos dieron `Truncated`. Con el byte siguiente disponible, 960 combinaciones de agotamiento de archivo, cabecera, trabajo o los tres a la vez dieron el límite correspondiente en `Field.Dib`. En igualdad de cuotas prevaleció `FileLimit`.
+- El cambio a sRGB con uno o ambos campos de perfil no nulos dio `InvalidHeader` en `Profile`. Probé también el reservado V5 no nulo. Sin perfil y manteniendo el tamaño excesivo se obtiene `SizeMismatch` en `FileSize`. Con 142 bytes y tamaño corregido, Pillow devolvió `113355ff`. El identificador desconocido `0xfedcba98` se conserva sin signo en V4 y V5.
+
+## B2 cerrado · mínimos independientes de QOI
+
+Los §§3, 4 y 6 ya asignan `22+ceil(P/62)` a la inspección y lectura y `23+ceil((P−1)/62)` al plan y escritura. El escritor cobra el mínimo antes de emitir cabecera o aceptar entrada activa. `Encode` comprueba además la lista propia al admitir y tras medir. La cota superior sigue siendo orientativa.
+
+Recalculé los mínimos por el número de operaciones alcanzables con saltos de longitud 1…62. De 1 a 373 hubo siete coincidencias, todas con resto 1 al dividir por 62. Mi modelo de escritura produjo exactamente la longitud mínima y la secuencia DIFF/RUN para **1.492 combinaciones** de longitud y formato físico. En 1, 2, 61, 62, 63, 64, 124 y 125 píxeles de negro opaco, con bloques de un byte, pasaron los 64 controles a coste exacto y los 160 rechazos con una unidad menos de archivo, trabajo o memoria propia donde se aplica. La referencia C decodificó a negro opaco los dos cuerpos de cada una de las siete filas de §8, probados con ambas etiquetas de canales, 28 casos.
+
+En una sonda Nexo sobre `04076a2f` leí por `compression.binary.ReadBigU32` los dos ejes `2³¹` y calculé `image.Tight<Gray8>` con topes máximos. Sin crear ningún respaldo, `run --no-hot` y `build --no-hot --stack 8` dieron `4611686018427387904 74382032555280473 74382032555280474 None None 7` para área, los dos mínimos, las cotas superiores para operaciones de 4 y 5 bytes y las coincidencias de la serie. Las funciones de cotas pasaron `--costs` con los cuatro efectos. Un máximo teórico que desborda no impide esta admisión.
+
+## B3 cerrado · cursor, drenaje y cierre
+
+La muestra en curso avanza el cursor por byte aceptado y sólo se compara una vez completa. Si cierra un RUN, queda diferida hasta que se drene el código de la repetición. El índice del RUN es el de su primer repetido. La repetición 62 se encola en el acto. Una repetición más corta al final se cierra tras declarar EOF y comprobar que no falten muestras. El cargo se hace una vez por unidad, con prioridad del archivo sobre el trabajo.
+
+Modelé explícitamente aceptación de bytes, llenado de la muestra, caché, cola, muestra diferida y `Finish`. En el caso `a b b c` comparé con la referencia C los 38 bytes del archivo y los prefijos hasta cada cargo fallido. Inyecté destinos vacíos en estado activo, `Feed` durante el drenaje final y llamadas tras el cierre. Las recuperables conservaron cursor y pendientes. Las terminales mantuvieron la prioridad de `InvalidState`.
+
+| Entradas y topes del §8 | Trazas | Resultado independiente |
+|---|---:|---|
+| Prefijos 12…16, cada corte y byte a byte, dos capacidades y tres pares de cuotas | 480 | 372 `Truncated`, 72 `FileLimit` y 36 `WorkLimit` |
+| 16 bytes, 17 cortes, dos capacidades y `MaxFile=24…38` | 510 | 204 errores en `Operation`, 272 en `Marker` y 34 éxitos |
+
+Con 24 bytes de archivo el fallo se localiza en `Byte=16, Pixel=2`. Con 25…29 es `Byte=16, Pixel=3`. Con 30…37 se rechaza el marcador entero. Confirmé la vía de dos pasadas con `MaxWork` de 51, 56, 83 y 84, y los dos momentos de fallo de `MaxOwned` con 23 y 37 antes del éxito con 38. Una entrada activa sobrante falla en la posición 16.
+
+Añadí **2.224 recorridos** de `a b b` y `a b c×63 a`, todos los cortes con capacidades 1, 2, 5 y 32, cada uno con cuota insuficiente y amplia. La referencia C dio 33 y 39 bytes, con finales de cuerpo `c0` y `fd 22`. En el primero el cargo falla en `Finish` en `(12,2)`. En el segundo la repetición 62 falla en `(260,3)` aun sin la última muestra. Con `MaxFile=29` y EOF tras 259 bytes todavía corresponde `Truncated`. Probé además el EOF en cada posición de 260 a 264.
+
+La nueva tabla de uso resuelve los diagnósticos de índices, opciones, ejes y fases. Se explicita la prioridad de `RowEnd` y la posterior entrega de `End` en `First` sin consumir el sufijo. En `Whole` se espera EOF físico. Repetí los controles de máscaras, RLE, caché, datos y calendario, incluidas las sumas por ruta del §9. Coincidieron las huellas y los recuentos que figuran más abajo. Las sondas de páginas de entrada de f volvieron a dar 3.088, 3.076 y 3.080 KiB en Nexo, Rust y C. Los controles de 48 y 96 MiB conservaron el resultado inicial. No detecté una carencia nueva de Nexo ni ejecuté cronometrajes formales.
+
+## Dictamen inicial
+
 **FAIL provisional de B · 29 de diciembre de 2026.** Devuelvo a A la [propuesta de BMP y QOI](propuesta-03.md) de `df0798161eca68dc71cb7b06a78ff345ee1588d8`, SHA-256 `5401ac7431c1c5e499848a949aa66013a49734e05c73b7d58e02ba05136f737e`. Hay tres cuestiones de contrato que cambian resultados observables. El empaquetado, el modelo de vistas, los algoritmos de píxel y las huellas del banco se sostienen en los ensayos. **C sigue pendiente** de las correcciones y de la ratificación de A y B sobre el SHA en la rama principal que integre 0.2.0.
 
 Es una revisión de diseño. Ejecuté sondas independientes, modelos de datos, adaptadores de terceros y verificadores históricos en exportaciones temporales. No existe aún un códec Nexo 0.3.0 que permita acreditar la campaña de C y D. No hice una serie de tiempos.
