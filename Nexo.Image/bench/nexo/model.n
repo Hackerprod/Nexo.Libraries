@@ -1,0 +1,237 @@
+// Modelo del proceso. La verificación usa una fila de referencia y una tabla periódica.
+// El oráculo de Python, separado de esta vía, exige además todos los bytes del volcado.
+
+use std.core;
+use std.parse;
+use std.test;
+use std.fs;
+
+pub struct Shape {
+    pub B: I64;
+    pub Offset: I64;
+    pub Stride: I64;
+    pub Size: I64;
+}
+
+pub struct Job {
+    pub J: I64;
+    pub W: I64;
+    pub H: I64;
+    pub D: I64;
+    pub A: I64;
+    pub B: I64;
+    pub Extra: Bool;
+    pub Src: Shape;
+    pub Dst: Shape;
+}
+
+pub struct Output {
+    pub Elapsed: I64;
+    pub Sum: I64;
+    pub Src: Bytes;
+    pub Dst: Bytes;
+}
+
+fn ShapeOf(j: view I64, w: view I64, h: view I64, b: view I64, d: view I64, dest: view Bool) -> Shape {
+    if (dest and (j < 8 or j > 13)) or (not dest and (j == 12 or j == 13)) {
+        return Shape(0, 0, 0, 0);
+    }
+    let channels = if dest and (j == 9 or j == 10) then 4 else b;
+    let row = w * channels;
+    if d == 1 and (not dest or j == 9 or j == 11) {
+        let off = if dest then 7 else 5;
+        let tail = if dest then 13 else 11;
+        let stride = row + (if row % 2 == 0 then 3 else 2) + (if dest then 4 else 0);
+        return Shape(channels, off, stride, off + (h - 1) * stride + row + tail);
+    }
+    return Shape(channels, 0, row, h * row);
+}
+
+pub fn Make(j: view I64, f: view I64, t: view I64, d: view I64, a: view I64, extra: view Bool) -> Job with no_alloc, no_io, no_block, no_suspend {
+    let widths: Array<I64, length: 6> = [32, 257, 1920, 3840, 1, 4096];
+    let heights: Array<I64, length: 6> = [32, 129, 1080, 2160, 4096, 1];
+    let w = widths[t];
+    let h = heights[t];
+    let b = f + 1;
+    return Job(j, w, h, d, a, b, extra, ShapeOf(j, w, h, b, d, false), ShapeOf(j, w, h, b, d, true));
+}
+
+pub fn Number(args: view List<String>, i: view I64) -> I64 with unrestricted {
+    return test.Value(parse.I64(args[i]));
+}
+
+pub fn Half(n: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if n > 1 then n / 2 else 1;
+}
+
+pub fn Color(k: view I64) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+    let c = 7 + 47 * k;
+    return [c.WrappingU8(), (c + 29).WrappingU8(), (c + 58).WrappingU8(), (c + 87).WrappingU8()];
+}
+
+fn Write(line: edit Slice<U8>, i: view I64, b: view I64, raw: view Array<U8, length: 4>, source: view I64) {
+    for k in 0..<b {
+        if k == 3 and source != 4 {
+            line[i + k] = if source == 2 then raw[1] else U8(255);
+        } else {
+            line[i + k] = if b == 4 and source <= 2 then raw[0] else raw[k];
+        }
+    }
+}
+
+// La fila de índice y empieza en la fase 213*y, pues 17*213 ≡ 37 (mod 256).
+fn Pattern(job: view Job, b: view I64, table: edit Slice<U8>) {
+    for x in 0..<job.W + 255 {
+        let p = (11 + 17 * x).WrappingU8();
+        let raw: Array<U8, length: 4> = [p, (I64(p) + 61).WrappingU8(), (I64(p) + 122).WrappingU8(), (I64(p) + 183).WrappingU8()];
+        if job.A == 0 {
+            Write(edit table, x * b, b, [17, 54, 91, 128], job.B);
+        } else {
+            Write(edit table, x * b, b, raw, job.B);
+        }
+    }
+}
+
+fn EditExpected(job: view Job, y: view I64, line: edit Slice<U8>, b: view I64, table: view Slice<U8>, inverse: view I64) {
+    let w = job.W;
+    let h = job.H;
+    let j = job.J;
+    if j == 3 or j == 14 {
+        // Soluciones de 53k + 11 = y módulo h, en el orden real de las escrituras.
+        var k = ((y + 11 * h - 11) * inverse) % h;
+        while k < 1024 {
+            Write(edit line, (37 * k + 7) % w * b, b, Color(k), b);
+            k += h;
+        }
+    } else if j == 4 or j == 5 {
+        let u = if j == 4 then w else Half(w);
+        let v = if j == 4 then h else Half(h);
+        let left = (w - u) / 2;
+        let top = (h - v) / 2;
+        if y >= top and y < top + v {
+            for x in left..<left + u {
+                Write(edit line, x * b, b, Color(1), b);
+            }
+        }
+    } else if j == 6 {
+        // Tras la vuelta solo cambian la esquina, el último renglón y la última columna.
+        let dx = if w > 1 then 1 else 0;
+        let dy = if h > 1 then 1 else 0;
+        if y == 0 {
+            Write(edit line, 0, b, Color(1), b);
+        }
+        if y >= dy {
+            let from = if y == h - 1 and dy != 0 then dx else if dx != 0 then w - 1 else w;
+            let phase = 213 * (y - dy) % 256;
+            for x in from..<w {
+                for k in 0..<b {
+                    line[x * b + k] = table[(phase + x - dx) * b + k];
+                }
+            }
+        }
+    } else if j >= 8 and j <= 11 and y == 0 {
+        Write(edit line, 0, b, Color(1), job.B);
+    }
+}
+
+fn Point(data: edit Slice<U8>, i: view I64, expected: view U8, checking: view Bool) {
+    if not checking {
+        data[i] = expected;
+    } else if data[i] != expected {
+        Fail("Byte {i}: {data[i]}, se esperaba {expected}");
+    }
+}
+
+// Las áreas ya tocadas se reutilizan tras el calentamiento. Para comprobar nunca se
+// construye otra imagen completa. Se lee hasta el último centinela en cada respaldo.
+fn Surface(job: view Job, shape: view Shape, dest: view Bool, data: edit Slice<U8>, checking: view Bool, pages: view Bool) {
+    if shape.Size == 0 {
+        return;
+    }
+    let w = job.W;
+    let h = job.H;
+    let b = shape.B;
+    let row = w * b;
+    let constant = dest and (not checking or pages or job.J == 12 or job.J == 13);
+    let value = if not checking or pages then U8(57) else if job.J == 12 then U8(0) else U8(2);
+    var table: Array<U8, length: 17408> = core.FillArray(U8(0));
+    var line: Array<U8, length: 16384> = core.FillArray(U8(0));
+    if not constant {
+        Pattern(job, b, edit table);
+    }
+    var inverse = 1;
+    if h > 1 and (job.J == 3 or job.J == 14) {
+        while 53 * inverse % h != 1 {
+            inverse += 1;
+        }
+    }
+    for i in 0..<shape.Offset {
+        Point(edit data, i, 165, checking);
+    }
+    for y in 0..<h {
+        let at = shape.Offset + y * shape.Stride;
+        if constant {
+            for i in 0..<row {
+                line[i] = value;
+            }
+        } else {
+            let phase = (213 * y % 256) * b;
+            for i in 0..<row {
+                line[i] = table[phase + i];
+            }
+            if job.A == 1 and y == 0 and (job.B == 2 or job.B == 4) {
+                line[b - 1] = 0;
+            }
+            if checking and not pages {
+                EditExpected(job, y, edit line, b, table, inverse);
+            }
+        }
+        if checking {
+            for i in 0..<row {
+                if data[at + i] != line[i] {
+                    Fail("Fila {y}, byte {i}: {data[at + i]} frente a {line[i]}");
+                }
+            }
+        } else {
+            for i in 0..<row {
+                data[at + i] = line[i];
+            }
+        }
+        let to = if y == h - 1 then shape.Size else at + shape.Stride;
+        for i in at + row..<to {
+            Point(edit data, i, 165, checking);
+        }
+    }
+}
+
+pub fn Prepare(job: view Job, src: edit Bytes, dst: edit Bytes, pages: view Bool) with unrestricted {
+    let hasDest = pages or job.J == 9 or job.J == 11;
+    if not hasDest {
+        dst = [];
+    }
+    if Len(src) != job.Src.Size {
+        src = core.FillList(U8(165), job.Src.Size);
+    }
+    Surface(job, job.Src, false, edit src, false, pages);
+    if hasDest {
+        if Len(dst) != job.Dst.Size {
+            dst = core.FillList(U8(165), job.Dst.Size);
+        }
+        Surface(job, job.Dst, true, edit dst, false, pages);
+    }
+}
+
+pub fn Check(job: view Job, mode: view String, cycles: view I64, expected: view I64, input: move Output) with unrestricted {
+    var result = move input;
+    AssertEq(Len(result.Src), job.Src.Size);
+    AssertEq(Len(result.Dst), job.Dst.Size);
+    AssertEq(result.Sum, cycles * expected);
+    let pages = mode == "paginas";
+    Surface(job, job.Src, false, edit result.Src, true, pages);
+    Surface(job, job.Dst, true, edit result.Dst, true, pages);
+    if mode == "correccion" {
+        test.Value(fs.WriteBytes("src.bin", result.Src));
+        test.Value(fs.WriteBytes("dst.bin", result.Dst));
+    }
+    Print("{cycles} {result.Elapsed} {result.Sum} {Len(result.Src)} {result.Src.Capacity()} {Len(result.Dst)} {result.Dst.Capacity()}");
+}

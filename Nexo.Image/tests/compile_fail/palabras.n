@@ -1,0 +1,10 @@
+// compile_fail NX-E0102
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    let words: List<U32> = [2];
+    let l = image.Tight<Gray8>(1, 1)?;
+    let v = l.Bind(words)?;
+    return Ok(());
+}

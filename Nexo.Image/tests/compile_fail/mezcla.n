@@ -1,0 +1,10 @@
+// compile_fail NX-E0102
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    let src = image.New<image.Rgba8>(1, 1)?;
+    var dest = image.New<Gray8>(1, 1)?;
+    edit dest.CopyFrom(src.AsView(), 0, 0)?;
+    return Ok(());
+}

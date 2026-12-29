@@ -1,0 +1,84 @@
+// Modelo por instantánea, incluido el respaldo antes y después de la región.
+
+use std.core;
+use image.Error;
+use image.Rect;
+use image.Pixel8;
+
+struct Counts {
+    total: I64;
+    shared: I64;
+    identity: I64;
+}
+
+fn Moves<P: Pixel8 and Copy and SuspendSafe>(w: view I64, h: view I64, b: view I64, pad: view I64, counts: edit Counts) -> Result<(), Error> {
+    let step = w * b + pad;
+    let layout = image.Strided<P>(w, h, step, 3)?;
+    var original: Bytes = core.FillList(U8(165), 3 + (h - 1) * step + w * b + 5);
+    for y in 0..<h {
+        for i in 0..<w * b {
+            original[3 + step * y + i] = U8(1 + y * w * b + i);
+        }
+    }
+    for rw in 1..=w {
+        for rh in 1..=h {
+            for sy in 0..=h - rh {
+                for sx in 0..=w - rw {
+                    let rect = Rect(sx, sy, rw, rh);
+                    for dy in 0..=h - rh {
+                        for dx in 0..=w - rw {
+                            var expected = original;
+                            for y in 0..<rh {
+                                let fromAt = 3 + (sy + y) * step + sx * b;
+                                let toAt = 3 + (dy + y) * step + dx * b;
+                                for i in 0..<rw * b {
+                                    expected[toAt + i] = original[fromAt + i];
+                                }
+                            }
+                            var data = original;
+                            layout.CopyWithin(edit data, rect, dx, dy)?;
+                            if data != expected {
+                                Fail("{w}x{h}, b={b}, paso={step}, {rect} → ({dx}, {dy}), esperado {expected}, recibido {data}");
+                            }
+                            counts.total += 1;
+                            if dx < sx + rw and sx < dx + rw and dy < sy + rh and sy < dy + rh {
+                                counts.shared += 1;
+                            }
+                            if dx == sx and dy == sy {
+                                counts.identity += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return Ok(());
+}
+
+pub fn Check(full: view Bool) -> Result<(), Error> with unrestricted {
+    var counts = Counts(0, 0, 0);
+    let maxW = if full then 5 else 2;
+    let maxH = if full then 4 else 2;
+    for w in 1..=maxW {
+        for h in 1..=maxH {
+            for pad in [0, 3] {
+                Moves<image.Gray8>(w, h, 1, pad, edit counts)?;
+                Moves<image.GrayAlpha8>(w, h, 2, pad, edit counts)?;
+                Moves<image.Rgb8>(w, h, 3, pad, edit counts)?;
+                Moves<image.Rgba8>(w, h, 4, pad, edit counts)?;
+            }
+        }
+    }
+    if full {
+        AssertEq(counts.total, 42000);
+        AssertEq(counts.shared, 12768);
+        AssertEq(counts.identity, 5600);
+    }
+    Print("Traslados: {counts.total}, intersecciones: {counts.shared}, identidades: {counts.identity}.");
+    return Ok(());
+}
+
+fn TestOverlap() -> Result<(), Error> {
+    return Check(false);
+}

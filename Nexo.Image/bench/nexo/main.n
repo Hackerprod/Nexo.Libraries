@@ -1,0 +1,86 @@
+// Un proceso atiende una ruta. Los pilotos restablecen los respaldos para cada candidato.
+use std.cli;
+use std.time;
+use image.Pixel8;
+use image.Error;
+mod model;
+mod work;
+
+fn One<P: Pixel8 and Copy and SuspendSafe>(job: view model.Job, mode: view String, cycles: view I64, expected: view I64) -> Result<I64, Error> {
+    var src: Bytes = [];
+    var dst: Bytes = [];
+    if mode == "paginas" {
+        let start = time.Ticks();
+        model.Prepare(job, edit src, edit dst, true);
+        let elapsed = time.Ticks() - start;
+        model.Check(job, mode, 0, 0, model.Output(elapsed, 0, move src, move dst));
+        return Ok(elapsed);
+    }
+    model.Prepare(job, edit src, edit dst, false);
+    let warm = work.Run<P>(job, move src, move dst, 1)?;
+    AssertEq(warm.Sum, expected);
+    src = move warm.Src;
+    dst = move warm.Dst;
+    model.Prepare(job, edit src, edit dst, false);
+    let out = work.Run<P>(job, move src, move dst, cycles)?;
+    let elapsed = out.Elapsed;
+    model.Check(job, mode, cycles, expected, move out);
+    return Ok(elapsed);
+}
+
+fn Dispatch(job: view model.Job, mode: view String, cycles: view I64, expected: view I64) -> Result<I64, Error> {
+    if cycles < 0 or cycles > 16384 {
+        return Err(Error.SizeOverflow);
+    }
+    match job.B {
+        1 => {
+            return One<image.Gray8>(job, mode, cycles, expected);
+        },
+        2 => {
+            return One<image.GrayAlpha8>(job, mode, cycles, expected);
+        },
+        3 => {
+            return One<image.Rgb8>(job, mode, cycles, expected);
+        },
+        4 => {
+            return One<image.Rgba8>(job, mode, cycles, expected);
+        },
+        _ => {
+            return Err(Error.InvalidDimensions);
+        }
+    }
+}
+
+fn Main() -> Result<(), Error> {
+    let args = cli.Args();
+    if Len(args) == 0 {
+        return TestJob();
+    }
+    let mode = args[0];
+    let job = model.Make(model.Number(args, 1), model.Number(args, 2), model.Number(args, 3), model.Number(args, 4), model.Number(args, 5), model.Number(args, 6) != 0);
+    let cycles = model.Number(args, 7);
+    let expected = model.Number(args, 8);
+    if mode == "vacio" {
+        let start = time.Ticks();
+        let elapsed = time.Ticks() - start;
+        Print("0 {elapsed} 0 0 0 0 0");
+    } else if mode == "piloto" {
+        var total = 0;
+        for n in [1, 4, 16, 64, 256, 1024, 4096, 16384] {
+            let elapsed = Dispatch(job, mode, n, expected)?;
+            total += elapsed;
+            if elapsed >= 3000000 or total >= 100000000 {
+                break;
+            }
+        }
+    } else {
+        Drop(Dispatch(job, mode, cycles, expected)?);
+    }
+    return Ok(());
+}
+
+fn TestJob() -> Result<(), Error> {
+    let job = model.Make(6, 3, 0, 1, 1, false);
+    Drop(Dispatch(job, "prueba", 2, 592)?);
+    return Ok(());
+}

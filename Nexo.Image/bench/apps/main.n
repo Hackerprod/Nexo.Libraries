@@ -1,0 +1,150 @@
+// Cargas de aplicación en memoria. Las mediciones individuales se imprimen al final.
+use std.cli;
+use std.console;
+use std.core;
+use std.test;
+use std.time;
+use image.Rgb8;
+use image.Rgba8;
+use image.Rect;
+use image.Error;
+
+fn Pixel(x: view I64, y: view I64) -> Rgba8 with no_alloc, no_io, no_block, no_suspend {
+    let base = 11 + 17 * x + 37 * y;
+    let a = if x == 0 and y == 0 then U8(0) else (base + 183).WrappingU8();
+    return Rgba8(base.WrappingU8(), (base + 61).WrappingU8(), (base + 122).WrappingU8(), a);
+}
+
+fn Make(w: view I64, h: view I64, b: view I64) -> Bytes {
+    var data = core.FillList(U8(0), w * h * b);
+    for y in 0..<h {
+        for x in 0..<w {
+            let p = Pixel(x, y);
+            let t = (y * w + x) * b;
+            data[t] = p.R;
+            data[t + 1] = p.G;
+            data[t + 2] = p.B;
+            if b == 4 {
+                data[t + 3] = p.A;
+            }
+        }
+    }
+    return move data;
+}
+
+fn Observe(p: view Rgba8) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return I64(p.R) + I64(p.G) + I64(p.B) + I64(p.A);
+}
+
+fn Frame(src: view image.View<Rgba8>, dst: edit image.Buffer<Rgba8>, tile: view Bool, k: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    if tile {
+        let corner = Rect(32 * (k % 128), 32 * ((k / 128) % 128), 32, 32);
+        edit dst.CopyFrom(src.Sub(corner)?, 0, 0)?;
+    } else {
+        edit dst.CopyFrom(src, 0, 0)?;
+    }
+    return Ok(Observe(dst.AsView().Get(0, 0)?));
+}
+
+fn Game(tile: view Bool) -> Result<(), Error> {
+    let w = if tile then 4096 else 1920;
+    let h = if tile then 4096 else 1080;
+    let src = image.Adopt<Rgba8>(w, h, Make(w, h, 4))?;
+    let viewAll = src.AsView();
+    var out = image.New<Rgba8>(if tile then 32 else w, if tile then 32 else h)?;
+    var times: Array<I64, length: 128> = core.FillArray(0);
+    var sums: Array<I64, length: 128> = core.FillArray(0);
+    for i in 0..<8 {
+        let value = Frame(viewAll, edit out, tile, i)?;
+        AssertEq(value, Observe(Pixel(if tile then 32 * i else 0, 0)));
+    }
+    for i in 0..<128 {
+        let start = time.Ticks();
+        let value = Frame(viewAll, edit out, tile, i)?;
+        times[i] = time.Ticks() - start;
+        sums[i] = value;
+    }
+    let ox = if tile then 4064 else 0;
+    for y in 0..<out.Height() {
+        for x in 0..<out.Width() {
+            AssertEq(out.AsView().Get(x, y)?, Pixel(x + ox, y));
+        }
+    }
+    for i in 0..<128 {
+        Print("{i} {times[i]} {sums[i]}");
+    }
+    return Ok(());
+}
+
+fn Request(src: view Slice<U8>, target: view image.Layout<Rgba8>, out: edit Slice<U8>) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    let layout = image.Tight<Rgb8>(257, 129)?;
+    let input = layout.Bind(src)?;
+    image.ExpandInto(input, target, edit out)?;
+    return Ok(Observe(target.Bind(out)?.Get(256, 128)?));
+}
+
+fn Server() -> Result<(), Error> {
+    let src = Make(257, 129, 3);
+    let target = image.Tight<Rgba8>(257, 129)?;
+    var out = core.FillList(U8(57), target.ByteLen());
+    var times: Array<I64, length: 64> = core.FillArray(0);
+    var sums: Array<I64, length: 64> = core.FillArray(0);
+    let last = Pixel(256, 128);
+    for i in 0..<8 {
+        AssertEq(Request(src, target, edit out)?, Observe(Rgba8(last.R, last.G, last.B, 255)));
+    }
+    Barrier();
+    for i in 0..<64 {
+        let start = time.Ticks();
+        let value = Request(src, target, edit out)?;
+        times[i] = time.Ticks() - start;
+        sums[i] = value;
+    }
+    let actual = target.Bind(out)?;
+    for y in 0..<129 {
+        for x in 0..<257 {
+            let p = Pixel(x, y);
+            AssertEq(actual.Get(x, y)?, Rgba8(p.R, p.G, p.B, 255));
+        }
+    }
+    for i in 0..<64 {
+        Print("{i} {times[i]} {sums[i]}");
+    }
+    return Ok(());
+}
+
+fn Barrier() {
+    test.Value(console.Println("READY"));
+    AssertEq(test.Value(console.ReadLine()), Some("GO"));
+}
+
+fn Main() -> Result<(), Error> {
+    match cli.Get(0).Or("prueba") {
+        "ficha" => {
+            return Game(true);
+        },
+        "cuadro" => {
+            return Game(false);
+        },
+        "servidor" => {
+            return Server();
+        },
+        "barrera" => {
+            Barrier();
+            return TestTile();
+        },
+        _ => {
+            return TestTile();
+        }
+    }
+}
+
+fn TestTile() -> Result<(), Error> {
+    let data = Make(64, 32, 4);
+    let src = image.Tight<Rgba8>(64, 32)?.Bind(data)?;
+    var dst = image.New<Rgba8>(32, 32)?;
+    AssertEq(Frame(src, edit dst, true, 1)?, Observe(Pixel(32, 0)));
+    AssertEq(dst.AsView().Get(31, 31)?, Pixel(63, 31));
+    Print("Ficha comprobada.");
+    return Ok(());
+}

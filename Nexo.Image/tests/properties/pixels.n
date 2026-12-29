@@ -1,0 +1,143 @@
+// Leyes algebraicas y canales. Los dos tipos de prueba viven fuera del paquete image.
+
+use image.Pixel8;
+use image.Gray8;
+use image.GrayAlpha8;
+use image.Rgb8;
+use image.Rgba8;
+use image.Error;
+
+@derive(Format, PartialEq)
+struct Sample {
+    value: U8;
+}
+
+impl Pixel8 for Sample {
+    fn Kind() -> image.Format with no_alloc, no_io, no_block, no_suspend {
+        return image.Format.Gray8;
+    }
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+        return [self.value, 0, 0, 0];
+    }
+    fn Unpack(raw: view Array<U8, length: 4>) -> Sample with no_alloc, no_io, no_block, no_suspend {
+        return Sample(raw[0]);
+    }
+}
+
+// Es total y satisface los efectos. Pierde todos los tonos salvo 0 y 255.
+@derive(Format, PartialEq)
+struct Mark {
+    on: Bool;
+}
+
+impl Pixel8 for Mark {
+    fn Kind() -> image.Format with no_alloc, no_io, no_block, no_suspend {
+        return image.Format.Gray8;
+    }
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+        return [if self.on then U8(255) else U8(0), 0, 0, 0];
+    }
+    fn Unpack(raw: view Array<U8, length: 4>) -> Mark with no_alloc, no_io, no_block, no_suspend {
+        return Mark(raw[0] > 0);
+    }
+}
+
+fn Preserves<P: Pixel8 and Copy and SuspendSafe>(raw: view Array<U8, length: 4>, b: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    let out = P.Unpack(raw).Pack();
+    for c in 0..<4 {
+        if c < b {
+            if out[c] != raw[c] {
+                return false;
+            }
+        } else if out[c] != 0 {
+            return false;
+        }
+    }
+    return true;
+}
+
+fn TestExternal() -> Result<(), Error> {
+    var violations = 0;
+    for k in 0..<256 {
+        let raw: Array<U8, length: 4> = [U8(k), 71, 2, 63];
+        let sample = Sample(U8(k));
+        AssertEq(Sample.Unpack(sample.Pack()), sample);
+        AssertEq(Preserves<Sample>(raw, 1), true);
+        if not Preserves<Mark>(raw, 1) {
+            violations += 1;
+        }
+        var data: Array<U8, length: 1> = [0];
+        let layout = image.Tight<Sample>(1, 1)?;
+        layout.Set(edit data, 0, 0, sample)?;
+        AssertEq(layout.Bind(data)?.Get(0, 0)?, sample);
+    }
+    for on in [false, true] {
+        AssertEq(Mark.Unpack(Mark(on).Pack()), Mark(on));
+    }
+    AssertEq(violations, 254);
+    return Ok(());
+}
+
+fn Verify<P: Pixel8 and Copy and SuspendSafe and PartialEq and Format>(pixel: view P, expected: view Array<U8, length: 4>, b: view I64, rgba: view Rgba8) -> Result<(), Error> {
+    AssertEq(pixel.Pack(), expected);
+    AssertEq(P.Unpack(pixel.Pack()), pixel);
+    let pattern: Array<U8, length: 4> = [9, 71, 2, 63];
+    for i in 0..<3 {
+        var raw = expected;
+        for c in b..<4 {
+            raw[c] = if i == 0 then U8(0) else if i == 1 then U8(255) else pattern[c];
+        }
+        AssertEq(Preserves<P>(raw, b), true);
+        AssertEq(P.Unpack(raw), pixel);
+    }
+    let shape = image.Tight<P>(1, 1)?;
+    AssertEq(shape.ByteLen(), b);
+    let mutTarget = image.Tight<Rgba8>(1, 1)?;
+    var inBytes = expected;
+    let read = shape.Bind(inBytes[0..<b])?.Get(0, 0)?;
+    AssertEq(read, pixel);
+    shape.Set(edit inBytes[0..<b], 0, 0, read)?;
+    AssertEq(inBytes, expected);
+    let v = shape.Bind(inBytes[0..<b])?;
+    var dst: Array<U8, length: 4> = [13, 13, 13, 13];
+    image.ExpandInto(v, mutTarget, edit dst)?;
+    AssertEq(dst, rgba.Pack());
+    AssertEq(v.ToRgba8()?.AsView().Get(0, 0)?, rgba);
+    return Ok(());
+}
+
+pub fn Laws(full: view Bool) -> Result<(), Error> with unrestricted {
+    TestExternal()?;
+    let levels = if full then 256 else 2;
+    let edge: Bytes = if full then [0, 1, 127, 128, 254, 255] else [0, 255];
+    var total = 0;
+    for y in 0..<levels {
+        let v = U8(y);
+        Verify(Gray8(v), [v, 0, 0, 0], 1, Rgba8(v, v, v, 255))?;
+        total += 1;
+        for a in 0..<levels {
+            Verify(GrayAlpha8(v, U8(a)), [v, U8(a), 0, 0], 2, Rgba8(v, v, v, U8(a)))?;
+            total += 1;
+        }
+    }
+    for r in edge {
+        for g in edge {
+            for b in edge {
+                Verify(Rgb8(r, g, b), [r, g, b, 0], 3, Rgba8(r, g, b, 255))?;
+                total += 1;
+                for a in edge {
+                    let p = Rgba8(r, g, b, a);
+                    Verify(p, [r, g, b, a], 4, p)?;
+                    total += 1;
+                }
+            }
+        }
+    }
+    AssertEq(total, if full then 67304 else 30);
+    Print("Píxeles: {total}, prefijos: {total * 3}, infracciones de Mark: 254.");
+    return Ok(());
+}
+
+fn TestPixels() -> Result<(), Error> {
+    return Laws(false);
+}

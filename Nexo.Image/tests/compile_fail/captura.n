@@ -1,0 +1,12 @@
+// compile_fail NX-E1105
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    var data: Bytes = [1];
+    let layout = image.Tight<Gray8>(1, 1)?;
+    layout.EditRows(edit data, fn(y: view I64, row: edit Slice<U8>) {
+        row[0] = data[0];
+    })?;
+    return Ok(());
+}

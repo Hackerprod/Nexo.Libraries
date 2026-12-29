@@ -1,0 +1,92 @@
+// Prueba de espacio. Un respaldo propio y otro preasignado, o transferencia de la misma lista.
+use std.core;
+use std.cli;
+use std.test;
+use std.parse;
+use image.Error;
+use image.Rect;
+use image.Rgba8;
+
+fn RoundTrip(w: view I64, data: move Bytes, k: view I64) -> Result<Bytes, Error> with no_alloc, no_io, no_block, no_suspend {
+    var own = image.Adopt<Rgba8>(w, w, move data)?;
+    let pos = (37 * k + 7) % w;
+    let marker = Rgba8(k.WrappingU8(), 19, 71, 0);
+    edit own.Set(pos, 0, marker)?;
+    let full = own.AsView();
+    let part = full.Sub(Rect(pos, 0, 1, w))?;
+    let row = part.Row(0)?;
+    if row[0] != marker.R or part.Get(0, 0)? != marker {
+        return Err(Error.OutOfBounds);
+    }
+    Drop(row);
+    Drop(part);
+    Drop(full);
+    return Ok(move own.IntoBytes());
+}
+
+fn Kernels(w: view I64, a: edit Slice<U8>, b: edit Slice<U8>) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    let l = image.Tight<Rgba8>(w, w)?;
+    let shape = Rect(0, 0, w - 1, w - 1);
+    l.Fill(edit a, Rgba8(12, 13, 14, 15))?;
+    l.CopyWithin(edit a, shape, 1, 1)?;
+    l.EditRows(edit a, fn(y: view I64, row: edit Slice<U8>) {
+        row[0] = y.WrappingU8();
+    })?;
+    let src = l.Bind(a)?;
+    let sub = src.Sub(shape)?;
+    l.Sub(shape)?.CopyFrom(edit b, sub)?;
+    image.ExpandInto(src, l, edit b)?;
+    let mutGray = image.Tight<image.GrayAlpha8>(w, w)?;
+    image.ExpandInto(mutGray.Bind(a)?, l, edit b)?;
+    var sum = 0;
+    for i in 0..<Len(b) {
+        sum += I64(b[i]);
+    }
+    return Ok(sum);
+}
+
+fn Touch(data: view Bytes) -> I64 {
+    var sum = 0;
+    for v in data {
+        sum += I64(v);
+    }
+    return sum;
+}
+
+fn Probe(mode: view String, w: view I64) -> Result<(), Error> {
+    let n = image.Tight<Rgba8>(w, w)?.ByteLen();
+    var src = core.FillList(U8(27), n);
+    let cap = src.Capacity();
+    if mode == "transfer" {
+        for k in 0..<64 {
+            src = RoundTrip(w, move src, k)?;
+            AssertEq(src.Capacity(), cap);
+            AssertEq(Len(src), n);
+        }
+        Print("{n} {cap} {Touch(src)}");
+    } else if mode == "clone" {
+        let clone = src;
+        src[0] = 0;
+        let a = Touch(src);
+        let b = Touch(clone);
+        AssertEq(b - a, 27);
+        Print("{n} {cap} {a + b}");
+    } else {
+        var dst = core.FillList(U8(37), n);
+        let observed = if mode == "kernels" then Kernels(w, edit src, edit dst)? else Touch(dst);
+        AssertEq(dst.Capacity(), cap);
+        Print("{2 * n} {2 * cap} {Touch(src) + observed}");
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), Error> {
+    return Probe(cli.Get(0).Or("kernels"), test.Value(parse.I64(cli.Get(1).Or("8"))));
+}
+
+fn TestStorage() -> Result<(), Error> {
+    for mode in ["transfer", "kernels", "pages", "clone"] {
+        Probe(mode, 8)?;
+    }
+    return Ok(());
+}

@@ -1,0 +1,335 @@
+// Los relojes delimitan las operaciones públicas, los marcadores y el consumo observable.
+
+use std.time;
+use image.Error;
+use image.Rect;
+use image.Pixel8;
+use image.Rgba8;
+use package.model;
+use package.model.Job;
+use package.model.Output;
+
+pub fn Sum<P: Pixel8 and Copy and SuspendSafe>(pixel: view P) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let raw = pixel.Pack();
+    return I64(raw[0]) + I64(raw[1]) + I64(raw[2]) + I64(raw[3]);
+}
+
+fn At(row: view Slice<U8>, pos: view I64, b: view I64) -> I64 {
+    var sum = 0;
+    for i in 0..<b {
+        sum += I64(row[pos + i]);
+    }
+    return sum;
+}
+
+fn Mark(row: edit Slice<U8>, pos: view I64, b: view I64, k: view I64) {
+    let color = model.Color(k);
+    for i in 0..<b {
+        row[pos + i] = color[i];
+    }
+}
+
+fn Read<P: Pixel8 and Copy and SuspendSafe>(job: view Job, src: view image.View<P>, cycles: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    var sum = 0;
+    let w = job.W;
+    let h = job.H;
+    let u = model.Half(w);
+    let v = model.Half(h);
+    for n in 0..<cycles {
+        for i in 0..<1024 {
+            let k = (i + n) % 1024;
+            if job.J == 0 {
+                let x = (37 * k + 7) % (w - u + 1);
+                let y = (53 * k + 11) % (h - v + 1);
+                sum += Sum(src.Sub(Rect(x, y, u, v))?.Get(0, 0)?);
+            } else {
+                let x = (37 * k + 7) % w;
+                let y = (53 * k + 11) % h;
+                if job.J == 1 {
+                    sum += At(src.Row(y)?, x * job.B, job.B);
+                } else {
+                    sum += Sum(src.Get(x, y)?);
+                }
+            }
+        }
+    }
+    return Ok(sum);
+}
+
+fn Borrowed<P: Pixel8 and Copy and SuspendSafe>(job: view Job, l: view image.Layout<P>, data: edit Bytes, dst: edit Bytes, cycles: view I64) -> Result<I64, Error> {
+    if job.J <= 2 {
+        return Read(job, l.Bind(data)?, cycles);
+    }
+    let w = job.W;
+    let h = job.H;
+    let u = model.Half(w);
+    let v = model.Half(h);
+    let selection = Rect((w - u) / 2, (h - v) / 2, u, v);
+    let dx = if w > 1 then 1 else 0;
+    let dy = if h > 1 then 1 else 0;
+    var sum = 0;
+    if job.J == 3 {
+        for n in 0..<cycles {
+            for k in 0..<1024 {
+                let x = (37 * k + 7) % w;
+                let y = (53 * k + 11) % h;
+                l.Set(edit data, x, y, P.Unpack(model.Color(k)))?;
+                sum += Sum(l.Bind(data)?.Get(x, y)?);
+            }
+        }
+        return Ok(sum);
+    }
+    for n in 0..<cycles {
+        for k in 0..<2 {
+            let x = (37 * k + 7) % w;
+            let y = (53 * k + 11) % h;
+            let q = P.Unpack(model.Color(k));
+            match job.J {
+                4 => {
+                    l.Fill(edit data, q)?;
+                    sum += Sum(l.Bind(data)?.Get(x, y)?);
+                },
+                5 => {
+                    l.Sub(selection)?.Fill(edit data, q)?;
+                    sum += Sum(l.Bind(data)?.Get(selection.X, selection.Y)?);
+                },
+                6 => {
+                    let src = Rect(dx * k, dy * k, w - dx, h - dy);
+                    l.Set(edit data, src.X, src.Y, q)?;
+                    l.CopyWithin(edit data, src, dx - src.X, dy - src.Y)?;
+                    sum += Sum(l.Bind(data)?.Get(dx - src.X, dy - src.Y)?);
+                },
+                7 => {
+                    l.EditRows(edit data, fn(row: view I64, line: edit Slice<U8>) {
+                        for edit byte in line {
+                            byte = byte.BitXor(1);
+                        }
+                    })?;
+                    sum += Sum(l.Bind(data)?.Get(x, y)?);
+                },
+                _ => {
+                    l.Set(edit data, 0, 0, q)?;
+                    let src = l.Bind(data)?;
+                    if job.J == 11 {
+                        let target = image.Strided<P>(w, h, job.Dst.Stride, job.Dst.Offset)?;
+                        target.CopyFrom(edit dst, src)?;
+                        sum += Sum(target.Bind(dst)?.Get(0, 0)?);
+                    } else {
+                        sum += Materialize(job, src, edit dst)?;
+                    }
+                }
+            }
+        }
+    }
+    return Ok(sum);
+}
+
+fn Materialize<P: Pixel8 and Copy and SuspendSafe>(job: view Job, src: view image.View<P>, dst: edit Bytes) -> Result<I64, Error> {
+    if job.J == 9 {
+        let target = if job.D == 0 then image.Tight<Rgba8>(job.W, job.H)? else image.Strided<Rgba8>(job.W, job.H, job.Dst.Stride, job.Dst.Offset)?;
+        image.ExpandInto(src, target, edit dst)?;
+        return Ok(Sum(target.Bind(dst)?.Get(0, 0)?));
+    }
+    dst = [];
+    if job.J == 8 {
+        let out = src.ToBuffer()?;
+        let observed = Sum(out.AsView().Get(0, 0)?);
+        dst = move out.IntoBytes();
+        return Ok(observed);
+    }
+    let out = src.ToRgba8()?;
+    let observed = Sum(out.AsView().Get(0, 0)?);
+    dst = move out.IntoBytes();
+    return Ok(observed);
+}
+
+fn Owned<P: Pixel8 and Copy and SuspendSafe>(job: view Job, data: edit image.Buffer<P>, dst: edit Bytes, cycles: view I64) -> Result<I64, Error> {
+    if job.J <= 2 {
+        return Read(job, data.AsView(), cycles);
+    }
+    let w = job.W;
+    let h = job.H;
+    let u = model.Half(w);
+    let v = model.Half(h);
+    let selection = Rect((w - u) / 2, (h - v) / 2, u, v);
+    let dx = if w > 1 then 1 else 0;
+    let dy = if h > 1 then 1 else 0;
+    var sum = 0;
+    if job.J == 3 {
+        for n in 0..<cycles {
+            for k in 0..<1024 {
+                let x = (37 * k + 7) % w;
+                let y = (53 * k + 11) % h;
+                edit data.Set(x, y, P.Unpack(model.Color(k)))?;
+                sum += Sum(data.AsView().Get(x, y)?);
+            }
+        }
+        return Ok(sum);
+    }
+    for n in 0..<cycles {
+        for k in 0..<2 {
+            let x = (37 * k + 7) % w;
+            let y = (53 * k + 11) % h;
+            let q = P.Unpack(model.Color(k));
+            match job.J {
+                4 => {
+                    edit data.Fill(q);
+                    sum += Sum(data.AsView().Get(x, y)?);
+                },
+                5 => {
+                    edit data.FillRect(selection, q)?;
+                    sum += Sum(data.AsView().Get(selection.X, selection.Y)?);
+                },
+                6 => {
+                    let src = Rect(dx * k, dy * k, w - dx, h - dy);
+                    edit data.Set(src.X, src.Y, q)?;
+                    edit data.CopyWithin(src, dx - src.X, dy - src.Y)?;
+                    sum += Sum(data.AsView().Get(dx - src.X, dy - src.Y)?);
+                },
+                7 => {
+                    edit data.EditRows(Rect(0, 0, w, h), fn(row: view I64, line: edit Slice<U8>) {
+                        for edit byte in line {
+                            byte = byte.BitXor(1);
+                        }
+                    })?;
+                    sum += Sum(data.AsView().Get(x, y)?);
+                },
+                _ => {
+                    edit data.Set(0, 0, q)?;
+                    sum += Materialize(job, data.AsView(), edit dst)?;
+                }
+            }
+        }
+    }
+    return Ok(sum);
+}
+
+fn Create<P: Pixel8 and Copy and SuspendSafe>(job: view Job, dst: edit Bytes, cycles: view I64) -> Result<I64, Error> {
+    var sum = 0;
+    let w = job.W;
+    let h = job.H;
+    for n in 0..<cycles {
+        for k in 0..<2 {
+            dst = [];
+            var out = image.New<P>(w, h)?;
+            if job.J == 12 {
+                sum += Sum(out.AsView().Get(0, 0)?);
+            } else {
+                let value = U8(k + 1);
+                edit out.EditRows(Rect(0, 0, w, h), fn [edit sum, view value](y: view I64, line: edit Slice<U8>) {
+                    for edit byte in line {
+                        // Aun leyendo 255 en los 33177600 bytes, 16384 × (2 × 33177600 × 255 + 12) < 2^48.
+                        sum = sum.WrappingAdd(I64(byte));
+                        byte = value;
+                    }
+                })?;
+            }
+            sum += Sum(out.AsView().Get(w - 1, h - 1)?);
+            dst = move out.IntoBytes();
+        }
+    }
+    return Ok(sum);
+}
+
+fn Transfer<P: Pixel8 and Copy and SuspendSafe>(job: view Job, data: move Bytes, cycles: view I64) -> Result<Output, Error> with no_alloc, no_suspend, no_block {
+    var src = move data;
+    let n = Len(src);
+    let cap = src.Capacity();
+    var total = 0;
+    let start = time.Ticks();
+    for count in 0..<cycles {
+        for k in 0..<1024 {
+            let index = ((53 * k + 11) % job.H * job.W + (37 * k + 7) % job.W) * job.B;
+            Mark(edit src, index, job.B, k);
+            let frame = image.Adopt<P>(job.W, job.H, move src)?;
+            src = move frame.IntoBytes();
+            if Len(src) != n or src.Capacity() != cap {
+                return Err(Error.LengthMismatch);
+            }
+            total += At(src, index, job.B);
+        }
+    }
+    let elapsed = time.Ticks() - start;
+    return Ok(Output(elapsed, total, move src, []));
+}
+
+fn Direct(dst: edit Slice<U8>, src: view Slice<U8>) {
+    if Len(src) == Len(dst) {
+        for i in 0..<Len(src) {
+            dst[i] = src[i];
+        }
+    }
+}
+
+fn BytesControl(job: view Job, data: edit Bytes, dst: edit Bytes, cycles: view I64) -> I64 {
+    var total = 0;
+    let size = job.W * job.B;
+    for count in 0..<cycles {
+        for k in 0..<2 {
+            Mark(edit data, job.Src.Offset, job.B, k);
+            if job.D == 0 {
+                Direct(edit dst, data);
+            } else {
+                for y in 0..<job.H {
+                    let a = job.Src.Offset + y * job.Src.Stride;
+                    let b = job.Dst.Offset + y * job.Dst.Stride;
+                    Direct(edit dst[b..<b + size], data[a..<a + size]);
+                }
+            }
+            total += At(dst, job.Dst.Offset, job.B);
+        }
+    }
+    return total;
+}
+
+pub fn Run<P: Pixel8 and Copy and SuspendSafe>(job: view Job, first: move Bytes, second: move Bytes, cycles: view I64) -> Result<Output, Error> with unrestricted {
+    let w = job.W;
+    let h = job.H;
+    if job.J == 14 {
+        return Transfer<P>(job, move first, cycles);
+    }
+    if job.Extra {
+        var data = move first;
+        var dst = move second;
+        let start = time.Ticks();
+        let total = BytesControl(job, edit data, edit dst, cycles);
+        let elapsed = time.Ticks() - start;
+        return Ok(Output(elapsed, total, move data, move dst));
+    }
+    if job.J >= 12 {
+        var dst = move second;
+        let start = time.Ticks();
+        let total = Create<P>(job, edit dst, cycles)?;
+        let elapsed = time.Ticks() - start;
+        return Ok(Output(elapsed, total, move first, move dst));
+    }
+    if job.D == 1 {
+        let layout = image.Strided<P>(w, h, job.Src.Stride, job.Src.Offset)?;
+        var data = move first;
+        var dst = move second;
+        let start = time.Ticks();
+        let total = Borrowed(job, layout, edit data, edit dst, cycles)?;
+        let elapsed = time.Ticks() - start;
+        return Ok(Output(elapsed, total, move data, move dst));
+    }
+    var data = image.Adopt<P>(w, h, move first)?;
+    if job.J == 11 {
+        var target = image.Adopt<P>(w, h, move second)?;
+        var total = 0;
+        let start = time.Ticks();
+        for n in 0..<cycles {
+            for k in 0..<2 {
+                edit data.Set(0, 0, P.Unpack(model.Color(k)))?;
+                edit target.CopyFrom(data.AsView(), 0, 0)?;
+                total += Sum(target.AsView().Get(0, 0)?);
+            }
+        }
+        let elapsed = time.Ticks() - start;
+        return Ok(Output(elapsed, total, move data.IntoBytes(), move target.IntoBytes()));
+    }
+    var dst = move second;
+    let start = time.Ticks();
+    let total = Owned(job, edit data, edit dst, cycles)?;
+    let elapsed = time.Ticks() - start;
+    return Ok(Output(elapsed, total, move data.IntoBytes(), move dst));
+}

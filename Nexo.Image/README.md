@@ -1,0 +1,163 @@
+# Nexo.Image 0.1.0
+
+Una ficha de 32 × 32 en un atlas RGBA8 de 4096 × 4096 se puede leer sin copiar ninguno de sus 64 MiB. `Sub` conserva el paso del atlas. `ToBuffer` independiza la ficha en 4096 bytes. `EditRows` presta 128 bytes cada vez para modificarla en su sitio.
+
+Esta entrega trabaja sobre **píxeles en memoria**. El paquete `image` es Nexo puro con biblioteca estándar, probado con [Nexo 0.9.0, 4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador). Las transformaciones, los códecs, el trabajo por bloques y los metadatos quedan para las [etapas siguientes](docs/propuesta.md).
+
+## Leer una columna y modificar otra
+
+Añade la ruta local desde tu `nexo.toml`. El [consumidor](examples/consumer/main.n) incluye un proyecto ejecutable y su bloqueo.
+
+```toml
+[dependencies]
+image = { path = "../Nexo.Image" }
+```
+
+```nexo
+use image;
+use image.Gray8;
+use image.Rgba8;
+
+fn Main() -> Result<(), image.Error> {
+    var bytes: Bytes = [81, 1, 2, 83, 3, 4, 85];
+    let layout = image.Strided<Gray8>(2, 2, stride: 3, offset: 1)?;
+    let full = layout.Bind(bytes)?;
+    let col = full.Sub(image.Rect(1, 0, 1, 2))?;
+    let row = col.Row(1)?;
+    AssertEq(row[0], U8(4));
+    let rgba = col.ToRgba8()?;
+    Drop(row);
+    Drop(col);
+    Drop(full);
+    layout.EditRows(edit bytes, fn(y: view I64, line: edit Slice<U8>) {
+        line[0] = U8(9 + y);
+    })?;
+    AssertEq(rgba.AsView().Get(0, 1)?, Rgba8(4, 4, 4, 255));
+    Print(bytes);
+    return Ok(());
+}
+```
+```salida
+[81, 9, 2, 83, 10, 4, 85]
+```
+
+El byte 81 precede a la imagen. Las filas son `[1, 2]` y `[3, 4]`, separadas por el byte 83. El sufijo 85 también queda intacto. La vista de la segunda columna mantiene prestado el respaldo completo. Para editarlo se cierran los préstamos en orden inverso con `Drop` o se dejan salir de ámbito. La copia RGBA vive por separado.
+
+## Elegir el almacenamiento
+
+| Necesidad | Operaciones |
+|---|---|
+| Calcular costes antes de reservar | `Tight<P>(width, height)` o `Strided<P>(width, height, stride, offset)` devuelven un `Layout<P>` validado. |
+| Reutilizar un respaldo ajeno | `layout.Bind(data)` presta un `Array<U8>`, `Bytes` o `Slice<U8>` de al menos `layout.End()` bytes. El resultado es una `View<P>` ligada a los datos. |
+| Crear o entregar una lista compacta | `New<P>(width, height)` inicializa todos los canales a cero. `Adopt<P>(width, height, move data)` exige longitud exacta y consume la lista incluso con error. Valida primero con `Tight` y `ByteLen()` si necesitas conservarla. |
+| Leer un dueño o recuperar sus bytes | `b.AsView()` presta. `move b.IntoBytes()` conserva orden, longitud y capacidad. Usa `view`, `edit` o `move` en los parámetros. Una asignación ordinaria de un dueño puede duplicar sus datos. |
+| Consultar una región | Los tres tipos ofrecen `Width()` y `Height()`. `Info()` devuelve la geometría del dueño o de la vista. `Sub(Rect(x, y, w, h))` sirve para una vista o una geometría, con origen local nuevo en (0, 0). |
+| Acceder a píxeles o filas | `v.Get(x, y)` devuelve un píxel por valor. `v.Row(y)` presta los bytes activos de esa fila. `v.Contiguous()` presta todos los bytes activos en un solo tramo o da `None` si hay huecos. |
+| Crear una salida independiente | `v.ToBuffer()` copia los bytes activos. `v.ToRgba8()` los expande. Ambas entregan un dueño compacto nuevo, también cuando la entrada ya es compacta y del mismo tipo. |
+| Reutilizar una salida | `layout.CopyFrom(edit dst, src)` exige dimensiones iguales. `image.ExpandInto(src, target, edit dst)` requiere `Layout<Rgba8>` de las mismas dimensiones. Se admiten pasos y desplazamientos distintos. |
+
+El almacenamiento es intercalado. Cada canal ocupa un byte y el alfa es recto. Se conservan incluso los colores ocultos por alfa cero. No se aplica corrección de gamma, perfil de color ni normalización.
+
+| Píxel | Bytes de entrada | Resultado RGBA8 |
+|---|---|---|
+| `Gray8` | Y | Y, Y, Y, 255 |
+| `GrayAlpha8` | Y, A | Y, Y, Y, A |
+| `Rgb8` | R, G, B | R, G, B, 255 |
+| `Rgba8` | R, G, B, A | R, G, B, A |
+
+Un tipo propio cumple `Pixel8 and Copy and SuspendSafe`. `Kind()` es constante. Los tres métodos son totales y deterministas. `Pack()` devuelve los canales seguidos por ceros hasta cuatro bytes y `Unpack(raw)` ignora los sobrantes. Exige las dos vueltas en tus pruebas. Al volver desde un píxel se recupera ese valor exacto. Al volver desde cualquier secuencia de cuatro bytes se conserva el prefijo activo y se completa con ceros. El compilador comprueba efectos. Las leyes de los datos corresponden al autor del tipo.
+
+## Editar sin modificar los márgenes
+
+Las coordenadas `I64` parten de la esquina superior izquierda, x hacia la derecha e y hacia abajo. Un `Rect` incluye su esquina y excluye los extremos derecho e inferior. Ancho y alto deben ser positivos. Se rechaza todo rectángulo que sobresalga, aunque sea por un píxel.
+
+```nexo
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    var atlas = image.New<Gray8>(5, 1)?;
+    edit atlas.FillRect(image.Rect(1, 0, 2, 1), Gray8(3))?;
+    edit atlas.Set(3, 0, Gray8(7))?;
+    edit atlas.CopyWithin(image.Rect(1, 0, 3, 1), 2, 0)?;
+    Print(move atlas.IntoBytes());
+    return Ok(());
+}
+```
+```salida
+[0, 3, 3, 3, 7]
+```
+
+- Sobre el dueño usa `edit b.Set(x, y, pixel)`, `edit b.Fill(pixel)`, `edit b.FillRect(rect, pixel)`, `edit b.CopyFrom(src, x, y)` y `edit b.EditRows(rect, action)`. `Fill` sobre un dueño es infalible.
+- Sobre otro respaldo usa `layout.Set(edit data, x, y, pixel)`, `layout.Fill(edit data, pixel)` y `layout.EditRows(edit data, action)`. Para limitar cualquiera a una selección, usa antes `layout.Sub(rect)`. Cada llamada comprueba la longitud del respaldo, que puede cambiar entre préstamos.
+- `CopyFrom` y `ExpandInto` usan respaldos distintos. Para un traslado dentro de la misma imagen están `edit b.CopyWithin(rect, x, y)` y `layout.CopyWithin(edit data, rect, x, y)`. El resultado equivale a copiar una instantánea del origen. Se visitan primero las filas inferiores cuando se desplaza hacia abajo, o los bytes finales en desplazamientos horizontales a la derecha.
+- `EditRows` llama a la función en orden ascendente desde cero. Cada préstamo editable dura una llamada y solo cubre la fila activa. La función puede modificar un contador capturado. Debe evitar reservas, E/S, esperas y suspensión, tanto al ejecutarse como al cerrarse. La creación del cierre es responsabilidad del llamante.
+
+## Presupuesto y errores
+
+`Tight`, `Strided`, `New`, `Adopt`, `ToBuffer` y `ToRgba8` admiten un último argumento `limits`. Los máximos inclusivos de `DefaultLimits()` son 32.768 por eje, 67.108.864 píxeles y 268.435.456 bytes. Con ellos cabe exactamente RGBA8 compacto de 8192 × 8192. Un cero prohíbe el uso del recurso. Cada salida se presupuesta por separado.
+
+| Accesor de `Layout` | Cálculo |
+|---|---|
+| `Kind()` | Formato que fija el número b de canales. |
+| `RowBytes()` | ancho × b |
+| `ByteLen()` | alto × bytes activos por fila |
+| `Span()` | (alto − 1) × `Stride()` + `RowBytes()`. Es la cuenta para `MaxBytes`. |
+| `End()` | `Offset()` + `Span()`. El prefijo exige respaldo y el último relleno es opcional. |
+| `IsContiguous()` | Una fila o paso igual al ancho activo de fila. |
+
+Las funciones falibles devuelven `Result<…, image.Error>`. Se comprueba en este orden.
+
+1. Límites negativos, dimensiones no positivas, origen negativo o paso no positivo dan `InvalidLimits`, `InvalidDimensions`, `InvalidOffset` o `InvalidStride`.
+2. Las cuentas de fila, píxeles, bytes activos, extensión y final deben caber en `I64` o se recibe `SizeOverflow`. Justo tras la fila se rechaza un paso menor con `InvalidStride`.
+3. Siguen `WidthLimit`, `HeightLimit`, `PixelLimit` y `ByteLimit`. Un `Sub` válido hereda la admisión del padre, incluso si supera los topes de fábrica.
+4. Una lista adoptada de longitud inexacta da `LengthMismatch`. Se exige el respaldo externo completo o se recibe `BufferTooShort`.
+5. Se verifica la operación. Las dimensiones incompatibles dan `DimensionMismatch`, un rectángulo vacío o negativo da `InvalidDimensions` y una posición o una fila fuera de la región da `OutOfBounds`. En `CopyWithin` se valida primero el origen.
+
+Un rechazo comprobable conserva el destino completo y llama cero veces al cierre. Las transferencias explícitas consumen sus argumentos. Las excepciones provocadas por código del consumidor quedan fuera de esta garantía. Planifica conjuntamente los respaldos vivos y sus capacidades. Los presupuestos lógicos no garantizan que haya RAM suficiente ni que sea recuperable un fallo del asignador.
+
+### Por qué los índices siguen dentro de I64
+
+La descripción interna de [geometry.n](geometry.n) solo se construye al validar dimensiones o al recortar otra región validada. Los campos que relacionan la descripción con un respaldo son privados. Las operaciones `Wrapping` en los accesores derivados dan exactamente el resultado matemático dentro de estas cotas, incluso si el usuario eleva todos los límites.
+
+- Sea `M = 2⁶³ − 1`. Antes de multiplicar, `Validate` exige `w ≤ M / b`, `w ≤ M / h` y `r ≤ M / h` para `r = w × b`. Así caben la fila, el área y los bytes activos. Para el paso `s ≥ r > 0` y la altura positiva comprueba `h − 1 ≤ (M − r) / s`, luego `(h − 1) × s ≤ M − r` y el intervalo `z = (h − 1) × s + r` cabe. El origen `o` cumple `0 ≤ o ≤ M − z`. Por tanto el final exclusivo `o + z` cabe, y todos los productos y sumas parciales son no negativos.
+- Para calcular `At(x, y)` se valida que `0 ≤ x < w` y `0 ≤ y < h`. Cada término está acotado por `x × b ≤ r − b` e `y × s ≤ z − r`. El origen del píxel queda como máximo en `o + z − b` y su último canal en `o + z − 1`. Una fila comienza en `At(0, y)` y acaba como máximo en `o + z`.
+- Un recorte de tamaño positivo `u, v` exige `u ≤ w − x`, `v ≤ h − y`. Con su nuevo origen `At(x, y)`, su final es `o + (y + v − 1) × s + (x + u) × b ≤ o + z`. Su ancho activo, intervalo, superficie y número de bytes activos tampoco crecen. El mismo razonamiento sirve para recortes sucesivos y para las dos regiones de un traslado.
+- `Buffer.Set` comprueba las coordenadas. El dueño nace con longitud exacta, sus operaciones de edición solo prestan cortes de tamaño fijo e `IntoBytes` lo consume. Para otros respaldos, `Layout.Set` sigue exigiendo la longitud antes de comprobar el punto.
+
+## Cinco usos con datos completos
+
+[El segundo consumidor](examples/uses/main.n) se ejecuta con `cd examples/uses` y `nexo run --no-hot`. Su segunda dependencia local, `ui`, pertenece solo al ejemplo.
+
+| Función del ejemplo | Qué comprobar |
+|---|---|
+| `TestUi` | Un píxel transparente llega a `ui.RgbaFromBytes` con los cuatro canales divididos por 255 en F32. |
+| `TestAtlas` | Editar una ficha conserva sus dos vecinas. Un desplazamiento posterior mueve columnas solapadas. |
+| `TestServer` | Dos peticiones reutilizan una salida. Entre ellas una petición con un byte menos de presupuesto conserva la respuesta anterior. |
+| `TestEditor` | El historial guarda una selección de 12 bytes. Modificar la selección después de restaurarla conserva el lienzo. |
+| `TestTensor` | Una imagen RGB con paso impar se transforma en planos CHW con escala elegida por el consumidor. La máscara mantiene índices enteros. |
+
+## Coste y comprobación
+
+Para los cuatro píxeles incluidos, describir, prestar, consultar una fila o un píxel, escribir un píxel, entregar o recuperar una lista cuestan tiempo y espacio constantes. Copiar, rellenar y expandir recorren los bytes activos afectados con espacio auxiliar constante. La edición añade una llamada por fila más el trabajo del cierre. Estas rutas prometen `no_alloc, no_io, no_block, no_suspend`. `New`, `ToBuffer` y `ToRgba8` mantienen las tres últimas promesas, tardan tiempo lineal y reservan una lista de salida.
+
+Comprueba también el proyecto que instancia los genéricos. En `examples/uses/`, `nexo check --costs` verifica por separado que `Serve` y `Channels` no reservan. En la revisión indicada el encabezado de coste de un método genérico puede omitir una reserva transitiva de otro método genérico, aunque la instancia concreta y la verificación de `no_alloc` sí la señalen. Hay una [reproducción en Nexo#73](https://github.com/Hackerprod/Nexo/issues/73). La materialización usa un auxiliar no genérico para hacer visible la reserva.
+
+Desde `Nexo.Image/` se pueden consultar las firmas con `nexo doc` y ejecutar las comprobaciones siguientes.
+
+```sh
+nexo check
+nexo check --costs
+nexo check --trust
+nexo test
+nexo test --doc
+nexo fmt . --check
+nexo doc --json
+cd examples/consumer
+nexo lock --check
+nexo run --no-hot
+```
+
+Para regenerar las pruebas exhaustivas, los vectores independientes y los controles de memoria sigue la [guía de verificación](tests/README.md). Los paquetes auxiliares y Python se usan únicamente al probar o medir.
+
+El [banco de rendimiento](bench/README.md) compara trabajos equivalentes con Rust y Go y separa los controles de proceso de los tiempos por operación. El [informe de mediciones](bench/resultados.md) explica la dispersión, las diferencias que requieren investigación y las latencias de ficha, cuadro y servidor. Para revisar los registros publicados sin recompilar, ejecuta `python -B bench/audit.py` con Python 3.12.14.

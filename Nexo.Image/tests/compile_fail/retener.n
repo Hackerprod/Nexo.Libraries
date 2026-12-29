@@ -1,0 +1,13 @@
+// compile_fail NX-E1320
+use image;
+use image.Gray8;
+
+fn Main() -> Result<(), image.Error> {
+    var data: Bytes = [1];
+    let layout = image.Tight<Gray8>(1, 1)?;
+    var stored: List<Slice<U8>> = [];
+    layout.EditRows(edit data, fn [edit stored](y: view I64, row: edit Slice<U8>) {
+        edit stored.Push(row);
+    })?;
+    return Ok(());
+}
