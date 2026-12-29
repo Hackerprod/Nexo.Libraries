@@ -1,0 +1,13 @@
+[package]
+name = "compression-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+flate2 = { version = "=1.2.0", default-features = false, features = ["rust_backend"] }
+miniz_oxide = "=0.9.1"
+
+[[bin]]
+name = "oracle-rs"
+path = "oracle.rs"

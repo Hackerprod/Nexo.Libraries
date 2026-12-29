@@ -1,0 +1,217 @@
+// Vectores breves que solo requieren el compilador y su biblioteca estándar.
+
+use compression;
+use compression.binary;
+use compression.Error;
+use compression.Kind;
+use compression.Step;
+use compression.Status;
+use compression.Mode;
+use compression.Format;
+use compression.DefaultLimits;
+use compression.NewDecoder;
+use std.core;
+
+fn TestSums() {
+    let digits: Bytes = [49, 50, 51, 52, 53, 54, 55, 56, 57];
+    let empty: Bytes = [];
+    AssertEq(compression.Crc32(empty), U32(0));
+    AssertEq(compression.Adler32(empty), U32(1));
+    AssertEq(compression.Crc32(empty, 4294967295), U32(4294967295));
+    AssertEq(compression.Adler32(empty, 4294967295), U32(4294967295));
+    for n in 0..=9 {
+        let crc = compression.Crc32(digits[0..<n]);
+        let adler = compression.Adler32(digits[0..<n]);
+        AssertEq(compression.Crc32(digits[n..<9], crc), U32(3421780262));
+        AssertEq(compression.Adler32(digits[n..<9], adler), U32(152961502));
+    }
+    let run = core.FillList(U8(255), 4097);
+    AssertEq(compression.Adler32(run, 4294967295), U32(1132196334));
+    AssertEq(compression.Crc32(run, 4294967295), U32(1487835641));
+}
+
+fn TestBinary() -> Result<(), Error> {
+    var dst: Bytes = [71, 1, 2, 3, 4, 83];
+    AssertEq(binary.ReadLittleU16(dst, 1)?, U16(513));
+    AssertEq(binary.ReadBigU16(dst, 1)?, U16(258));
+    AssertEq(binary.ReadLittleU32(dst, 1)?, U32(67305985));
+    AssertEq(binary.ReadBigU32(dst, 1)?, U32(16909060));
+    binary.WriteLittleU16(edit dst, 1, 258)?;
+    binary.WriteBigU16(edit dst, 3, 1027)?;
+    let swapped: Bytes = [71, 2, 1, 4, 3, 83];
+    AssertEq(dst, swapped);
+    binary.WriteBigU32(edit dst, 1, 67305985)?;
+    let reversed: Bytes = [71, 4, 3, 2, 1, 83];
+    AssertEq(dst, reversed);
+    binary.WriteLittleU32(edit dst, 1, 16909060)?;
+    AssertEq(dst, reversed);
+    for n in [0, 65535] {
+        binary.WriteLittleU16(edit dst, 4, U16(n))?;
+        AssertEq(binary.ReadBigU16(dst, 4)?, U16(n));
+        binary.WriteBigU16(edit dst, 4, U16(n))?;
+        AssertEq(binary.ReadLittleU16(dst, 4)?, U16(n));
+    }
+    for n in [0, 4294967295] {
+        binary.WriteLittleU32(edit dst, 2, U32(n))?;
+        AssertEq(binary.ReadBigU32(dst, 2)?, U32(n));
+        binary.WriteBigU32(edit dst, 2, U32(n))?;
+        AssertEq(binary.ReadLittleU32(dst, 2)?, U32(n));
+    }
+    let saved = dst;
+    for at in [-1, 5, 6, 9223372036854775807] {
+        let issue = Error(Kind.OutOfRange, at, 0, 0, None);
+        AssertEq(binary.ReadLittleU16(dst, at), Err(issue));
+        AssertEq(binary.ReadBigU16(dst, at), Err(issue));
+        AssertEq(binary.WriteBigU16(edit dst, at, 0), Err(issue));
+        AssertEq(dst, saved);
+        AssertEq(binary.WriteLittleU16(edit dst, at, 0), Err(issue));
+        AssertEq(dst, saved);
+    }
+    for at in [-1, 3, 6, 9223372036854775807] {
+        let issue = Error(Kind.OutOfRange, at, 0, 0, None);
+        AssertEq(binary.ReadLittleU32(dst, at), Err(issue));
+        AssertEq(binary.ReadBigU32(dst, at), Err(issue));
+        AssertEq(binary.WriteBigU32(edit dst, at, 0), Err(issue));
+        AssertEq(dst, saved);
+        AssertEq(binary.WriteLittleU32(edit dst, at, 0), Err(issue));
+        AssertEq(dst, saved);
+    }
+    return Ok(());
+}
+
+fn TestRawFirst() -> Result<(), Error> {
+    var data: Bytes = [115, 4, 0, 31, 139];
+    var dst: Bytes = [221, 222, 223];
+    var limits = DefaultLimits();
+    limits.MaxInput = 3;
+    limits.MaxOutput = 1;
+    var state = NewDecoder(Format.Raw, Mode.First, limits)?;
+    let bad = Error(Kind.InvalidArgument, 0, 0, 0, None);
+    AssertEq(edit state.Feed(data, edit dst[0..<0]), Err(bad));
+    AssertEq(edit state.Feed(data[0..<0], edit dst)?, Step(0, 0, Status.NeedInput));
+    AssertEq(edit state.Feed(data[0..<1], edit dst)?, Step(1, 0, Status.NeedInput));
+    data[0] = 0;
+    AssertEq(edit state.Feed(data[1..<5], edit dst[1..<3])?, Step(2, 1, Status.End));
+    let expected: Bytes = [221, 65, 223];
+    let closed = Error(Kind.InvalidState, 0, 0, 0, None);
+    AssertEq(edit state.Feed(data, edit dst), Err(closed));
+    AssertEq(edit state.Finish(edit dst[0..<0]), Err(closed));
+    AssertEq(dst, expected);
+    return Ok(());
+}
+
+fn TestRawWhole() -> Result<(), Error> {
+    let stored: Bytes = [1, 1, 0, 254, 255, 65];
+    let dynamic: Bytes = [5, 131, 37, 1, 0, 0, 0, 128, 254, 239, 237, 56, 12];
+    let overlap: Bytes = [0, 1, 0, 254, 255, 0, 27, 249, 0, 0];
+    var dst = core.FillList(U8(119), 260);
+    var a = NewDecoder(Format.Raw, Mode.Whole, DefaultLimits())?;
+    AssertEq(edit a.Feed(stored, edit dst)?, Step(6, 1, Status.NeedInput));
+    AssertEq(dst[0], U8(65));
+    AssertEq(edit a.Finish(edit dst)?, Step(0, 0, Status.End));
+    var b = NewDecoder(Format.Raw, Mode.Whole, DefaultLimits())?;
+    AssertEq(edit b.Feed(dynamic, edit dst)?, Step(13, 1, Status.NeedInput));
+    AssertEq(dst[0], U8(253));
+    AssertEq(edit b.Finish(edit dst)?, Step(0, 0, Status.End));
+    var c = NewDecoder(Format.Raw, Mode.Whole, DefaultLimits())?;
+    let step = edit c.Feed(overlap, edit dst[0..<2])?;
+    AssertEq(step.Written, 2);
+    AssertEq(step.Status, Status.NeedOutput);
+    AssertEq(edit c.Feed(overlap[step.Consumed..<10], edit dst[2..<260])?, Step(10 - step.Consumed, 257, Status.NeedInput));
+    AssertEq(edit c.Finish(edit dst)?, Step(0, 0, Status.End));
+    AssertEq(dst[0..<259], core.FillList(U8(0), 259));
+    AssertEq(dst[259], U8(119));
+    return Ok(());
+}
+
+fn TestRawErrors() -> Result<(), Error> {
+    let bad: Bytes = [7];
+    let short: Bytes = [3];
+    let zero: Bytes = [3, 2, 0];
+    var dst: Bytes = [11];
+    var a = NewDecoder(Format.Raw, Mode.Whole, DefaultLimits())?;
+    AssertEq(edit a.Feed(bad, edit dst), Err(Error(Kind.ReservedBlock, 0, 3, 0, None)));
+    AssertEq(edit a.Finish(edit dst), Err(Error(Kind.InvalidState, 0, 0, 0, None)));
+    var b = NewDecoder(Format.Raw, Mode.Whole, DefaultLimits())?;
+    AssertEq(edit b.Feed(short, edit dst)?, Step(1, 0, Status.NeedInput));
+    AssertEq(edit b.Finish(edit dst), Err(Error(Kind.Truncated, 1, 0, 0, None)));
+    var c = NewDecoder(Format.Raw, Mode.Whole, DefaultLimits())?;
+    AssertEq(edit c.Feed(zero, edit dst), Err(Error(Kind.InvalidDistance, 1, 7, 0, None)));
+    AssertEq(dst[0], U8(11));
+    return Ok(());
+}
+
+fn TestWhole() -> Result<(), Error> {
+    var gzip: Bytes = [31, 139, 8, 0, 0, 0, 0, 0, 0, 255, 115, 4, 0, 139, 158, 217, 211, 1, 0, 0, 0];
+    let zlib: Bytes = [120, 1, 115, 4, 0, 0, 66, 0, 66, 31, 139];
+    let dict: Bytes = [120, 32, 0, 0, 0, 1];
+    let expected: Bytes = [65, 65];
+    let both = JoinLists(gzip, gzip);
+    let limits = DefaultLimits();
+    AssertEq(compression.Decode(Format.Gzip, both, limits)?, expected);
+    gzip[13] = 0;
+    let broken = JoinLists(both[0..<21], gzip);
+    AssertEq(compression.Decode(Format.Gzip, broken, limits), Err(Error(Kind.CrcMismatch, 38, 0, 2, None)));
+    AssertEq(compression.Decode(Format.Zlib, zlib, limits), Err(Error(Kind.TrailingData, 9, 0, 0, None)));
+    AssertEq(compression.Decode(Format.Zlib, dict, limits), Err(Error(Kind.DictionaryRequired, 6, 0, 0, Some(U32(1)))));
+    AssertEq(compression.Decode(Format.Zlib, dict[0..<5], limits), Err(Error(Kind.Truncated, 5, 0, 0, None)));
+    return Ok(());
+}
+
+fn TestLimits() {
+    let empty: Bytes = [];
+    let raw: Bytes = [3, 252];
+    var limits = DefaultLimits();
+    for i in 0..<5 {
+        var values = [0, 0, 0, 0, 0];
+        values[i] = -1;
+        let bad = compression.Limits(values[0], values[1], values[2], values[3], values[4]);
+        AssertEq(compression.Decode(Format.Raw, raw, bad), Err(Error(Kind.InvalidArgument, 0, 0, 0, None)));
+    }
+    limits.MaxOutput = 0;
+    AssertEq(compression.Decode(Format.Raw, raw, limits), Ok(empty));
+    limits.MaxInput = 1;
+    AssertEq(compression.Decode(Format.Raw, raw, limits), Err(Error(Kind.InputLimit, 1, 0, 0, None)));
+}
+
+fn TestBounds() -> Result<(), Error> {
+    let formats = [Format.Raw, Format.Zlib, Format.Gzip];
+    let wrapper = [0, 6, 18];
+    let largest = [9221683496175544441, 9221683496175544435, 9221683496175544423];
+    let max = 9223372036854775807;
+    let overflow = Error(Kind.SizeOverflow, 0, 0, 0, None);
+    for i in 0..<3 {
+        let fmt = formats[i];
+        AssertEq(compression.EncodedBound(fmt, -1), Err(Error(Kind.InvalidArgument, 0, 0, 0, None)));
+        AssertEq(compression.EncodedBound(fmt, 0)?, 6 + wrapper[i]);
+        AssertEq(compression.EncodedBound(fmt, 32768)?, 32774 + wrapper[i]);
+        AssertEq(compression.EncodedBound(fmt, 32769)?, 32781 + wrapper[i]);
+        AssertEq(compression.EncodedBound(fmt, largest[i])?, max);
+        AssertEq(compression.EncodedBound(fmt, largest[i] + 1), Err(overflow));
+        AssertEq(compression.EncodedBound(fmt, max), Err(overflow));
+    }
+    return Ok(());
+}
+
+fn TestEncoding() -> Result<(), Error> {
+    let fast = compression.Strategy.Fast;
+    let store = compression.Strategy.Store;
+    let empty: Bytes = [];
+    let data: Bytes = [65];
+    let raw: Bytes = [115, 4, 0];
+    let blank: Bytes = [3, 0];
+    let direct: Bytes = [1, 1, 0, 254, 255, 65];
+    let zlib: Bytes = [120, 1, 115, 4, 0, 0, 66, 0, 66];
+    let gzip: Bytes = [31, 139, 8, 0, 0, 0, 0, 0, 0, 255, 115, 4, 0, 139, 158, 217, 211, 1, 0, 0, 0];
+    var limits = DefaultLimits();
+    AssertEq(compression.Encode(Format.Raw, data, store, limits)?, direct);
+    AssertEq(compression.Encode(Format.Raw, data, fast, limits)?, raw);
+    AssertEq(compression.Encode(Format.Zlib, data, fast, limits)?, zlib);
+    AssertEq(compression.Encode(Format.Gzip, data, fast, limits)?, gzip);
+    limits.MaxInput = 0;
+    limits.MaxOutput = 2;
+    AssertEq(compression.Encode(Format.Raw, empty, fast, limits)?, blank);
+    limits.MaxOutput = 1;
+    AssertEq(compression.Encode(Format.Raw, empty, fast, limits), Err(Error(Kind.OutputLimit, 0, 0, 0, None)));
+    return Ok(());
+}

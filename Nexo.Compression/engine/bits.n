@@ -1,0 +1,64 @@
+// Solo se carga otro byte cuando los bits presentes no deciden el campo.
+// En cada espera se conservan los bits, nunca una vista del llamante.
+
+use package.Error;
+use package.Kind;
+
+pub struct Cursor {
+    pub Word: U32;
+    pub Count: I64;
+    pub Taken: I64;
+    pub Limit: I64;
+    pub Member: I64;
+}
+
+extend Cursor {
+    pub fn Failure(self: view, kind: view Kind) -> Error with no_alloc, no_io, no_block, no_suspend {
+        let first = self.Taken - (self.Count + 7) / 8;
+        return Error(kind, first, (8 - self.Count % 8) % 8, self.Member, None);
+    }
+
+    pub fn More(self: edit, src: view Slice<U8>, at: edit I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+        if at == Len(src) or self.Taken == self.Limit {
+            return false;
+        }
+        self.Word = self.Word.BitOr(U32(src[at]).ShiftLeft(self.Count));
+        self.Count += 8;
+        self.Taken += 1;
+        at += 1;
+        return true;
+    }
+
+    pub fn Skip(self: edit, width: view I64) with no_alloc, no_io, no_block, no_suspend {
+        self.Word = self.Word.ShiftRight(width);
+        self.Count -= width;
+    }
+
+    // De 0 a 16 bits numéricos. -1 pide más entrada.
+    pub fn Read(self: edit, src: view Slice<U8>, at: edit I64, width: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        while self.Count < width {
+            if not edit self.More(src, edit at) {
+                return -1;
+            }
+        }
+        let n = self.Word.BitAnd(U32(1).ShiftLeft(width) - 1);
+        edit self.Skip(width);
+        return I64(n);
+    }
+
+    pub fn Align(self: edit) with no_alloc, no_io, no_block, no_suspend {
+        self.Word = 0;
+        self.Count = 0;
+    }
+}
+
+// Los códigos Huffman se transmiten desde el bit de mayor peso.
+pub fn Reverse(value: view I64, width: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    var answer = 0;
+    var n = value;
+    for _ in 0..<width {
+        answer = 2 * answer + n % 2;
+        n = n / 2;
+    }
+    return answer;
+}

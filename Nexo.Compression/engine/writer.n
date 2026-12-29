@@ -1,0 +1,137 @@
+// Cada bloque se analiza una sola vez, al confirmar otro byte o el fin.
+// El presupuesto de salida se carga al generar una cola completa.
+
+use package.Format;
+use package.Strategy;
+use package.Limits;
+use package.Status;
+use package.Step;
+use package.Kind;
+use package.Error;
+use package.Crc32;
+use package.Adler32;
+use package.engine;
+use package.engine.emit;
+use package.engine.search;
+
+enum Phase {
+    Header,
+    Collect,
+    Trailer,
+    End
+}
+
+pub struct Writer {
+    format: Format;
+    strategy: Strategy;
+    limits: Limits;
+    phase: Phase;
+    input: I64;
+    output: I64;
+    blocks: I64;
+    checksum: U32;
+    block: search.Block;
+    queue: emit.Queue;
+}
+
+pub fn NewWriter(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Writer, Error> with no_io, no_block, no_suspend {
+    engine.Validate(limits)?;
+    let checksum = if format == Format.Zlib then U32(1) else U32(0);
+    return Ok(Writer(format, strategy, limits, Phase.Header, 0, 0, 0, checksum, search.NewBlock(strategy), emit.NewQueue()));
+}
+
+extend Writer {
+    pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.block.Payload() + self.queue.Payload();
+    }
+
+    fn Failure(self: view, kind: view Kind) -> Error {
+        return Error(kind, self.input, 0, if self.format == Format.Gzip then 1 else 0, None);
+    }
+
+    fn Charge(self: edit) -> Result<(), Error> {
+        if self.queue.Size > self.limits.MaxOutput - self.output {
+            return Err(self.Failure(Kind.OutputLimit));
+        }
+        self.output += self.queue.Size;
+        return Ok(());
+    }
+
+    fn Seal(self: edit, last: view Bool) -> Result<(), Error> {
+        if self.blocks == self.limits.MaxBlocks {
+            return Err(self.Failure(Kind.BlockLimit));
+        }
+        self.blocks += 1;
+        let start = self.block.Start;
+        let end = start + self.block.Count;
+        if self.format == Format.Zlib {
+            self.checksum = Adler32(self.block.Data[start..<end], self.checksum);
+        } else if self.format == Format.Gzip {
+            self.checksum = Crc32(self.block.Data[start..<end], self.checksum);
+        }
+        let base = self.input - self.block.Count;
+        edit self.queue.Block(edit self.block, self.strategy, base, last);
+        return edit self.Charge();
+    }
+
+    pub fn Write(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend {
+        var at = 0;
+        var put = 0;
+        while true {
+            if self.queue.Size != 0 {
+                edit self.queue.Drain(edit dst, edit put);
+                if self.queue.Size != 0 {
+                    return Ok(Step(at, put, Status.NeedOutput));
+                }
+            }
+            match self.phase {
+                Phase.Header => {
+                    if self.format == Format.Gzip {
+                        if self.limits.MaxMembers == 0 {
+                            return Err(self.Failure(Kind.MemberLimit));
+                        }
+                        if self.limits.MaxHeader < 10 {
+                            return Err(self.Failure(Kind.HeaderLimit));
+                        }
+                    }
+                    edit self.queue.Header(self.format);
+                    edit self.Charge()?;
+                    self.phase = Phase.Collect;
+                },
+                Phase.Collect => {
+                    if at == Len(src) {
+                        if not eof {
+                            return Ok(Step(at, put, Status.NeedInput));
+                        }
+                        edit self.Seal(true)?;
+                        self.phase = Phase.Trailer;
+                    } else if self.input == self.limits.MaxInput {
+                        return Err(self.Failure(Kind.InputLimit));
+                    } else if self.block.Count == 32768 {
+                        edit self.Seal(false)?;
+                    } else {
+                        if self.blocks == self.limits.MaxBlocks {
+                            return Err(self.Failure(Kind.BlockLimit));
+                        }
+                        let room = engine.Min(32768 - self.block.Count, self.limits.MaxInput - self.input);
+                        let n = engine.Min(room, Len(src) - at);
+                        let start = self.block.Start + self.block.Count;
+                        engine.CopyBytes(src[at..<at + n], edit self.block.Data[start..<start + n]);
+                        self.block.Count += n;
+                        self.input += n;
+                        at += n;
+                    }
+                },
+                Phase.Trailer => {
+                    edit self.queue.Trailer(self.format, self.checksum, self.input.WrappingU32());
+                    edit self.Charge()?;
+                    self.phase = Phase.End;
+                },
+                Phase.End => {
+                    return Ok(Step(at, put, Status.End));
+                }
+            }
+        }
+        return Ok(Step(at, put, Status.End));
+    }
+}

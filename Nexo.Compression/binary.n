@@ -1,0 +1,63 @@
+// Enteros desalineados. Un rango inválido deja el destino intacto.
+
+use package.Error;
+use package.Kind;
+
+fn Check(length: view I64, at: view I64, width: view I64) -> Result<(), Error> {
+    if at < 0 or at > length or width > length - at {
+        return Err(Error(Kind.OutOfRange, at, 0, 0, None));
+    }
+    return Ok(());
+}
+
+pub fn ReadLittleU16(src: view Slice<U8>, at: view I64) -> Result<U16, Error> with no_alloc, no_io, no_block, no_suspend {
+    Check(Len(src), at, 2)?;
+    return Ok(U16(src[at]).BitOr(U16(src[at + 1]).ShiftLeft(8)));
+}
+
+pub fn ReadBigU16(src: view Slice<U8>, at: view I64) -> Result<U16, Error> with no_alloc, no_io, no_block, no_suspend {
+    Check(Len(src), at, 2)?;
+    return Ok(U16(src[at]).ShiftLeft(8).BitOr(U16(src[at + 1])));
+}
+
+pub fn ReadLittleU32(src: view Slice<U8>, at: view I64) -> Result<U32, Error> with no_alloc, no_io, no_block, no_suspend {
+    Check(Len(src), at, 4)?;
+    return Ok(U32(src[at]).BitOr(U32(src[at + 1]).ShiftLeft(8)).BitOr(U32(src[at + 2]).ShiftLeft(16)).BitOr(U32(src[at + 3]).ShiftLeft(24)));
+}
+
+pub fn ReadBigU32(src: view Slice<U8>, at: view I64) -> Result<U32, Error> with no_alloc, no_io, no_block, no_suspend {
+    Check(Len(src), at, 4)?;
+    return Ok(U32(src[at]).ShiftLeft(24).BitOr(U32(src[at + 1]).ShiftLeft(16)).BitOr(U32(src[at + 2]).ShiftLeft(8)).BitOr(U32(src[at + 3])));
+}
+
+pub fn WriteLittleU16(dst: edit Slice<U8>, at: view I64, value: view U16) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    Check(Len(dst), at, 2)?;
+    dst[at] = value.WrappingU8();
+    dst[at + 1] = U8(value.ShiftRight(8));
+    return Ok(());
+}
+
+pub fn WriteBigU16(dst: edit Slice<U8>, at: view I64, value: view U16) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    Check(Len(dst), at, 2)?;
+    dst[at] = U8(value.ShiftRight(8));
+    dst[at + 1] = value.WrappingU8();
+    return Ok(());
+}
+
+pub fn WriteLittleU32(dst: edit Slice<U8>, at: view I64, value: view U32) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    Check(Len(dst), at, 4)?;
+    dst[at] = value.WrappingU8();
+    dst[at + 1] = value.ShiftRight(8).WrappingU8();
+    dst[at + 2] = value.ShiftRight(16).WrappingU8();
+    dst[at + 3] = U8(value.ShiftRight(24));
+    return Ok(());
+}
+
+pub fn WriteBigU32(dst: edit Slice<U8>, at: view I64, value: view U32) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    Check(Len(dst), at, 4)?;
+    dst[at] = U8(value.ShiftRight(24));
+    dst[at + 1] = value.ShiftRight(16).WrappingU8();
+    dst[at + 2] = value.ShiftRight(8).WrappingU8();
+    dst[at + 3] = value.WrappingU8();
+    return Ok(());
+}

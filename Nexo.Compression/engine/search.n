@@ -1,0 +1,141 @@
+// LZ77 voraz. Los primeros 32768 bytes de Data conservan el bloque
+// anterior y el resto es el actual. Así una comparación puede cruzar
+// el corte e incluso incluir el tramo solapado de la propia pareja.
+
+use std.core;
+use package.Strategy;
+use package.engine.Min;
+use package.engine.codes;
+
+pub struct Block {
+    pub Data: Bytes;
+    pub Start: I64;
+    pub Count: I64;
+    pub Tokens: List<U32>;
+    pub Used: I64;
+    // Una reserva contiene las 32768 cabezas y, a continuación,
+    // los 32768 enlaces circulares. La posición -1 marca el final.
+    index: List<I64>;
+}
+
+pub fn NewBlock(strategy: view Strategy) -> Block with no_io, no_block, no_suspend {
+    if strategy == Strategy.Store {
+        return Block(core.FillList(U8(0), 32768), 0, 0, [], 0, []);
+    }
+    return Block(core.FillList(U8(0), 65536), 32768, 0, core.FillList(U32(0), 32768), 0, core.FillList(-1, 65536));
+}
+
+fn Index(data: view Slice<U8>, at: view I64) -> I64 {
+    let value = U32(data[at]).BitOr(U32(data[at + 1]).ShiftLeft(8)).BitOr(U32(data[at + 2]).ShiftLeft(16));
+    return I64(value.WrappingMul(2654435761).ShiftRight(17));
+}
+
+fn PairCost(length: view I64, distance: view I64) -> I64 {
+    let code = codes.LengthCode(length);
+    return codes.FixedBits(code) + codes.LengthBits(code) + 5 + codes.DistanceBits(codes.DistanceCode(distance));
+}
+
+extend Block {
+    pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.Data.Capacity() + 4 * self.Tokens.Capacity() + 8 * self.index.Capacity();
+    }
+
+    // Como máximo 16 candidatos, del más reciente al más viejo. Una
+    // igualdad de longitud conserva la distancia menor. Se consulta antes
+    // de reemplazar la ranura del candidato a distancia 32768.
+    fn Find(self: view, base: view I64, pos: view I64, head: view I64, distance: edit I64) -> I64 {
+        let current = base + pos;
+        let at = 32768 + pos;
+        let max = Min(258, self.Count - pos);
+        var best = 2;
+        var candidate = head;
+        for _ in 0..<16 {
+            if candidate < 0 or candidate >= current or current - candidate > 32768 {
+                break;
+            }
+            let d = current - candidate;
+            let start = at - d;
+            if self.Data[start + best] == self.Data[at + best] {
+                var n = 0;
+                while n < max and self.Data[start + n] == self.Data[at + n] {
+                    n += 1;
+                }
+                if n > best {
+                    best = n;
+                    distance = d;
+                    if n == max {
+                        break;
+                    }
+                }
+            }
+            let previous = self.index[32768 + start % 32768];
+            if previous >= candidate {
+                break;
+            }
+            candidate = previous;
+        }
+        return best;
+    }
+
+    // Un token 0..255 es un literal. Al resto se le resta 256 para
+    // recuperar (longitud - 3) * 32768 + distancia - 1.
+    pub fn Analyze(self: edit, base: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        self.Used = 0;
+        var pos = 0;
+        var cost = 3 + 7;
+        while pos < self.Count {
+            let at = 32768 + pos;
+            var length = 1;
+            var distance = 0;
+            if self.Count - pos >= 3 {
+                let index = Index(self.Data, at);
+                let head = self.index[index];
+                if head >= 0 {
+                    length = self.Find(base, pos, head, edit distance);
+                }
+                self.index[32768 + pos] = head;
+                self.index[index] = base + pos;
+            }
+            var pair = 0;
+            if length >= 3 {
+                pair = PairCost(length, distance);
+                // Una pareja cuesta como máximo 31 bits. Con cuatro o
+                // más bytes ya es estrictamente más barata que literales.
+                if length == 3 {
+                    let literals = codes.FixedBits(I64(self.Data[at])) + codes.FixedBits(I64(self.Data[at + 1])) + codes.FixedBits(I64(self.Data[at + 2]));
+                    if pair >= literals {
+                        length = 1;
+                    }
+                }
+            }
+            if length >= 3 {
+                self.Tokens[self.Used] = U32(256 + (length - 3) * 32768 + distance - 1);
+                cost += pair;
+                for i in pos + 1..<Min(pos + length, self.Count - 2) {
+                    let index = Index(self.Data, 32768 + i);
+                    self.index[32768 + i] = self.index[index];
+                    self.index[index] = base + i;
+                }
+                pos += length;
+            } else {
+                let symbol = I64(self.Data[at]);
+                self.Tokens[self.Used] = U32(symbol);
+                cost += codes.FixedBits(symbol);
+                pos += 1;
+            }
+            self.Used += 1;
+        }
+        return cost;
+    }
+
+    // Solo se avanza después de un bloque completo no final. También
+    // se conserva el historial si resultó más barato almacenarlo.
+    pub fn Next(self: edit) with no_alloc, no_io, no_block, no_suspend {
+        if self.Start != 0 {
+            for i in 0..<32768 {
+                self.Data[i] = self.Data[32768 + i];
+            }
+        }
+        self.Count = 0;
+    }
+}

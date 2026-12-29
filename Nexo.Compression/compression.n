@@ -1,0 +1,302 @@
+// Flujos DEFLATE, zlib y gzip con presupuestos explícitos.
+
+use std.core;
+pub mod binary;
+mod engine;
+
+@derive(Format, PartialEq)
+pub enum Format {
+    Raw,
+    Zlib,
+    Gzip
+}
+
+@derive(Format, PartialEq)
+pub enum Mode {
+    First,
+    Whole
+}
+
+@derive(Format, PartialEq)
+pub enum Strategy {
+    Fast,
+    Store
+}
+
+@derive(Format, PartialEq)
+pub enum Status {
+    NeedInput,
+    NeedOutput,
+    End
+}
+
+// Contadores de esta llamada. Solo dst[0..<Written] es salida nueva.
+@derive(Format, PartialEq)
+pub struct Step {
+    pub Consumed: I64;
+    pub Written: I64;
+    pub Status: Status;
+}
+
+@derive(Format, PartialEq)
+pub enum Kind {
+    InvalidArgument,
+    InvalidState,
+    OutOfRange,
+    SizeOverflow,
+    InputLimit,
+    OutputLimit,
+    BlockLimit,
+    MemberLimit,
+    HeaderLimit,
+    Truncated,
+    TrailingData,
+    InvalidHeader,
+    DictionaryRequired,
+    ReservedBlock,
+    StoredLength,
+    InvalidTree,
+    InvalidRepeat,
+    MissingEndCode,
+    InvalidCode,
+    InvalidDistance,
+    HeaderCrc,
+    AdlerMismatch,
+    CrcMismatch,
+    SizeMismatch
+}
+
+// Cursor de entrada absoluto. Member empieza en uno para gzip y vale cero fuera de sus miembros.
+@derive(Format, PartialEq)
+pub struct Error {
+    pub Kind: Kind;
+    pub Byte: I64;
+    pub Bit: I64;
+    pub Member: I64;
+    pub DictionaryId: Option<U32>;
+}
+
+// Máximos inclusivos. MaxHeader se aplica por miembro gzip. Los demás son acumulados.
+@derive(Format, PartialEq)
+pub struct Limits {
+    pub MaxInput: I64;
+    pub MaxOutput: I64;
+    pub MaxBlocks: I64;
+    pub MaxMembers: I64;
+    pub MaxHeader: I64;
+}
+
+// 64 MiB de entrada, 256 MiB de salida, 65536 bloques, 1024 miembros y 128 KiB de cabecera.
+pub fn DefaultLimits() -> Limits with no_alloc, no_io, no_block, no_suspend {
+    return Limits(67108864, 268435456, 65536, 1024, 131072);
+}
+
+// CRC-32 reflejado de gzip y PNG. previous es el resultado del fragmento anterior.
+pub fn Crc32(input: view Slice<U8>, previous: view U32 = 0) -> U32 with no_alloc, no_io, no_block, no_suspend {
+    return engine.Crc(input, previous);
+}
+
+// Adler-32 de zlib. Un fragmento vacío conserva previous.
+pub fn Adler32(input: view Slice<U8>, previous: view U32 = 1) -> U32 with no_alloc, no_io, no_block, no_suspend {
+    var low = previous.BitAnd(65535);
+    var high = previous.ShiftRight(16);
+    var at = 0;
+    while at < Len(input) {
+        let count = engine.Min(4096, Len(input) - at);
+        for i in at..<at + count {
+            low += U32(input[i]);
+            high += low;
+        }
+        low = low % 65521;
+        high = high % 65521;
+        at += count;
+    }
+    return high.ShiftLeft(16).BitOr(low);
+}
+
+// Estado reanudable. Los bytes entregados son provisionales hasta End.
+pub struct Decoder {
+    reader: engine.reader.Reader;
+    closing: Bool;
+    closed: Bool;
+}
+
+// First deja intacto el siguiente campo. Whole exige el archivo completo.
+pub fn NewDecoder(format: view Format, mode: view Mode, limits: view Limits) -> Result<Decoder, Error> with no_io, no_block, no_suspend {
+    let reader = engine.reader.NewReader(format, mode, limits)?;
+    return Ok(Decoder(move reader, false, false));
+}
+
+extend Decoder {
+    fn Advance(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error> {
+        if self.closed or (self.closing and not eof) {
+            return Err(engine.Problem(Kind.InvalidState));
+        }
+        if Len(dst) == 0 {
+            return Err(engine.Problem(Kind.InvalidArgument));
+        }
+        self.closing = eof;
+        self.closed = true;
+        let step = edit self.reader.Read(src, edit dst, eof)?;
+        self.closed = step.Status == Status.End;
+        return Ok(step);
+    }
+
+    // Reenviar el sufijo desde Consumed tras NeedOutput, aunque esté vacío.
+    pub fn Feed(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend {
+        return edit self.Advance(src, edit dst, false);
+    }
+
+    // Declara el fin físico. Repetir solo tras NeedOutput.
+    pub fn Finish(self: edit, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend {
+        let empty: Array<U8, length: 1> = [0];
+        return edit self.Advance(empty[0..<0], edit dst, true);
+    }
+}
+
+fn TestReaderStorage() -> Result<(), Error> {
+    let encoded: Bytes = [5, 131, 37, 1, 0, 0, 0, 128, 254, 239, 237, 56, 12];
+    var dst: Bytes = [0];
+    var decoder = NewDecoder(Format.Raw, Mode.Whole, DefaultLimits())?;
+    let bytes = decoder.reader.Body.Payload();
+    AssertEq(bytes, 44110);
+    for i in 0..<Len(encoded) {
+        var step = edit decoder.Feed(encoded[i..<i + 1], edit dst)?;
+        while step.Status == Status.NeedOutput {
+            step = edit decoder.Feed(encoded[0..<0], edit dst)?;
+        }
+        AssertEq(step.Status, Status.NeedInput);
+        AssertEq(decoder.reader.Body.Payload(), bytes);
+    }
+    AssertEq(edit decoder.Finish(edit dst)?, Step(0, 0, Status.End));
+    AssertEq(decoder.reader.Body.Payload(), bytes);
+    return Ok(());
+}
+
+// Exige un archivo completo. Solo entrega la lista cuando termina la validación.
+pub fn Decode(format: view Format, input: view Slice<U8>, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend {
+    var state = NewDecoder(format, Mode.Whole, limits)?;
+    var dst = core.FillList(U8(0), 8192);
+    var output: Bytes = [];
+    var at = 0;
+    var finishing = false;
+    while true {
+        let step = if finishing then edit state.Finish(edit dst)? else edit state.Feed(input[at..<Len(input)], edit dst)?;
+        at += step.Consumed;
+        edit output.Append(dst[0..<step.Written]);
+        if step.Status == Status.End {
+            return Ok(move output);
+        }
+        if step.Status == Status.NeedInput {
+            finishing = true;
+        }
+    }
+    return Ok(move output);
+}
+
+// Cota para un flujo de n bytes, incluidos sus posibles bloques vacíos.
+pub fn EncodedBound(format: view Format, n: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    if n < 0 {
+        return Err(engine.Problem(Kind.InvalidArgument));
+    }
+    let max = 9223372036854775807;
+    let wrapper = if format == Format.Raw then 0 else if format == Format.Zlib then 6 else 18;
+    var blocks = n / 32768;
+    if n == 0 or n % 32768 != 0 {
+        blocks += 1;
+    }
+    if blocks > (max - wrapper) / 6 {
+        return Err(engine.Problem(Kind.SizeOverflow));
+    }
+    let excess = blocks * 6 + wrapper;
+    if n > max - excess {
+        return Err(engine.Problem(Kind.SizeOverflow));
+    }
+    return Ok(n + excess);
+}
+
+// Codificador determinista para un flujo o un miembro gzip.
+pub struct Encoder {
+    writer: engine.writer.Writer;
+    closing: Bool;
+    closed: Bool;
+}
+
+// Reserva los búferes de trabajo antes del primer paso.
+pub fn NewEncoder(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Encoder, Error> with no_io, no_block, no_suspend {
+    let writer = engine.writer.NewWriter(format, strategy, limits)?;
+    return Ok(Encoder(move writer, false, false));
+}
+
+extend Encoder {
+    fn Advance(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error> {
+        if self.closed or (self.closing and not eof) {
+            return Err(engine.Problem(Kind.InvalidState));
+        }
+        if Len(dst) == 0 {
+            return Err(engine.Problem(Kind.InvalidArgument));
+        }
+        self.closing = eof;
+        self.closed = true;
+        let step = edit self.writer.Write(src, edit dst, eof)?;
+        self.closed = step.Status == Status.End;
+        return Ok(step);
+    }
+
+    // El último bloque lleno espera el siguiente byte o la señal de fin.
+    pub fn Feed(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend {
+        return edit self.Advance(src, edit dst, false);
+    }
+
+    // Cierra también la entrada vacía. Repetir solo tras NeedOutput.
+    pub fn Finish(self: edit, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend {
+        let empty: Array<U8, length: 1> = [0];
+        return edit self.Advance(empty[0..<0], edit dst, true);
+    }
+}
+
+// Devuelve el flujo completo. El límite de salida se aplica al tamaño real.
+pub fn Encode(format: view Format, input: view Slice<U8>, strategy: view Strategy, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend {
+    var state = NewEncoder(format, strategy, limits)?;
+    var dst = core.FillList(U8(0), 8192);
+    var output: Bytes = [];
+    var at = 0;
+    var finishing = false;
+    while true {
+        let step = if finishing then edit state.Finish(edit dst)? else edit state.Feed(input[at..<Len(input)], edit dst)?;
+        at += step.Consumed;
+        edit output.Append(dst[0..<step.Written]);
+        if step.Status == Status.End {
+            return Ok(move output);
+        }
+        if step.Status == Status.NeedInput {
+            finishing = true;
+        }
+    }
+    return Ok(move output);
+}
+
+fn TestWriterStorage() -> Result<(), Error> {
+    let source: Bytes = [65, 65, 65, 65, 65, 65, 65, 65];
+    for strategy in [Strategy.Store, Strategy.Fast] {
+        var encoder = NewEncoder(Format.Gzip, strategy, DefaultLimits())?;
+        let size = encoder.writer.Payload();
+        AssertEq(size, if strategy == Strategy.Store then 65542 else 753670);
+        var dst: Bytes = [0, 0, 0];
+        var at = 0;
+        var closing = false;
+        while true {
+            let step = if closing then edit encoder.Finish(edit dst)? else edit encoder.Feed(source[at..<Len(source)], edit dst)?;
+            at += step.Consumed;
+            AssertEq(encoder.writer.Payload(), size);
+            if step.Status == Status.End {
+                break;
+            }
+            if step.Status == Status.NeedInput {
+                closing = true;
+            }
+        }
+        AssertEq(at, Len(source));
+    }
+    return Ok(());
+}

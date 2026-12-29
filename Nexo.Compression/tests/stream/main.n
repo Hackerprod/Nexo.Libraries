@@ -1,0 +1,189 @@
+// Consumidor de los lotes binarios de tests/matrix.py. Una línea por
+// operación y los bytes de las operaciones correctas en actual.bin.
+
+use std.core;
+use std.fs;
+use std.test;
+use compression;
+use compression.binary;
+use compression.Error;
+use compression.Kind;
+use compression.Step;
+use compression.Status;
+use compression.Format;
+use compression.Limits;
+use compression.Mode;
+use compression.Strategy;
+
+trait Transport {
+    fn Pass(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error>;
+}
+
+impl Transport for compression.Decoder {
+    fn Pass(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> {
+        return if eof then edit self.Finish(edit dst) else edit self.Feed(src, edit dst);
+    }
+}
+
+impl Transport for compression.Encoder {
+    fn Pass(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> {
+        return if eof then edit self.Finish(edit dst) else edit self.Feed(src, edit dst);
+    }
+}
+
+fn Number(input: view Slice<U8>, at: view I64) -> I64 {
+    return I64(test.Value(binary.ReadLittleU32(input, at)));
+}
+
+fn CheckStep(step: view Step, available: view I64, dst: view Bytes, eof: view Bool) {
+    let space = Len(dst) - 2;
+    test.Check(step.Consumed >= 0 and step.Consumed <= available);
+    test.Check(step.Written >= 0 and step.Written <= space);
+    test.Check(step.Consumed != 0 or step.Written != 0 or step.Status == Status.End or available == 0);
+    if step.Status == Status.NeedInput {
+        test.Check(not eof);
+        AssertEq(step.Consumed, available);
+    }
+    if step.Status == Status.NeedOutput {
+        AssertEq(step.Written, space);
+    }
+    AssertEq(dst[0], U8(219));
+    for i in step.Written + 1..<Len(dst) {
+        AssertEq(dst[i], U8(219));
+    }
+}
+
+fn Consume(step: view Step, src: edit Bytes, at: edit I64, dst: edit Bytes, output: edit Bytes) {
+    edit output.Append(dst[1..<1 + step.Written]);
+    for i in at..<at + step.Consumed {
+        src[i] = src[i].BitNot();
+    }
+    for i in 1..<1 + step.Written {
+        dst[i] = 219;
+    }
+    at += step.Consumed;
+}
+
+fn Drive<T: Transport>(state: edit T, first: view Bool, src: edit Bytes, cuts: view Slice<U8>, dst: edit Bytes, output: edit Bytes) -> Result<I64, Error> {
+    let size = Len(dst) - 1;
+    let bad = Error(Kind.InvalidArgument, 0, 0, 0, None);
+    let closed = Error(Kind.InvalidState, 0, 0, 0, None);
+    AssertEq(edit state.Pass(false, src, edit dst[0..<0]), Err(bad));
+    AssertEq(edit state.Pass(true, src[0..<0], edit dst[0..<0]), Err(bad));
+    var at = 0;
+    var end = 0;
+    var part = 0;
+    var need = true;
+    while true {
+        let eof = need and part == Len(cuts);
+        if need and not eof {
+            end = Number(cuts, part);
+            part += 4;
+        }
+        let available = end - at;
+        let result = edit state.Pass(eof, src[at..<end], edit dst[1..<size]);
+        match result {
+            Err(issue) => {
+                AssertEq(dst[0], U8(219));
+                AssertEq(dst[size], U8(219));
+                let saved = dst;
+                AssertEq(edit state.Pass(true, src[0..<0], edit dst), Err(closed));
+                AssertEq(edit state.Pass(false, src, edit dst), Err(closed));
+                AssertEq(dst, saved);
+                return Err(issue);
+            },
+            Ok(step) => {
+                CheckStep(step, available, dst, eof);
+                Consume(step, edit src, edit at, edit dst, edit output);
+                if step.Status == Status.End {
+                    test.Check(first or (eof and at == Len(src)));
+                    AssertEq(edit state.Pass(true, src[0..<0], edit dst[0..<0]), Err(closed));
+                    AssertEq(edit state.Pass(false, src, edit dst), Err(closed));
+                    for byte in dst {
+                        AssertEq(byte, U8(219));
+                    }
+                    return Ok(at);
+                }
+                if eof {
+                    AssertEq(edit state.Pass(false, src, edit dst), Err(closed));
+                    AssertEq(edit state.Pass(true, src[0..<0], edit dst[0..<0]), Err(bad));
+                    for byte in dst {
+                        AssertEq(byte, U8(219));
+                    }
+                }
+                need = eof or step.Status == Status.NeedInput;
+            }
+        }
+    }
+    return Ok(0);
+}
+
+fn Execute(op: view I64, format: view Format, mode: view Mode, limits: view Limits, src: edit Bytes, cuts: view Slice<U8>, dst: edit Bytes, data: edit Bytes) -> Result<I64, Error> {
+    let strategy = if op % 2 == 0 then Strategy.Fast else Strategy.Store;
+    if op < 6 {
+        var decoder = compression.NewDecoder(format, mode, limits)?;
+        return Drive(edit decoder, mode == Mode.First, edit src, cuts, edit dst, edit data);
+    }
+    if op >= 18 {
+        data = compression.Decode(format, src, limits)?;
+    } else if op >= 12 {
+        data = compression.Encode(format, src, strategy, limits)?;
+    } else {
+        var encoder = compression.NewEncoder(format, strategy, limits)?;
+        let count = Drive(edit encoder, false, edit src, cuts, edit dst, edit data)?;
+        AssertEq(count, Len(src));
+    }
+    if op < 18 {
+        test.Check(data.Len() <= compression.EncodedBound(format, Len(src))?);
+    }
+    return Ok(Len(src));
+}
+
+fn Run(input: view Bytes, output: edit Bytes) {
+    var pos = 0;
+    while pos < Len(input) {
+        let op = Number(input, pos);
+        let format = if op % 6 < 2 then Format.Raw else if op % 6 < 4 then Format.Zlib else Format.Gzip;
+        let mode = if op % 2 == 0 then Mode.First else Mode.Whole;
+        let width = Number(input, pos + 4);
+        let size = Number(input, pos + 8);
+        let parts = Number(input, pos + 12);
+        let limits = Limits(Number(input, pos + 16), Number(input, pos + 20), Number(input, pos + 24), Number(input, pos + 28), Number(input, pos + 32));
+        pos += 36;
+        let start = pos + 4 * parts;
+        var src = input[start..<start + size];
+        var dst = core.FillList(U8(219), width + 2);
+        var data: Bytes = [];
+        let result = Execute(op, format, mode, limits, edit src, input[pos..<start], edit dst, edit data);
+        match result {
+            Ok(n) => {
+                Print("ok {n} {Len(data)}");
+                edit output.Append(data);
+            },
+            Err(e) => {
+                Print("err {e.Kind} {e.Byte} {e.Bit} {e.Member} {e.DictionaryId.Or(0)}");
+            }
+        }
+        pos = start + size;
+    }
+}
+
+fn Main() -> Result<(), I64> {
+    let input = fs.ReadBytes("cases.bin")?;
+    var output: Bytes = [];
+    Run(input, edit output);
+    return fs.WriteBytes("actual.bin", output);
+}
+
+fn TestFirstBatch() -> Result<(), Error> {
+    var source: Bytes = [115, 4, 0, 222, 173];
+    let cuts: Bytes = [0, 0, 0, 0, 2, 0, 0, 0, 5, 0, 0, 0];
+    var dst: Bytes = [219, 219, 219];
+    var output: Bytes = [];
+    let read = Execute(0, Format.Raw, Mode.First, compression.DefaultLimits(), edit source, cuts, edit dst, edit output)?;
+    AssertEq(read, 3);
+    AssertEq(output.Len(), 1);
+    AssertEq(output[0], U8(65));
+    AssertEq(source[3], U8(222));
+    return Ok(());
+}

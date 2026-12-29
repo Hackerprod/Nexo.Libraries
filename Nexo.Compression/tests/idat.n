@@ -1,0 +1,91 @@
+// Consumidor de los datos de dos IDAT de grises 2 x 2, filtro cero.
+// Las sumas esperadas de cada corte proceden de zlib.crc32 sobre tipo y datos.
+
+use compression;
+use compression.Status;
+use compression.Kind;
+use compression.Crc32;
+
+@derive(Format, PartialEq)
+enum Issue {
+    Chunk,
+    Codec(Kind),
+    Rows
+}
+
+fn CodecError(issue: move compression.Error) -> Issue {
+    return Issue.Codec(issue.Kind);
+}
+
+fn ChunkCrc(bytes: view Slice<U8>) -> U32 {
+    let tag: Bytes = [73, 68, 65, 84];
+    return Crc32(bytes, Crc32(tag));
+}
+
+fn Rows(data: view Bytes, cut: view I64, left: view U32, right: view U32) -> Result<Bytes, Issue> {
+    if Len(data) > 16 {
+        return Err(Issue.Chunk);
+    }
+    var limits = compression.DefaultLimits();
+    limits.MaxInput = 14;
+    limits.MaxOutput = 6;
+    var decoder = compression.NewDecoder(compression.Format.Zlib, compression.Mode.First, limits).MapErr(CodecError)?;
+    var out: Bytes = [];
+    var dst: Bytes = [0, 0];
+    var at = 0;
+    var done = false;
+    for i in 0..<2 {
+        let end = if i == 0 then cut else Len(data);
+        let crc = if i == 0 then left else right;
+        if ChunkCrc(data[at..<end]) != crc {
+            return Err(Issue.Chunk);
+        }
+        if done and at != end {
+            return Err(Issue.Chunk);
+        }
+        while not done {
+            let step = (edit decoder.Feed(data[at..<end], edit dst)).MapErr(CodecError)?;
+            edit out.Append(dst[0..<step.Written]);
+            at += step.Consumed;
+            if step.Status == Status.NeedInput {
+                break;
+            }
+            done = step.Status == Status.End;
+        }
+        if done and at != end and i != 1 {
+            return Err(Issue.Chunk);
+        }
+    }
+    while not done {
+        let step = (edit decoder.Finish(edit dst)).MapErr(CodecError)?;
+        edit out.Append(dst[0..<step.Written]);
+        done = step.Status == Status.End;
+    }
+    if Len(out) != 6 {
+        return Err(Issue.Rows);
+    }
+    return Ok(move out);
+}
+
+fn TestIdat() -> Result<(), Issue> {
+    var data: Bytes = [120, 1, 99, 96, 248, 207, 208, 80, 15, 0, 5, 129, 1, 255];
+    let expected: Bytes = [0, 0, 255, 0, 128, 127];
+    let left: List<U32> = [900662814, 1994818790, 3961159378, 1854437097, 1174953087, 2711155026, 1545443461, 3378468718, 329952625, 1705777435, 1476561528, 4243513478, 1285199054, 3650464312, 3621465396];
+    let right: List<U32> = [3621465396, 3274886524, 384809996, 1874254521, 1938468273, 4057993213, 3655741360, 2028330767, 579925084, 2948335232, 152287310, 757391833, 1222796150, 87724645, 900662814];
+    AssertEq(ChunkCrc(data), U32(3621465396));
+    for cut in 0..=14 {
+        AssertEq(Rows(data, cut, left[cut], right[cut])?, expected);
+    }
+    AssertEq(Rows(data, 12, left[12].BitXor(1), right[12]), Err(Issue.Chunk));
+    AssertEq(Rows(data, 14, left[14], right[14].BitXor(1)), Err(Issue.Chunk));
+    data[13] = 254;
+    AssertEq(Rows(data, 12, left[12], ChunkCrc(data[12..<14])), Err(Issue.Codec(Kind.AdlerMismatch)));
+    data[13] = 255;
+    edit data.Push(222);
+    edit data.Push(175);
+    AssertEq(Rows(data, 0, left[0], 3875421262)?, expected);
+    AssertEq(Rows(data, 0, left[0], 3875421263), Err(Issue.Chunk));
+    let short: Bytes = [120, 1, 115, 4, 0, 0, 66, 0, 66];
+    AssertEq(Rows(short, 0, left[0], ChunkCrc(short)), Err(Issue.Rows));
+    return Ok(());
+}

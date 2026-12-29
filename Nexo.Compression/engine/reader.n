@@ -1,0 +1,274 @@
+// Envolturas de RFC 1950 y 1952. El cursor del núcleo raw incluye los
+// bytes de cabecera y de tráiler. Solo zlib usa enteros de mayor a menor.
+
+use package.Format;
+use package.Mode;
+use package.Limits;
+use package.Error;
+use package.Kind;
+use package.Step;
+use package.Status;
+use package.Adler32;
+use package.Crc32;
+use package.engine;
+use package.engine.inflate;
+
+@derive(PartialEq)
+enum Phase {
+    Zlib,
+    Dictionary,
+    Member,
+    Header,
+    ExtraSize,
+    Extra,
+    Name,
+    Comment,
+    HeaderSum,
+    Body,
+    Adler,
+    Crc,
+    Size,
+    Complete
+}
+
+pub struct Reader {
+    pub Body: inflate.Raw;
+    format: Format;
+    mode: Mode;
+    limits: Limits;
+    phase: Phase;
+    flags: U8;
+    headerSize: I64;
+    headerCrc: U32;
+    remaining: I64;
+    word: U32;
+    width: I64;
+    checksum: U32;
+    size: U32;
+}
+
+pub fn NewReader(format: view Format, mode: view Mode, limits: view Limits) -> Result<Reader, Error> with no_io, no_block, no_suspend {
+    engine.Validate(limits)?;
+    let first = if format == Format.Raw then Phase.Body else if format == Format.Zlib then Phase.Zlib else Phase.Member;
+    return Ok(Reader(inflate.NewRaw(limits), format, mode, limits, first, 0, 0, 0, 0, 0, 0, 1, 0));
+}
+
+extend Reader {
+    // Selección en el orden del RFC. Los datos opcionales nunca se guardan.
+    fn Optional(self: edit) {
+        self.word = 0;
+        self.width = 0;
+        if self.flags.BitAnd(4) != 0 {
+            self.flags = self.flags.BitXor(4);
+            self.phase = Phase.ExtraSize;
+        } else if self.flags.BitAnd(8) != 0 {
+            self.flags = self.flags.BitXor(8);
+            self.phase = Phase.Name;
+        } else if self.flags.BitAnd(16) != 0 {
+            self.flags = self.flags.BitXor(16);
+            self.phase = Phase.Comment;
+        } else if self.flags.BitAnd(2) != 0 {
+            self.flags = self.flags.BitXor(2);
+            self.phase = Phase.HeaderSum;
+        } else {
+            self.phase = Phase.Body;
+            self.checksum = 0;
+            self.size = 0;
+            edit self.Body.Start(32768);
+        }
+    }
+
+    fn GzipHeader(self: edit, input: view Slice<U8>, at: view I64) -> Result<(), Error> {
+        let byte = input[at];
+        self.headerSize += 1;
+        if self.phase != Phase.HeaderSum {
+            self.headerCrc = Crc32(input[at..<at + 1], self.headerCrc);
+        }
+        match self.phase {
+            Phase.Header => {
+                let n = self.headerSize;
+                if n == 2 and byte != 139 and self.Body.Cursor.Member > 1 {
+                    return Err(Error(Kind.TrailingData, self.Body.Cursor.Taken - 2, 0, self.Body.Cursor.Member - 1, None));
+                }
+                if (n == 1 and byte != 31) or (n == 2 and byte != 139) or (n == 3 and byte != 8) or (n == 4 and byte >= 32) {
+                    return Err(self.Body.Cursor.Failure(Kind.InvalidHeader));
+                }
+                if n == 4 {
+                    self.flags = byte;
+                }
+                if n == 10 {
+                    edit self.Optional();
+                }
+            },
+            Phase.ExtraSize or Phase.HeaderSum => {
+                self.word = self.word.BitOr(U32(byte).ShiftLeft(self.width));
+                self.width += 8;
+                if self.width == 16 {
+                    if self.phase == Phase.HeaderSum {
+                        if self.word != self.headerCrc.BitAnd(65535) {
+                            return Err(self.Body.Cursor.Failure(Kind.HeaderCrc));
+                        }
+                        edit self.Optional();
+                    } else if self.word == 0 {
+                        edit self.Optional();
+                    } else {
+                        self.remaining = I64(self.word);
+                        self.phase = Phase.Extra;
+                    }
+                }
+            },
+            Phase.Extra => {
+                self.remaining -= 1;
+                if self.remaining == 0 {
+                    edit self.Optional();
+                }
+            },
+            Phase.Name or Phase.Comment => {
+                if byte == 0 {
+                    edit self.Optional();
+                }
+            },
+            _ => {}
+        }
+        return Ok(());
+    }
+
+    fn ZlibHeader(self: edit, byte: view U8) -> Result<(), Error> {
+        if self.width == 0 {
+            if byte.BitAnd(15) != 8 or byte > 127 {
+                return Err(self.Body.Cursor.Failure(Kind.InvalidHeader));
+            }
+            self.word = U32(byte);
+            self.width = 8;
+        } else {
+            if (self.word * 256 + U32(byte)) % 31 != 0 {
+                return Err(self.Body.Cursor.Failure(Kind.InvalidHeader));
+            }
+            let window = I64(U32(1).ShiftLeft(8 + I64(self.word.ShiftRight(4))));
+            edit self.Body.Start(window);
+            self.phase = if byte.BitAnd(32) != 0 then Phase.Dictionary else Phase.Body;
+            self.word = 0;
+            self.width = 0;
+        }
+        return Ok(());
+    }
+
+    fn Field(self: edit, byte: view U8) -> Result<(), Error> {
+        if self.format == Format.Zlib {
+            self.word = self.word.ShiftLeft(8).BitOr(U32(byte));
+        } else {
+            self.word = self.word.BitOr(U32(byte).ShiftLeft(self.width));
+        }
+        self.width += 8;
+        if self.width < 32 {
+            return Ok(());
+        }
+        match self.phase {
+            Phase.Dictionary => {
+                return Err(Error(Kind.DictionaryRequired, self.Body.Cursor.Taken, 0, 0, Some(self.word)));
+            },
+            Phase.Adler => {
+                if self.word != self.checksum {
+                    return Err(self.Body.Cursor.Failure(Kind.AdlerMismatch));
+                }
+                self.phase = Phase.Complete;
+            },
+            Phase.Crc => {
+                if self.word != self.checksum {
+                    return Err(self.Body.Cursor.Failure(Kind.CrcMismatch));
+                }
+                self.phase = Phase.Size;
+            },
+            Phase.Size => {
+                if self.word != self.size {
+                    return Err(self.Body.Cursor.Failure(Kind.SizeMismatch));
+                }
+                self.phase = if self.mode == Mode.First then Phase.Complete else Phase.Member;
+            },
+            _ => {}
+        }
+        self.width = 0;
+        self.word = 0;
+        return Ok(());
+    }
+
+    fn Wait(self: view, at: view I64, put: view I64, eof: view Bool) -> Result<Step, Error> {
+        if eof {
+            if self.phase == Phase.Member and self.Body.Cursor.Member > 0 {
+                return Ok(Step(at, put, Status.End));
+            }
+            let member = if self.phase == Phase.Member then 1 else self.Body.Cursor.Member;
+            return Err(Error(Kind.Truncated, self.Body.Cursor.Taken, 0, member, None));
+        }
+        return Ok(Step(at, put, Status.NeedInput));
+    }
+
+    pub fn Read(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend {
+        var at = 0;
+        var put = 0;
+        while true {
+            if self.phase == Phase.Body {
+                if put == Len(dst) {
+                    return Ok(Step(at, put, Status.NeedOutput));
+                }
+                let step = edit self.Body.Read(src[at..<Len(src)], edit dst[put..<Len(dst)])?;
+                at += step.Consumed;
+                if self.format == Format.Zlib {
+                    self.checksum = Adler32(dst[put..<put + step.Written], self.checksum);
+                } else if self.format == Format.Gzip {
+                    self.checksum = Crc32(dst[put..<put + step.Written], self.checksum);
+                    self.size = engine.AdvanceSize(self.size, step.Written);
+                }
+                put += step.Written;
+                if step.Status == Status.NeedInput {
+                    return self.Wait(at, put, eof);
+                }
+                if step.Status == Status.NeedOutput {
+                    return Ok(Step(at, put, Status.NeedOutput));
+                }
+                self.phase = if self.format == Format.Raw then Phase.Complete else if self.format == Format.Zlib then Phase.Adler else Phase.Crc;
+            } else if self.phase == Phase.Complete {
+                if self.mode == Mode.First {
+                    return Ok(Step(at, put, Status.End));
+                }
+                if at < Len(src) {
+                    return Err(self.Body.Cursor.Failure(Kind.TrailingData));
+                }
+                return Ok(Step(at, put, if eof then Status.End else Status.NeedInput));
+            } else {
+                if at == Len(src) {
+                    return self.Wait(at, put, eof);
+                }
+                if self.Body.Cursor.Taken == self.limits.MaxInput {
+                    return Err(self.Body.Cursor.Failure(Kind.InputLimit));
+                }
+                if self.phase == Phase.Member {
+                    if self.Body.Cursor.Member > 0 and src[at] != 31 {
+                        return Err(self.Body.Cursor.Failure(Kind.TrailingData));
+                    }
+                    self.Body.Cursor.Member += 1;
+                    if self.Body.Cursor.Member > self.limits.MaxMembers {
+                        return Err(self.Body.Cursor.Failure(Kind.MemberLimit));
+                    }
+                    self.headerSize = 0;
+                    self.headerCrc = 0;
+                    self.phase = Phase.Header;
+                }
+                let header = self.format == Format.Gzip and self.phase != Phase.Crc and self.phase != Phase.Size;
+                if header and self.headerSize == self.limits.MaxHeader {
+                    return Err(self.Body.Cursor.Failure(Kind.HeaderLimit));
+                }
+                self.Body.Cursor.Taken += 1;
+                if header {
+                    edit self.GzipHeader(src, at)?;
+                } else if self.phase == Phase.Zlib {
+                    edit self.ZlibHeader(src[at])?;
+                } else {
+                    edit self.Field(src[at])?;
+                }
+                at += 1;
+            }
+        }
+        return Ok(Step(at, put, Status.End));
+    }
+}

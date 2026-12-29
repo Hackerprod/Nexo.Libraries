@@ -1,0 +1,165 @@
+// Las cabeceras y los tráileres se drenan aparte. Entre bloques quedan
+// de cero a siete bits en word, nunca se añade relleno entre dos fijos.
+
+use std.core;
+use package.Format;
+use package.Strategy;
+use package.engine.Min;
+use package.engine.CopyBytes;
+use package.engine.bits;
+use package.engine.codes;
+use package.engine.search;
+
+pub struct Queue {
+    data: Bytes;
+    word: U32;
+    count: I64;
+    pub Size: I64;
+    pub Sent: I64;
+}
+
+pub fn NewQueue() -> Queue with no_io, no_block, no_suspend {
+    return Queue(core.FillList(U8(0), 32774), 0, 0, 0, 0);
+}
+
+fn FixedWords() -> List<U32> {
+    var words: List<U32> = [];
+    for i in 0..<288 {
+        edit words.Push(U32(bits.Reverse(codes.FixedCode(i), codes.FixedBits(i))));
+    }
+    return move words;
+}
+
+fn DistanceWords() -> List<U32> {
+    var words: List<U32> = [];
+    for i in 0..<30 {
+        edit words.Push(U32(bits.Reverse(i, 5)));
+    }
+    return move words;
+}
+
+const literalWords: List<U32> = comptime FixedWords();
+const distanceWords: List<U32> = comptime DistanceWords();
+const gzipHeader: Bytes = comptime [31, 139, 8, 0, 0, 0, 0, 0, 0, 255];
+
+extend Queue {
+    pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.data.Capacity();
+    }
+
+    pub fn Drain(self: edit, dst: edit Slice<U8>, put: edit I64) with no_alloc, no_io, no_block, no_suspend {
+        let n = Min(self.Size - self.Sent, Len(dst) - put);
+        CopyBytes(self.data[self.Sent..<self.Sent + n], edit dst[put..<put + n]);
+        put += n;
+        self.Sent += n;
+        if self.Sent == self.Size {
+            self.Sent = 0;
+            self.Size = 0;
+        }
+    }
+
+    fn Byte(self: edit, byte: view U8) {
+        self.data[self.Size] = byte;
+        self.Size += 1;
+    }
+
+    fn Put(self: edit, value: view U32, width: view I64) {
+        self.word = self.word.BitOr(value.ShiftLeft(self.count));
+        self.count += width;
+        while self.count >= 8 {
+            edit self.Byte(self.word.WrappingU8());
+            self.word = self.word.ShiftRight(8);
+            self.count -= 8;
+        }
+    }
+
+    fn Align(self: edit) {
+        if self.count != 0 {
+            edit self.Byte(U8(self.word));
+            self.word = 0;
+            self.count = 0;
+        }
+    }
+
+    fn Symbol(self: edit, symbol: view I64) {
+        edit self.Put(literalWords[symbol], codes.FixedBits(symbol));
+    }
+
+    fn Pair(self: edit, length: view I64, distance: view I64) {
+        let lcode = codes.LengthCode(length);
+        let dcode = codes.DistanceCode(distance);
+        edit self.Symbol(lcode);
+        edit self.Put(U32(length - codes.Length(lcode)), codes.LengthBits(lcode));
+        edit self.Put(distanceWords[dcode], 5);
+        edit self.Put(U32(distance - codes.Distance(dcode)), codes.DistanceBits(dcode));
+    }
+
+    pub fn Header(self: edit, format: view Format) with no_alloc, no_io, no_block, no_suspend {
+        if format == Format.Zlib {
+            edit self.Byte(120);
+            edit self.Byte(1);
+        } else if format == Format.Gzip {
+            for byte in gzipHeader {
+                edit self.Byte(byte);
+            }
+        }
+    }
+
+    pub fn Trailer(self: edit, format: view Format, checksum: view U32, size: view U32) with no_alloc, no_io, no_block, no_suspend {
+        if format == Format.Zlib {
+            for i in 0..<4 {
+                edit self.Byte(checksum.ShiftRight(24 - i * 8).WrappingU8());
+            }
+        } else if format == Format.Gzip {
+            for i in 0..<4 {
+                edit self.Byte(checksum.ShiftRight(i * 8).WrappingU8());
+            }
+            for i in 0..<4 {
+                edit self.Byte(size.ShiftRight(i * 8).WrappingU8());
+            }
+        }
+    }
+
+    pub fn Block(self: edit, block: edit search.Block, strategy: view Strategy, base: view I64, last: view Bool) with no_alloc, no_io, no_block, no_suspend {
+        let final = if last then U32(1) else U32(0);
+        var fixed = false;
+        if strategy == Strategy.Fast {
+            var cost = edit block.Analyze(base);
+            if last {
+                cost += (8 - (self.count + cost) % 8) % 8;
+            }
+            let stored = 3 + (8 - (self.count + 3) % 8) % 8 + 32 + 8 * block.Count;
+            fixed = cost < stored;
+        }
+        if fixed {
+            edit self.Put(2 + final, 3);
+            for i in 0..<block.Used {
+                let token = I64(block.Tokens[i]);
+                if token < 256 {
+                    edit self.Symbol(token);
+                } else {
+                    let pair = token - 256;
+                    edit self.Pair(3 + pair / 32768, 1 + pair % 32768);
+                }
+            }
+            edit self.Symbol(256);
+            if last {
+                edit self.Align();
+            }
+        } else {
+            edit self.Put(final, 3);
+            edit self.Align();
+            let length = U16(block.Count);
+            let inverse = length.BitNot();
+            edit self.Byte(length.WrappingU8());
+            edit self.Byte(U8(length.ShiftRight(8)));
+            edit self.Byte(inverse.WrappingU8());
+            edit self.Byte(U8(inverse.ShiftRight(8)));
+            CopyBytes(block.Data[block.Start..<block.Start + block.Count], edit self.data[self.Size..<self.Size + block.Count]);
+            self.Size += block.Count;
+        }
+        if not last {
+            edit block.Next();
+        }
+    }
+}

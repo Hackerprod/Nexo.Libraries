@@ -1,0 +1,178 @@
+// Tabla de prefijos y ramas binarias para los códigos largos.
+// Una entrada positiva guarda 16*símbolo + longitud, una negativa lleva
+// al primer hijo y cero es una rama sin asignar.
+
+use std.core;
+use package.engine.bits;
+use package.engine.codes;
+
+pub struct Tree {
+    entries: List<I64>;
+    width: I64;
+    roots: I64;
+    pub Empty: Bool;
+}
+
+pub fn NewTree(width: view I64, symbols: view I64) -> Tree with no_io, no_block, no_suspend {
+    let roots = I64(U32(1).ShiftLeft(width));
+    return Tree(core.FillList(0, roots + 2 * symbols), width, roots, true);
+}
+
+extend Tree {
+    pub fn Capacity(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.entries.Capacity();
+    }
+
+    // La parte auxiliar, de 7 bits, debe ser completa. Un árbol completo
+    // de k hojas tiene k-1 nodos interiores, incluido el prefijo común.
+    pub fn Build(self: edit, lengths: view Slice<U8>, auxiliary: view Bool) -> Bool with no_alloc, no_io, no_block, no_suspend {
+        var count: Array<I64, length: 16> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        var next: Array<I64, length: 16> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let max = if auxiliary then 7 else 15;
+        for width in lengths {
+            count[I64(width)] += 1;
+        }
+        self.Empty = count[0] == Len(lengths);
+        if self.Empty {
+            return not auxiliary;
+        }
+        var left = 1;
+        var first = 0;
+        for depth in 1..=max {
+            next[depth] = first;
+            left = 2 * left - count[depth];
+            if left < 0 {
+                return false;
+            }
+            first = 2 * (first + count[depth]);
+        }
+        if left != 0 and (auxiliary or count[1] != 1 or count[0] != Len(lengths) - 1) {
+            return false;
+        }
+        for i in 0..<self.roots {
+            self.entries[i] = 0;
+        }
+        var end = self.roots;
+        for symbol in 0..<Len(lengths) {
+            let width = I64(lengths[symbol]);
+            if width != 0 {
+                let key = bits.Reverse(next[width], width);
+                next[width] += 1;
+                let leaf = 16 * symbol + width;
+                if width <= self.width {
+                    let stride = I64(U32(1).ShiftLeft(width));
+                    var i = key;
+                    while i < self.roots {
+                        self.entries[i] = leaf;
+                        i += stride;
+                    }
+                } else {
+                    var i = key % self.roots;
+                    var suffix = key / self.roots;
+                    for _ in self.width..<width {
+                        if self.entries[i] == 0 {
+                            self.entries[i] = -end;
+                            self.entries[end] = 0;
+                            self.entries[end + 1] = 0;
+                            end += 2;
+                        }
+                        i = -self.entries[i] + suffix % 2;
+                        suffix = suffix / 2;
+                    }
+                    self.entries[i] = leaf;
+                }
+            }
+        }
+        return true;
+    }
+
+    pub fn Read(self: view, cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return Lookup(self.entries, self.width, self.roots, edit cursor, src, edit at);
+    }
+}
+
+// Probar un prefijo completado con ceros es exacto si la longitud de la
+// hoja cabe en los bits disponibles. Si no cabe, aún falta un bit real.
+// -1 significa espera. -2 consume la rama inválida de un árbol unitario.
+fn Lookup(table: view Slice<I64>, width: view I64, roots: view I64, cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 {
+    while true {
+        let key = I64(cursor.Word.BitAnd(U32(roots - 1)));
+        var entry = table[key];
+        if entry == 0 and cursor.Count != 0 {
+            edit cursor.Skip(1);
+            return -2;
+        }
+        var depth = width;
+        while entry < 0 and cursor.Count > depth {
+            let bit = cursor.Word.ShiftRight(depth).BitAnd(1);
+            entry = table[-entry + I64(bit)];
+            depth += 1;
+        }
+        if entry > 0 and entry % 16 <= cursor.Count {
+            edit cursor.Skip(entry % 16);
+            return entry / 16;
+        }
+        if not edit cursor.More(src, edit at) {
+            return -1;
+        }
+    }
+    return -1;
+}
+
+fn FixedLiterals() -> List<I64> {
+    var table = core.FillList(0, 512);
+    for symbol in 0..<288 {
+        let width = codes.FixedBits(symbol);
+        let key = bits.Reverse(codes.FixedCode(symbol), width);
+        let stride = I64(U32(1).ShiftLeft(width));
+        var i = key;
+        while i < 512 {
+            table[i] = 16 * symbol + width;
+            i += stride;
+        }
+    }
+    return move table;
+}
+
+fn FixedDistances() -> List<I64> {
+    var table: List<I64> = [];
+    for i in 0..<32 {
+        edit table.Push(bits.Reverse(i, 5));
+    }
+    return move table;
+}
+
+const fixedLiterals: List<I64> = comptime FixedLiterals();
+const fixedDistances: List<I64> = comptime FixedDistances();
+
+pub fn Literal(cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    // Al iniciar un símbolo fijo quedan como máximo siete bits. Al
+    // reanudar pueden ser ocho si faltaba el último de un código de nueve.
+    // Con siete, el fin de bloque puede caber sin tomar otro byte.
+    if cursor.Count == 7 {
+        let small = fixedLiterals[I64(cursor.Word)];
+        if small % 16 == 7 {
+            edit cursor.Skip(7);
+            return small / 16;
+        }
+    }
+    if not edit cursor.More(src, edit at) {
+        return -1;
+    }
+    let entry = fixedLiterals[I64(cursor.Word.BitAnd(511))];
+    if entry % 16 > cursor.Count {
+        if not edit cursor.More(src, edit at) {
+            return -1;
+        }
+        let full = fixedLiterals[I64(cursor.Word.BitAnd(511))];
+        edit cursor.Skip(9);
+        return full / 16;
+    }
+    edit cursor.Skip(entry % 16);
+    return entry / 16;
+}
+
+pub fn Distance(cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let key = edit cursor.Read(src, edit at, 5);
+    return if key < 0 then -1 else fixedDistances[key];
+}
