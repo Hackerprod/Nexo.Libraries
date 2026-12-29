@@ -1,5 +1,5 @@
 {
-  "image.Format": {
+  "image.Format#enum": {
     "kind": "enum",
     "signature": "pub enum Format",
     "derives": [
@@ -8,27 +8,27 @@
     ],
     "private_fields": false
   },
-  "image.Format.Gray8": {
+  "image.Format.Gray8#variant": {
     "kind": "variant",
     "signature": "Gray8"
   },
-  "image.Format.GrayAlpha8": {
+  "image.Format.GrayAlpha8#variant": {
     "kind": "variant",
     "signature": "GrayAlpha8"
   },
-  "image.Format.Rgb8": {
+  "image.Format.Rgb8#variant": {
     "kind": "variant",
     "signature": "Rgb8"
   },
-  "image.Format.Rgba8": {
+  "image.Format.Rgba8#variant": {
     "kind": "variant",
     "signature": "Rgba8"
   },
-  "image.Pixel8": {
+  "image.Pixel8#trait": {
     "kind": "trait",
     "signature": "pub trait Pixel8"
   },
-  "image.Pixel8.Kind": {
+  "image.Pixel8.Kind#fn": {
     "kind": "fn",
     "signature": "fn Kind() -> Format with no_alloc, no_io, no_block, no_suspend",
     "params": [],
@@ -40,7 +40,7 @@
       "no_suspend"
     ]
   },
-  "image.Pixel8.Pack": {
+  "image.Pixel8.Pack#fn": {
     "kind": "fn",
     "signature": "fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -59,7 +59,7 @@
       "no_suspend"
     ]
   },
-  "image.Pixel8.Unpack": {
+  "image.Pixel8.Unpack#fn": {
     "kind": "fn",
     "signature": "fn Unpack(raw: view Array<U8, length: 4>) -> Self with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -78,63 +78,99 @@
       "no_suspend"
     ]
   },
-  "image.Gray8": {
+  "image.Gray8#struct": {
+    "kind": "struct",
+    "signature": "pub struct Gray8",
+    "derives": [
+      "Format",
+      "PartialEq"
+    ],
+    "private_fields": false
+  },
+  "image.Gray8.Y#field": {
+    "kind": "field",
+    "signature": "pub Y: U8"
+  },
+  "image.Gray8#impl": {
     "kind": "impl",
     "signature": "impl Pixel8 for Gray8"
   },
-  "image.Gray8.Y": {
+  "image.GrayAlpha8#struct": {
+    "kind": "struct",
+    "signature": "pub struct GrayAlpha8",
+    "derives": [
+      "Format",
+      "PartialEq"
+    ],
+    "private_fields": false
+  },
+  "image.GrayAlpha8.Y#field": {
     "kind": "field",
     "signature": "pub Y: U8"
   },
-  "image.GrayAlpha8": {
+  "image.GrayAlpha8.A#field": {
+    "kind": "field",
+    "signature": "pub A: U8"
+  },
+  "image.GrayAlpha8#impl": {
     "kind": "impl",
     "signature": "impl Pixel8 for GrayAlpha8"
   },
-  "image.GrayAlpha8.Y": {
-    "kind": "field",
-    "signature": "pub Y: U8"
+  "image.Rgb8#struct": {
+    "kind": "struct",
+    "signature": "pub struct Rgb8",
+    "derives": [
+      "Format",
+      "PartialEq"
+    ],
+    "private_fields": false
   },
-  "image.GrayAlpha8.A": {
+  "image.Rgb8.R#field": {
     "kind": "field",
-    "signature": "pub A: U8"
+    "signature": "pub R: U8"
   },
-  "image.Rgb8": {
+  "image.Rgb8.G#field": {
+    "kind": "field",
+    "signature": "pub G: U8"
+  },
+  "image.Rgb8.B#field": {
+    "kind": "field",
+    "signature": "pub B: U8"
+  },
+  "image.Rgb8#impl": {
     "kind": "impl",
     "signature": "impl Pixel8 for Rgb8"
   },
-  "image.Rgb8.R": {
+  "image.Rgba8#struct": {
+    "kind": "struct",
+    "signature": "pub struct Rgba8",
+    "derives": [
+      "Format",
+      "PartialEq"
+    ],
+    "private_fields": false
+  },
+  "image.Rgba8.R#field": {
     "kind": "field",
     "signature": "pub R: U8"
   },
-  "image.Rgb8.G": {
+  "image.Rgba8.G#field": {
     "kind": "field",
     "signature": "pub G: U8"
   },
-  "image.Rgb8.B": {
+  "image.Rgba8.B#field": {
     "kind": "field",
     "signature": "pub B: U8"
   },
-  "image.Rgba8": {
-    "kind": "impl",
-    "signature": "impl Pixel8 for Rgba8"
-  },
-  "image.Rgba8.R": {
-    "kind": "field",
-    "signature": "pub R: U8"
-  },
-  "image.Rgba8.G": {
-    "kind": "field",
-    "signature": "pub G: U8"
-  },
-  "image.Rgba8.B": {
-    "kind": "field",
-    "signature": "pub B: U8"
-  },
-  "image.Rgba8.A": {
+  "image.Rgba8.A#field": {
     "kind": "field",
     "signature": "pub A: U8"
   },
-  "image.Rect": {
+  "image.Rgba8#impl": {
+    "kind": "impl",
+    "signature": "impl Pixel8 for Rgba8"
+  },
+  "image.Rect#struct": {
     "kind": "struct",
     "signature": "pub struct Rect",
     "derives": [
@@ -143,23 +179,23 @@
     ],
     "private_fields": false
   },
-  "image.Rect.X": {
+  "image.Rect.X#field": {
     "kind": "field",
     "signature": "pub X: I64"
   },
-  "image.Rect.Y": {
+  "image.Rect.Y#field": {
     "kind": "field",
     "signature": "pub Y: I64"
   },
-  "image.Rect.Width": {
+  "image.Rect.Width#field": {
     "kind": "field",
     "signature": "pub Width: I64"
   },
-  "image.Rect.Height": {
+  "image.Rect.Height#field": {
     "kind": "field",
     "signature": "pub Height: I64"
   },
-  "image.Limits": {
+  "image.Limits#struct": {
     "kind": "struct",
     "signature": "pub struct Limits",
     "derives": [
@@ -168,23 +204,23 @@
     ],
     "private_fields": false
   },
-  "image.Limits.MaxWidth": {
+  "image.Limits.MaxWidth#field": {
     "kind": "field",
     "signature": "pub MaxWidth: I64"
   },
-  "image.Limits.MaxHeight": {
+  "image.Limits.MaxHeight#field": {
     "kind": "field",
     "signature": "pub MaxHeight: I64"
   },
-  "image.Limits.MaxPixels": {
+  "image.Limits.MaxPixels#field": {
     "kind": "field",
     "signature": "pub MaxPixels: I64"
   },
-  "image.Limits.MaxBytes": {
+  "image.Limits.MaxBytes#field": {
     "kind": "field",
     "signature": "pub MaxBytes: I64"
   },
-  "image.Error": {
+  "image.Error#enum": {
     "kind": "enum",
     "signature": "pub enum Error",
     "derives": [
@@ -193,59 +229,59 @@
     ],
     "private_fields": false
   },
-  "image.Error.InvalidLimits": {
+  "image.Error.InvalidLimits#variant": {
     "kind": "variant",
     "signature": "InvalidLimits"
   },
-  "image.Error.InvalidDimensions": {
+  "image.Error.InvalidDimensions#variant": {
     "kind": "variant",
     "signature": "InvalidDimensions"
   },
-  "image.Error.InvalidOffset": {
+  "image.Error.InvalidOffset#variant": {
     "kind": "variant",
     "signature": "InvalidOffset"
   },
-  "image.Error.InvalidStride": {
+  "image.Error.InvalidStride#variant": {
     "kind": "variant",
     "signature": "InvalidStride"
   },
-  "image.Error.SizeOverflow": {
+  "image.Error.SizeOverflow#variant": {
     "kind": "variant",
     "signature": "SizeOverflow"
   },
-  "image.Error.WidthLimit": {
+  "image.Error.WidthLimit#variant": {
     "kind": "variant",
     "signature": "WidthLimit"
   },
-  "image.Error.HeightLimit": {
+  "image.Error.HeightLimit#variant": {
     "kind": "variant",
     "signature": "HeightLimit"
   },
-  "image.Error.PixelLimit": {
+  "image.Error.PixelLimit#variant": {
     "kind": "variant",
     "signature": "PixelLimit"
   },
-  "image.Error.ByteLimit": {
+  "image.Error.ByteLimit#variant": {
     "kind": "variant",
     "signature": "ByteLimit"
   },
-  "image.Error.LengthMismatch": {
+  "image.Error.LengthMismatch#variant": {
     "kind": "variant",
     "signature": "LengthMismatch"
   },
-  "image.Error.BufferTooShort": {
+  "image.Error.BufferTooShort#variant": {
     "kind": "variant",
     "signature": "BufferTooShort"
   },
-  "image.Error.DimensionMismatch": {
+  "image.Error.DimensionMismatch#variant": {
     "kind": "variant",
     "signature": "DimensionMismatch"
   },
-  "image.Error.OutOfBounds": {
+  "image.Error.OutOfBounds#variant": {
     "kind": "variant",
     "signature": "OutOfBounds"
   },
-  "image.DefaultLimits": {
+  "image.DefaultLimits#fn": {
     "kind": "fn",
     "signature": "pub fn DefaultLimits() -> Limits with no_alloc, no_io, no_block, no_suspend",
     "params": [],
@@ -257,13 +293,13 @@
       "no_suspend"
     ]
   },
-  "image.Layout": {
+  "image.Layout#struct": {
     "kind": "struct",
     "signature": "pub struct Layout<P>",
     "derives": [],
     "private_fields": true
   },
-  "image.Layout.Width": {
+  "image.Layout.Width#fn": {
     "kind": "fn",
     "signature": "pub fn Width(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -282,7 +318,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.Height": {
+  "image.Layout.Height#fn": {
     "kind": "fn",
     "signature": "pub fn Height(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -301,7 +337,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.Kind": {
+  "image.Layout.Kind#fn": {
     "kind": "fn",
     "signature": "pub fn Kind(self: view) -> Format with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -320,7 +356,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.Offset": {
+  "image.Layout.Offset#fn": {
     "kind": "fn",
     "signature": "pub fn Offset(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -339,7 +375,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.Stride": {
+  "image.Layout.Stride#fn": {
     "kind": "fn",
     "signature": "pub fn Stride(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -358,7 +394,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.RowBytes": {
+  "image.Layout.RowBytes#fn": {
     "kind": "fn",
     "signature": "pub fn RowBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -377,7 +413,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.ByteLen": {
+  "image.Layout.ByteLen#fn": {
     "kind": "fn",
     "signature": "pub fn ByteLen(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -396,7 +432,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.Span": {
+  "image.Layout.Span#fn": {
     "kind": "fn",
     "signature": "pub fn Span(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -415,7 +451,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.End": {
+  "image.Layout.End#fn": {
     "kind": "fn",
     "signature": "pub fn End(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -434,7 +470,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.IsContiguous": {
+  "image.Layout.IsContiguous#fn": {
     "kind": "fn",
     "signature": "pub fn IsContiguous(self: view) -> Bool with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -453,7 +489,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.Sub": {
+  "image.Layout.Sub#fn": {
     "kind": "fn",
     "signature": "pub fn Sub(self: view, rect: view Rect) -> Result<Layout<P>, Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -478,7 +514,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.Bind": {
+  "image.Layout.Bind#fn": {
     "kind": "fn",
     "signature": "pub fn Bind(self: view, data: view Slice<U8>) -> Result<View<P>, Error> from(data) with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -503,7 +539,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.Set": {
+  "image.Layout.Set#fn": {
     "kind": "fn",
     "signature": "pub fn Set(self: view, data: edit Slice<U8>, x: view I64, y: view I64, pixel: view P) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe",
     "params": [
@@ -546,7 +582,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.Fill": {
+  "image.Layout.Fill#fn": {
     "kind": "fn",
     "signature": "pub fn Fill(self: view, data: edit Slice<U8>, pixel: view P) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe",
     "params": [
@@ -577,7 +613,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.CopyFrom": {
+  "image.Layout.CopyFrom#fn": {
     "kind": "fn",
     "signature": "pub fn CopyFrom(self: view, data: edit Slice<U8>, src: view View<P>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -608,7 +644,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.CopyWithin": {
+  "image.Layout.CopyWithin#fn": {
     "kind": "fn",
     "signature": "pub fn CopyWithin(self: view, data: edit Slice<U8>, rect: view Rect, x: view I64, y: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -651,7 +687,7 @@
       "no_suspend"
     ]
   },
-  "image.Layout.EditRows": {
+  "image.Layout.EditRows#fn": {
     "kind": "fn",
     "signature": "pub fn EditRows<F: CallMut(view I64, edit Slice<U8>) -> () with {create(unrestricted), copy(unrestricted), call(no_alloc, no_io, no_block, no_suspend), drop(no_alloc, no_io, no_block, no_suspend)}>(self: view, data: edit Slice<U8>, action: move F) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -682,13 +718,13 @@
       "no_suspend"
     ]
   },
-  "image.View": {
+  "image.View#struct": {
     "kind": "struct",
     "signature": "pub struct View<P>",
     "derives": [],
     "private_fields": true
   },
-  "image.View.Info": {
+  "image.View.Info#fn": {
     "kind": "fn",
     "signature": "pub fn Info(self: view) -> Layout<P> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -707,7 +743,7 @@
       "no_suspend"
     ]
   },
-  "image.View.Width": {
+  "image.View.Width#fn": {
     "kind": "fn",
     "signature": "pub fn Width(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -726,7 +762,7 @@
       "no_suspend"
     ]
   },
-  "image.View.Height": {
+  "image.View.Height#fn": {
     "kind": "fn",
     "signature": "pub fn Height(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -745,7 +781,7 @@
       "no_suspend"
     ]
   },
-  "image.View.Sub": {
+  "image.View.Sub#fn": {
     "kind": "fn",
     "signature": "pub fn Sub(self: view, rect: view Rect) -> Result<View<P>, Error> from(self) with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -770,7 +806,7 @@
       "no_suspend"
     ]
   },
-  "image.View.Get": {
+  "image.View.Get#fn": {
     "kind": "fn",
     "signature": "pub fn Get(self: view, x: view I64, y: view I64) -> Result<P, Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe",
     "params": [
@@ -801,7 +837,7 @@
       "no_suspend"
     ]
   },
-  "image.View.Row": {
+  "image.View.Row#fn": {
     "kind": "fn",
     "signature": "pub fn Row(self: view, y: view I64) -> Result<Slice<U8>, Error> from(self) with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -826,7 +862,7 @@
       "no_suspend"
     ]
   },
-  "image.View.Contiguous": {
+  "image.View.Contiguous#fn": {
     "kind": "fn",
     "signature": "pub fn Contiguous(self: view) -> Option<Slice<U8>> from(self) with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -845,7 +881,7 @@
       "no_suspend"
     ]
   },
-  "image.View.ToBuffer": {
+  "image.View.ToBuffer#fn": {
     "kind": "fn",
     "signature": "pub fn ToBuffer(self: view, limits: view Limits = DefaultLimits()) -> Result<Buffer<P>, Error> with no_io, no_block, no_suspend",
     "params": [
@@ -869,7 +905,7 @@
       "no_suspend"
     ]
   },
-  "image.View.ToRgba8": {
+  "image.View.ToRgba8#fn": {
     "kind": "fn",
     "signature": "pub fn ToRgba8(self: view, limits: view Limits = DefaultLimits()) -> Result<Buffer<Rgba8>, Error> with no_io, no_block, no_suspend",
     "params": [
@@ -893,13 +929,13 @@
       "no_suspend"
     ]
   },
-  "image.Buffer": {
+  "image.Buffer#struct": {
     "kind": "struct",
     "signature": "pub struct Buffer<P>",
     "derives": [],
     "private_fields": true
   },
-  "image.Buffer.Info": {
+  "image.Buffer.Info#fn": {
     "kind": "fn",
     "signature": "pub fn Info(self: view) -> Layout<P> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -918,7 +954,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.Width": {
+  "image.Buffer.Width#fn": {
     "kind": "fn",
     "signature": "pub fn Width(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -937,7 +973,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.Height": {
+  "image.Buffer.Height#fn": {
     "kind": "fn",
     "signature": "pub fn Height(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -956,7 +992,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.AsView": {
+  "image.Buffer.AsView#fn": {
     "kind": "fn",
     "signature": "pub fn AsView(self: view) -> View<P> from(self) with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -975,7 +1011,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.IntoBytes": {
+  "image.Buffer.IntoBytes#fn": {
     "kind": "fn",
     "signature": "pub fn IntoBytes(self: move) -> Bytes with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -994,7 +1030,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.Set": {
+  "image.Buffer.Set#fn": {
     "kind": "fn",
     "signature": "pub fn Set(self: edit, x: view I64, y: view I64, pixel: view P) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe",
     "params": [
@@ -1031,7 +1067,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.Fill": {
+  "image.Buffer.Fill#fn": {
     "kind": "fn",
     "signature": "pub fn Fill(self: edit, pixel: view P) with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe",
     "params": [
@@ -1056,7 +1092,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.FillRect": {
+  "image.Buffer.FillRect#fn": {
     "kind": "fn",
     "signature": "pub fn FillRect(self: edit, rect: view Rect, pixel: view P) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend where P: Pixel8 and Copy and SuspendSafe",
     "params": [
@@ -1087,7 +1123,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.CopyFrom": {
+  "image.Buffer.CopyFrom#fn": {
     "kind": "fn",
     "signature": "pub fn CopyFrom(self: edit, src: view View<P>, x: view I64, y: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -1124,7 +1160,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.CopyWithin": {
+  "image.Buffer.CopyWithin#fn": {
     "kind": "fn",
     "signature": "pub fn CopyWithin(self: edit, rect: view Rect, x: view I64, y: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -1161,7 +1197,7 @@
       "no_suspend"
     ]
   },
-  "image.Buffer.EditRows": {
+  "image.Buffer.EditRows#fn": {
     "kind": "fn",
     "signature": "pub fn EditRows<F: CallMut(view I64, edit Slice<U8>) -> () with {create(unrestricted), copy(unrestricted), call(no_alloc, no_io, no_block, no_suspend), drop(no_alloc, no_io, no_block, no_suspend)}>(self: edit, rect: view Rect, action: move F) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -1192,7 +1228,7 @@
       "no_suspend"
     ]
   },
-  "image.Tight": {
+  "image.Tight#fn": {
     "kind": "fn",
     "signature": "pub fn Tight<P: Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, limits: view Limits = DefaultLimits()) -> Result<Layout<P>, Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -1223,7 +1259,7 @@
       "no_suspend"
     ]
   },
-  "image.Strided": {
+  "image.Strided#fn": {
     "kind": "fn",
     "signature": "pub fn Strided<P: Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, stride: view I64, offset: view I64, limits: view Limits = DefaultLimits()) -> Result<Layout<P>, Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -1266,7 +1302,7 @@
       "no_suspend"
     ]
   },
-  "image.ExpandInto": {
+  "image.ExpandInto#fn": {
     "kind": "fn",
     "signature": "pub fn ExpandInto<P: Pixel8 and Copy and SuspendSafe>(src: view View<P>, target: view Layout<Rgba8>, data: edit Slice<U8>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [
@@ -1297,7 +1333,7 @@
       "no_suspend"
     ]
   },
-  "image.New": {
+  "image.New#fn": {
     "kind": "fn",
     "signature": "pub fn New<P: Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, limits: view Limits = DefaultLimits()) -> Result<Buffer<P>, Error> with no_io, no_block, no_suspend",
     "params": [
@@ -1327,7 +1363,7 @@
       "no_suspend"
     ]
   },
-  "image.Adopt": {
+  "image.Adopt#fn": {
     "kind": "fn",
     "signature": "pub fn Adopt<P: Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, data: move Bytes, limits: view Limits = DefaultLimits()) -> Result<Buffer<P>, Error> with no_alloc, no_io, no_block, no_suspend",
     "params": [

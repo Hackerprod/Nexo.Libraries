@@ -25,3 +25,7 @@ Para compatibilidad, con [fc1d71fd](https://github.com/Hackerprod/Nexo/tree/fc1d
 - [errors.n](errors.n) cubre parámetros no finitos, longitudes, límites individuales y acumulados, 20 causas y variantes en 400 pares ordenados y la precedencia global. [storage.n](storage.n) separa el espacio de direcciones y el RSS con [launch.c](../../bench/launch.c), un hijo nuevo, tres segundos, `--stack 8` y `MALLOC_ARENA_MAX=1`. La tercera copia deliberada es el único fallo esperado en este control. Las pruebas negativas de compilación se encuentran en [compile_fail](../compile_fail/).
 
 Los [resultados funcionales](results/corpus.json), [matrices y ventanas](results/probes.json), [control de precisión](results/precision.json) y [controles de memoria](results/memory.json) son observaciones. Los programas regeneran los vectores sin leer esos resultados. Las cinco pruebas negativas numéricas distinguen asociación de alfa, orden de la matriz, borde del padre, pérdida de una fila impar y cuantización entre pasadas.
+
+## Controles negativos de los verificadores
+
+[guards.py](guards.py) ejecuta ocho alteraciones de un nivel en copias exactas, cobertura cero y excepciones. Comprueba también dos mutaciones compilables en una exportación temporal, una reserva añadida al atajo Apply y la pérdida de PartialEq en Rgb8. El inventario distingue 97 entradas históricas por ruta y clase de declaración, incluidos por separado los cuatro tipos de píxel y sus implementaciones de Pixel8. En los atajos que delegan se exige que el inventario de sitios de reserva directos siga vacío.

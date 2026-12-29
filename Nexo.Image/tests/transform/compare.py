@@ -80,16 +80,42 @@ def converted(case, data, pos):
     return pos
 
 
-def compare(case, op, actual, expected):
+def compare(case, op, actual, expected, previous=None):
     assert expected.shape == actual.shape
     diff = np.abs(actual.astype('i2')-expected)
     exact = (op[0] in (0, 1, 5) or
              op[0] in (4, 7) and not case.linear or
              op[0] in (2, 3) and (op[3] == 0 or op[3] <= 2 and not case.linear))
+    src = case.src if previous is None else previous
+    h, w, b = src.shape
+    if op[0] == 2 and (w, h) == op[1:3]:
+        exact = True
+    if op[0] == 3:
+        c, s = oracle.matrix(op[1])
+        if (s == 0 and abs(c) == oracle.Q or
+                c == 0 and abs(s) == oracle.Q and (op[2] == 1 or w == h)):
+            exact = True
+    if op[0] == 10 and op[3] == 0 or op[0] == 7 and b <= 2:
+        exact = True
     err = diff > (0 if exact else 1)
+    if op[0] == 4:
+        # Fuera del cruce y ante una contribución nula se conserva el fondo exacto.
+        _, _, dx, dy, opacity = op
+        fh, fw, channels = case.front.shape
+        copied = np.ones((h, w), dtype=bool)
+        x, y = max(dx, 0), max(dy, 0)
+        right, bottom = min(w, dx+fw), min(h, dy+fh)
+        if opacity and x < right and y < bottom:
+            copied[y:bottom, x:right] = (False if channels % 2 else
+                case.front[y-dy:bottom-dy, x-dx:right-dx, -1] == 0)
+        err[copied] |= diff[copied] != 0
     if not actual.shape[-1] % 2:
         if op[0] in (2, 3) and op[3] <= 2 or op[0] in (4, 5, 6, 7, 10):
             err[..., -1] |= diff[..., -1] != 0
+        # Un canal con alfa cuantizado a cero no admite ni un nivel de diferencia.
+        # Esto incluye tanto el negro obligatorio como las copias de color oculto.
+        transparent = expected[..., -1] == 0
+        err[transparent] |= diff[transparent] != 0
         err[..., -1] |= (actual[..., -1] == 0) != (expected[..., -1] == 0)
     if np.any(err):
         y, x, c = map(int, np.argwhere(err)[0])
@@ -138,7 +164,7 @@ def check(tmp, exe):
                 actual = np.frombuffer(data, 'u1', W*H*b, pos).reshape(H, W, b)
                 pos += actual.size
                 expected = oracle.apply(previous, op, case.front, case.linear)
-                differences = compare(case, op, actual, expected)
+                differences = compare(case, op, actual, expected, previous)
                 if differences:
                     deltas[label] += differences
                 if label == 'grid':

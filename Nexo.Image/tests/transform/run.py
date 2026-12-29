@@ -10,6 +10,7 @@ import sys
 
 from compare import verify as verify_pixels
 import private
+import guards
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -105,6 +106,7 @@ def main():
         assert actual.strip() == (COMPAT if args.compat else PRIMARY)
     tmp = args.out.resolve()
     tmp.mkdir(parents=True, exist_ok=True)
+    guards.verify(tmp)
     if args.compat:
         compatibility(tmp)
         return

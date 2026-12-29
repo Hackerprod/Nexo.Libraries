@@ -28,10 +28,13 @@ DIRECT = {'View<P>.ToBuffer', 'View<P>.ToRgba8', 'New', 'rows.Compact', 'NewWork
 def signatures(doc):
     def walk(items):
         for item in items:
-            yield item['path'], {k: item[k] for k in ('kind', 'signature', 'params', 'returns',
+            yield f"{item['path']}#{item['kind']}", {k: item[k] for k in ('kind', 'signature', 'params', 'returns',
                                                         'contract', 'derives', 'private_fields') if k in item}
             yield from walk(item.get('members', []))
-    return dict(walk(doc['modules'][0]['items']))
+    rows = list(walk(doc['modules'][0]['items']))
+    indexed = dict(rows)
+    assert len(indexed) == len(rows), 'Clave de firma duplicada'
+    return indexed
 
 
 def classify(cost, trust):
@@ -40,7 +43,7 @@ def classify(cost, trust):
         promise = ','.join(sorted(fn['promises']))
         result[promise or '-'].append(fn['name'])
     direct = {fn['name']: [a['calls'] for a in fn['allocations']] for fn in cost['functions']
-              if fn['name'] in DIRECT}
+              if fn['name'] in OWNED | DIRECT}
     return {'allocations': direct, 'symbols': sorted({fn['symbol'] for fn in trust['functions']}),
             'contracts': {p: sorted(names) for p, names in sorted(result.items())}}
 
@@ -95,6 +98,10 @@ def inspect_one(project, out, expectations):
         if not project and not is_test:
             if key in OWNED:
                 assert promises == EFFECTS, fn
+            # Los atajos delegan todas sus reservas. Una asignación local en un
+            # atajo cambia su inventario aunque la firma siga sin prometer no_alloc.
+            if key in OWNED - DIRECT:
+                assert not fn['allocations'] and fn['allocates'] == 'never', fn
             if key in DIRECT:
                 assert fn['allocates'] != 'never', fn
                 assert all(a['kind'] in {'grow_list', 'call'} for a in fn['allocations']), fn
@@ -109,11 +116,13 @@ def inspect_one(project, out, expectations):
     if not project:
         assert OWNED | DIRECT <= items.keys()
         previous = json.loads((SPEC/'api-01.json').read_text())
+        assert len(previous) == 97
         current = signatures(doc)
         assert {k: current[k] for k in previous} == previous
         for key, val in previous.items():
             if val['kind'] in ('enum', 'trait'):
-                assert {n for n in current if n.startswith(key+'.')} == {n for n in previous if n.startswith(key+'.')}
+                prefix = key.split('#')[0]+'.'
+                assert {n for n in current if n.startswith(prefix)} == {n for n in previous if n.startswith(prefix)}
         assert (ROOT/'color.n').read_text().count('comptime Table()') == 1
     if project == 'tests/transform':
         for key in ['contracts.Borrowed', 'contracts.Make']:

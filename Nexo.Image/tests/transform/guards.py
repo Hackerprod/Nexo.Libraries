@@ -1,0 +1,88 @@
+"""Regresiones D1, D2 y D3 contra los verificadores reales. Sólo se mutan copias temporales."""
+
+import json
+from pathlib import Path
+import shutil
+import sys
+
+import numpy as np
+
+from cases import Case
+from compare import compare
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import contracts
+
+
+def pixels():
+    cases = [
+        ([15], (2, 1, 1, 4), False, [15]),
+        ([15, 0], (3, 90., 1, 1, 0), True, [15, 0]),
+        ([255, 0, 0, 0], (2, 1, 1, 2), True, [0, 0]),
+        ([15, 30], (10, 1, 1., 0., 0), False, [15, 30]),
+        ([15, 0], (10, 1, 1., 2., 1), True, [15, 0]),
+        ([15, 1], (4, 0, -100, 20, 127), True, [15, 1]),
+        ([15, 1], (4, 0, 0, 0, 0), True, [15, 1]),
+        ([7, 0], (9, 3, 1., 1), True, [0, 0]),
+    ]
+    for source, step, linear, expected in cases:
+        src = np.array(source, 'u1').reshape(1, -1, len(expected))
+        good = np.array(expected, 'u1').reshape(1, 1, -1)
+        case = Case('guard', src, [step], 0, linear)
+        assert compare(case, step, good, good) == 0
+        bad = good.copy()
+        bad[0, 0, 0] += 1
+        try:
+            compare(case, step, bad, good)
+        except AssertionError as error:
+            assert error.args[0]['c'] == 0
+        else:
+            raise AssertionError(('Se aceptó una mutación de un nivel', step))
+
+
+def contracts_negative(tmp):
+    path = tmp/'guard-source'
+    path.mkdir(exist_ok=True)
+    for src in [*contracts.ROOT.glob('*.n'), contracts.ROOT/'nexo.toml']:
+        shutil.copy2(src, path)
+    actual_root = contracts.ROOT
+    inventory = json.loads((contracts.SPEC/'inventory.json').read_text())
+    original = (path/'image.n').read_text()
+    anchor = '        return self.Run(steps, layers, policy);'
+    header = '@derive(Format, PartialEq)\npub struct Rgb8'
+    assert original.count(anchor) == original.count(header) == 1
+    try:
+        contracts.ROOT = path
+        contracts.inspect_one('', path, inventory)
+        for tag, text in [
+            ('D2', original.replace(anchor, '        let _copy = core.FillList(U8(0), self.layout.ByteLen());\n'+anchor)),
+            ('D3', original.replace(header, '@derive(Format)\npub struct Rgb8')),
+        ]:
+            (path/'image.n').write_text(text)
+            try:
+                contracts.inspect_one('', path, inventory)
+            except AssertionError:
+                if tag == 'D2':
+                    report = json.loads((path/'image.costs.json').read_text())
+                    fn = next(f for f in report['functions'] if f['name'] == 'View<P>.Apply')
+                    assert any(a['kind'] == 'grow_list' and 'FillList<U8>' in a['calls'] for a in fn['allocations'])
+                else:
+                    doc = json.loads((path/'image.doc.json').read_text())
+                    sig = contracts.signatures(doc)
+                    assert sig['image.Rgb8#struct']['derives'] == ['Format']
+                    assert 'image.Rgb8#impl' in sig
+            else:
+                raise AssertionError(f'No se detectó {tag}')
+    finally:
+        contracts.ROOT = actual_root
+        (path/'image.n').write_text(original)
+
+
+def verify(tmp):
+    pixels()
+    contracts_negative(tmp)
+    print('D1, D2 y D3 detectados. Controles válidos admitidos.', flush=True)
+
+
+if __name__ == '__main__':
+    verify(Path(sys.argv[1]))
