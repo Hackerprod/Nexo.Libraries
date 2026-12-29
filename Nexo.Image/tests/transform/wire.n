@@ -1,0 +1,147 @@
+// Registros de prueba. Todos los enteros y F64 se reciben en palabras de 64 bits LE.
+
+use std.math;
+use image.Step;
+use image.Orientation;
+use image.Sampler;
+use image.Interpolation;
+use image.Edge;
+use image.Canvas;
+use image.Rect;
+
+pub struct Input {
+    pub W: I64;
+    pub H: I64;
+    pub B: I64;
+    pub Layout: I64;
+    pub Linear: Bool;
+    pub Lw: I64;
+    pub Lh: I64;
+    pub Lb: I64;
+    pub Steps: List<Step>;
+    pub Image: Bytes;
+    pub Front: Bytes;
+}
+
+pub fn Bits(d: view Slice<U8>, i: edit I64) -> U64 with unrestricted {
+    var result = U64(0);
+    for k in 0..<8 {
+        result = result.BitOr(U64(d[i + k]).ShiftLeft(k * 8));
+    }
+    i += 8;
+    return result;
+}
+
+pub fn Number(d: view Slice<U8>, i: edit I64) -> I64 with unrestricted {
+    return Bits(d, edit i).WrappingI64();
+}
+
+fn Real(d: view Slice<U8>, i: edit I64) -> F64 {
+    return math.FromBits(Bits(d, edit i));
+}
+
+fn Border(d: view Slice<U8>, i: edit I64) -> Edge {
+    let edges: Array<Edge, length: 3> = [Edge.Clamp, Edge.Mirror, Edge.Zero];
+    return edges[Number(d, edit i)];
+}
+
+fn Op(d: view Slice<U8>, i: edit I64) -> Step {
+    let kind = Number(d, edit i);
+    match kind {
+        0 => {
+            let x = Number(d, edit i);
+            let y = Number(d, edit i);
+            let w = Number(d, edit i);
+            let h = Number(d, edit i);
+            return Step.Crop(Rect(x, y, w, h));
+        },
+        1 => {
+            let o: Array<Orientation, length: 8> = [Orientation.Identity, Orientation.FlipX, Orientation.Half, Orientation.FlipY, Orientation.Transpose, Orientation.Right, Orientation.Transverse, Orientation.Left];
+            return Step.Orient(o[Number(d, edit i)]);
+        },
+        2 => {
+            let samplers: Array<Sampler, length: 5> = [Sampler.Nearest, Sampler.Bilinear, Sampler.Area, Sampler.CatmullRom, Sampler.Lanczos3];
+            let w = Number(d, edit i);
+            let h = Number(d, edit i);
+            let s = Number(d, edit i);
+            return Step.Resize(w, h, samplers[s]);
+        },
+        3 => {
+            let angle = Real(d, edit i);
+            let canvas = if Number(d, edit i) == 0 then Canvas.Keep else Canvas.Expand;
+            let interp = if Number(d, edit i) == 0 then Interpolation.Nearest else Interpolation.Bilinear;
+            return Step.Rotate(angle, canvas, interp, Border(d, edit i));
+        },
+        4 => {
+            let k = Number(d, edit i);
+            let x = Number(d, edit i);
+            let y = Number(d, edit i);
+            return Step.Over(k, x, y, U8(Number(d, edit i)));
+        },
+        5 => {
+            return Step.Invert;
+        },
+        6 => {
+            let g = Real(d, edit i);
+            return Step.Levels(g, Real(d, edit i));
+        },
+        7 => {
+            return Step.Monochrome;
+        },
+        8 => {
+            var matrix: Array<F64, length: 9> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+            for j in 0..<9 {
+                matrix[j] = Real(d, edit i);
+            }
+            return Step.Convolve3(matrix, Border(d, edit i));
+        },
+        9 => {
+            let r = Number(d, edit i);
+            let s = Real(d, edit i);
+            return Step.Blur(r, s, Border(d, edit i));
+        },
+        10 => {
+            let r = Number(d, edit i);
+            let s = Real(d, edit i);
+            let t = Real(d, edit i);
+            return Step.Sharpen(r, s, t, Border(d, edit i));
+        },
+        _ => {
+            Fail("Paso desconocido");
+        }
+    }
+}
+
+pub fn Read(d: view Slice<U8>, i: edit I64) -> Input with unrestricted {
+    let w = Number(d, edit i);
+    let h = Number(d, edit i);
+    let b = Number(d, edit i);
+    let layout = Number(d, edit i);
+    let linear = Number(d, edit i) != 0;
+    let lw = Number(d, edit i);
+    let lh = Number(d, edit i);
+    let lb = Number(d, edit i);
+    let count = Number(d, edit i);
+    var steps: List<Step> = [];
+    for k in 0..<count {
+        edit steps.Push(Op(d, edit i));
+    }
+    let data = d[i..<i + w * h * b].ToList();
+    i += w * h * b;
+    let front = d[i..<i + lw * lh * lb].ToList();
+    i += lw * lh * lb;
+    return Input(w, h, b, layout, linear, lw, lh, lb, move steps, move data, move front);
+}
+
+pub fn Write(out: edit Bytes, n: view I64) with unrestricted {
+    for k in 0..<8 {
+        edit out.Push(U64(n).ShiftRight(8 * k).WrappingU8());
+    }
+}
+
+pub fn Float(out: edit Bytes, n: view F32) with unrestricted {
+    let bits = math.Bits32(n);
+    for k in 0..<4 {
+        edit out.Push(bits.ShiftRight(8 * k).WrappingU8());
+    }
+}

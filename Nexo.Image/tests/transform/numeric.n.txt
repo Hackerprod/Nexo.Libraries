@@ -1,0 +1,19 @@
+// Sonda de la biblioteca matemática estándar. No importa image.
+use std.math;
+use std.cli;
+use std.fs;
+use std.test;
+
+fn Main() {
+    let data = test.Value(fs.ReadBytes(cli.Get(0).Or("numeric.bin")));
+    for n in 0..<Len(data) / 9 {
+        let i = 9 * n;
+        var bits = U64(0);
+        for k in 0..<8 {
+            bits = bits.BitOr(U64(data[i + 1 + k]).ShiftLeft(8 * k));
+        }
+        let x = math.FromBits(bits);
+        let y = if data[i] == 0 then math.Sin(x) else math.Exp(x);
+        Print(math.Bits(y));
+    }
+}

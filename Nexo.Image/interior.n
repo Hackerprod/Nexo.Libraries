@@ -1,0 +1,169 @@
+// Tramos interiores de formatos sin alfa. Los bordes, las vistas parciales y otros
+// formatos pueden recorrer el mismo núcleo general sin cambiar el orden de las sumas.
+
+use std.core;
+use package.geometry.Region;
+use package.Edge;
+use package.color;
+use package.mapping;
+use package.Rect;
+
+// Tabla exacta para evitar dividir cada vecino por 255 en la convolución.
+fn Ratios() -> Array<F64, length: 256> {
+    var t: Array<F64, length: 256> = core.FillArray(0.0);
+    for i in 0..<256 {
+        t[i] = F64(i) / 255.0;
+    }
+    return t;
+}
+
+const valueOf: Array<F64, length: 256> = comptime Ratios();
+
+pub fn Kernel(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, k: view Array<F64, length: 9>) with no_alloc, no_io, no_block, no_suspend {
+    let b = src.Channels;
+    let count = (v.Width - 2) * b;
+    for y in v.Y + 1..<v.Y + v.Height - 1 {
+        let bottom = src.At(v.X, y + 1);
+        let center = src.At(v.X, y);
+        let top = src.At(v.X, y - 1);
+        let dest = dst.At(v.X + 1, y);
+        for i in 0..<count {
+            var sum = 0.0;
+            sum += k[0] * valueOf[I64(input[bottom + i + 2 * b])];
+            sum += k[1] * valueOf[I64(input[bottom + i + b])];
+            sum += k[2] * valueOf[I64(input[bottom + i])];
+            sum += k[3] * valueOf[I64(input[center + i + 2 * b])];
+            sum += k[4] * valueOf[I64(input[center + i + b])];
+            sum += k[5] * valueOf[I64(input[center + i])];
+            sum += k[6] * valueOf[I64(input[top + i + 2 * b])];
+            sum += k[7] * valueOf[I64(input[top + i + b])];
+            sum += k[8] * valueOf[I64(input[top + i])];
+            data[dest + i] = color.Quantize(sum);
+        }
+    }
+}
+
+// Se calcula una sola extensión por columna del borde. En el interior el peso
+// i siempre ve la siguiente columna de entrada y se conserva el orden de suma.
+fn Line(src: view Region, input: view Slice<U8>, y: view I64, f: edit Slice<F64>, at: view I64, r: view I64, edge: view Edge) {
+    let w = src.Width;
+    let k = 2 * r + 1;
+    if y < 0 {
+        for x in 0..<w {
+            f[at + x] = 0.0;
+        }
+        return;
+    }
+    let pos = src.At(0, y);
+    for i in 0..<2 * r {
+        let x = if i < r then i else w - 2 * r + i;
+        var sum = 0.0;
+        for j in 0..<k {
+            let sx = mapping.Neighbor(x, j - r, w, edge);
+            if sx >= 0 {
+                sum += f[j] * valueOf[I64(input[pos + sx])];
+            }
+        }
+        f[at + x] = sum;
+    }
+    for x in r..<w - r {
+        var sum = 0.0;
+        let base = pos + x - r;
+        for j in 0..<k {
+            sum += f[j] * valueOf[I64(input[base + j])];
+        }
+        f[at + x] = sum;
+    }
+}
+
+// Bloques de 128 escalares de pila. La fila anterior se consume antes de reciclarla.
+pub fn Gray(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, f: edit Slice<F64>, r: view I64, amount: view F64, edge: view Edge) with no_alloc, no_io, no_block, no_suspend {
+    let w = src.Width;
+    let k = 2 * r + 1;
+    var line: Array<F64, length: 128> = core.FillArray(0.0);
+    for row in 0..<src.Height + 2 * r {
+        let sy = mapping.Index(row - r, src.Height, edge);
+        Line(src, input, sy, edit f, k + (row % k) * w, r, edge);
+        if row >= 2 * r {
+            let y = row - 2 * r;
+            let head = y % k;
+            let source = src.At(0, y);
+            let dest = dst.At(0, y);
+            var x = 0;
+            while x < w {
+                let n = mapping.Min(w - x, 128);
+                for c in 0..<n {
+                    line[c] = 0.0;
+                }
+                for i in 0..<k {
+                    let offset = k + ((head + i) % k) * w + x;
+                    let weight = f[i];
+                    for c in 0..<n {
+                        line[c] += weight * f[offset + c];
+                    }
+                }
+                for c in 0..<n {
+                    var v = line[c];
+                    if amount >= 0.0 {
+                        let orig = F64(input[source + x + c]) / 255.0;
+                        v = orig + amount * (orig - color.Clip(v));
+                    }
+                    data[dest + x + c] = color.Quantize(v);
+                }
+                x += n;
+            }
+        }
+    }
+}
+
+// Para dos centros interiores consecutivos las dos columnas adyacentes son las
+// mismas. Su combinación vertical se calcula una vez y no se cuantiza todavía.
+pub fn Twice(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>) with no_alloc, no_io, no_block, no_suspend {
+    let b = src.Channels;
+    for y in 0..<dst.Height {
+        let other = mapping.Index(y / 2 + (if y % 2 == 0 then -1 else 1), src.Height, Edge.Clamp);
+        let r = src.At(0, y / 2);
+        let t = src.At(0, other);
+        let d = dst.At(0, y);
+        for c in 0..<b {
+            var a = 3 * I64(input[r + c]) + I64(input[t + c]);
+            data[d + c] = U8((a + 2) / 4);
+            for x in 1..<src.Width {
+                let col = x * b + c;
+                let right = 3 * I64(input[r + col]) + I64(input[t + col]);
+                let base = d + (2 * x) * b + c;
+                data[base - b] = U8((3 * a + right + 8) / 16);
+                data[base] = U8((a + 3 * right + 8) / 16);
+                a = right;
+            }
+            data[d + (dst.Width - 1) * b + c] = U8((a + 2) / 4);
+        }
+    }
+}
+
+// Réplica horizontal de índices. La fase exacta se conserva para todo múltiplo entero.
+pub fn Repeat(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>) with no_alloc, no_io, no_block, no_suspend {
+    let factor = dst.Width / src.Width;
+    for y in 0..<dst.Height {
+        let sy = mapping.Nearest(y, src.Height, dst.Height);
+        let s = src.At(0, sy);
+        let d = dst.At(0, y);
+        if factor == 4 {
+            for x in 0..<src.Width {
+                let a = input[s + x];
+                data[d + 4 * x] = a;
+                data[d + 4 * x + 1] = a;
+                data[d + 4 * x + 2] = a;
+                data[d + 4 * x + 3] = a;
+            }
+        } else {
+            for x in 0..<src.Width {
+                let a = input[s + x];
+                let out = d + x * factor;
+                for n in 0..<factor {
+                    data[out + n] = a;
+                }
+            }
+        }
+    }
+}

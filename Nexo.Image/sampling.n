@@ -1,0 +1,275 @@
+// Permutaciones, cambios de tamaño y giro inverso. La ventana conserva la fase global.
+
+use std.math;
+use package.rows;
+use package.mapping;
+use package.color;
+use package.interior;
+use package.filters;
+use package.rational;
+use package.geometry.Region;
+use package.Rect;
+use package.Orientation;
+use package.Sampler;
+use package.Interpolation;
+use package.Edge;
+
+fn Sub(src: view Region, v: view Rect, dx: view I64, dy: view I64) -> Region {
+    return Region(src.Kind, src.Channels, v.Width, v.Height, src.Stride, src.At(v.X + dx, v.Y + dy));
+}
+
+pub fn Copy(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, dx: view I64, dy: view I64) with no_alloc, no_io, no_block, no_suspend {
+    rows.Copy(Sub(dst, v, 0, 0), edit data, Sub(src, v, dx, dy), input);
+}
+
+fn Pixel(input: view Slice<U8>, i: view I64, data: edit Slice<U8>, j: view I64, b: view I64) {
+    data[j] = input[i];
+    if b > 1 {
+        data[j + 1] = input[i + 1];
+    }
+    if b > 2 {
+        data[j + 2] = input[i + 2];
+    }
+    if b > 3 {
+        data[j + 3] = input[i + 3];
+    }
+}
+
+pub fn Orient(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, o: view Orientation) with no_alloc, no_io, no_block, no_suspend {
+    if o == Orientation.Identity {
+        Copy(src, input, dst, edit data, v, 0, 0);
+        return;
+    }
+    for y in v.Y..<v.Y + v.Height {
+        for x in v.X..<v.X + v.Width {
+            let p = mapping.Inverse(o, x, y, src.Width, src.Height);
+            Pixel(input, src.At(p.X, p.Y), edit data, dst.At(x, y), src.Channels);
+        }
+    }
+}
+
+pub fn Flip(dst: view Region, data: edit Slice<U8>, o: view Orientation) with no_alloc, no_io, no_block, no_suspend {
+    if o == Orientation.Identity {
+        return;
+    }
+    let width = dst.Width;
+    let height = dst.Height;
+    let half = if o == Orientation.FlipX then width / 2 else width;
+    let lines = if o == Orientation.FlipY then height / 2 else height;
+    for y in 0..<lines {
+        for x in 0..<half {
+            let p = mapping.Inverse(o, x, y, width, height);
+            let i = dst.At(x, y);
+            let j = dst.At(p.X, p.Y);
+            if i < j {
+                for c in 0..<dst.Channels {
+                    let t = data[i + c];
+                    data[i + c] = data[j + c];
+                    data[j + c] = t;
+                }
+            }
+        }
+    }
+}
+
+fn Sinc(t: view F64) -> F64 {
+    let angle = math.Pi() * t;
+    return math.Sin(angle) / angle;
+}
+
+fn Kernel(t: view F64, s: view Sampler) -> F64 {
+    if t == 0.0 {
+        return 1.0;
+    }
+    if s == Sampler.CatmullRom {
+        if t < 1.0 {
+            return 1.0 - 2.5 * t * t + 1.5 * t * t * t;
+        }
+        if t < 2.0 {
+            return 2.0 - 4.0 * t + 2.5 * t * t - 0.5 * t * t * t;
+        }
+        return 0.0;
+    }
+    if t >= 3.0 or t == 1.0 or t == 2.0 {
+        return 0.0;
+    }
+    return Sinc(t) * Sinc(t / 3.0);
+}
+
+struct Support {
+    count: I64;
+    index: Array<I64, length: 6>;
+    weight: Array<F64, length: 6>;
+}
+
+fn Weights(j: view I64, n: view I64, m: view I64, s: view Sampler) -> Support {
+    var v = Support(1, [j, 0, 0, 0, 0, 0], [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    if n == m {
+        return v;
+    }
+    let a = mapping.Scale(j, n, m, s);
+    v.count = a.End - a.Start;
+    let fraction = F64(a.P) / F64(a.Q);
+    var sum = 0.0;
+    for k in 0..<v.count {
+        let d = F64(k - (v.count / 2 - 1)) - fraction;
+        let t = if d < 0.0 then -d else d;
+        let weight = Kernel(t, s);
+        v.index[k] = mapping.Index(a.Start + k, n, Edge.Clamp);
+        v.weight[k] = weight;
+        sum += weight;
+    }
+    for k in 0..<v.count {
+        v.weight[k] /= sum;
+    }
+    return v;
+}
+
+fn Smooth(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, s: view Sampler, colors: view I64, linear: view Bool) {
+    let alpha = colors != src.Channels;
+    for y in v.Y..<v.Y + v.Height {
+        let vertical = Weights(y, src.Height, dst.Height, s);
+        for x in v.X..<v.X + v.Width {
+            let horizontal = Weights(x, src.Width, dst.Width, s);
+            var sums: Array<F64, length: 4> = [0.0, 0.0, 0.0, 0.0];
+            for j in 0..<vertical.count {
+                var row: Array<F64, length: 4> = [0.0, 0.0, 0.0, 0.0];
+                for i in 0..<horizontal.count {
+                    let at = src.At(horizontal.index[i], vertical.index[j]);
+                    filters.Accumulate(edit row, input, at, horizontal.weight[i], colors, alpha, linear);
+                }
+                for c in 0..<src.Channels {
+                    sums[c] += vertical.weight[j] * row[c];
+                }
+            }
+            color.Finish(edit data, dst.At(x, y), colors, alpha, sums, linear);
+        }
+    }
+}
+
+// En una ampliación doble las distancias son cuartos. Los pesos se pueden simplificar
+// antes de formar los productos, sin alterar la razón ni redondear entre ejes.
+fn Double(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect) {
+    let b = src.Channels;
+    for y in v.Y..<v.Y + v.Height {
+        let other = mapping.Index(y / 2 + (if y % 2 == 0 then -1 else 1), src.Height, Edge.Clamp);
+        let r = src.At(0, y / 2);
+        let t = src.At(0, other);
+        for x in v.X..<v.X + v.Width {
+            let left = (x / 2) * b;
+            let right = mapping.Index(x / 2 + (if x % 2 == 0 then -1 else 1), src.Width, Edge.Clamp) * b;
+            let out = dst.At(x, y);
+            for c in 0..<b {
+                let a = 3 * I64(input[r + left + c]) + I64(input[r + right + c]);
+                let d = 3 * I64(input[t + left + c]) + I64(input[t + right + c]);
+                data[out + c] = U8((3 * a + d + 8) / 16);
+            }
+        }
+    }
+}
+
+// Reducción entera de gris codificado. Cada celda contribuye exactamente una vez.
+fn Reduce(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect) {
+    let w = src.Width / dst.Width;
+    let h = src.Height / dst.Height;
+    let area = w * h;
+    for y in v.Y..<v.Y + v.Height {
+        for x in v.X..<v.X + v.Width {
+            var sum = 0;
+            for j in 0..<h {
+                let at = src.At(x * w, y * h + j);
+                for i in 0..<w {
+                    sum += I64(input[at + i]);
+                }
+            }
+            data[dst.At(x, y)] = color.Half(sum, area);
+        }
+    }
+}
+
+pub fn Resize(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, s: view Sampler, linear: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    let w = src.Width;
+    let h = src.Height;
+    let colors = color.Colors(src.Channels);
+    if w == dst.Width and h == dst.Height {
+        Copy(src, input, dst, edit data, v, 0, 0);
+        return;
+    }
+    let full = v.Width == dst.Width and v.Height == dst.Height;
+    if s == Sampler.Nearest {
+        if full and src.Channels == 1 and dst.Width % src.Width == 0 {
+            interior.Repeat(src, input, dst, edit data);
+            return;
+        }
+        for y in v.Y..<v.Y + v.Height {
+            let sy = mapping.Nearest(y, h, dst.Height);
+            for x in v.X..<v.X + v.Width {
+                let sx = mapping.Nearest(x, w, dst.Width);
+                Pixel(input, src.At(sx, sy), edit data, dst.At(x, y), src.Channels);
+            }
+        }
+        return;
+    }
+    if s == Sampler.CatmullRom or s == Sampler.Lanczos3 {
+        Smooth(src, input, dst, edit data, v, s, colors, linear);
+        return;
+    }
+    if not linear and src.Channels == colors {
+        if s == Sampler.Bilinear and dst.Width == 2 * w and dst.Height == 2 * h {
+            if full {
+                interior.Twice(src, input, dst, edit data);
+            } else {
+                Double(src, input, dst, edit data, v);
+            }
+            return;
+        }
+        if s == Sampler.Area and colors == 1 and w % dst.Width == 0 and h % dst.Height == 0 and w * h <= rational.Threshold {
+            Reduce(src, input, dst, edit data, v);
+            return;
+        }
+    }
+    for y in v.Y..<v.Y + v.Height {
+        let ay = mapping.Scale(y, h, dst.Height, s);
+        for x in v.X..<v.X + v.Width {
+            let ax = mapping.Scale(x, w, dst.Width, s);
+            rational.Sample(src, input, edit data, dst.At(x, y), ax, ay, Edge.Clamp, colors, linear);
+        }
+    }
+}
+
+pub fn Rotate(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, degrees: view F64, interp: view Interpolation, edge: view Edge, linear: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    let m = mapping.Turn(degrees);
+    let q = mapping.Unit;
+    let w = src.Width;
+    let h = src.Height;
+    if m.S == 0 and (m.C == q or m.C == -q) {
+        Orient(src, input, dst, edit data, v, if m.C > 0 then Orientation.Identity else Orientation.Half);
+        return;
+    }
+    if m.C == 0 and (m.S == q or m.S == -q) and dst.Width == h {
+        Orient(src, input, dst, edit data, v, if m.S > 0 then Orientation.Right else Orientation.Left);
+        return;
+    }
+    let colors = color.Colors(src.Channels);
+    for y in v.Y..<v.Y + v.Height {
+        for x in v.X..<v.X + v.Width {
+            let p = mapping.InvertTurn(m, x, y, w, h, dst.Width, dst.Height);
+            let at = dst.At(x, y);
+            if interp == Interpolation.Nearest {
+                let sx = mapping.Index(mapping.Floor(p.X, 2 * q), w, edge);
+                let sy = mapping.Index(mapping.Floor(p.Y, 2 * q), h, edge);
+                if sx < 0 or sy < 0 {
+                    for c in 0..<src.Channels {
+                        data[at + c] = 0;
+                    }
+                } else {
+                    Pixel(input, src.At(sx, sy), edit data, at, src.Channels);
+                }
+            } else {
+                let ax = mapping.Linear(p.X - q, 2 * q);
+                let ay = mapping.Linear(p.Y - q, 2 * q);
+                rational.Sample(src, input, edit data, at, ax, ay, edge, colors, linear);
+            }
+        }
+    }
+}

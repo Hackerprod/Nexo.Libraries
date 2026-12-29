@@ -1,0 +1,175 @@
+// Sondas privadas para una copia temporal de image.n. Nunca forman parte de la API.
+use std.fs;
+use std.cli;
+use std.test;
+use std.math;
+mod wire;
+
+fn PairCases(path:view String) {
+ let d=test.Value(fs.ReadBytes("{path}/pairs.bin"));
+ var i=0;
+ var out:Bytes=[];
+ while i<Len(d) {
+ let den=wire.Number(d,edit i);
+ let at=i;
+ i+=40;
+ var result:Array<U8,length:2>=[0,0];
+ for wide in [true,false] {
+ if wide or den<=rational.Threshold {
+ var total=rational.Zero();
+ var j=at;
+ for k in 0..<4 {
+ let w=wire.Number(d,edit j);
+ let x=at+32+2*k;
+ rational.Add(edit total,w,I64(d[x+1]),d,x,1,false,wide);
+ }
+ var check:Array<U8,length:2>=[0,0];
+ rational.Finish(total,den,edit check,0,1,true,false,wide);
+ if wide {result=check;} else {AssertEq(check[0],result[0]);AssertEq(check[1],result[1]);}
+ }
+ }
+ edit out.Append(result);
+ }
+ test.Value(fs.WriteBytes("{path}/pairs.out",out));
+}
+
+fn WriteRect(out:edit Bytes,r:view Rect) {
+ wire.Write(edit out,r.X);wire.Write(edit out,r.Y);wire.Write(edit out,r.Width);wire.Write(edit out,r.Height);
+}
+
+fn Tiles<P:Pixel8 and Copy and SuspendSafe>(record:view wire.Input,out:edit Bytes) -> Result<(), TransformError> {
+ let layout=test.Value(Tight<P>(record.W,record.H));
+ let layerShape=test.Value(Tight<Rgba8>(record.Lw,record.Lh));
+ let layer=test.Value(layerShape.Bind(record.Front));
+ let layers:Array<Layer,length:2>=[layer.AsLayer(),layer.AsLayer()];
+ var p=DefaultPolicy();
+ if record.Linear {p.Space=Space.LinearSrgb;}
+ let step=record.Steps[0];
+ let src=test.Value(layout.Bind(record.Image));
+ let expected=src.Apply(step,layers,p)?;
+ let need=layout.Estimate(record.Steps,layers,p)?;
+ let tight=need.Output();
+ let target=test.Value(Strided<P>(tight.Width(),tight.Height(),tight.RowBytes()+13,5));
+ var workspace=NewWorkspace(need);
+ var data=core.FillList(U8(173),target.End()+7);
+ var model=data;
+ var y=0;
+ while y<target.Height() {
+ let h=mapping.Min(target.Height()-y,if y==0 then 1 else (if y==1 then 2 else 4));
+ var x=0;
+ while x<target.Width() {
+ let w=mapping.Min(target.Width()-x,if x==0 then 1 else (if x==1 then 3 else target.Width()));
+ let v=Rect(x,y,w,h);
+ let footprint=mapping.Footprint(step,v,record.W,record.H,record.Lw,record.Lh);
+ WriteRect(edit out,v);
+ WriteRect(edit out,footprint.Source);
+ WriteRect(edit out,footprint.Layer);
+ Window(layout.area,record.Image,target.area,edit data,edit workspace.f,step,layers,p.Space,v);
+ for j in y..<y+h {
+ let dst=target.area.At(x,j);
+ let pos=tight.area.At(x,j);
+ for k in 0..<w*record.B {model[dst+k]=expected.data[pos+k];}
+ }
+ AssertEq(data,model);
+ x+=w;
+ }
+ y+=h;
+ }
+ return Ok(());
+}
+
+fn Coverage(path:view String) -> Result<(), TransformError> {
+ let data=test.Value(fs.ReadBytes("{path}/tiles.bin"));
+ var out:Bytes=[];
+ var i=0;
+ while i<Len(data) {
+ let record=wire.Read(data,edit i);
+ match record.B {
+ 1=>{Tiles<Gray8>(record,edit out)?;},
+ 2=>{Tiles<GrayAlpha8>(record,edit out)?;},
+ 3=>{Tiles<Rgb8>(record,edit out)?;},
+ 4=>{Tiles<Rgba8>(record,edit out)?;},
+ _=>{Fail("Formato desconocido");}
+ }
+ }
+ test.Value(fs.WriteBytes("{path}/tiles.out",out));
+ return Ok(());
+}
+
+fn Scalars(path:view String) {
+ let d=test.Value(fs.ReadBytes("{path}/maps.bin"));
+ var i=0;
+ while i<Len(d) {
+ let tag=wire.Number(d,edit i);
+ if tag==0 {
+ let a=math.FromBits(wire.Bits(d,edit i));
+ let m=mapping.Turn(a);
+ AssertEq(m.C,wire.Number(d,edit i));
+ AssertEq(m.S,wire.Number(d,edit i));
+ } else if tag==1 {
+ let n=wire.Number(d,edit i);
+ let x=wire.Number(d,edit i);
+ let delta=wire.Number(d,edit i);
+ AssertEq(mapping.Neighbor(x,delta,n,Edge.Mirror),wire.Number(d,edit i));
+ } else if tag==2 {
+ let n=wire.Number(d,edit i);
+ let m=wire.Number(d,edit i);
+ let j=wire.Number(d,edit i);
+ let a=mapping.Scale(j,n,m,Sampler.Bilinear);
+ AssertEq(a.Start,wire.Number(d,edit i));
+ AssertEq(a.P,wire.Number(d,edit i));
+ AssertEq(mapping.Nearest(j,n,m),wire.Number(d,edit i));
+ } else {
+ let a=math.FromBits(wire.Bits(d,edit i));
+ let m=mapping.Turn(a);
+ let w=wire.Number(d,edit i);
+ let h=wire.Number(d,edit i);
+ let x=wire.Number(d,edit i);
+ let y=wire.Number(d,edit i);
+ let point=mapping.InvertTurn(m,x,y,w,h,w,h);
+ AssertEq(point.X,wire.Number(d,edit i));
+ AssertEq(point.Y,wire.Number(d,edit i));
+ }
+ }
+}
+
+fn WorkspaceErrors() -> Result<(), TransformError> {
+ let data:Bytes=[0,1,2,3];
+ let shape=test.Value(Tight<Gray8>(2,2));
+ let src=test.Value(shape.Bind(data));
+ let steps:Array<Step,length:3>=[Step.Invert,Step.Monochrome,Step.Blur(1,1.0,Edge.Mirror)];
+ let need=shape.Estimate(steps)?;
+ for k in 0..<4 {
+ var scratch=Workspace(core.FillList(U8(11),need.first-(if k==0 then 1 else 0)),core.FillList(U8(12),need.second-(if k==1 then 1 else 0)),core.FillList(97.0,need.values-(if k==2 then 1 else 0)));
+ let ca=scratch.a.Capacity();
+ let cb=scratch.b.Capacity();
+ let cf=scratch.f.Capacity();
+ let previous=scratch;
+ var output:Bytes=[1,2,3,4];
+ let original=output;
+ let capacity=output.Capacity();
+ if k<3 {
+ AssertEq(RunInto(src,steps,shape,edit output,edit scratch),Err(TransformError(-1,TransformCause.WorkspaceTooSmall)));
+ } else {
+ let bad:Array<Step,length:3>=[Step.Invert,Step.Monochrome,Step.Levels(-1.0,0.0)];
+ AssertEq(RunInto(src,bad,shape,edit output,edit scratch),Err(TransformError(2,TransformCause.InvalidLevels)));
+ }
+ AssertEq(output,original);
+ AssertEq(output.Capacity(),capacity);
+ AssertEq(scratch.a,previous.a);
+ AssertEq(scratch.b,previous.b);
+ AssertEq(scratch.f,previous.f);
+ AssertEq(scratch.a.Capacity(),ca);
+ AssertEq(scratch.b.Capacity(),cb);
+ AssertEq(scratch.f.Capacity(),cf);
+ }
+ return Ok(());
+}
+
+fn Main() -> Result<(), TransformError> {
+ let path=cli.Get(0).Or(".");
+ WorkspaceErrors()?;
+ PairCases(path);
+ if cli.Get(1).Or("")!="short" {Scalars(path);Coverage(path)?;}
+ return Ok(());
+}

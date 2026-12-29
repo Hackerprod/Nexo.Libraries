@@ -1,0 +1,231 @@
+// Canales rectos en memoria. Sólo los núcleos con pesos mezclan valores asociados.
+
+use std.math;
+use package.geometry.Region;
+use package.mapping;
+use package.Rect;
+use package.Space;
+use package.Step;
+use package.ChannelOrder;
+
+fn Table() -> List<F64> {
+    var values: List<F64> = [];
+    for i in 0..<256 {
+        let c = F64(i) / 255.0;
+        edit values.Push(if c <= 0.04045 then c / 12.92 else math.Pow((c + 0.055) / 1.055, 2.4));
+    }
+    return move values;
+}
+
+const srgb: List<F64> = comptime Table();
+
+pub fn Colors(b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if b < 3 then 1 else 3;
+}
+
+pub fn Clip(v: view F64) -> F64 with no_alloc, no_io, no_block, no_suspend {
+    return if v < 0.0 then 0.0 else (if v > 1.0 then 1.0 else v);
+}
+
+// Sumar 0,5 directamente puede convertir su predecesor en 1.
+pub fn Quantize(value: view F64) -> U8 with no_alloc, no_io, no_block, no_suspend {
+    let z = 255.0 * Clip(value);
+    let b = I64(z);
+    return U8(if z - F64(b) >= 0.5 then b + 1 else b);
+}
+
+pub fn Half(x: view I64, y: view I64) -> U8 with no_alloc, no_io, no_block, no_suspend {
+    let r = x % y;
+    return U8(x / y + (if r >= y - r then 1 else 0));
+}
+
+pub fn Decode(v: view U8, linear: view Bool) -> F64 with no_alloc, no_io, no_block, no_suspend {
+    if linear {
+        return srgb[I64(v)];
+    }
+    return F64(v) / 255.0;
+}
+
+pub fn Encode(v: view F64, linear: view Bool) -> U8 with no_alloc, no_io, no_block, no_suspend {
+    if not linear {
+        return Quantize(v);
+    }
+    let c = Clip(v);
+    return Quantize(if c <= 0.0031308 then 12.92 * c else 1.055 * math.Pow(c, 1.0 / 2.4) - 0.055);
+}
+
+// Sin alfa, la cobertura implícita es uno. Con alfa, se limita antes de desasociar.
+pub fn Finish(data: edit Slice<U8>, at: view I64, colors: view I64, alpha: view Bool, sums: view Array<F64, length: 4>, linear: view Bool) with no_alloc, no_io, no_block, no_suspend {
+    let coverage = if alpha then Clip(sums[colors]) else 1.0;
+    if alpha {
+        let a = Quantize(coverage);
+        data[at + colors] = a;
+        if a == 0 {
+            for c in 0..<colors {
+                data[at + c] = 0;
+            }
+            return;
+        }
+    }
+    for c in 0..<colors {
+        data[at + c] = Encode(sums[c] / coverage, linear);
+    }
+}
+
+fn Luma(data: view Slice<U8>, at: view I64) -> I64 {
+    return 2126 * I64(data[at]) + 7152 * I64(data[at + 1]) + 722 * I64(data[at + 2]);
+}
+
+fn Brightness(data: view Slice<U8>, at: view I64) -> F64 {
+    return (2126.0 * Decode(data[at], true) + 7152.0 * Decode(data[at + 1], true) + 722.0 * Decode(data[at + 2], true)) / 10000.0;
+}
+
+fn Gray(data: view Slice<U8>, at: view I64, linear: view Bool) -> U8 {
+    if linear {
+        return Encode(Brightness(data, at), true);
+    }
+    return Half(Luma(data, at), 10000);
+}
+
+pub fn Convert(src: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, space: view Space) with no_alloc, no_io, no_block, no_suspend {
+    let colors = Colors(src.Channels);
+    let alpha = src.Channels > colors;
+    let linear = space == Space.LinearSrgb;
+    for y in 0..<src.Height {
+        for x in 0..<src.Width {
+            let i = src.At(x, y);
+            let j = dst.At(x, y);
+            data[j] = if colors == 1 then input[i] else Gray(input, i, linear);
+            if dst.Channels == 2 {
+                data[j + 1] = if alpha then input[i + colors] else U8(255);
+            }
+        }
+    }
+}
+
+pub fn Export(src: view Region, input: view Slice<U8>, output: edit Slice<F32>, order: view ChannelOrder, means: view Slice<F32>, scales: view Slice<F32>) with no_alloc, no_io, no_block, no_suspend {
+    let b = src.Channels;
+    let plane = src.Width * src.Height;
+    for c in 0..<b {
+        let mean = F64(means[c]);
+        let scale = F64(scales[c]);
+        let base = if order == ChannelOrder.Chw then c * plane else c;
+        let stride = if order == ChannelOrder.Chw then 1 else b;
+        for y in 0..<src.Height {
+            let i = src.At(0, y) + c;
+            let j = base + y * src.Width * stride;
+            for x in 0..<src.Width {
+                output[j + x * stride] = F32((F64(input[i + x * b]) - mean) * scale);
+            }
+        }
+    }
+}
+
+fn Invert(data: edit Slice<U8>, b: view I64) {
+    if b == 4 {
+        for i in 0..<Len(data) / 4 {
+            data[4 * i] = data[4 * i].BitNot();
+            data[4 * i + 1] = data[4 * i + 1].BitNot();
+            data[4 * i + 2] = data[4 * i + 2].BitNot();
+        }
+    } else if b == 2 {
+        for i in 0..<Len(data) / 2 {
+            data[2 * i] = data[2 * i].BitNot();
+        }
+    } else {
+        for edit v in data {
+            v = v.BitNot();
+        }
+    }
+}
+
+pub fn Point(step: view Step, dst: view Region, data: edit Slice<U8>, v: view Rect, space: view Space) with no_alloc, no_io, no_block, no_suspend {
+    let b = dst.Channels;
+    let colors = Colors(b);
+    let linear = space == Space.LinearSrgb;
+    match step {
+        Step.Invert => {
+            for y in v.Y..<v.Y + v.Height {
+                let i = dst.At(v.X, y);
+                Invert(edit data[i..<i + v.Width * b], b);
+            }
+        },
+        Step.Monochrome => {
+            if colors == 3 {
+                for y in v.Y..<v.Y + v.Height {
+                    for x in v.X..<v.X + v.Width {
+                        let i = dst.At(x, y);
+                        let gray = Gray(data, i, linear);
+                        data[i] = gray;
+                        data[i + 1] = gray;
+                        data[i + 2] = gray;
+                    }
+                }
+            }
+        },
+        Step.Levels(g, bias) => {
+            for y in v.Y..<v.Y + v.Height {
+                for x in v.X..<v.X + v.Width {
+                    let i = dst.At(x, y);
+                    for c in 0..<colors {
+                        data[i + c] = Encode(g * Decode(data[i + c], linear) + bias, linear);
+                    }
+                }
+            }
+        },
+        _ => {}
+    }
+}
+
+// La capa se recorta antes de restar su posición. La cobertura sin redondear
+// interviene en los tres cocientes de color, incluso si el alfa almacenado vale uno.
+pub fn Over(front: view Region, input: view Slice<U8>, dst: view Region, data: edit Slice<U8>, v: view Rect, dx: view I64, dy: view I64, opacity: view U8, space: view Space) with no_alloc, no_io, no_block, no_suspend {
+    if opacity == 0 {
+        return;
+    }
+    let cross = mapping.Cross(v, dx, dy, front.Width, front.Height);
+    let sc = Colors(front.Channels);
+    let dc = Colors(dst.Channels);
+    let gray = sc == 3 and dc == 1;
+    let linear = space == Space.LinearSrgb;
+    for y in cross.Y..<cross.Y + cross.Height {
+        for x in cross.X..<cross.X + cross.Width {
+            let i = front.At(x - dx, y - dy);
+            let j = dst.At(x, y);
+            let s = if sc == front.Channels then 255 else I64(input[i + sc]);
+            let u = s * I64(opacity);
+            if u > 0 {
+                let d = if dc == dst.Channels then 255 else I64(data[j + dc]);
+                let weight = d * (65025 - u);
+                let full = 255 * u + weight;
+                let alpha = Half(full, 65025);
+                if dc != dst.Channels {
+                    data[j + dc] = alpha;
+                }
+                for c in 0..<dc {
+                    let t = if sc == 1 then i else i + c;
+                    if alpha == 0 {
+                        data[j + c] = 0;
+                    } else if linear {
+                        let a = if gray then Brightness(input, i) else Decode(input[t], true);
+                        let b = Decode(data[j + c], true);
+                        data[j + c] = Encode((F64(255 * u) * a + F64(weight) * b) / F64(full), true);
+                    } else if gray {
+                        data[j] = Half(255 * u * Luma(input, i) + weight * 10000 * I64(data[j]), 10000 * full);
+                    } else {
+                        data[j + c] = Half(255 * u * I64(input[t]) + weight * I64(data[j + c]), full);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn TestTransfer() {
+    for i in 0..<256 {
+        AssertEq(Encode(Decode(U8(i), true), true), U8(i));
+    }
+    AssertEq(Quantize(math.NextAfter(0.5 / 255.0, 0.0)), U8(0));
+    AssertEq(Quantize(0.5 / 255.0), U8(1));
+    AssertEq(Encode(0.5, true), U8(188));
+}
