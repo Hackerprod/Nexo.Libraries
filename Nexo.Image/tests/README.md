@@ -1,4 +1,4 @@
-# Verificar el núcleo de píxeles
+# Verificar Nexo.Image 0.2.0
 
 Desde `Nexo.Image/`, en Linux x86-64 con Nexo 0.9.0 [4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador), GCC 14.2 y Python 3.12.14, usa una carpeta temporal nueva y distinta del paquete.
 
@@ -9,7 +9,15 @@ python3.12 -m venv "$work/env"
 "$work/env/bin/python" -B tests/verify.py "$work/salidas"
 ```
 
-El proceso comprueba los bloqueos, costes, dependencias de confianza, documentación JSON, formato, pruebas de Nexo y ejemplos documentales. Contrasta `nexo run --no-hot` con `nexo build --no-hot --stack 8` en los cuatro consumidores. Los perfiles grandes usan el ejecutable. `tests/verify.py` comprueba versiones exactas y huellas, y deja los vectores, programas y diagnósticos en el directorio que recibe. No lee los resultados publicados como oráculo. Los formatos externos y el banco de trabajo tienen sus propios comparadores en `../bench/`.
+El proceso comprueba los bloqueos, costes, dependencias de confianza, documentación JSON, formato, pruebas de Nexo y ejemplos documentales. Contrasta `nexo run --no-hot` con `nexo build --no-hot --stack 8` en los nueve consumidores. Los seis proyectos previos conservan su versión 0.1.0 y los tres nuevos, examples/transform, tests/transform y bench/transform/nexo, declaran 0.2.0. Los nueve bloquean image 0.2.0. Los perfiles grandes usan el ejecutable. `tests/verify.py` comprueba versiones exactas y huellas, y deja los vectores, programas y diagnósticos en el directorio que recibe. No lee los resultados publicados como oráculo. Los formatos externos y el banco de trabajo tienen sus propios comparadores en `../bench/`.
+
+Para ejecutar también las cadenas, los errores ordenados, las estimaciones, los oráculos de color, los filtros y la compatibilidad con el motor previo, sigue la [guía de transformaciones](transform/README.md). El comando completo incluye la comprobación anterior. Si acabas de ejecutar esa comprobación sobre estas fuentes, puedes reutilizar sus binarios en la misma carpeta.
+
+```sh
+export CARGO_TARGET_DIR="$work/target"
+(cd bench/rust && cargo fetch --locked)
+"$work/env/bin/python" -B tests/transform/run.py "$work/salidas" --verified
+```
 
 ## Propiedades y oráculos
 
@@ -21,7 +29,7 @@ El proceso comprueba los bloqueos, costes, dependencias de confianza, documentac
 | [overlap.n](properties/overlap.n) | En 42.000 traslados el modelo lee de una instantánea y contrasta el respaldo entero, incluidos los tres bytes previos, los cinco posteriores y el relleno. Hay 12.768 intersecciones, entre ellas 5.600 identidades. |
 | [limits.n](properties/limits.n) | Errores, precedencia, inmutabilidad y cero llamadas al cierre tras un rechazo. Final exclusivo I64 máximo con origen 5 y dos recortes compuestos, paso máximo de una fila, tope elevado de 32.769 y rechazos antes de reservar. Python calcula con enteros sin límite 4.282 geometrías y 14.641 rectángulos sobre un padre de 5 × 4. Hay 150 rectángulos válidos, 6.897 con dimensiones inválidas y 7.594 fuera del padre. |
 | [sequence.n](properties/sequence.n) | Cuatro series de 2.500 operaciones, una por formato, con `random.Random(731)` de Python. El modelo es una lista de filas con píxeles independientes. Después de cada operación se comparan errores, valor leído, número de llamadas y respaldo completo. Se observan 7.040 éxitos, 750 dimensiones inválidas, 2.033 salidas de rango y 177 incompatibilidades de tamaño. |
-| [compile_fail/](compile_fail/) | 16 programas deben fallar por su código previsto. Se cubren préstamos que escapan, alias, retención de la fila, uso tras transferencia, privacidad, tipos y efectos del cierre. |
+| [compile_fail/](compile_fail/) | 23 programas deben fallar por su código previsto. Se cubren préstamos que escapan, alias, retención de la fila, uso tras transferencia, privacidad, tipos, efectos del cierre, mutaciones de capas prestadas, construcción de auxiliares privados y alias de origen y destino. |
 
 En los recortes, los 21.560 bytes directos deben tener SHA-256 `43e78a11d9c727e5d7caba0250deb032441dcc4aad22afb548bc8b7c95486a42`. Los 34.496 bytes RGBA deben tener `44b2e33c5ccf4d33db06fd9a66984ce9ff66b824d34cd54f83488a52fec270ec`. Las huellas de todos los demás vectores se fijan en [verify.py](verify.py). La verificación de bytes completos es adicional a las huellas.
 
@@ -39,4 +47,4 @@ El [lanzador](../bench/launch.c) solo se compila para pruebas. Hace `fork`, `exe
 | 2.048 | 16.384 | 17.024 | 33.408 | 33.408 | 33.408 |
 | 4.096 | 65.536 | 66.176 | 131.712 | 131.712 | 131.712 |
 
-Las últimas cuatro columnas son picos de proceso en KiB en el entorno de C. Los valores pueden variar según el sistema. No se restan picos. Con un tope de direcciones de 96 MiB, la transferencia de 64 MiB termina y la duplicación deliberada sale con 101. Esta última es la única salida anómala que el verificador exige. El ensayo distingue una duplicación de la imagen. La cota de auxiliares del código se apoya además en los contratos y en que solo se guardan descriptores, cortes, índices y grupos de cuatro canales. Las listas de salida de `ToBuffer`, `ToRgba8` y `New` sí forman parte de sus costes.
+Las últimas cuatro columnas conservan las observaciones de 0.1.0 en KiB. La comprobación actual repite las operaciones y verifica las cotas de espacio. Los valores pueden variar según el sistema. No se restan picos. Con un tope de direcciones de 96 MiB, la transferencia de 64 MiB termina y la duplicación deliberada sale con 101. Esta última es la única salida anómala que el verificador exige. El ensayo distingue una duplicación de la imagen. La cota de auxiliares del código se apoya además en los contratos y en que solo se guardan descriptores, cortes, índices y grupos de cuatro canales. Las listas de salida de `ToBuffer`, `ToRgba8` y `New` sí forman parte de sus costes.
