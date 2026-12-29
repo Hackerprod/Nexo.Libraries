@@ -1,0 +1,83 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "nexo_sha256": "42b99e4ad49159a7bf0f28cb6f775b11408a05d7eed3b063744931e225f43ea0",
+  "cpu_quota": "400000 100000",
+  "memory_limit": "17179869184",
+  "rlimit_as_bytes": [
+    -1,
+    -1
+  ],
+  "rlimit_stack_bytes": [
+    8388608,
+    -1
+  ],
+  "cpu": 2,
+  "available": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "model": "AMD EPYC 9V74 80-Core Processor",
+  "governor": null,
+  "build": {
+    "versions": {
+      "nexo": "nexo 0.9.0",
+      "gcc": "14.2.0",
+      "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "go": "go version go1.27.5 linux/amd64",
+      "python": "3.12.14"
+    },
+    "sources": {
+      "bench/go/crops.go": "81ba600a615d43631917f25953cf2649d86cb97411830c355acfe1d81b47b329",
+      "bench/go/go.mod": "c4dccc7db7428a3790772a5454797d66a6632880660cc437b9a952d30fcb3a5b",
+      "bench/go/main.go": "5b48cc1707e3cc4b7f41ef6dbcd4b4c53c1a1627b1ae1c90e07d97aea3c427ba",
+      "bench/go/model.go": "83bc066707c29bbad1639b46a08e438cb4bc60415d3312be312d651b47bbce67",
+      "bench/go/work.go": "08b268ad9a6f3026dd43a2d7d017c53672a64c3160143c4ab080c0bbce379221",
+      "bench/launch.c": "650b1798ce2ba4f1663c4eff65f61dc9a6d78f4015cd9b843c03cff821daeee1",
+      "bench/nexo/main.n": "25bc4d852dbcd6534980e34bbb887939dba0bbcbc1edf8d850db592799356fe6",
+      "bench/nexo/model.n": "555c500c2f961f1211093d9e4cf994c24aa609904bca0ac6fb2c9e90469a0126",
+      "bench/nexo/nexo.lock": "4295787c49928c9b9622f457b93cabfa74d74eebf4f423852cba5c4ecb4d736b",
+      "bench/nexo/nexo.toml": "fc713398954a4b6841b8f8467d3ae913bdc3b36451baba398471f3eebf0b9053",
+      "bench/nexo/work.n": "82c13328aa7498c5c60c30b3186e079ce417888a54e05f5d27bc4f2853bb0463",
+      "bench/reference.py": "3a450936ad3cf6418e53701219b2d53611531c6be1d8993d31da163089105a16",
+      "bench/rust/Cargo.lock": "b153664fe74bd2068c45c9c878eb6855aa2400ed4bdf0f70eeeeaacbd6beb6da",
+      "bench/rust/Cargo.toml": "1309f14defe45f0bc63a02186a6e003d6dcb3cd1fdbb3b3f5d6201885ca6b60a",
+      "bench/rust/src/main.rs": "2ffe3b6599aba92814bd75b43cb5b57401b644c94d21cbb9987d2d22f43e05e5",
+      "bench/rust/src/model.rs": "cf2cb147b61837d5434387e356562c643dbafe490fcd6f02f05f0961f02dd34b",
+      "bench/rust/src/work.rs": "52a15b47ee945561ed69ddfe102cca81ada543c58c27f331285463dc3020781e",
+      "bench/spec.py": "0561f5c190bb20cccdc787bbd6a245c611c84fa0a643981da98181ea648855f5",
+      "geometry.n": "be0523dd87ac969e1d34c1e933be63066598da08d2497e320c98393e81e36989",
+      "image.n": "e833952a32da36637c07835ed846365d1edcb3e814276ded2f8ce8ecdb5f9bd6",
+      "nexo.toml": "c82a264653b12dad66d600788b7913b3bfb6c652b96b7e2504d2a6b8edc0aee1",
+      "rows.n": "12821fbc5a1e5968545ed80860e583a5f785fe5286a7328a6d02df40cbb99174"
+    },
+    "executables": {
+      "launch": "a8ae7f3d9daf7796f33939a3676857f43039690ee8560b5a6b8d80bc7a47f379",
+      "nexo": "2d5b3f0b5e54a10df4f2549e157122868457da6af6b145e0238eea52efdc7f35",
+      "rust": "c89f4ad54692fdf9a318d4acec0ce2dde4dcbd74762254996f0043343e4c9b38",
+      "go": "0e132fa86a80b503a99c6cc3036fe33681cd2362fa7bb7d914670b570192db42"
+    },
+    "options": {
+      "nexo": "build --no-hot",
+      "rust": "build --release --locked",
+      "go": "build (CGO_ENABLED=0)",
+      "gcc": "-std=c11 -O2"
+    }
+  },
+  "runner": {
+    "measure.py": "9aa636e089433ed9a1228682f0310f2d13e8908bdb53d4fac174306b556f9318",
+    "protocol.py": "46326e678e2214a2ec2f328c07785e160b06447e6f0c18ea9a5b28c1ea1a228d"
+  },
+  "env": {
+    "GOMAXPROCS": "1",
+    "GOGC": null,
+    "GOMEMLIMIT": null,
+    "MALLOC_ARENA_MAX": null,
+    "OMP_NUM_THREADS": "1",
+    "RAYON_NUM_THREADS": "1"
+  }
+}
