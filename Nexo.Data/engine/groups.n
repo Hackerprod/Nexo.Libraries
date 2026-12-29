@@ -1,0 +1,224 @@
+// El mapa devuelve un índice compacto. Ninguna iteración del mapa decide el orden.
+
+use std.map;
+use package.engine;
+use package.engine.plan;
+use package.engine.table;
+use package.Field;
+use package.Kind;
+use package.Limits;
+use package.Code;
+use package.Error;
+
+@derive(PartialEq, Hash)
+enum Key {
+    Null,
+    Int(I64),
+    Flag(Bool),
+    Text(String)
+}
+
+struct Stats {
+    count: I64;
+    valid: I64;
+    sum: I64;
+    min: I64;
+    max: I64;
+}
+
+fn Initial() -> Stats {
+    return Stats(0, 0, 0, 0, 0);
+}
+
+extend Stats {
+    fn Update(self: edit, column: view table.Column, row: view I64) -> Result<(), Error> {
+        self.count = self.count.TryAdd(1).OrErr(engine.Overflow())?;
+        if column.Valid(row) {
+            let n = column.Ints[row];
+            self.sum = self.sum.TryAdd(n).OrErr(engine.Overflow())?;
+            if self.valid == 0 or n < self.min {
+                self.min = n;
+            }
+            if self.valid == 0 or n > self.max {
+                self.max = n;
+            }
+            self.valid += 1;
+        }
+        return Ok(());
+    }
+}
+
+pub struct Reducer {
+    input: List<Field>;
+    keys: List<I64>;
+    measure: I64;
+    limits: Limits;
+    bytes: I64;
+    output: table.Block;
+    sums: List<Stats>;
+    single: Bool;
+    missing: I64;
+    integers: Map<I64, I64>;
+    mixed: Map<List<Key>, I64>;
+}
+
+pub fn New(fields: view List<Field>, keys: view List<String>, measure: view String, limits: view Limits) -> Result<Reducer, Error> with no_block, no_suspend, no_io {
+    var metadata = 0;
+    for key in keys {
+        plan.AddSize(edit metadata, key.ByteLen())?;
+    }
+    plan.AddSize(edit metadata, measure.ByteLen())?;
+    plan.Schema(fields, limits, edit metadata)?;
+    if keys.Len() > 8 or keys.Len().TryAdd(5).OrErr(engine.Overflow())? > limits.MaxColumns {
+        return Err(engine.Quota(Code.BadSchema, limits.MaxColumns));
+    }
+    var indices: List<I64> = [];
+    for key in keys {
+        edit indices.Push(plan.Index(fields, key)?);
+    }
+    let m = plan.Index(fields, measure)?;
+    plan.Distinct(fields, indices)?;
+    let input = plan.Own(fields);
+    var out: List<Field> = [];
+    for index in indices {
+        edit out.Push(input[index]);
+    }
+    for name in ["count", "valid_count", "sum", "min", "max"] {
+        edit out.Push(Field(name, Kind.Int, name != "count" and name != "valid_count"));
+    }
+    plan.Distinct(out, [])?;
+    if fields[m].Kind != Kind.Int {
+        return Err(plan.Mismatch());
+    }
+    for index in indices {
+        if fields[index].Kind == Kind.Real {
+            return Err(plan.Mismatch());
+        }
+    }
+    let single = indices.Len() == 1 and fields[indices[0]].Kind == Kind.Int;
+    var reducer = Reducer(move input, move indices, m, limits, 0, table.Empty(out), [], single, -1, map.New<I64, I64>(), map.New<List<Key>, I64>());
+    if keys.IsEmpty() {
+        if limits.MaxGroupBytes < 96 {
+            return Err(engine.Quota(Code.GroupBytesLimit, limits.MaxGroupBytes));
+        }
+        reducer.bytes = 96;
+        edit reducer.sums.Push(Initial());
+    }
+    return Ok(move reducer);
+}
+
+fn ReadKey(col: view table.Column, row: view I64) -> Key {
+    if not col.Valid(row) {
+        return Key.Null;
+    }
+    match col.Kind {
+        Kind.Int => {
+            return Key.Int(col.Ints[row]);
+        },
+        Kind.Flag => {
+            return Key.Flag(col.Flags[row]);
+        },
+        Kind.Text => {
+            return Key.Text(col.View(row).ToText().Or(""));
+        },
+        Kind.Real => {
+            return Key.Null;
+        }
+    }
+}
+
+extend Reducer {
+    fn Create(self: edit, batch: view table.Block, row: view I64) -> Result<I64, Error> {
+        let index = self.sums.Len();
+        if index >= self.limits.MaxGroups {
+            return Err(engine.Quota(Code.GroupLimit, self.limits.MaxGroups));
+        }
+        var cost = 96;
+        for key in self.keys {
+            cost = cost.TryAdd(batch.Columns[key].Size(row)).OrErr(engine.Overflow())?;
+        }
+        if cost > self.limits.MaxGroupBytes - self.bytes {
+            return Err(engine.Quota(Code.GroupBytesLimit, self.limits.MaxGroupBytes));
+        }
+        self.bytes += cost;
+        for i in 0..<self.keys.Len() {
+            let key = self.keys[i];
+            edit self.output.Columns[i].CopyFrom(index, batch.Columns[key], row)?;
+        }
+        edit self.sums.Push(Initial());
+        return Ok(index);
+    }
+
+    fn Position(self: edit, batch: view table.Block, row: view I64) -> Result<I64, Error> {
+        if self.keys.IsEmpty() {
+            return Ok(0);
+        }
+        if self.single {
+            let key = self.keys[0];
+            if not batch.Columns[key].Valid(row) {
+                if self.missing == -1 {
+                    let index = edit self.Create(batch, row)?;
+                    self.missing = index;
+                }
+                return Ok(self.missing);
+            }
+            let value = batch.Columns[key].Ints[row];
+            match self.integers.Get(value) {
+                Some(index) => {
+                    return Ok(index);
+                },
+                None => {}
+            }
+            let index = edit self.Create(batch, row)?;
+            if index == 0 {
+                let capacity = self.limits.MaxGroupBytes / 105;
+                let room = if capacity < self.limits.MaxGroups then capacity else self.limits.MaxGroups;
+                edit self.integers.Reserve(if room < 256 then room else 256);
+            }
+            edit self.integers.Set(value, index);
+            return Ok(index);
+        }
+        var values: List<Key> = [];
+        for key in self.keys {
+            edit values.Push(ReadKey(batch.Columns[key], row));
+        }
+        match self.mixed.Get(values) {
+            Some(index) => {
+                return Ok(index);
+            },
+            None => {}
+        }
+        let index = edit self.Create(batch, row)?;
+        edit self.mixed.Set(move values, index);
+        return Ok(index);
+    }
+
+    pub fn Add(self: edit, batch: view table.Block) -> Result<(), Error> with no_suspend {
+        if batch.Fields != self.input {
+            return Err(engine.Problem(Code.SchemaMismatch, "Esquema de agrupación distinto."));
+        }
+        let measure = self.measure;
+        for row in 0..<batch.Rows {
+            let position = edit self.Position(batch, row)?;
+            edit self.sums[position].Update(batch.Columns[measure], row)?;
+        }
+        return Ok(());
+    }
+
+    pub fn Finish(self: edit) -> table.Block with no_io, no_block, no_suspend {
+        let start = self.keys.Len();
+        for row in 0..<self.sums.Len() {
+            let s = self.sums[row];
+            edit self.output.Columns[start].AddInt(row, true, s.count);
+            edit self.output.Columns[start + 1].AddInt(row, true, s.valid);
+            edit self.output.Columns[start + 2].AddInt(row, s.valid > 0, s.sum);
+            edit self.output.Columns[start + 3].AddInt(row, s.valid > 0, s.min);
+            edit self.output.Columns[start + 4].AddInt(row, s.valid > 0, s.max);
+        }
+        self.output.Rows = self.sums.Len();
+        self.sums = [];
+        self.integers = map.New<I64, I64>();
+        self.mixed = map.New<List<Key>, I64>();
+        return Replace(edit self.output, table.Empty([]));
+    }
+}

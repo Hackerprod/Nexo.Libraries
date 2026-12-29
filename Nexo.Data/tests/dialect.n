@@ -135,6 +135,29 @@ fn Diagnostic(e: view data.Error) -> String {
     return "{e.Code},{e.Offset.Or(-1)},{e.Line.Or(-1)},{e.Record.Or(-1)},{e.Column.Or(-1)},{e.Name.Or("-")},{e.Limit.Or(-1)}";
 }
 
+fn Ordered(c: view Case, blocks: view List<data.Batch>, take: view Option<I64>) -> Result<Bytes, data.Error> {
+    let order = [data.SortKey("e", true, false), data.SortKey("c", false, true), data.SortKey("d", true, true), data.SortKey("b", true, false)];
+    let limits = data.DefaultLimits();
+    var sorter = data.NewSort(c.fields, order, take, c.limits)?;
+    for block in blocks {
+        edit sorter.Add(block)?;
+    }
+    edit sorter.Seal()?;
+    var out: Bytes = [];
+    while true {
+        let next = edit sorter.Next()?;
+        match next {
+            Some(b) => {
+                edit out.Append(data.EncodeCsv(b, c.options, false, limits)?);
+            },
+            None => {
+                break;
+            }
+        }
+    }
+    return Ok(move out);
+}
+
 fn Analyses(c: view Case, input: view Slice<U8>, blocks: view List<data.Batch>) -> Result<String, data.Error> {
     let projection = ["c", "a"];
     let tests = [data.Predicate("b", data.Op.Ge, data.Value.Int(0)), data.Predicate("d", data.Op.Ne, data.Value.Flag(false))];
@@ -145,7 +168,15 @@ fn Analyses(c: view Case, input: view Slice<U8>, blocks: view List<data.Batch>) 
         edit late.Append(data.EncodeCsv(selected, c.options, false, data.DefaultLimits())?);
     }
     AssertEq(Encode(early, c.options)?, late);
-    return Ok(Hex(late));
+    var groups = data.NewGroups(c.fields, ["c", "d"], "b", c.limits)?;
+    for block in blocks {
+        edit groups.Add(block)?;
+    }
+    let grouped = edit groups.Finish()?;
+    let reduced = data.EncodeCsv(grouped, c.options, false, data.DefaultLimits())?;
+    let all = Ordered(c, blocks, None)?;
+    let two = Ordered(c, blocks, Some(2))?;
+    return Ok("{Hex(late)},{Hex(reduced)},{Hex(all)},{Hex(two)}");
 }
 
 fn Run(line: view String, exhaustive: view Bool) -> String {

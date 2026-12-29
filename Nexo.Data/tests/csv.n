@@ -245,3 +245,210 @@ fn TestMetadataAndPlanLimits() -> Result<(), data.Error> {
     AssertEq(Failed(data.NewCsv(fields, [], [], options, limits)).Code, data.Code.BadOptions);
     return Ok(());
 }
+
+fn TestGrouping() -> Result<(), data.Error> {
+    let fields = [data.Field("key", data.Kind.Int, true), data.Field("x", data.Kind.Int, true)];
+    var opt = data.DefaultOptions();
+    opt.NullToken = Some("");
+    let b = Single("key,x\n,\n1,\n,3\n2,9\n1,\n2,-2", fields, opt)?;
+    let l = data.DefaultLimits();
+    var g = data.NewGroups(fields, ["key"], "x", l)?;
+    edit g.Add(b)?;
+    edit g.Add(b)?;
+    let out = edit g.Finish()?;
+    AssertEq(data.EncodeCsv(out, opt, true, l)?, "key,count,valid_count,sum,min,max\n,4,2,6,3,3\n1,4,0,,,\n2,4,4,14,-2,9\n".ToBytes());
+    AssertEq(Failed(edit g.Add(b)).Code, data.Code.InvalidState);
+    AssertEq(Failed(edit g.Finish()).Code, data.Code.InvalidState);
+    var global = data.NewGroups(fields, [], "x", l)?;
+    let empty = edit global.Finish()?;
+    AssertEq(data.EncodeCsv(empty, opt, false, l)?, "0,0,,,\n".ToBytes());
+    var byKey = data.NewGroups(fields, ["key"], "x", l)?;
+    AssertEq((edit byKey.Finish()?).Len(), 0);
+    var wrong = data.NewGroups(fields, [], "x", l)?;
+    AssertEq(Failed(edit wrong.Add(out)).Code, data.Code.SchemaMismatch);
+    AssertEq(Failed(edit wrong.Add(b)).Code, data.Code.InvalidState);
+    var total = data.NewGroups(fields, [], "x", l)?;
+    edit total.Add(b)?;
+    let all = edit total.Finish()?;
+    AssertEq(data.EncodeCsv(all, opt, false, l)?, "6,3,10,-2,9\n".ToBytes());
+    return Ok(());
+}
+
+fn TestGroupOverflowAndPlans() -> Result<(), data.Error> {
+    let f = [data.Field("x", data.Kind.Int, false)];
+    let opts = data.DefaultOptions();
+    var l = data.DefaultLimits();
+    let first = Single("x\n9223372036854775807", f, opts)?;
+    let second = Single("x\n1\n-1", f, opts)?;
+    let both = Single("x\n9223372036854775807\n1\n-1", f, opts)?;
+    var g = data.NewGroups(f, [], "x", l)?;
+    edit g.Add(first)?;
+    AssertEq(Failed(edit g.Add(second)).Code, data.Code.Overflow);
+    AssertEq(Failed(edit g.Finish()).Code, data.Code.InvalidState);
+    var h = data.NewGroups(f, [], "x", l)?;
+    AssertEq(Failed(edit h.Add(both)).Code, data.Code.Overflow);
+    let collision = [data.Field("min", data.Kind.Int, true)];
+    AssertEq(Failed(data.NewGroups(collision, ["min"], "min", l)).Code, data.Code.DuplicateColumn);
+    AssertEq(Failed(data.NewGroups(f, ["other"], "x", l)).Code, data.Code.UnknownColumn);
+    AssertEq(Failed(data.NewGroups(f, ["x", "x"], "x", l)).Code, data.Code.DuplicateColumn);
+    let real = data.Field("r", data.Kind.Real, false);
+    AssertEq(Failed(data.NewGroups([f[0], real], ["r"], "x", l)).Code, data.Code.TypeMismatch);
+    AssertEq(Failed(data.NewGroups([real], [], "r", l)).Code, data.Code.TypeMismatch);
+    l.MaxColumns = 4;
+    AssertEq(Failed(data.NewGroups(f, [], "x", l)).Code, data.Code.BadSchema);
+    for n in 5..=6 {
+        l.MaxColumns = n;
+        Drop(data.NewGroups(f, [], "x", l)?);
+    }
+    for n in 95..=97 {
+        l.MaxGroupBytes = n;
+        if n < 96 {
+            AssertEq(Failed(data.NewGroups(f, [], "x", l)).Code, data.Code.GroupBytesLimit);
+        } else {
+            Drop(data.NewGroups(f, [], "x", l)?);
+        }
+    }
+    return Ok(());
+}
+
+fn TestGroupCapacity() -> Result<(), data.Error> {
+    let f = [data.Field("x", data.Kind.Int, false)];
+    let opts = data.DefaultOptions();
+    let b = Single("x\n0\n1\n2", f, opts)?;
+    var l = data.DefaultLimits();
+    for n in 2..=4 {
+        l.MaxGroups = n;
+        var g = data.NewGroups(f, ["x"], "x", l)?;
+        if n == 2 {
+            AssertEq(Failed(edit g.Add(b)).Code, data.Code.GroupLimit);
+        } else {
+            edit g.Add(b)?;
+            let result = edit g.Finish()?;
+            AssertEq(result.Len(), 3);
+        }
+    }
+    for n in 314..=316 {
+        l.MaxGroupBytes = n;
+        var g = data.NewGroups(f, ["x"], "x", l)?;
+        if n == 314 {
+            AssertEq(Failed(edit g.Add(b)).Code, data.Code.GroupBytesLimit);
+        } else {
+            edit g.Add(b)?;
+        }
+    }
+    return Ok(());
+}
+
+fn Sorted(block: view data.Batch, take: view Option<I64>, limits: view data.Limits) -> Result<List<I64>, data.Error> {
+    var sorter = data.NewSort(block.Fields(), [data.SortKey("key", true, true)], take, limits)?;
+    edit sorter.Add(block)?;
+    edit sorter.Seal()?;
+    var ids: List<I64> = [];
+    while true {
+        let next = edit sorter.Next()?;
+        match next {
+            Some(b) => {
+                test.Check(b.Len() <= limits.BatchRows);
+                for r in 0..<b.Len() {
+                    edit ids.Push((b.Int(r, 1)?).Or(-1));
+                }
+            },
+            None => {
+                break;
+            }
+        }
+    }
+    test.Check((edit sorter.Next()?).IsNone());
+    return Ok(move ids);
+}
+
+fn TestSortedPrefixes() -> Result<(), data.Error> {
+    let fields = [data.Field("key", data.Kind.Int, false), data.Field("id", data.Kind.Int, false)];
+    var limits = data.DefaultLimits();
+    limits.BatchRows = 7;
+    for mode in 0..=3 {
+        var input = "key,id\n";
+        for i in 0..<121 {
+            let key = if mode == 0 then i else if mode == 1 then 120 - i else if mode == 2 then 1 else i % 7;
+            edit input.Append("{key},{i}\n");
+        }
+        let b = Single(input, fields, data.DefaultOptions())?;
+        let all = Sorted(b, None, limits)?;
+        AssertEq(all.Len(), 121);
+        for k in [0, 1, 30, 100, 122] {
+            let top = Sorted(b, Some(k), limits)?;
+            let end = if k > 121 then 121 else k;
+            AssertEq(top, all[0..<end]);
+        }
+        for i in 0..<all.Len() {
+            if mode == 0 {
+                AssertEq(all[i], 120 - i);
+            }
+            if mode == 1 or mode == 2 {
+                AssertEq(all[i], i);
+            }
+            if mode == 3 and i > 0 {
+                let a = all[i - 1];
+                let z = all[i];
+                test.Check(a % 7 > z % 7 or (a % 7 == z % 7 and a < z));
+            }
+        }
+    }
+    let extremes = Single("key,id\n-9223372036854775808,0\n9223372036854775807,1\n0,2", fields, data.DefaultOptions())?;
+    AssertEq(Sorted(extremes, None, limits)?, [1, 2, 0]);
+    AssertEq(Sorted(extremes, Some(2), limits)?, [1, 2]);
+    return Ok(());
+}
+
+fn TestSorterStateAndLimits() -> Result<(), data.Error> {
+    let f = [data.Field("x", data.Kind.Int, false)];
+    let order = [data.SortKey("x", true, false)];
+    let b = Single("x\n1\n2\n3", f, data.DefaultOptions())?;
+    var l = data.DefaultLimits();
+    var s = data.NewSort(f, order, None, l)?;
+    AssertEq(Failed(edit s.Next()).Code, data.Code.InvalidState);
+    AssertEq(Failed(edit s.Add(b)).Code, data.Code.InvalidState);
+    var sealed = data.NewSort(f, order, None, l)?;
+    edit sealed.Seal()?;
+    AssertEq(Failed(edit sealed.Seal()).Code, data.Code.InvalidState);
+    AssertEq(Failed(edit sealed.Next()).Code, data.Code.InvalidState);
+    var wrong = data.NewSort([data.Field("x", data.Kind.Int, true)], order, Some(0), l)?;
+    AssertEq(Failed(edit wrong.Add(b)).Code, data.Code.SchemaMismatch);
+    AssertEq(Failed(edit wrong.Seal()).Code, data.Code.InvalidState);
+    AssertEq(Failed(data.NewSort(f, [], None, l)).Code, data.Code.BadOrder);
+    AssertEq(Failed(data.NewSort(f, [order[0], order[0]], None, l)).Code, data.Code.BadOrder);
+    AssertEq(Failed(data.NewSort(f, order, Some(-1), l)).Code, data.Code.BadOrder);
+    for n in 2..=4 {
+        l.MaxSortRows = n;
+        var many = data.NewSort(f, order, None, l)?;
+        if n < 3 {
+            AssertEq(Failed(edit many.Add(b)).Code, data.Code.SortLimit);
+            AssertEq(Failed(edit many.Seal()).Code, data.Code.InvalidState);
+            AssertEq(Failed(data.NewSort(f, order, Some(3), l)).Code, data.Code.SortLimit);
+        } else {
+            edit many.Add(b)?;
+        }
+    }
+    for n in 170..=172 {
+        l.MaxSortBytes = n;
+        var many = data.NewSort(f, order, None, l)?;
+        if n < 171 {
+            AssertEq(Failed(edit many.Add(b)).Code, data.Code.SortBytesLimit);
+        } else {
+            edit many.Add(b)?;
+        }
+    }
+    l.MaxSortBytes = 57;
+    var top = data.NewSort(f, order, Some(1), l)?;
+    edit top.Add(b)?;
+    edit top.Seal()?;
+    match edit top.Next()? {
+        Some(best) => {
+            AssertEq(best.Int(0, 0)?, Some(3));
+        },
+        None => {
+            Fail("Falta la primera fila.");
+        }
+    }
+    return Ok(());
+}

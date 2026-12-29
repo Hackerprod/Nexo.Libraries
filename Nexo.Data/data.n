@@ -257,3 +257,91 @@ extend Reader {
 pub fn EncodeCsv(batch: view Batch, options: view Options, includeHeader: view Bool, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend {
     return engine.writer.Encode(batch.block, options, includeHeader, limits);
 }
+
+// Grupos por orden de primera aparición. El estado aumenta con la cardinalidad.
+pub struct Groups {
+    reducer: engine.groups.Reducer;
+    active: Bool;
+}
+
+// Claves enteras, de texto o booleanas. Sin claves se crea un grupo global.
+pub fn NewGroups(fields: view List<Field>, keys: view List<String>, measure: view String, limits: view Limits) -> Result<Groups, Error> with no_block, no_io, no_suspend {
+    return Ok(Groups(engine.groups.New(fields, keys, measure, limits)?, true));
+}
+
+extend Groups {
+    // La suma se comprueba en orden de entrada, incluso entre bloques.
+    pub fn Add(self: edit, batch: view Batch) -> Result<(), Error> with no_suspend {
+        if not self.active {
+            return Err(engine.Closed());
+        }
+        self.active = false;
+        edit self.reducer.Add(batch.block)?;
+        self.active = true;
+        return Ok(());
+    }
+
+    // Claves seguidas de count, valid_count, sum, min y max.
+    pub fn Finish(self: edit) -> Result<Batch, Error> with no_block, no_suspend, no_io {
+        if not self.active {
+            return Err(engine.Closed());
+        }
+        self.active = false;
+        return Ok(Batch(edit self.reducer.Finish()));
+    }
+}
+
+pub struct Sorter {
+    ranker: engine.sort.Ranker;
+    sealed: Bool;
+    failed: Bool;
+}
+
+// None conserva todas las filas. Some(k) conserva como máximo las k mejores.
+pub fn NewSort(fields: view List<Field>, order: view List<SortKey>, take: view Option<I64>, limits: view Limits) -> Result<Sorter, Error> with no_io, no_block, no_suspend {
+    return Ok(Sorter(engine.sort.New(fields, order, take, limits)?, false, false));
+}
+
+extend Sorter {
+    // Consume el bloque. Sus reservas sobrantes no quedan retenidas.
+    pub fn Add(self: edit, batch: move Batch) -> Result<(), Error> with no_block, no_suspend, no_io {
+        if self.failed or self.sealed {
+            self.failed = true;
+            return Err(engine.Closed());
+        }
+        self.failed = true;
+        edit self.ranker.Add(batch.block)?;
+        self.failed = false;
+        return Ok(());
+    }
+
+    // Calcula el orden global una vez cerrado el flujo de entrada.
+    pub fn Seal(self: edit) -> Result<(), Error> with no_block, no_suspend, no_io {
+        if self.failed or self.sealed {
+            self.failed = true;
+            return Err(engine.Closed());
+        }
+        edit self.ranker.Seal();
+        self.sealed = true;
+        return Ok(());
+    }
+
+    // Entrega bloques propietarios. None es repetible al agotarse.
+    pub fn Next(self: edit) -> Result<Option<Batch>, Error> with no_block, no_suspend, no_io {
+        if self.failed or not self.sealed {
+            self.failed = true;
+            return Err(engine.Closed());
+        }
+        self.failed = true;
+        let next = edit self.ranker.Next()?;
+        self.failed = false;
+        match move next {
+            Some(move block) => {
+                return Ok(Some(Batch(move block)));
+            },
+            None => {
+                return Ok(None);
+            }
+        }
+    }
+}

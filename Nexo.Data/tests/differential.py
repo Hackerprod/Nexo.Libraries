@@ -153,7 +153,25 @@ def valid(spec, mutated=False):
         assert next(stream) == list("abcde")
     assert list(stream) == [[c.raw for c in r] for r in rows]
     selected = [[c, a] for a, b, c, d, e in values if b is not None and b >= 0 and d is True]
-    expected = f"OK,{output(values, sep, token)},{output(selected, sep, token)}"
+    groups = {}
+    for a, b, c, d, e in values:
+        state = groups.setdefault((c, d), [0, 0, None, None, None])
+        state[0] += 1
+        if b is not None:
+            state[1] += 1
+            state[2] = plus(state[2] or 0, b)
+            state[3] = b if state[3] is None else min(state[3], b)
+            state[4] = b if state[4] is None else max(state[4], b)
+    reduced = [[*key, *state] for key, state in groups.items()]
+
+    def key(numbered):
+        ordinal, (a, b, c, d, e) = numbered
+        return (e is None, -(e or 0), c is not None, (c or "").encode(), d is not None,
+                -int(d or False), b is None, -(b or 0), ordinal)
+
+    ordered = [v for _, v in sorted(enumerate(values), key=key)]
+    results = [values, selected, reduced, ordered, ordered[:2]]
+    expected = "OK," + ",".join(output(result, sep, token) for result in results)
     truth = dict(cells=[[asdict(c) for c in r] for r in rows], bom=bom, terminators=terms,
                  offsets=positions, mutation="terminator" if mutated else None)
     return Case("Iitfr", bytes(body), expected, token, header, sep, batch=batch, target=target, truth=truth)
