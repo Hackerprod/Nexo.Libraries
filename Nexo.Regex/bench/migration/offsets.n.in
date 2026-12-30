@@ -1,0 +1,86 @@
+// Se anteponen Decode y WriteSpan de tests/probe.n.
+fn BadOffset(err: view regex.Error, at: view I64) {
+    AssertEq(err.Code, regex.Code.BadOffset);
+    AssertEq(err.Source, regex.Source.Text);
+    let expected: Option<I64> = if at < 0 then None else Some(at);
+    AssertEq(err.Offset, expected);
+    AssertEq(err.Limit, None);
+    AssertEq(err.Detail, "Se esperaba una frontera UTF-8 del texto");
+}
+
+fn Offsets(r: view regex.Regex, s: view String) -> Result<(), regex.Error> {
+    let g = r.CaptureCount();
+    var starts: List<I64> = [];
+    for at in -1..=s.ByteLen() + 1 {
+        if not s.SliceBytes(at, at).IsOk() {
+            BadOffset(Failure(r.Find(s, at)), at);
+            BadOffset(Failure(r.Captures(s, at)), at);
+            continue;
+        }
+        let first = r.Find(s, at)?;
+        match r.Captures(s, at)? {
+            None => {
+                AssertEq(first, None);
+                WriteSpan(edit starts, s, first);
+            },
+            Some(c) => {
+                AssertEq(c.Group(0), first);
+                for i in 0..=g {
+                    WriteSpan(edit starts, s, c.Group(i));
+                }
+            }
+        }
+    }
+    let all = r.FindAll(s)?;
+    AssertEq(r.IsMatch(s)?, all.Len() != 0);
+    AssertEq(r.Count(s)?, all.Len());
+    AssertEq(r.Replace(s, "$0")?, s);
+    var ranges: List<I64> = [];
+    for x in all {
+        match r.Captures(s, x.Start)? {
+            None => {
+                Fail("Faltan capturas");
+            },
+            Some(c) => {
+                AssertEq(c.Group(0), Some(x));
+                for i in 0..=g {
+                    WriteSpan(edit ranges, s, c.Group(i));
+                }
+            }
+        }
+    }
+    let full = r.FullMatch(s)?;
+    Print("[{full},{g},{starts},{ranges}]");
+    return Ok(());
+}
+
+fn Main() -> Result<(), regex.Error> {
+    while true {
+        match test.Value(console.ReadLine()) {
+            None => {
+                break;
+            },
+            Some(line) => {
+                let f = line.Split("\t");
+                let p = Decode(f[0]);
+                let s = Decode(f[1]);
+                match regex.Compile(p) {
+                    Err(e) => {
+                        AssertEq(e.Source, regex.Source.Pattern);
+                        let at = e.Offset.Or(-1);
+                        AssertEq(at >= 0 and at <= p.ByteLen(), true);
+                        Print("[\"{e.Code}\",\"{e.Source}\",{at},{e.Limit.Or(-1)},{e.Detail.ToBytes()}]");
+                    },
+                    Ok(r) => {
+                        if f[2] == "compile" {
+                            Print("[{r.CaptureCount()}]");
+                        } else {
+                            Offsets(r, s)?;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return Ok(());
+}

@@ -1,0 +1,109 @@
+// Se concatena a regex.n de una extracción de diagnóstico, nunca a la biblioteca distribuida.
+fn CheckWork(e: view Error, n: view I64) {
+    AssertEq(e.Code, Code.WorkLimit);
+    AssertEq(e.Source, Source.Execution);
+    AssertEq(e.Limit, Some(n));
+    AssertEq(e.Detail, "Se superaría Code.WorkLimit (máximo {n})");
+}
+
+fn Threshold(id: view I64, n: view I64, pat: view String, doc: view String, from: view I64, expected: view Option<Span>) -> Result<(), Error> {
+    let p = engine.Build(pat, DefaultOptions())?;
+    var w = vm.Prepare(p, doc, from, false)?;
+    var slots: List<I64> = [];
+    let state = vm.Search(p, doc, edit w, edit slots, false, false);
+    AssertEq(state, if expected.IsSome() then 1 else 0);
+    let cost = p.Config.MaxWork - w.Left;
+    if engine.Optimize and id <= 3 {
+        AssertEq(cost, n + 2);
+    }
+    if engine.Optimize and id == 4 {
+        AssertEq(cost, 5 * n + 5);
+    }
+    for delta in -1..=1 {
+        var opt = DefaultOptions();
+        opt.MaxWork = cost + delta;
+        let r = CompileWith(pat, opt)?;
+        if delta < 0 {
+            match r.Find(doc, from) {
+                Ok(_) => {
+                    Fail("No se aplicó MaxWork");
+                },
+                Err(e) => {
+                    CheckWork(e, cost - 1);
+                    AssertEq(e.Offset.IsSome(), true);
+                    Print("umbral {id} {n} {cost} {e.Offset.Or(-1)} {w.Visits} {w.Boundaries}");
+                }
+            }
+        } else {
+            AssertEq(r.Find(doc, from)?, expected);
+        }
+        AssertEq(r.Find("")?, None);
+    }
+    return Ok(());
+}
+
+fn Boundaries() -> Result<(), Error> {
+    for origin in ["", "ñ"] {
+        let a = origin.ByteLen();
+        for n in 1..=11 {
+            var opt = DefaultOptions();
+            opt.MaxWork = n;
+            let r = CompileWith("abc", opt)?;
+            let text = origin.Concat("🙂🙂");
+            match r.Find(text, a) {
+                Ok(v) => {
+                    AssertEq(v, None);
+                    if engine.Optimize {
+                        AssertEq(n >= 10, true);
+                    }
+                    Print("límites {a} {n} ninguno");
+                },
+                Err(e) => {
+                    CheckWork(e, n);
+                    if engine.Optimize {
+                        AssertEq(n < 10, true);
+                        AssertEq(e.Offset, Some(a + (if n == 9 then 8 else n)));
+                    }
+                    Print("límites {a} {n} {e.Offset.Or(-1)}");
+                }
+            }
+            for delta in -1..=1 {
+                let doc = origin.Concat("x".Repeat(n + delta)).Concat("abc");
+                match r.Find(doc, a) {
+                    Ok(_) => {
+                        Fail("Una frontera requiere crédito adicional");
+                    },
+                    Err(e) => {
+                        CheckWork(e, n);
+                        if engine.Optimize {
+                            AssertEq(e.Offset, Some(a + n + (if delta < 0 then -1 else 0)));
+                        }
+                        Print("extremo {a} {n} {delta} {e.Offset.Or(-1)}");
+                    }
+                }
+            }
+            if n >= 2 {
+                AssertEq(r.Find("")?, None);
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), Error> {
+    for n in [4, 64, 1024, 65536, 1048576] {
+        let x = "x".Repeat(n);
+        Threshold(1, n, "abc", x, 0, None)?;
+        Threshold(2, n, "abc", "🙂".Repeat(n / 4), 0, None)?;
+        Threshold(3, n, "[0-9]+@", "5".Repeat(n), 0, None)?;
+        Threshold(4, n, "[a-z]+@", x.Concat("@"), 0, Some(Span(0, n + 1)))?;
+        Threshold(5, n, "abc", x.Concat("abc"), 0, Some(Span(n, n + 3)))?;
+        Threshold(6, n, "abc", "ñ".Concat(x).Concat("abc"), 2, Some(Span(n + 2, n + 5)))?;
+        Threshold(7, n, "abc", x.Concat("ab_"), 0, None)?;
+        Threshold(8, n, "a|bc", x.Concat("bc"), 0, Some(Span(n, n + 2)))?;
+        Threshold(9, n, "(?i)abc", x.Concat("ABc"), 0, Some(Span(n, n + 3)))?;
+        Threshold(10, n, "[^ ]+ ", x.Concat("🙂 "), 0, Some(Span(0, n + 5)))?;
+    }
+    Boundaries()?;
+    return Ok(());
+}

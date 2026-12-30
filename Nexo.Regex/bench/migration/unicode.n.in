@@ -1,0 +1,118 @@
+// Se incluyen importaciones de tests/api.n y su extractor de errores.
+fn Scalars() -> Result<(), regex.Error> {
+    let any = regex.Compile("[\\x00-\\x{{10ffff}}]+")?;
+    let alpha = regex.Compile("\\p{{Alphabetic}}")?;
+    let other = regex.Compile("\\P{{Alphabetic}}")?;
+    let both = regex.Compile("[\\p{{Alphabetic}}\\P{{Alphabetic}}]")?;
+    let none = regex.Compile("[^\\p{{Alphabetic}}\\P{{Alphabetic}}]")?;
+    let fold = regex.Compile("(?i)[a-z]")?;
+    var total = 0;
+    var letters = 0;
+    var ascii = 0;
+    for chunk in 0..<272 {
+        var codes: List<I64> = [];
+        var expected = 0;
+        for k in 0..<4096 {
+            let cp = chunk * 4096 + k;
+            if cp < 55296 or cp > 57343 {
+                edit codes.Push(cp);
+                if text.IsLetter(cp) {
+                    expected += 1;
+                }
+            }
+        }
+        let doc = test.Value(text.FromScalars(codes));
+        let literal = regex.Compile(regex.Escape(doc)?)?;
+        AssertEq(literal.FullMatch(doc)?, true);
+        AssertEq(any.FullMatch(doc)?, true);
+        AssertEq(alpha.Count(doc)?, expected);
+        AssertEq(other.Count(doc)?, codes.Len() - expected);
+        AssertEq(both.Count(doc)?, codes.Len());
+        AssertEq(none.Count(doc)?, 0);
+        total += codes.Len();
+        letters += expected;
+        ascii += fold.Count(doc)?;
+    }
+    AssertEq(total, 1112064);
+    AssertEq(ascii, 52);
+    Print("escalares {total} letras {letters} ASCII {ascii}");
+    return Ok(());
+}
+
+fn Calls() -> Result<(), regex.Error> {
+    let r = regex.Compile("(a*)")?;
+    let doc = "a🙂bñaa";
+    let hits = [Span(0, 1), Span(5, 5), Span(6, 6), Span(8, 10)];
+    AssertEq(r.FindAll(doc)?, hits);
+    for n in [-1, 0, 1, 4] {
+        let calls = atomic.New(0);
+        let output = r.ReplaceWith(doc, fn(s: view String, c: view regex.Captures) -> String {
+            let index = calls.FetchAdd(1);
+            let span = hits[index];
+            AssertEq(c.Group(0), Some(span));
+            AssertEq(c.Group(1), Some(span));
+            return "$1\\";
+        }, n)?;
+        let expected = if n == 0 then doc else if n == 1 then "$1\\🙂bñaa" else "$1\\🙂$1\\b$1\\ñ$1\\";
+        AssertEq(output, expected);
+        AssertEq(r.ReplaceLiteral(doc, "$1\\", n)?, expected);
+        AssertEq(r.Replace(doc, "$$1\\", n)?, expected);
+        AssertEq(calls.Load(), if n < 0 then 4 else n);
+    }
+    let byName = regex.Compile("(?P<x>a)|(?P<y>b)")?;
+    AssertEq(byName.Replace("ab", "${{x}}-${{y}}")?, "a--b");
+    AssertEq(byName.Replace("a", "$1a")?, "aa");
+    let all = regex.Compile("(a)".Repeat(32))?;
+    for index in 0..=32 {
+        AssertEq(all.Replace("a".Repeat(32), "${index}")?, "a".Repeat(if index == 0 then 32 else 1));
+    }
+    let err = Failure(r.Replace("x", "ñ$09", 0));
+    AssertEq(err, regex.Error(Code.BadTemplate, regex.Source.Template, Some(2), "Referencia de plantilla mal formada", None));
+    let missing = Failure(r.Replace("", "🙂${{unknown}}", 0));
+    AssertEq(missing, regex.Error(Code.UnknownGroup, regex.Source.Template, Some(4), "La referencia no identifica un grupo", None));
+    Print("cierres 4 0 1 4 grupos 0..32");
+    return Ok(());
+}
+
+fn Limits() -> Result<(), regex.Error> {
+    for i in -1..=1 {
+        let depth = 128 + i;
+        let nested = "(?:".Repeat(depth).Concat("a").Concat(")".Repeat(depth));
+        AssertEq(regex.Compile(nested).IsOk(), i <= 0);
+        let elements = "[".Concat("a".Repeat(8192 + i)).Concat("]");
+        AssertEq(regex.Compile(elements).IsOk(), i <= 0);
+        let group = regex.Compile("(?P<".Concat("g".Repeat(64 + i)).Concat(">a)"));
+        AssertEq(group.IsOk(), i <= 0);
+        let r = regex.Compile("(a)")?;
+        let doc = "x".Repeat(67108864 + i);
+        AssertEq(r.FindAll(doc, 0).IsOk(), i <= 0);
+        let template = "a".Repeat(65536 + i);
+        AssertEq(r.Replace("x", template, 0).IsOk(), i <= 0);
+        if i > 0 {
+            AssertEq(Failure(r.FindAll(doc, 0)).Code, Code.InputLimit);
+        }
+    }
+    var opt = regex.DefaultOptions();
+    opt.MaxInputBytes = 3;
+    opt.MaxWorkspaceBytes = 1;
+    let tiny = regex.CompileWith(".", opt)?;
+    AssertEq(Failure(tiny.Find("🙂", 1)).Code, Code.InputLimit);
+    AssertEq(Failure(tiny.Find("ñ", 1)).Code, Code.BadOffset);
+    AssertEq(Failure(tiny.Find("ñ", 0)).Code, Code.WorkspaceLimit);
+    AssertEq(Failure(tiny.FindAll("🙂", -2)).Code, Code.BadLimit);
+    for n in 15..=17 {
+        var options = regex.DefaultOptions();
+        options.MaxWork = n;
+        let r = regex.CompileWith("(a)", options)?;
+        AssertEq(r.Captures("a").IsOk(), n >= 16);
+    }
+    Print("límites 128 8192 64 67108864 65536 16");
+    return Ok(());
+}
+
+fn Main() -> Result<(), regex.Error> {
+    Scalars()?;
+    Calls()?;
+    Limits()?;
+    return Ok(());
+}

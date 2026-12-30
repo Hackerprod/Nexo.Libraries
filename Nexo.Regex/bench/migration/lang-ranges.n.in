@@ -1,0 +1,38 @@
+// Ensayo independiente sobre las entradas de referencia. Los patrones tienen anchura positiva.
+use regex;
+use std.fs;
+use std.cli;
+use std.test;
+
+fn Main() -> Result<(), regex.Error> {
+    let dir = cli.Get(0).Or("");
+    let doc = test.Value(fs.ReadText("{dir}/original.log"));
+    let patterns = test.Value(fs.ReadLines("bench/patterns.tsv"));
+    var result = "";
+    for i in 0..<13 {
+        let pat = patterns[i].Split("\t")[0];
+        let r = regex.Compile(pat)?;
+        for x in r.FindAll(doc)? {
+            edit result.Append("{i} {x.Start} {x.End}\n");
+        }
+    }
+    let source = test.Value(fs.ReadText("{dir}/original.tpl"));
+    let r = regex.Compile(patterns[13].Split("\t")[0])?;
+    var at = 0;
+    while true {
+        match r.Captures(source, at)? {
+            None => {
+                break;
+            },
+            Some(c) => {
+                let hit = c.Group(0).Or(regex.Span(-1, -1));
+                let part = c.Group(1).Or(regex.Span(-1, -1));
+                AssertEq(at <= hit.Start and hit.Start < hit.End, true);
+                edit result.Append("13 {hit.Start} {hit.End} {part.Start} {part.End}\n");
+                at = hit.End;
+            }
+        }
+    }
+    test.Value(fs.WriteText(cli.Get(1).Or(""), result));
+    return Ok(());
+}

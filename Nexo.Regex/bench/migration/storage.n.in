@@ -1,0 +1,191 @@
+// Sondas de propiedad y salida. En C de diagnóstico se envuelven Begin, Finish, Keep y Snapshot.
+use regex;
+use std.cli;
+use std.parse;
+use std.test;
+
+fn Begin(n: view I64) {
+    AssertEq(n > 0, true);
+}
+
+fn Finish(n: view I64) {
+    AssertEq(n > 0, true);
+}
+
+fn KeepProgram(r: view regex.Regex, n: view I64) {
+    AssertEq(r.GroupIndex("g".Repeat(n)), Some(1));
+}
+
+fn KeepText(s: view String, n: view I64) {
+    AssertEq(s.ByteLen(), n);
+    for i in 0..<n {
+        AssertEq(I64(s.ByteAt(i)), 113);
+    }
+}
+
+fn KeepOutput(s: view String, n: view I64) {
+    AssertEq(s.ByteLen(), n);
+}
+
+fn Snapshot(n: view I64) {
+    Print("valores {n}");
+}
+
+fn Named(n: view I64, big: view Bool) -> Result<regex.Regex, regex.Error> {
+    let pattern = "(?P<".Concat("g".Repeat(n)).Concat(">x)");
+    let parent = if big then "p".Repeat(1048576).Concat(pattern).Concat("s".Repeat(1048576)) else pattern;
+    let from = if big then 1048576 else 0;
+    let source = parent.SliceBytes(from, from + pattern.ByteLen()).Or("");
+    Begin(n);
+    let result = regex.Compile(source)?;
+    Finish(n);
+    return Ok(move result);
+}
+
+fn Unchanged(kind: view String, n: view I64, big: view Bool) -> Result<String, regex.Error> {
+    let parent = "q".Repeat(if big then 2097152 else n);
+    let from = if big then 1 else 0;
+    let source = parent.SliceBytes(from, from + n).Or("");
+    let r = regex.Compile("x")?;
+    var out = "";
+    Begin(n);
+    if kind == "escape" {
+        out = regex.Escape(source)?;
+    } else if kind == "absent" {
+        out = r.Replace(source, "$$")?;
+    } else if kind == "zero" {
+        out = r.Replace(source, "$$", 0)?;
+    } else if kind == "literal" {
+        out = r.ReplaceLiteral(source, "$1")?;
+    } else if kind == "callback" {
+        out = r.ReplaceWith(source, fn(s: view String, c: view regex.Captures) -> String {
+            return "incorrecto";
+        })?;
+    } else {
+        Fail("Caso desconocido");
+    }
+    Finish(n);
+    return Ok(move out);
+}
+
+fn Output(kind: view String) -> Result<(), regex.Error> {
+    let n = 67108864;
+    let r = regex.Compile("(q+)")?;
+    let unit = regex.Compile("q")?;
+    let doc = "q".Repeat(if kind == "expand" or kind == "contract" or kind == "trim" or kind == "shrink" then 1048576 else 0);
+    let short = "q".Repeat(if kind == "fill" or kind == "repeated" then 1024 else 0);
+    let piece = "q".Repeat(if kind == "fill" or kind == "repeated" then 65536 else 0);
+    let template = "$1".Repeat(if kind == "expand" then 64 else 0);
+    let raw = ".".Repeat(if kind == "escaped" then 32768 else 0);
+    var out = "";
+    Begin(n);
+    if kind == "expand" {
+        out = r.Replace(doc, template)?;
+    } else if kind == "fill" {
+        out = unit.ReplaceLiteral(short, piece)?;
+    } else if kind == "repeated" {
+        out = unit.ReplaceWith(short, fn(s: view String, c: view regex.Captures) -> String {
+            return piece;
+        })?;
+    } else if kind == "contract" {
+        out = r.Replace(doc, "")?;
+    } else if kind == "trim" {
+        out = r.ReplaceLiteral(doc, "")?;
+    } else if kind == "shrink" {
+        out = r.ReplaceWith(doc, fn(s: view String, c: view regex.Captures) -> String {
+            return "";
+        })?;
+    } else if kind == "escaped" {
+        out = regex.Escape(raw)?;
+    } else if kind == "shorttemplate" {
+        out = r.Replace("qq", "$1$1")?;
+    } else if kind == "shortliteral" {
+        out = r.ReplaceLiteral("q", "$1")?;
+    } else if kind == "shortcallback" {
+        out = r.ReplaceWith("q", fn(s: view String, c: view regex.Captures) -> String {
+            return "$1";
+        })?;
+    } else if kind == "shortescape" {
+        out = regex.Escape(".")?;
+    } else {
+        Fail("Salida desconocida");
+    }
+    Finish(n);
+    if kind == "escaped" {
+        AssertEq(out, "\\.".Repeat(32768));
+    } else if kind == "contract" or kind == "trim" or kind == "shrink" {
+        AssertEq(out, "");
+    } else if kind == "shorttemplate" {
+        AssertEq(out, "qqqq");
+    } else if kind == "shortliteral" or kind == "shortcallback" {
+        AssertEq(out, "$1");
+    } else if kind == "shortescape" {
+        AssertEq(out, "\\.");
+    } else {
+        AssertEq(out.ByteLen(), n);
+        for i in 0..<n {
+            AssertEq(I64(out.ByteAt(i)), 113);
+        }
+    }
+    KeepOutput(out, out.ByteLen());
+    Snapshot(out.ByteLen());
+    AssertEq(out.ByteLen() <= n, true);
+    return Ok(());
+}
+
+fn Main() -> Result<(), regex.Error> {
+    let args = cli.Args();
+    let kind = args[0];
+    let n = test.Value(parse.I64(args[1]));
+    let mode = args[2];
+    if mode == "output" {
+        return Output(kind);
+    }
+    if mode == "compile" {
+        let pattern = if kind == "single" then "abc" else if kind == "ambiguous" then "abc|xyz" else "[a-z]+@";
+        AssertEq(pattern.ByteLen(), n);
+        Begin(n);
+        let program = regex.Compile(pattern)?;
+        Finish(n);
+        Snapshot(1);
+        AssertEq(program.IsMatch("abc@")?, true);
+        return Ok(());
+    }
+    var programs: List<regex.Regex> = [];
+    var strings: List<String> = [];
+    edit programs.Reserve(10);
+    edit strings.Reserve(10);
+    for k in 0..<10 {
+        if kind == "name" {
+            let program = Named(n, mode != "ordinary")?;
+            if mode == "release" {
+                AssertEq(program.GroupIndex("g".Repeat(n)), Some(1));
+            } else {
+                edit programs.Push(move program);
+            }
+        } else {
+            let result = Unchanged(kind, n, mode != "ordinary")?;
+            if mode == "release" {
+                AssertEq(result, "q".Repeat(n));
+            } else {
+                edit strings.Push(move result);
+            }
+        }
+    }
+    let held = programs.Len() + strings.Len();
+    AssertEq(held, if mode == "release" then 0 else 10);
+    for program in programs {
+        KeepProgram(program, n);
+    }
+    for s in strings {
+        KeepText(s, n);
+    }
+    Snapshot(held);
+    if not programs.IsEmpty() {
+        AssertEq(programs[0].GroupIndex("g".Repeat(n)), Some(1));
+    }
+    if not strings.IsEmpty() {
+        AssertEq(strings[0], "q".Repeat(n));
+    }
+    return Ok(());
+}

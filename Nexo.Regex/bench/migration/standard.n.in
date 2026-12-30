@@ -1,0 +1,73 @@
+// Sonda autónoma de las firmas nuevas y de los extremos de I64.
+use std.cli;
+use std.text;
+
+fn Boundary(s: view String, i: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    return s.IsBoundary(i);
+}
+
+fn Point(s: view String, i: view I64) -> Option<text.Scalar> with no_alloc, no_io, no_block, no_suspend {
+    return text.ScalarAt(s, i);
+}
+
+fn Lookup(s: view String, b: view U8, a: view I64, z: view I64) -> Option<I64> with no_alloc, no_io, no_block, no_suspend {
+    return s.IndexOfByte(b, a, z);
+}
+
+fn Main() {
+    let codes = [0, 97, 127, 128, 2047, 2048, 55295, 57344, 65535, 65536, 1114111, 97];
+    let starts = [0, 1, 2, 3, 5, 7, 10, 13, 16, 19, 23, 27, 28];
+    let doc = text.FromScalars(codes).Or("");
+    let high = 9223372036854775807;
+    var positions = [-high - 1, high];
+    for i in -1..=29 {
+        edit positions.Push(i);
+    }
+    var keys = [0, 97, 127, 128, 159, 191, 194, 223, 224, 237, 238, 239, 240, 244, 255];
+    if not cli.Args().IsEmpty() {
+        keys = [];
+        for b in 0..=255 {
+            edit keys.Push(b);
+        }
+    }
+    AssertEq(Boundary("", 0), true);
+    AssertEq(Point("", 0), None);
+    AssertEq(Lookup("", 0, -high - 1, high), None);
+    var n = 0;
+    for a in positions {
+        var good = a == 28;
+        var expected: Option<text.Scalar> = None;
+        for j in 0..<codes.Len() {
+            if starts[j] == a {
+                good = true;
+                expected = Some(text.Scalar(codes[j], starts[j + 1]));
+            }
+        }
+        AssertEq(Boundary(doc, a), good);
+        AssertEq(Point(doc, a), expected);
+        for z in positions {
+            for key in keys {
+                var target = -1;
+                for k in 0..<doc.ByteLen() {
+                    if a <= k and k < z and I64(doc.ByteAt(k)) == key {
+                        target = k;
+                        break;
+                    }
+                }
+                AssertEq(Lookup(doc, U8(key), a, z).Or(-1), target);
+                n += 1;
+            }
+        }
+    }
+    var out: Bytes = [];
+    AssertEq((edit out.TryReserve(80)).IsOk(), true);
+    AssertEq(out.Capacity() >= 80 and out.Len() == 0, true);
+    edit out.AppendText(doc, 19, 23);
+    edit out.AppendScalar(1114111);
+    AssertEq(out.ToText().Or(""), doc.SliceBytes(19, 27).Or(""));
+    edit out.AppendText(doc, 20, 21);
+    AssertEq(out.ToText().IsErr(), true);
+    let cut = "xy".Repeat(2048).SliceBytes(12, 36).Or("");
+    AssertEq(cut.Compact(), cut);
+    Print("consultas {n}");
+}
