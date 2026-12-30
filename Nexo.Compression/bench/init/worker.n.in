@@ -1,0 +1,129 @@
+// Se compila como cliente en una copia de bench/nexo. La variante
+// recuperable cambia únicamente NewDecoder y NewEncoder por sus pares Try.
+use std.cli;
+use std.core;
+use std.fs;
+use std.parse;
+use std.test;
+use std.time;
+use compression;
+use compression.{Format, Mode, Status, Step, Strategy};
+
+struct Outcome {
+    read: I64;
+    made: I64;
+    steps: I64;
+    hash: U32;
+    ok: Bool;
+}
+
+trait Codec {
+    fn Advance(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Step;
+}
+
+impl Codec for compression.Encoder {
+    fn Advance(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Step {
+        return test.Value(if eof then edit self.Finish(edit dst) else edit self.Feed(src, edit dst));
+    }
+}
+
+impl Codec for compression.Decoder {
+    fn Advance(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Step {
+        return test.Value(if eof then edit self.Finish(edit dst) else edit self.Feed(src, edit dst));
+    }
+}
+
+fn Pump<T: Codec>(state: edit T, src: view Bytes, dst: edit Bytes, capture: view Bool, out: edit Bytes) -> Outcome {
+    let n = Len(src);
+    var result = Outcome(0, 0, 0, 2166136261, false);
+    var end = if n < 4096 then n else 4096;
+    var eof = false;
+    while true {
+        let step = edit state.Advance(eof, src[result.read..<end], edit dst);
+        result.steps += 1;
+        result.read += step.Consumed;
+        result.made += step.Written;
+        let part: Slice<U8> = dst[0..<step.Written];
+        for byte in part {
+            result.hash = result.hash.BitXor(U32(byte)).WrappingMul(16777619);
+        }
+        if capture {
+            edit out.Append(part);
+        }
+        if step.Status == Status.End {
+            result.ok = result.read == n;
+            break;
+        }
+        if step.Status == Status.NeedInput {
+            if eof or result.read != end {
+                break;
+            }
+            eof = end == n;
+            end = if n - end < 4096 then n else end + 4096;
+        }
+    }
+    return result;
+}
+
+fn Work(decode: view Bool, strategy: view Strategy, create: view Bool, src: view Bytes, dst: edit Bytes, capture: view Bool, out: edit Bytes) -> Outcome {
+    let limits = compression.DefaultLimits();
+    if decode {
+        let result = compression.NewDecoder(Format.Zlib, Mode.First, limits);
+        if create {
+            return Outcome(0, 0, 0, 1, result.IsOk());
+        }
+        var reader = test.Value(move result);
+        return Pump(edit reader, src, edit dst, capture, edit out);
+    }
+    let result = compression.NewEncoder(Format.Zlib, strategy, limits);
+    if create {
+        return Outcome(0, 0, 0, 1, result.IsOk());
+    }
+    var writer = test.Value(move result);
+    return Pump(edit writer, src, edit dst, capture, edit out);
+}
+
+fn Main() -> Result<(), I64> {
+    let args = cli.Args();
+    let decode = args[0] == "D";
+    let strategy = if args[0] == "S" then Strategy.Store else Strategy.Fast;
+    let create = args[1] == "create";
+    let target = parse.I64(args[2])?;
+    let made = parse.I64(args[3])?;
+    let hash = U32(parse.I64(args[4])?);
+    let src = fs.ReadBytes("input")?;
+    var dst = core.FillList(U8(161), if create then 0 else 4096);
+    var out: Bytes = [];
+    var elapsed = 0;
+    var calls = 0;
+    var probe: U32 = 0;
+    var result = Outcome(0, 0, 0, 0, false);
+    if target == -1 {
+        Print("0 0 {Len(src)} {Len(dst)} 0 0 0");
+        return Ok(());
+    }
+    while true {
+        let before = if target > 0 then time.Ticks() else 0;
+        result = Work(decode, strategy, create, src, edit dst, target == 0, edit out);
+        if target > 0 {
+            elapsed += time.Ticks() - before;
+        }
+        // El resultado completo y el estado ya han salido de Work.
+        AssertEq(result.ok, true);
+        AssertEq(result.read, Len(src));
+        if target != 0 {
+            AssertEq(result.made, made);
+            AssertEq(result.hash, hash);
+        }
+        probe = probe.WrappingAdd(result.hash).WrappingAdd(U32(result.steps));
+        calls += 1;
+        if elapsed >= target and (target != -2 or calls == 3) {
+            break;
+        }
+    }
+    if target == 0 {
+        fs.WriteBytes("output", out)?;
+    }
+    Print("{elapsed} {calls} {result.read} {result.made} {result.steps} {result.hash} {probe}");
+    return Ok(());
+}
