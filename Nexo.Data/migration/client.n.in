@@ -1,0 +1,275 @@
+// Consumidor externo. Lee los bytes de cada caso una sola vez y destruye la entrada consumida.
+use std.cli;
+use std.fs;
+use std.math;
+use std.test;
+
+fn Failed<T>(result: move Result<T, data.Error>) -> data.Error {
+    match move result {
+        Err(move e) => { return move e; },
+        Ok(_) => { Fail("Se esperaba un error."); }
+    }
+}
+
+fn Closed() -> data.Error {
+    return data.Error(data.Code.InvalidState, "Operación incompatible con el estado actual.", None, None, None, None, None, None);
+}
+
+fn Quota(code: view data.Code, limit: view I64) -> data.Error {
+    return data.Error(code, "Se excedió el límite.", None, None, None, None, None, Some(limit));
+}
+
+fn Dialect() -> data.Options {
+    return data.Options(false, 44, Some("NA"), true);
+}
+
+fn Read(fields: view List<data.Field>, input: move Bytes, limits: view data.Limits, unit: view Bool) -> Result<List<data.Batch>, data.Error> {
+    var reader = data.NewCsv(fields, [], [], Dialect(), limits)?;
+    var bytes = move input;
+    var at = 0;
+    var blocks: List<data.Batch> = [];
+    while at < bytes.Len() {
+        let end = if unit then at + 1 else bytes.Len();
+        let step = edit reader.Feed(bytes[at..<end])?;
+        test.Check(step.Consumed > 0 and step.Consumed <= end-at);
+        for i in at..<at+step.Consumed {
+            bytes[i] = 255;
+        }
+        at += step.Consumed;
+        match move step.Block {
+            Some(move block) => { edit blocks.Push(move block); },
+            None => { AssertEq(at, end); }
+        }
+    }
+    match edit reader.Finish()? {
+        Some(move block) => { edit blocks.Push(move block); },
+        None => {}
+    }
+    AssertEq(Failed(edit reader.Finish()), Closed());
+    AssertEq(Failed(edit reader.Feed(bytes)), Closed());
+    return Ok(move blocks);
+}
+
+fn Encode(block: view data.Batch) -> Result<Bytes, data.Error> {
+    return data.EncodeCsv(block, Dialect(), false, data.DefaultLimits());
+}
+
+fn Emit(bytes: view Bytes) {
+    Print("{bytes.Len()} {test.Value(bytes.ToText())}");
+}
+
+fn Precision(bytes: move Bytes) -> Result<(), data.Error> {
+    let fields = [data.Field("x", data.Kind.Real, false)];
+    let blocks = Read(fields, move bytes, data.DefaultLimits(), true)?;
+    AssertEq(blocks.Len(), 1);
+    let encoded = Encode(blocks[0])?;
+    let reread = Read(fields, move encoded, data.DefaultLimits(), false)?;
+    AssertEq(reread.Len(), 1);
+    AssertEq(blocks[0].Len(), reread[0].Len());
+    for r in 0..<blocks[0].Len() {
+        let pattern = math.Bits((blocks[0].Real(r,0)?).Or(1.0));
+        AssertEq(pattern, math.Bits((reread[0].Real(r,0)?).Or(2.0)));
+        Print(pattern);
+    }
+    return Ok(());
+}
+
+fn Sort(blocks: view List<data.Batch>, order: view List<data.SortKey>, take: view Option<I64>, integers: view Bool) -> Result<(), data.Error> {
+    var limits = data.DefaultLimits();
+    if integers {
+        limits.BatchRows = 13;
+        limits.BatchBytes = 149;
+    }
+    var sorter = data.NewSort(blocks[0].Fields(), order, take, limits)?;
+    for block in blocks {
+        edit sorter.Add(block)?;
+    }
+    edit sorter.Seal()?;
+    var bytes: Bytes = [];
+    while true {
+        match edit sorter.Next()? {
+            Some(block) => {
+                if integers { test.Check(block.Len() >= 1 and block.Len() <= 3); }
+                edit bytes.Append(Encode(block)?);
+            },
+            None => { break; }
+        }
+    }
+    test.Check((edit sorter.Next()?).IsNone());
+    Emit(bytes);
+    return Ok(());
+}
+
+fn Groups(blocks: view List<data.Batch>, keys: view List<String>) -> Result<(), data.Error> {
+    var groups = data.NewGroups(blocks[0].Fields(), keys, "d", data.DefaultLimits())?;
+    for block in blocks { edit groups.Add(block)?; }
+    Emit(Encode(edit groups.Finish()?)?);
+    AssertEq(Failed(edit groups.Finish()), Closed());
+    return Ok(());
+}
+
+fn Analysis(input: move Bytes) -> Result<(), data.Error> {
+    let names = ["id", "a", "b", "c", "d", "t", "u", "f", "g", "x", "y"];
+    var fields: List<data.Field> = [];
+    for i in 0..<names.Len() {
+        let kind = if i < 5 then data.Kind.Int else if i < 7 then data.Kind.Text else if i < 9 then data.Kind.Flag else data.Kind.Real;
+        edit fields.Push(data.Field(names[i],kind,i>0));
+    }
+    var limits = data.DefaultLimits();
+    limits.BatchRows = 7;
+    limits.BatchBytes = 259;
+    let blocks = Read(fields, move input, limits, false)?;
+    AssertEq(blocks.Len(),50);
+    var bytes: Bytes = [];
+    for i in 0..<blocks.Len() {
+        AssertEq(blocks[i].Len(), if i < 43 then 5 else 6);
+        edit bytes.Append(Encode(blocks[i])?);
+    }
+    Emit(bytes);
+    let groups: List<List<String>> = [[], ["a"], ["b"], ["t"], ["f"], ["t","g"], ["a","t","g"], ["id"], ["a","b","c","t","u","f","g","id"]];
+    for keys in groups { Groups(blocks,keys)?; }
+    let columns = ["a","t","f","x"];
+    let values = [data.Value.Int(0),data.Value.Text("é"),data.Value.Flag(false),data.Value.Real(0.0)];
+    let ops = [data.Op.Eq,data.Op.Ne,data.Op.Lt,data.Op.Le,data.Op.Gt,data.Op.Ge,data.Op.IsNull,data.Op.IsNotNull];
+    for j in 0..<4 {
+        for k in 0..<8 {
+            let value = if k >= 6 then data.Value.Null else values[j];
+            let filter = [data.Predicate(columns[j],ops[k],value)];
+            var result: Bytes = [];
+            for block in blocks {
+                let selected = block.Select(["x","f","t","a","id"],filter,limits)?;
+                edit result.Append(Encode(selected)?);
+            }
+            Emit(result);
+        }
+    }
+    for j in 0..<4 {
+        for k in 0..<8 {
+            let order = [data.SortKey(columns[j],k%2 == 1,k%4 >= 2),data.SortKey("b",k >= 4,false)];
+            Sort(blocks,order,None,false)?;
+            for n in [0,1,7,30,100,257,258] { Sort(blocks,order,Some(n),false)?; }
+        }
+    }
+    return Ok(());
+}
+
+fn Limit(blocks: view List<data.Batch>, rows: view I64, bytes: view I64, byRows: view Bool) -> Result<(),data.Error> {
+    var limits = data.DefaultLimits();
+    limits.MaxSortRows = rows;
+    limits.MaxSortBytes = bytes;
+    var sorter = data.NewSort(blocks[0].Fields(),[data.SortKey("a",false,false)],None,limits)?;
+    for block in blocks {
+        match edit sorter.Add(block) {
+            Err(e) => {
+                AssertEq(e,if byRows then Quota(data.Code.SortLimit,rows) else Quota(data.Code.SortBytesLimit,bytes));
+                AssertEq(Failed(edit sorter.Seal()),Closed());
+                AssertEq(Failed(edit sorter.Next()),Closed());
+                return Ok(());
+            },
+            Ok(_) => {}
+        }
+    }
+    Fail("No falló la cuota de orden.");
+}
+
+fn Integers(input: view Bytes) -> Result<(),data.Error> {
+    let names = ["a","b","c","d","e","f"];
+    var fields: List<data.Field> = [];
+    for i in 0..<6 { edit fields.Push(data.Field(names[i],data.Kind.Int,i >= 3)); }
+    let b = data.SortKey("b",true,false);
+    let c = data.SortKey("c",false,true);
+    let d = data.SortKey("d",false,true);
+    let e = data.SortKey("e",true,false);
+    let f = data.SortKey("f",false,false);
+    let orders = [[b,c],[c,b],[d,e,c],[e,f,b]];
+    for n in [1,7,8,9,15,16,17,63,64,253,257] {
+        var limits = data.DefaultLimits();
+        limits.BatchRows = n;
+        let blocks = Read(fields,input,limits,false)?;
+        for order in orders {
+            Sort(blocks,order,None,true)?;
+            for k in [0,1,7,30,100,257] { Sort(blocks,order,Some(k),true)?; }
+        }
+        for count in [1,7,8,256] {
+            Limit(blocks,count,count*102,true)?;
+            Limit(blocks,count,(count+1)*102,true)?;
+            Limit(blocks,count+1,count*102,false)?;
+        }
+    }
+    return Ok(());
+}
+
+fn Boundaries() -> Result<(),data.Error> {
+    let limits = data.DefaultLimits();
+    AssertEq(limits,data.Limits(1024,64,1048576,4194304,8192,4194304,1000000,134217728,8000000,536870912,67108864));
+    AssertEq(data.DefaultOptions(),data.Options(true,44,None,true));
+    let fields = [data.Field("k",data.Kind.Int,true),data.Field("v",data.Kind.Int,true)];
+    for s in ["NA,1\n3,2\nNA,3\n3,NA\n","3,2\nNA,1\nNA,3\n3,NA\n"] {
+        let blocks = Read(fields,s.ToBytes(),limits,false)?;
+        for n in 209..=211 {
+            var l = limits;
+            l.MaxGroupBytes = n;
+            var g = data.NewGroups(fields,["k"],"v",l)?;
+            if n == 209 {
+                AssertEq(Failed(edit g.Add(blocks[0])),Quota(data.Code.GroupBytesLimit,n));
+                AssertEq(Failed(edit g.Finish()),Closed());
+            } else {
+                edit g.Add(blocks[0])?;
+                let out = edit g.Finish()?;
+                AssertEq(out.Len(),2);
+                let firstNull = s.StartsWith("NA");
+                AssertEq(out.Int(0,0)?,if firstNull then None else Some(3));
+                AssertEq(out.Int(1,0)?,if firstNull then Some(3) else None);
+                AssertEq(out.Int(0,3)?,if firstNull then Some(4) else Some(2));
+                AssertEq(out.Int(1,3)?,if firstNull then Some(2) else Some(4));
+            }
+        }
+    }
+    let names = "a".Repeat(1048576);
+    for n in [23,24] {
+        let cut = names.SliceBytes(17,17+n).Or("");
+        let schema = [data.Field(cut,data.Kind.Text,false)];
+        let opts = data.Options(false,44,Some(cut),true);
+        var reader = data.NewCsv(schema,[cut],[data.Predicate(cut,data.Op.Eq,data.Value.Text(cut))],opts,limits)?;
+        let input = "{cut}\n";
+        AssertEq(Failed(edit reader.Feed(input.ToBytes())).Code,data.Code.NullRequired);
+    }
+    let one = [data.Field("x",data.Kind.Text,true)];
+    for rows in [7,8,9] {
+        var s = "x\n".Repeat(rows-2);
+        edit s.Append("NA\n\"\"\n");
+        let b = Read(one,s.ToBytes(),limits,true)?;
+        AssertEq(b[0].Text(rows-2,0)?,None);
+        AssertEq(b[0].Text(rows-1,0)?,Some(""));
+    }
+    for bits in [math.Bits(math.FromBits(9218868437227405312)),math.Bits(math.FromBits(9221120237041090560))] {
+        let predicate = data.Predicate("x", data.Op.Eq, data.Value.Real(math.FromBits(bits)));
+        AssertEq(Failed(data.NewCsv([data.Field("x",data.Kind.Real,false)],[],[predicate],Dialect(),limits)).Code,data.Code.BadPredicate);
+    }
+    let rich = Read(one,"\"é\"\"\"".ToBytes(),limits,false)?;
+    for n in 5..=7 {
+        var l = limits;
+        l.MaxFieldBytes = n;
+        l.MaxRecordBytes = n;
+        l.MaxOutputBytes = n;
+        let result = data.EncodeCsv(rich[0],Dialect(),false,l);
+        if n == 5 {
+            AssertEq(Failed(move result),Quota(data.Code.FieldLimit,n));
+        } else if n == 6 {
+            AssertEq(Failed(move result),Quota(data.Code.OutputLimit,n));
+        } else {
+            AssertEq(test.Value(move result),"\"é\"\"\"\n".ToBytes());
+        }
+    }
+    Print("OK");
+    return Ok(());
+}
+
+fn Main() -> Result<(),data.Error> {
+    let mode = test.Value(cli.Require(0));
+    if mode == "bounds" { return Boundaries(); }
+    let input = test.Value(fs.ReadBytes(test.Value(cli.Require(1))));
+    if mode == "f64" { return Precision(move input); }
+    if mode == "mixed" { return Analysis(move input); }
+    return Integers(input);
+}

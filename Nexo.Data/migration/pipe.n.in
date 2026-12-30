@@ -1,0 +1,20 @@
+use std.cli;
+use std.fs;
+use std.console;
+fn Main() -> Result<(), I64> {
+    let s = fs.ReadText(cli.Get(0).Or("x"))?;
+    let kind = cli.Get(1).Or("text");
+    if kind == "text" {
+        console.Print(s)?;
+    } else if kind == "bytes" {
+        console.WriteBytes(s.ToBytes())?;
+    } else if kind == "line" {
+        console.Println(s)?;
+    } else {
+        Print(s);
+    }
+    if cli.Get(2).Or("0") == "1" {
+        console.Flush()?;
+    }
+    return Ok(());
+}

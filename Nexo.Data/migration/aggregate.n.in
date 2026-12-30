@@ -1,0 +1,45 @@
+// El reloj solo rodea creación, agregación y entrega. Entrada y comprobación fuera.
+use std.cli;
+use std.fs;
+use std.parse;
+use std.time;
+use std.test;
+
+fn Main() -> Result<(),data.Error> {
+    let mode = test.Value(cli.Require(0));
+    let integer = mode != "text" and mode != "unique";
+    let mixed = mode == "mixed";
+    let fields = [data.Field("k",if integer then data.Kind.Int else data.Kind.Text,true), data.Field("x",data.Kind.Text,true), data.Field("m",data.Kind.Int,true)];
+    let keys = if mixed then ["k","x"] else ["k"];
+    let source = test.Value(fs.ReadBytes(test.Value(cli.Require(1))));
+    let expected = test.Value(fs.ReadBytes(test.Value(cli.Require(2))));
+    let iterations = test.Value(parse.I64(test.Value(cli.Require(3))));
+    let size = test.Value(parse.I64(test.Value(cli.Require(4))));
+    var limits = data.DefaultLimits();
+    if mode != "1" and mode != "256" and mode != "8192" { limits.MaxGroups = size; }
+    let options = data.Options(false,44,Some("NA"),true);
+    var reader = data.NewCsv(fields,[],[],options,limits)?;
+    let step = edit reader.Feed(source)?;
+    AssertEq(step.Consumed,source.Len());
+    test.Check((edit reader.Finish()?).IsNone());
+    var elapsed = 0;
+    match move step.Block {
+        Some(move block) => {
+            AssertEq(block.Len(),8192);
+            for i in 0..<iterations {
+                let start = time.Ticks();
+                var groups = data.NewGroups(fields,keys,"m",limits)?;
+                edit groups.Add(block)?;
+                let result = edit groups.Finish()?;
+                elapsed += time.Ticks()-start;
+                AssertEq(result.Len(),size);
+                if i == 0 or i+1 == iterations {
+                    AssertEq(data.EncodeCsv(result,options,false,limits)?,expected);
+                }
+            }
+        },
+        None => { Fail("Falta el bloque de entrada."); }
+    }
+    Print("{iterations} {size} {elapsed}");
+    return Ok(());
+}

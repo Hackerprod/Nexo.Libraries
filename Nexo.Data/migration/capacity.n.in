@@ -1,0 +1,35 @@
+// Distinguir la capacidad real de la cantidad solicitada, incluso tras EOF.
+use std.fs;
+use std.console;
+use std.cli;
+
+fn Main() -> Result<(),I64> {
+    let path = cli.Require(0)?;
+    var bytes: Bytes = [];
+    edit bytes.Reserve(131072);
+    var total = 0;
+    var value: I64 = 0;
+    Print("reserve {bytes.Capacity()}");
+    if path == "-" {
+        while true {
+            let size = console.ReadBytes(edit bytes,most:65536)?;
+            Print("{size} {bytes.Capacity()}");
+            AssertEq(bytes.Len(),size);
+            if size == 0 { break; }
+            for b in bytes { value += I64(b); }
+            total += size;
+        }
+    } else {
+        var file = fs.OpenRead(path)?;
+        while true {
+            let size = edit file.Read(edit bytes,most:65536)?;
+            Print("{size} {bytes.Capacity()}");
+            AssertEq(bytes.Len(),size);
+            if size == 0 { break; }
+            for b in bytes { value += I64(b); }
+            total += size;
+        }
+    }
+    Print("total {total} {value}");
+    return Ok(());
+}
