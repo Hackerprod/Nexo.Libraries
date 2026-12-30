@@ -1,0 +1,61 @@
+// Independent stable ordering test. One descending integer key, ascending ordinal for ties.
+use std.cli;
+use std.parse;
+
+struct Decorated {
+    key: I64;
+    id: I64;
+}
+
+impl Order for Decorated {
+    fn Compare(self: view, other: view Decorated) -> I64 with no_io, no_block {
+        return if self.key > other.key then -1 else if self.key == other.key then 0 else 1;
+    }
+}
+
+fn Ordered(order: edit List<I64>, keys: view List<I64>, native: view Bool) {
+    if native {
+        edit order.SortBy(fn [view keys](i: view I64) -> I64 {
+            return keys[i];
+        }, true);
+        return;
+    }
+    var items: List<Decorated> = [];
+    edit items.Reserve(order.Len());
+    for id in order {
+        edit items.Push(Decorated(keys[id], id));
+    }
+    edit items.Sort();
+    for i in 0..<items.Len() {
+        order[i] = items[i].id;
+    }
+}
+
+fn Main() -> Result<(), I64> {
+    let method = cli.Require(0)?;
+    let n = parse.I64(cli.Require(1)?)?;
+    let count = parse.I64(cli.Require(2)?)?;
+    var keys: List<I64> = [];
+    var initial: List<I64> = [];
+    for i in 0..<n {
+        edit keys.Push((i * 104729) % 10007);
+        edit initial.Push(i);
+    }
+    var total = 0;
+    for turn in 0..<count {
+        var order = initial;
+        Ordered(edit order, keys, method == "sortby");
+        AssertEq(order.Len(), n);
+        // Every ID is in bounds by indexing. No ID can repeat under strict ordering.
+        for j in 1..<n {
+            let a = order[j - 1];
+            let b = order[j];
+            if keys[a] < keys[b] or (keys[a] == keys[b] and a >= b) {
+                Fail("Non-stable integer order.");
+            }
+        }
+        total += order[0] + order[n - 1];
+    }
+    Print("{count} {total}");
+    return Ok(());
+}

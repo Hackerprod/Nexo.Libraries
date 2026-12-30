@@ -1,0 +1,87 @@
+{
+  "binary": {
+    "bytes": 374800,
+    "sha256": "1feab8bfb4a93edcf80c632fc4c6d228af1b4b153895505478766f65f7f779cf"
+  },
+  "build": {
+    "bytes": 16996,
+    "sha256": "15453d66268058aedb20355ab52d1e3a21549c881b9cead145a4177fd07d0f4c"
+  },
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "variant": "sortby",
+  "case": "C3",
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "status": 0,
+  "start": "2026-12-30T08:52:15.405378+00:00",
+  "end": "2026-12-30T08:52:23.056725+00:00",
+  "command": [
+    "gp-collect-app",
+    "-p",
+    "1",
+    "-o",
+    "capture.er",
+    "$WORK/studies/sortby/out/data-bench",
+    "C3",
+    "$INPUT/csv-6400000/shards",
+    "output",
+    "1"
+  ],
+  "workers": 1,
+  "input": {
+    "csv": {
+      "bytes": 439020125,
+      "sha256": "49990c472b7091e3747d84f47bf6aa47aa017b7fac472cd368ba65abe8d3edf1"
+    }
+  },
+  "output": {
+    "bytes": 51200000,
+    "sha256": "0e14b442e88c937bdce46dc068f316d481505958c68bdfedec89f146ebb59422"
+  },
+  "affinity": [
+    2
+  ],
+  "functions": [
+    "Functions sorted by metric: Exclusive Total CPU Time",
+    "",
+    "Excl. Total   Incl. Total    Name",
+    "CPU           CPU",
+    " sec.      %   sec.      %",
+    "1.757 100.00  1.757 100.00   <Total>",
+    "0.804  45.76  0.840  47.81   f398_Ranker_Seal.isra.0",
+    "0.396  22.54  0.396  22.54   f399_Ranker_Next",
+    "0.266  15.14  0.266  15.14   f379_Cursor_Scan",
+    "0.057   3.24  0.057   3.24   <static>@0x161e67 (<libc.so.6>)",
+    "0.052   2.96  0.403  22.94   f337_Worker_Read",
+    "0.047   2.68  0.092   5.24   f114_Decode",
+    "0.042   2.39  0.042   2.39   <static>@0x9a6fc (<libc.so.6>)",
+    "0.029   1.65  0.045   2.56   f335_Slice_U8_ToText",
+    "0.015   0.85  1.703  96.93   f70_Serial",
+    "0.013   0.74  0.013   0.74   nx_alloc",
+    "0.007   0.40  0.007   0.40   f65_Integer",
+    "0.006   0.34  0.006   0.34   madvise",
+    "0.005   0.28  0.005   0.28   f383_Machine_EndRecord",
+    "0.004   0.23  0.004   0.23   munmap",
+    "0.003   0.17  0.003   0.17   fstatat",
+    "0.003   0.17  0.016   0.91   nx_str_new",
+    "0.002   0.11  0.009   0.51   nx_realloc",
+    "0.001   0.06  0.043   2.45   <static>@0x8f2d4 (<libc.so.6>)",
+    "0.001   0.06  0.012   0.68   <static>@0x9fc63 (<libc.so.6>)",
+    "0.001   0.06  0.034   1.94   f174_SaveBytes",
+    "0.001   0.06  0.001   0.06   nx_free",
+    "0.001   0.06  0.001   0.06   nx_slab_less",
+    "0.001   0.06  0.007   0.40   realloc"
+  ]
+}
