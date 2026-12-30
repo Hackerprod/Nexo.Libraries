@@ -1,0 +1,339 @@
+{
+  "origen": "datos y procesos simulados",
+  "límites": {
+    "599 en ambos": {
+      "estado": "disponible",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        },
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        }
+      ]
+    },
+    "600 en el primero": {
+      "estado": "sin disponibilidad",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 600,
+          "fallos": [
+            "steal"
+          ]
+        }
+      ]
+    },
+    "600 en el segundo": {
+      "estado": "sin disponibilidad",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        },
+        {
+          "T": 3000,
+          "sustraídos": 600,
+          "fallos": [
+            "steal"
+          ]
+        }
+      ]
+    },
+    "sin promediar": {
+      "estado": "sin disponibilidad",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 0,
+          "fallos": []
+        },
+        {
+          "T": 3000,
+          "sustraídos": 700,
+          "fallos": [
+            "steal"
+          ]
+        }
+      ]
+    },
+    "huéspedes fuera de T": {
+      "estado": "disponible",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        },
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        }
+      ]
+    },
+    "75 % y 1 %": {
+      "estado": "disponible",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 0,
+          "fallos": []
+        },
+        {
+          "T": 3000,
+          "sustraídos": 0,
+          "fallos": []
+        }
+      ]
+    },
+    "menos de 75 %": {
+      "estado": "sin disponibilidad",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 0,
+          "fallos": [
+            "usuario"
+          ]
+        }
+      ]
+    },
+    "más de 1 %": {
+      "estado": "sin disponibilidad",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        },
+        {
+          "T": 3000,
+          "sustraídos": 0,
+          "fallos": [
+            "reposo"
+          ]
+        }
+      ]
+    },
+    "límite inferior excluido": {
+      "estado": "sin disponibilidad",
+      "intervalos": [
+        {
+          "T": 2850,
+          "sustraídos": 0,
+          "fallos": [
+            "total"
+          ]
+        }
+      ]
+    },
+    "límite superior excluido": {
+      "estado": "sin disponibilidad",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        },
+        {
+          "T": 3150,
+          "sustraídos": 0,
+          "fallos": [
+            "total"
+          ]
+        }
+      ]
+    },
+    "interior de ±5 %": {
+      "estado": "disponible",
+      "intervalos": [
+        {
+          "T": 2851,
+          "sustraídos": 0,
+          "fallos": []
+        },
+        {
+          "T": 3149,
+          "sustraídos": 0,
+          "fallos": []
+        }
+      ]
+    },
+    "31 segundos": {
+      "estado": "disponible",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        },
+        {
+          "T": 3100,
+          "sustraídos": 0,
+          "fallos": []
+        }
+      ]
+    },
+    "más de 31 segundos": {
+      "estado": "sin disponibilidad",
+      "intervalos": [
+        {
+          "T": 3100,
+          "sustraídos": 0,
+          "fallos": [
+            "duración"
+          ]
+        }
+      ]
+    },
+    "suma modular": {
+      "estado": "disponible",
+      "intervalos": [
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        },
+        {
+          "T": 3000,
+          "sustraídos": 599,
+          "fallos": []
+        }
+      ]
+    },
+    "nr_throttled en 1": {
+      "estado": "sin disponibilidad",
+      "fallos": [
+        "nr_throttled"
+      ]
+    },
+    "nr_throttled en 2": {
+      "estado": "sin disponibilidad",
+      "fallos": [
+        "nr_throttled"
+      ]
+    },
+    "throttled_usec en 1": {
+      "estado": "sin disponibilidad",
+      "fallos": [
+        "throttled_usec"
+      ]
+    },
+    "throttled_usec en 2": {
+      "estado": "sin disponibilidad",
+      "fallos": [
+        "throttled_usec"
+      ]
+    }
+  },
+  "rechazos": {
+    "600 y 599": "continuación tras rechazo",
+    "captura final": "sonda incompleta",
+    "demasiadas": "número de capturas",
+    "duración corta": "primera frontera de 30 s no acreditada",
+    "CPU 1": "afinidad o CPU efectiva incorrecta",
+    "máscara 1": "afinidad o CPU efectiva incorrecta",
+    "hilos 1": "número de hilos",
+    "cuota 1": "cuota distinta",
+    "contadores 1": "CPU ajena o incompleta",
+    "línea ajena 1": "CPU ajena o incompleta",
+    "grupo incompleto 1": "faltan contadores del grupo",
+    "UTC 1": "UTC inválida en control",
+    "reserva ajena 1": "captura de otra oportunidad",
+    "inicio ajeno 1": "captura de otra oportunidad",
+    "suma 1": "suma de control incorrecta",
+    "lote 1": "lote o reloj inválido",
+    "lote anterior 1": "lote anterior omitido",
+    "suma previa 1": "suma de control incorrecta",
+    "reloj previo 1": "primera frontera de 30 s no acreditada",
+    "frontera saltada 1": "avance de lotes incorrecto",
+    "CPU 2": "afinidad o CPU efectiva incorrecta",
+    "máscara 2": "afinidad o CPU efectiva incorrecta",
+    "hilos 2": "número de hilos",
+    "cuota 2": "cuota distinta",
+    "contadores 2": "CPU ajena o incompleta",
+    "línea ajena 2": "CPU ajena o incompleta",
+    "grupo incompleto 2": "faltan contadores del grupo",
+    "UTC 2": "UTC inválida en control",
+    "reserva ajena 2": "captura de otra oportunidad",
+    "inicio ajeno 2": "captura de otra oportunidad",
+    "suma 2": "suma de control incorrecta",
+    "lote 2": "lote o reloj inválido",
+    "lote anterior 2": "lote anterior omitido",
+    "suma previa 2": "suma de control incorrecta",
+    "reloj previo 2": "primera frontera de 30 s no acreditada",
+    "frontera saltada 2": "avance de lotes incorrecto",
+    "identidad arranque": "cambio de máquina, arranque, grupo o intérprete",
+    "identidad máquina": "cambio de máquina, arranque, grupo o intérprete",
+    "identidad grupo": "cambio de máquina, arranque, grupo o intérprete",
+    "identidad ejecutable": "cambio de máquina, arranque, grupo o intérprete",
+    "identidad versión": "cambio de máquina, arranque, grupo o intérprete",
+    "identidad CLK_TCK": "cambio de máquina, arranque, grupo o intérprete",
+    "retroceso CPU": "retroceso de contador",
+    "retroceso grupo": "retroceso de contador",
+    "recibo vencido": "lanzamiento caducado o descartado indebidamente",
+    "recibo de otro control": "consumo de otro control",
+    "sin entrada": "falta entrada efectiva en medir",
+    "salto inicial": "salto o reutilización de oportunidad",
+    "repetir primera": "salto o reutilización de oportunidad",
+    "último falso": "último cierre sin acreditar",
+    "tercera": "oportunidades agotadas",
+    "tras medir": "control ya consumido",
+    "tercer directorio": "oportunidades agotadas",
+    "cadena cambio de arranque": "cambio de máquina, arranque, grupo o intérprete",
+    "cadena suma": "suma de control incorrecta",
+    "cadena omisión": "primera frontera de 30 s no acreditada",
+    "cadena reutilización": "captura de otra oportunidad",
+    "cadena decisión": "decisión distinta del control",
+    "cadena salida": "salidas distintas",
+    "cadena cierre": "cierre contradictorio",
+    "sin cierre": "oportunidad sin cierre",
+    "fallo sin revisar": "fallo de integridad preservado",
+    "entorno alterado": "entorno distinto del tramo 0001",
+    "orden de agenda": "reservas simultáneas, anteriores o sin separación",
+    "tercera franja": "máximo de dos oportunidades",
+    "franja terminada": "fuera de la franja de apertura",
+    "otro control tras entrega": "control ya consumido"
+  },
+  "consumo": {
+    "vigente": {
+      "acción": "medir",
+      "entradas": 1,
+      "delta_ns": 119999999999
+    },
+    "límite": {
+      "acción": "caducada",
+      "entradas": 0,
+      "delta_ns": 120000000000
+    },
+    "caducado": {
+      "acción": "caducada",
+      "entradas": 0,
+      "delta_ns": 120000000001
+    },
+    "cambio al entrar": {
+      "acción": "caducada",
+      "entradas": 0,
+      "delta_ns": 120000000000
+    }
+  },
+  "cierres": {
+    "caducidad": "d48d02791cede4431043f342888468c833044be88b5be8e5c050813a141d5614",
+    "presión": "fb552b7dba33b482972005c44bc40b47536a22042cc1aee625d26d570a165b66",
+    "bloqueo": true,
+    "escritor": "exclusivo"
+  },
+  "entrega": {
+    "control": "983df4daf037a90af8f49c54494a809429319d095acdb1899bd5289c450cbc21",
+    "resultado": "presión persistente",
+    "selecciones_ficticias": 4,
+    "clave_ejecutable": null,
+    "origen": "copia con datos simulados"
+  }
+}
