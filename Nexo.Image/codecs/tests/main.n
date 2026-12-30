@@ -1,3 +1,5 @@
+mod promises;
+mod policy;
 mod boundaries;
 use std.cli;
 mod corpus;
@@ -110,6 +112,11 @@ fn TestWrite() -> Result<(), codecs.Error> {
 }
 
 fn Main() -> Result<(), codecs.Error> {
+    if cli.Get(0).Or("") == "policy" {
+        policy.Check();
+        promises.TestPromises();
+        return Ok(());
+    }
     if cli.Get(0).Or("") == "bounds" {
         boundaries.Check();
         return Ok(());

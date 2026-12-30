@@ -107,6 +107,7 @@ def main():
     for key,group in mutation.groups(batch,qoi):
         summary[key] = check(group,root/(key+'.bin'),exe)
     subprocess.run([exe,'bounds'],check=True,timeout=90)
+    subprocess.run([exe,'policy'],check=True,timeout=90)
     approved = json.loads((HERE/'corpus.json').read_text())
     assert summary == approved, (summary,approved)
     print(json.dumps(summary,indent=2))
