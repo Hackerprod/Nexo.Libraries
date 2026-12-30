@@ -1,0 +1,93 @@
+// El constructor añade Wide y Failed de guard.n.in antes de estas funciones.
+fn Read(bytes: move Bytes) -> Result<data.Batch, data.Error> {
+    let fields = [data.Field("id", data.Kind.Int, false), data.Field("v", data.Kind.Text, true)];
+    var csv = data.NewCsv(fields, [], [], data.Options(false, 44, Some("NA"), true), data.DefaultLimits())?;
+    var input = move bytes;
+    let step = edit csv.Feed(input)?;
+    AssertEq(step.Consumed, input.Len());
+    test.Check(step.Block.IsNone());
+    for i in 0..<input.Len() {
+        input[i] = 255;
+    }
+    match edit csv.Finish()? {
+        Some(move block) => {
+            return Ok(move block);
+        },
+        None => {
+            Fail("Faltan las filas de la prueba.");
+        }
+    }
+}
+
+fn Limits(block: view data.Batch) -> Result<(), data.Error> {
+    // La fila 1 contiene cuatro comillas, diez bytes tras escapar, más el LF.
+    let defaults = data.DefaultLimits();
+    let options = data.Options(false, 44, Some("NA"), true);
+    let one = block.Select(["v"], [data.Predicate("id", data.Op.Eq, data.Value.Int(1))], defaults)?;
+    AssertEq(one.Len(), 1);
+    for field in 8..=11 {
+        for record in 8..=11 {
+            for output in 8..=11 {
+                var l = defaults;
+                l.MaxFieldBytes = field;
+                l.MaxRecordBytes = record;
+                l.MaxOutputBytes = output;
+                let result = data.EncodeCsv(one, options, false, l);
+                if field >= 10 and record >= 10 and output >= 11 {
+                    var expected = "\"".Repeat(10).ToBytes();
+                    edit expected.Push(10);
+                    AssertEq(test.Value(move result), expected);
+                } else {
+                    var code = data.Code.OutputLimit;
+                    var n = output;
+                    if record < 10 and record <= n {
+                        code = data.Code.RecordLimit;
+                        n = record;
+                    }
+                    if field < 10 and field <= n {
+                        code = data.Code.FieldLimit;
+                        n = field;
+                    }
+                    AssertEq(Failed(move result), data.Error(code, "Se excedió el límite.", None, None, None, None, None, Some(n)));
+                }
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn Send(bytes: view Bytes) {
+    test.Value(console.Print("{bytes.Len()} "));
+    test.Value(console.WriteBytes(bytes));
+}
+
+fn Main() -> Result<(), data.Error> {
+    Wide(64)?;
+    Wide(65)?;
+    if cli.Get(0).IsSome() {
+        Wide(1024)?;
+    }
+    let block = Read(test.Value(fs.ReadBytes("rows.csv")))?;
+    Limits(block)?;
+    let l = data.DefaultLimits();
+    let separators: List<U8> = [44, 59, 9, 124];
+    for s in separators {
+        for token in ["NA", "", "á"] {
+            let options = data.Options(false, s, Some(token), true);
+            Send(data.EncodeCsv(block, options, true, l)?);
+        }
+    }
+    let opts = data.Options(false, 44, Some("NA"), true);
+    let ops = [data.Op.Eq, data.Op.Ne, data.Op.Lt, data.Op.Le, data.Op.Gt, data.Op.Ge, data.Op.IsNull, data.Op.IsNotNull];
+    for i in 1..=16 {
+        let literal = (block.Text(i, 1)?).Or("");
+        for k in 0..<ops.Len() {
+            let value = if k >= 6 then data.Value.Null else data.Value.Text(literal);
+            let filter = [data.Predicate("v", ops[k], value)];
+            let selected = block.Select(["v", "id"], filter, l)?;
+            Send(data.EncodeCsv(selected, opts, true, l)?);
+        }
+    }
+    test.Value(console.Flush());
+    return Ok(());
+}

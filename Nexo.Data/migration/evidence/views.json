@@ -1,0 +1,266 @@
+{
+  "start": "2026-12-30T09:05:56.076266+00:00",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "tools": {
+    "check_views.py": {
+      "bytes": 6480,
+      "sha256": "84b30f0db757b9e9be206c6734082ffc5837c2792eb0228011a880b0fcb48cd0"
+    },
+    "guard.n.in": {
+      "bytes": 2158,
+      "sha256": "abc853e9547c8ac0a583850dd66f1eab28d229dec2d07659aa5c3dd7059dcfa3"
+    },
+    "views.n.in": {
+      "bytes": 3584,
+      "sha256": "11c4e394fdda6b5f7fa6043b2c7ccc03e77765e1ac018b6ef8052695ff9997c2"
+    }
+  },
+  "client": {
+    "bytes": 5586,
+    "sha256": "5a62b431f423099607a59df18513e9181f010d37bd2f9634a3db93497b31ec0b"
+  },
+  "manifest": {
+    "bytes": 128,
+    "sha256": "06cdd22bf342a6fd6944500f158220fbd1171685b874560aa46fdd73b88dc9da"
+  },
+  "A": {
+    "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+    "tree": "cb92ce787561a6ccf45d95bda7c4d96c670fcbd1",
+    "sources": {
+      "data.n": {
+        "bytes": 10636,
+        "sha256": "1e37549c8b51957f528ca8fc26fe9194c570bb7ae338c9e8e323d86e4afaa802"
+      },
+      "engine.n": {
+        "bytes": 840,
+        "sha256": "1f89fba905b2d89036a1aaf6de889be737569ec767dc861c08b4e22aaf65dc28"
+      },
+      "engine/csv.n": {
+        "bytes": 21143,
+        "sha256": "9813b70301b4a32cfd574ad51b715baeb93cab344cde22d3fe181ba72072f004"
+      },
+      "engine/groups.n": {
+        "bytes": 7305,
+        "sha256": "338bededbb018b0663ea8c2c5a1b3f2aed0ff20e8b70c0c2aa7e001d1fffce2c"
+      },
+      "engine/plan.n": {
+        "bytes": 9585,
+        "sha256": "8037238e6572aaf6b76f38d028331cc739e3e5819eeb61567819159a11c74a4c"
+      },
+      "engine/sort.n": {
+        "bytes": 14748,
+        "sha256": "a6baaca29fc178de633846b5da622ca7421b99c2124575f22736b8cf6b090a6b"
+      },
+      "engine/table.n": {
+        "bytes": 5756,
+        "sha256": "102bd175c297d743ed3215c493bc0a412c3a6010750430262ffd85e3a80c481f"
+      },
+      "engine/writer.n": {
+        "bytes": 4134,
+        "sha256": "b883d5b3939ce075c67ba932ebf8f981b0db692e829adbc6d8373e9581346562"
+      },
+      "nexo.toml": {
+        "bytes": 58,
+        "sha256": "c9868c26274daa98e859a1c3c6c39c8d84df380cdac8b07446b9f84dee0b8e78"
+      }
+    },
+    "build": [
+      [
+        "nexo",
+        "lock"
+      ],
+      [
+        "nexo",
+        "check"
+      ],
+      [
+        "nexo",
+        "build",
+        "--no-hot",
+        "-o",
+        "views"
+      ]
+    ],
+    "lock": {
+      "bytes": 261,
+      "sha256": "927425bf03d703cc3872a28aef29f760502ab2e4cb4d41296e31ae110fdfdf21"
+    },
+    "executable": {
+      "bytes": 205256,
+      "sha256": "f9aa667cde81a4552b5f0d8d2c4dde6ea36e4d4bbc1546eac316fecae0d4a517"
+    },
+    "samples": {
+      "run": {
+        "rows": 23,
+        "input": {
+          "bytes": 563,
+          "sha256": "537f7108e4bf00611ee0deaeee37cfaa69b6f73ab6138df289884e47882ea724"
+        },
+        "output": {
+          "bytes": 41470,
+          "sha256": "76fc6e0c047e826b88fa02ec8b14a565682b2763b9ea474dc49e3c212c092e6b"
+        },
+        "queries": 140,
+        "cmd": [
+          "nexo",
+          "run",
+          "--no-hot"
+        ],
+        "quotas": 64,
+        "widths": [
+          64,
+          65
+        ]
+      },
+      "exe": {
+        "rows": 1913,
+        "input": {
+          "bytes": 32528,
+          "sha256": "463c17ade5b0f074a4e8152fce90cdfb10b49d38a5869f0d7d785137de860d7a"
+        },
+        "output": {
+          "bytes": 2392368,
+          "sha256": "d65c58e8cc0d87239cdc8e9907baa9e28832c31d83bb935a023b3cc7578fdc88"
+        },
+        "queries": 140,
+        "cmd": [
+          "./views",
+          "wide"
+        ],
+        "quotas": 64,
+        "widths": [
+          64,
+          65,
+          1024
+        ]
+      }
+    }
+  },
+  "B": {
+    "package": "703e05f07d6b962d577e8cf5cb0ac57ea0eab628",
+    "tree": "789113235a347bba306fda57dcec1c1433ca0509",
+    "sources": {
+      "data.n": {
+        "bytes": 10636,
+        "sha256": "1e37549c8b51957f528ca8fc26fe9194c570bb7ae338c9e8e323d86e4afaa802"
+      },
+      "engine.n": {
+        "bytes": 840,
+        "sha256": "1f89fba905b2d89036a1aaf6de889be737569ec767dc861c08b4e22aaf65dc28"
+      },
+      "engine/csv.n": {
+        "bytes": 21143,
+        "sha256": "9813b70301b4a32cfd574ad51b715baeb93cab344cde22d3fe181ba72072f004"
+      },
+      "engine/groups.n": {
+        "bytes": 7305,
+        "sha256": "338bededbb018b0663ea8c2c5a1b3f2aed0ff20e8b70c0c2aa7e001d1fffce2c"
+      },
+      "engine/plan.n": {
+        "bytes": 10954,
+        "sha256": "1583fda3a542f07cdcf0f2ba1c0bbe1fc09816d0587046ab19f306e19efbae58"
+      },
+      "engine/sort.n": {
+        "bytes": 14748,
+        "sha256": "a6baaca29fc178de633846b5da622ca7421b99c2124575f22736b8cf6b090a6b"
+      },
+      "engine/table.n": {
+        "bytes": 6209,
+        "sha256": "1d59a846baa55fc127c2d82fc35e35c936cedffb5fdc8bbfa8a5e9b27bcda00d"
+      },
+      "engine/writer.n": {
+        "bytes": 5851,
+        "sha256": "e2d792a0cef8fb34a42a0424b158f9a0240091f24c763a8cff4ead7ae1348e48"
+      },
+      "nexo.toml": {
+        "bytes": 58,
+        "sha256": "c9868c26274daa98e859a1c3c6c39c8d84df380cdac8b07446b9f84dee0b8e78"
+      }
+    },
+    "build": [
+      [
+        "nexo",
+        "lock"
+      ],
+      [
+        "nexo",
+        "check"
+      ],
+      [
+        "nexo",
+        "build",
+        "--no-hot",
+        "-o",
+        "views"
+      ]
+    ],
+    "lock": {
+      "bytes": 261,
+      "sha256": "a95df15fe3e497993ca131be0f5c90b782e1e49af3d8deb6c03d913615779da1"
+    },
+    "executable": {
+      "bytes": 226624,
+      "sha256": "d82cdee7344e60e55d800d670bfaae2c12d5e3aa61e563bdca3c120593c970f6"
+    },
+    "samples": {
+      "run": {
+        "rows": 23,
+        "input": {
+          "bytes": 563,
+          "sha256": "537f7108e4bf00611ee0deaeee37cfaa69b6f73ab6138df289884e47882ea724"
+        },
+        "output": {
+          "bytes": 41470,
+          "sha256": "76fc6e0c047e826b88fa02ec8b14a565682b2763b9ea474dc49e3c212c092e6b"
+        },
+        "queries": 140,
+        "cmd": [
+          "nexo",
+          "run",
+          "--no-hot"
+        ],
+        "quotas": 64,
+        "widths": [
+          64,
+          65
+        ]
+      },
+      "exe": {
+        "rows": 1913,
+        "input": {
+          "bytes": 32528,
+          "sha256": "463c17ade5b0f074a4e8152fce90cdfb10b49d38a5869f0d7d785137de860d7a"
+        },
+        "output": {
+          "bytes": 2392368,
+          "sha256": "d65c58e8cc0d87239cdc8e9907baa9e28832c31d83bb935a023b3cc7578fdc88"
+        },
+        "queries": 140,
+        "cmd": [
+          "./views",
+          "wide"
+        ],
+        "quotas": 64,
+        "widths": [
+          64,
+          65,
+          1024
+        ]
+      }
+    }
+  },
+  "end": "2026-12-30T09:06:44.765200+00:00"
+}

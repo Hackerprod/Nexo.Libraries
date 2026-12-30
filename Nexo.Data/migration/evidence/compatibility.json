@@ -1,0 +1,213 @@
+{
+  "candidate": "703e05f07d6b962d577e8cf5cb0ac57ea0eab628",
+  "tree": "789113235a347bba306fda57dcec1c1433ca0509",
+  "start": "2026-12-30T09:07:33.233992+00:00",
+  "source": {
+    "check_compatibility.py": {
+      "bytes": 4451,
+      "sha256": "366ccf524e041d01af697539cff6f1bee854b84c8525d19b531a6f8f7d55e1d2"
+    }
+  },
+  "locks": {
+    "examples/consumer": {
+      "previous": {
+        "bytes": 254,
+        "sha256": "576ef580fc503c51b0c6b0b08fed163086a9e9f237b47ce54c0a83d8a427102b"
+      },
+      "orders": [
+        {
+          "cmd": [
+            "nexo",
+            "lock",
+            "--check"
+          ],
+          "status": 1,
+          "stdout": "data 0.1.0: su código ha cambiado\n",
+          "stderr": ""
+        },
+        {
+          "cmd": [
+            "nexo",
+            "lock"
+          ],
+          "status": 0,
+          "stdout": "data 0.1.0: su código ha cambiado\n",
+          "stderr": ""
+        },
+        {
+          "cmd": [
+            "nexo",
+            "lock",
+            "--check"
+          ],
+          "status": 0,
+          "stdout": "todo está como en nexo.lock\n",
+          "stderr": ""
+        }
+      ],
+      "current": {
+        "bytes": 254,
+        "sha256": "d5e972a92058573877ff9a1969ea9788ed6d83e29514b0990e2f3b95ac26ca21"
+      }
+    },
+    "bench": {
+      "previous": {
+        "bytes": 251,
+        "sha256": "0e9b5e281436cf8bc823fcdc8e0a8780c2310a0ca99fc1ab591b9999a6a17f75"
+      },
+      "orders": [
+        {
+          "cmd": [
+            "nexo",
+            "lock",
+            "--check"
+          ],
+          "status": 1,
+          "stdout": "data 0.1.0: su código ha cambiado\n",
+          "stderr": ""
+        },
+        {
+          "cmd": [
+            "nexo",
+            "lock"
+          ],
+          "status": 0,
+          "stdout": "data 0.1.0: su código ha cambiado\n",
+          "stderr": ""
+        },
+        {
+          "cmd": [
+            "nexo",
+            "lock",
+            "--check"
+          ],
+          "status": 0,
+          "stdout": "todo está como en nexo.lock\n",
+          "stderr": ""
+        }
+      ],
+      "current": {
+        "bytes": 251,
+        "sha256": "485f49aba3be90d6ef42c620e90431f2bda373c460e8ce82b72231db3b4652ba"
+      }
+    }
+  },
+  "A": {
+    "compiler": {
+      "revision": "4badaa41d921902731fe644de9a8f8d27aefe680",
+      "executable": {
+        "bytes": 56108872,
+        "sha256": "42b99e4ad49159a7bf0f28cb6f775b11408a05d7eed3b063744931e225f43ea0"
+      },
+      "version": "nexo 0.9.0",
+      "tree": "90e06ab0d775e1c4d2337edf5f94872eaf4e8a77"
+    },
+    "projects": {
+      ".": {
+        "cmd": [
+          "nexo",
+          "check",
+          "--json"
+        ],
+        "status": 0,
+        "diagnostics": []
+      },
+      "examples/consumer": {
+        "cmd": [
+          "nexo",
+          "check",
+          "--json"
+        ],
+        "status": 1,
+        "diagnostics": [
+          {
+            "code": "NX-E0101",
+            "message": "`std.console` no tiene `WriteBytes`",
+            "help": "tiene: Ask, ErrorIsTerminal, InputIsTerminal, OutputIsTerminal, Print, PrintError, Println, ReadBytes, ReadLine",
+            "file": "main.n",
+            "line": 112,
+            "column": 13,
+            "start": 3968,
+            "end": 3978
+          },
+          {
+            "code": "NX-E0101",
+            "message": "`std.console` no tiene `Flush`",
+            "help": "tiene: Ask, ErrorIsTerminal, InputIsTerminal, OutputIsTerminal, Print, PrintError, Println, ReadBytes, ReadLine",
+            "file": "main.n",
+            "line": 113,
+            "column": 20,
+            "start": 4008,
+            "end": 4013
+          }
+        ]
+      },
+      "bench": {
+        "cmd": [
+          "nexo",
+          "check",
+          "--json"
+        ],
+        "status": 1,
+        "diagnostics": [
+          {
+            "code": "NX-E0101",
+            "message": "`std.fs` no tiene `Writer`",
+            "help": "tiene: AppendBytes, AppendText, CopyRights, CreateDir, Delete, DeleteDir, Exists, IsDir, ListDir, Modified, OpenRead, Path, ReadBytes, ReadLines, ReadText, Reader, RealPath, Rename, Size, WriteBytes, WriteLines, WriteText",
+            "file": "main.n",
+            "line": 180,
+            "column": 33,
+            "start": 6122,
+            "end": 6128
+          }
+        ]
+      }
+    }
+  },
+  "B": {
+    "compiler": {
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "executable": {
+        "bytes": 58351008,
+        "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+      },
+      "version": "nexo 0.9.0",
+      "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+      "details": {
+        "version": "0.9.0",
+        "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+        "dirty": false
+      }
+    },
+    "projects": {
+      ".": {
+        "cmd": [
+          "nexo",
+          "check",
+          "--json"
+        ],
+        "status": 0,
+        "diagnostics": []
+      },
+      "examples/consumer": {
+        "cmd": [
+          "nexo",
+          "check",
+          "--json"
+        ],
+        "status": 0,
+        "diagnostics": []
+      },
+      "bench": {
+        "cmd": [
+          "nexo",
+          "check",
+          "--json"
+        ],
+        "status": 0,
+        "diagnostics": []
+      }
+    }
+  },
+  "end": "2026-12-30T09:07:37.021638+00:00"
+}
