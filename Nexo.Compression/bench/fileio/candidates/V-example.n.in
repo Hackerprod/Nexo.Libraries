@@ -1,0 +1,124 @@
+// Ejemplo de descompresión de archivos por partes en un directorio propio.
+// La salida solo se publica al confirmar fin, integridad y todos los miembros.
+
+use std.app;
+use std.cli;
+use std.core;
+use std.fs;
+use std.test;
+use compression;
+use compression.Format;
+use compression.Mode;
+use compression.Status;
+
+struct Summary {
+    bytes: I64;
+    crc: U32;
+}
+
+fn CodecError(issue: move compression.Error) -> I64 {
+    return app.Fail("códec {issue.Kind}, byte {issue.Byte}, bit {issue.Bit}, miembro {issue.Member}");
+}
+
+fn Save(path: view String, dst: view Bytes, count: view I64) -> Result<(), I64> {
+    if count > 0 {
+        return fs.AppendBytes(path, dst[0..<count]);
+    }
+    return Ok(());
+}
+
+fn Stream(format: view Format, src: view String, tmp: view String) -> Result<Summary, I64> {
+    var file = fs.OpenRead(src)?;
+    var state = compression.NewDecoder(format, Mode.Whole, compression.DefaultLimits()).MapErr(CodecError)?;
+    var part: Bytes = [];
+    var dst = core.FillList(U8(0), 65536);
+    var result = Summary(0, 0);
+    var read = true;
+    var pos = 0;
+    var size = 0;
+    while true {
+        if read {
+            size = edit file.Read(edit part, 65536)?;
+            pos = 0;
+        }
+        let step = if size == 0 then (edit state.Finish(edit dst)).MapErr(CodecError)? else (edit state.Feed(part[pos..<size], edit dst)).MapErr(CodecError)?;
+        pos += step.Consumed;
+        result.bytes += step.Written;
+        result.crc = compression.Crc32(dst[0..<step.Written], result.crc);
+        Save(tmp, dst, step.Written)?;
+        if step.Status == Status.End {
+            return Ok(result);
+        }
+        read = step.Status == Status.NeedInput;
+    }
+    return Ok(result);
+}
+
+fn Extract(format: view Format, src: view String, dst: view String) -> Result<Summary, I64> {
+    let tmp = "{dst}.part";
+    if fs.Exists(dst) or fs.Exists(tmp) {
+        return Err(app.Fail("el destino o su temporal ya existen"));
+    }
+    let empty: Bytes = [];
+    fs.WriteBytes(tmp, empty)?;
+    match Stream(format, src, tmp) {
+        Err(issue) => {
+            let _ = fs.Delete(tmp);
+            return Err(issue);
+        },
+        Ok(result) => {
+            match fs.Rename(tmp, dst) {
+                Err(issue) => {
+                    let _ = fs.Delete(tmp);
+                    return Err(issue);
+                },
+                Ok(_) => {
+                    return Ok(result);
+                }
+            }
+        }
+    }
+}
+
+fn Main() -> Result<(), I64> {
+    let args = cli.Args();
+    if Len(args) != 3 {
+        return Err(app.Fail("uso del ejemplo: consumer raw|zlib|gzip entrada salida"));
+    }
+    let format = match args[0] {
+        "raw" => {
+            value: Format.Raw;
+        },
+        "zlib" => {
+            value: Format.Zlib;
+        },
+        "gzip" => {
+            value: Format.Gzip;
+        },
+        _ => {
+            return Err(app.Fail("formato desconocido"));
+        }
+    };
+    let summary = Extract(format, args[1], args[2])?;
+    Print("bytes={summary.bytes} crc32={summary.crc}");
+    return Ok(());
+}
+
+fn TestPublish() -> Result<(), I64> {
+    let base = test.TempDir();
+    let src = "{base}/entrada";
+    let dst = "{base}/salida";
+    let data: Bytes = [120, 1, 115, 4, 0, 0, 66, 0, 66];
+    fs.WriteBytes(src, data)?;
+    let summary = Extract(Format.Zlib, src, dst)?;
+    AssertEq(summary.bytes, 1);
+    AssertEq(summary.crc, U32(3554254475));
+    let expected: Bytes = [65];
+    AssertEq(fs.ReadBytes(dst)?, expected);
+    test.Check(Extract(Format.Zlib, src, dst).IsErr());
+    fs.Delete(dst)?;
+    fs.WriteBytes(src, data[0..<8])?;
+    test.Check(Extract(Format.Zlib, src, dst).IsErr());
+    test.Check(not fs.Exists(dst) and not fs.Exists("{dst}.part"));
+    return Ok(());
+}

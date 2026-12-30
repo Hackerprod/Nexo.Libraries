@@ -1,0 +1,262 @@
+// Trabajador del banco. La entrada y la salida son archivos del directorio
+// temporal asignado a esta ejecución. El reloj cubre una operación entera.
+
+use std.cli;
+use std.core;
+use std.fs;
+use std.parse;
+use std.test;
+use std.time;
+use compression;
+use compression.Format;
+use compression.Status;
+use compression.Strategy;
+use compression.Step;
+
+@derive(PartialEq)
+enum Mode {
+    Own,
+    Pre,
+    Flow,
+    File,
+    Sink
+}
+
+struct Task {
+    mode: Mode;
+    encode: Bool;
+    format: Format;
+    strategy: Strategy;
+    chunk: I64;
+    repeats: I64;
+    expected: I64;
+    target: I64;
+}
+
+struct Counts {
+    read: I64;
+    made: I64;
+    hash: U32;
+    opens: I64;
+    copies: I64;
+    copied: I64;
+}
+
+fn Zero() -> Counts {
+    return Counts(0, 0, 2166136261, 0, 0, 0);
+}
+
+fn Digest(bytes: view Slice<U8>, seed: view U32) -> U32 with no_alloc, no_block, no_io, no_suspend {
+    var word = seed;
+    for b in bytes {
+        word = word.BitXor(U32(b)).WrappingMul(16777619);
+    }
+    return word;
+}
+
+trait Codec {
+    fn Pass(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Step;
+}
+
+impl Codec for compression.Encoder {
+    fn Pass(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Step {
+        return test.Value(if eof then edit self.Finish(edit dst) else edit self.Feed(src, edit dst));
+    }
+}
+
+impl Codec for compression.Decoder {
+    fn Pass(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Step {
+        return test.Value(if eof then edit self.Finish(edit dst) else edit self.Feed(src, edit dst));
+    }
+}
+
+fn Part<T: Codec>(state: edit T, cfg: view Task, eof: view Bool, src: view Slice<U8>, dst: edit Bytes, stats: edit Counts, target: edit Option<fs.Writer>) {
+    var at = 0;
+    while true {
+        let start = if cfg.mode == Mode.Pre then stats.made else 0;
+        let step = edit state.Pass(eof, src[at..<Len(src)], edit dst[start..<Len(dst)]);
+        at += step.Consumed;
+        stats.read += step.Consumed;
+        stats.made += step.Written;
+        if cfg.mode == Mode.Flow {
+            stats.hash = Digest(dst[0..<step.Written], stats.hash);
+        }
+        if cfg.mode == Mode.File or (cfg.mode == Mode.Flow and cfg.target == 0) {
+            if step.Written > 0 {
+                match edit target {
+                    Some(edit writer) => {
+                        test.Value(edit writer.Write(dst[0..<step.Written]));
+                    },
+                    None => {
+                        Fail("falta el escritor del banco");
+                    }
+                }
+            }
+        }
+        if step.Status != Status.NeedOutput {
+            AssertEq(at, Len(src));
+            AssertEq(step.Status == Status.End, eof);
+            return;
+        }
+    }
+}
+
+fn Pump<T: Codec>(state: edit T, cfg: view Task, src: view Bytes, dst: edit Bytes, part: edit Bytes) -> Counts {
+    var stats = Zero();
+    var target: Option<fs.Writer> = None;
+    if cfg.mode == Mode.File or (cfg.mode == Mode.Flow and cfg.target == 0) {
+        target = Some(test.Value(fs.OpenWrite("output")));
+        stats.opens = 1;
+    }
+    if cfg.mode == Mode.File {
+        var file = test.Value(fs.OpenRead("input"));
+        stats.opens += 1;
+        while test.Value(edit file.Read(edit part, cfg.chunk)) > 0 {
+            Part(edit state, cfg, false, part, edit dst, edit stats, edit target);
+        }
+    } else if cfg.mode == Mode.Pre {
+        Part(edit state, cfg, false, src, edit dst, edit stats, edit target);
+    } else {
+        for _ in 0..<cfg.repeats {
+            var at = 0;
+            while at < Len(src) {
+                let end = if Len(src) - at > cfg.chunk then at + cfg.chunk else Len(src);
+                Part(edit state, cfg, false, src[at..<end], edit dst, edit stats, edit target);
+                at = end;
+            }
+        }
+    }
+    Part(edit state, cfg, true, src[0..<0], edit dst, edit stats, edit target);
+    match move target {
+        Some(move writer) => {
+            test.Value(move writer.Finish());
+        },
+        None => {}
+    }
+    return stats;
+}
+
+fn Work(cfg: view Task, src: view Bytes, dst: edit Bytes, part: edit Bytes) -> Counts {
+    if cfg.mode == Mode.Sink {
+        var stats = Zero();
+        var at = 0;
+        while at < Len(src) {
+            let end = if Len(src) - at > cfg.chunk then at + cfg.chunk else Len(src);
+            stats.hash = Digest(src[at..<end], stats.hash);
+            at = end;
+        }
+        stats.read = at;
+        stats.made = at;
+        return stats;
+    }
+    let limits = compression.Limits(536870912, 536870912, 65536, 1024, 131072);
+    if cfg.encode {
+        var encoder = test.Value(compression.NewEncoder(cfg.format, cfg.strategy, limits));
+        return Pump(edit encoder, cfg, src, edit dst, edit part);
+    }
+    var decoder = test.Value(compression.NewDecoder(cfg.format, compression.Mode.Whole, limits));
+    return Pump(edit decoder, cfg, src, edit dst, edit part);
+}
+
+fn Own(cfg: view Task, src: view Bytes) -> Bytes {
+    let limits = compression.DefaultLimits();
+    if cfg.encode {
+        return test.Value(compression.Encode(cfg.format, src, cfg.strategy, limits));
+    }
+    return test.Value(compression.Decode(cfg.format, src, limits));
+}
+
+fn Run(cfg: view Task) {
+    var src: Bytes = [];
+    if cfg.mode != Mode.File {
+        src = test.Value(fs.ReadBytes("input"));
+    }
+    let size = if cfg.mode == Mode.Pre then cfg.expected + 1 else if cfg.mode == Mode.Flow or cfg.mode == Mode.File then cfg.chunk else 0;
+    var dst = core.FillList(U8(161), size);
+    var part: Bytes = [];
+    if cfg.mode == Mode.File {
+        part = core.FillList(U8(162), cfg.chunk);
+    }
+    var calls = 0;
+    var elapsed = 0;
+    var stats = Zero();
+    var probe: U32 = 0;
+    if cfg.target < 0 {
+        Print("0 0 {Len(src)} {Len(dst)} 0 0 0 0 {Len(part)}");
+        return;
+    }
+    while true {
+        if cfg.mode == Mode.Own {
+            let before = time.Ticks();
+            let data = Own(cfg, src);
+            elapsed += time.Ticks() - before;
+            stats.read = Len(src);
+            stats.made = Len(data);
+            if Len(data) != 0 {
+                probe = probe.WrappingAdd(U32(data[calls % Len(data)]));
+            }
+            if elapsed >= cfg.target {
+                stats.hash = Digest(data, stats.hash);
+                if cfg.target == 0 {
+                    test.Value(fs.WriteBytes("output", data));
+                }
+            }
+        } else {
+            let before = time.Ticks();
+            stats = Work(cfg, src, edit dst, edit part);
+            elapsed += time.Ticks() - before;
+            if cfg.mode == Mode.Pre {
+                if stats.made != 0 {
+                    probe = probe.WrappingAdd(U32(dst[calls % stats.made]));
+                }
+                if elapsed >= cfg.target {
+                    stats.hash = Digest(dst[0..<stats.made], stats.hash);
+                    if cfg.target == 0 {
+                        test.Value(fs.WriteBytes("output", dst[0..<stats.made]));
+                    }
+                }
+            }
+        }
+        if cfg.target > 0 {
+            AssertEq(stats.made, cfg.expected);
+        }
+        calls += 1;
+        if elapsed >= cfg.target {
+            break;
+        }
+    }
+    Print("{elapsed} {calls} {stats.read} {stats.made} {stats.hash} {stats.opens} {stats.copies} {stats.copied} {probe}");
+}
+
+fn Main() -> Result<(), I64> {
+    let args = cli.Args();
+    let mode = match args[0] {
+        "own" => {
+            value: Mode.Own;
+        },
+        "pre" => {
+            value: Mode.Pre;
+        },
+        "flow" => {
+            value: Mode.Flow;
+        },
+        "file" => {
+            value: Mode.File;
+        },
+        "sink" => {
+            value: Mode.Sink;
+        },
+        _ => {
+            Fail("modo del banco");
+        }
+    };
+    let format = if args[2] == "0" then Format.Raw else if args[2] == "1" then Format.Zlib else Format.Gzip;
+    let strategy = if args[3] == "0" then Strategy.Store else Strategy.Fast;
+    Run(Task(mode, args[1] == "1", format, strategy, parse.I64(args[4])?, parse.I64(args[5])?, parse.I64(args[6])?, parse.I64(args[7])?));
+    return Ok(());
+}
+
+fn TestSink() {
+    let data = "hello".ToBytes();
+    AssertEq(Digest(data, 2166136261), U32(1335831723));
+}
