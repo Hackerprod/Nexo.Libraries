@@ -1,0 +1,6128 @@
+{
+  "start": "2026-12-30T09:02:50.067120+00:00",
+  "side": "A",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "tree": "cb92ce787561a6ccf45d95bda7c4d96c670fcbd1",
+  "files": {
+    ".gitignore": {
+      "bytes": 47,
+      "sha256": "bad4db81cd40e79d6e6b16d26c27ccbf045842387e9e7e8875186a0d15756df6"
+    },
+    "README.md": {
+      "bytes": 8789,
+      "sha256": "644af0fb908c4420e449f2d0ad1a9e7ce1900eaf8d63531f62fd226ed74f5553"
+    },
+    "bench/adapt.py": {
+      "bytes": 3674,
+      "sha256": "26742a8d1c73be81ea09c6c7f71a3991be642f03571bdca2573591fe912c2e99"
+    },
+    "bench/adapter.n.in": {
+      "bytes": 3622,
+      "sha256": "ab20f2083d026f567c5f805141a1b00eb10942225d6f48c056978bf76b997390"
+    },
+    "bench/baseline.json": {
+      "bytes": 3809,
+      "sha256": "eb1a9567e084d6bb37f2788b900e38bdb75d90ed461c4b0e69446187362ff64b"
+    },
+    "bench/baseline.py": {
+      "bytes": 720,
+      "sha256": "174a5dad49602bd3ec2d6fc86caedda198dc82e6876132b965fa5c0842aaecde"
+    },
+    "bench/fixtures.py": {
+      "bytes": 6548,
+      "sha256": "82c2fba76b0a07a87ef3bc8ab83bd56c13d0f1bf98bba09fad81824492c8e76b"
+    },
+    "bench/launch.py": {
+      "bytes": 3913,
+      "sha256": "03faaa03fb45a80a365d1cd1f175dfbceae0f53ef12e4b878746985f5c5d2dc8"
+    },
+    "bench/main.n": {
+      "bytes": 14113,
+      "sha256": "eef84e3bb31345089cc23c3523dff13c6b4cf503baf00eaf640161e1f3087098"
+    },
+    "bench/nexo.lock": {
+      "bytes": 251,
+      "sha256": "0e9b5e281436cf8bc823fcdc8e0a8780c2310a0ca99fc1ab591b9999a6a17f75"
+    },
+    "bench/nexo.toml": {
+      "bytes": 102,
+      "sha256": "8eaf645e4b9e74589819c67b6de6e99c38281ce541d6b31005a58d7f10cfa97a"
+    },
+    "bench/oracle.py": {
+      "bytes": 6938,
+      "sha256": "142b1ea9af113d2ab4db2eb0a6359b68a2d9fb9a530c99ded19947ecd01b27f9"
+    },
+    "bench/reference.py": {
+      "bytes": 9622,
+      "sha256": "10216a66036afc14355b9097a79f77dc2dae5a390440c59304e5c9c8c0a91aaf"
+    },
+    "bench/requirements.txt": {
+      "bytes": 71,
+      "sha256": "3177ea72e0002930dade6e09f5784ad911e85061383529ec0c88f8b46045154c"
+    },
+    "bench/results/csv-6400.json": {
+      "bytes": 56201,
+      "sha256": "d9d51e62b36afd034d69261b94901745b315331db7efaa260bf2795ca87c5149"
+    },
+    "bench/results/csv-640000.json": {
+      "bytes": 82923,
+      "sha256": "87859948f577a2eece8e263ba947e4d38f80254306a846f0df5ee21bee80c431"
+    },
+    "bench/results/csv-6400000.json": {
+      "bytes": 115488,
+      "sha256": "790a1cef571ebbc05f3c502cdbd1b14304e2e48ae5c1aa8fac09354553254493"
+    },
+    "bench/results/dialect.json": {
+      "bytes": 404,
+      "sha256": "fb32675a2e37a129953a3e58b71e34dd29bed1a0caeb1ba2608fcdb4b06f9c63"
+    },
+    "bench/results/mixed-6400.json": {
+      "bytes": 41820,
+      "sha256": "2494b47ea35aff8ca26b8b8d4f4c9e15fdfd3b1dfc270bb2e0433360907f8ed5"
+    },
+    "bench/results/mixed-6400000.json": {
+      "bytes": 50724,
+      "sha256": "e51fa8740fb8d751d70d0666774161bb955851766166a322731b97d520119b90"
+    },
+    "bench/results/parallel-errors.json": {
+      "bytes": 361,
+      "sha256": "5ace299a16448324107c2dd2b3c70b355748c50df61e205c30a410812ee8166f"
+    },
+    "bench/results/profile-csv.json": {
+      "bytes": 61536,
+      "sha256": "44e24840aa81a794605afdfb6b914d03b4445e6c20641596650617ecec0ee0cb"
+    },
+    "bench/results/profile-mixed.json": {
+      "bytes": 11315,
+      "sha256": "722a10ea7ca59b5bcf4b5669dc089286c55a6935578155edaaa70ac202631b9b"
+    },
+    "bench/results/reanudacion-csv.txt": {
+      "bytes": 2400,
+      "sha256": "a8e877f90cd18d2b061c60e23c2491c59bd1e0a5d59e36424afbd36fb6628daa"
+    },
+    "bench/results/reserve.json": {
+      "bytes": 1215,
+      "sha256": "dfe9550b045fa0caa2d5b67ec25b5a72836c8550716280a9367bbdc43e54b24c"
+    },
+    "bench/results/resources.json": {
+      "bytes": 2561,
+      "sha256": "6233f9a4a5b650a2fc12c2175276d4f797bfa01a2a7a9e4266feb6b938715b19"
+    },
+    "bench/results/summary.json": {
+      "bytes": 56781,
+      "sha256": "27399039048239e68b479f2071b49065ffe262785ab72ddc53b351f71a4a7bb4"
+    },
+    "bench/run.py": {
+      "bytes": 15881,
+      "sha256": "c1f31b26ccfe51ec44cd51d0b957244d1f47a20f262bad95ad675038ebae86cb"
+    },
+    "bench/verify_results.py": {
+      "bytes": 18567,
+      "sha256": "4f2bbc723e1e7d4ae6ca902c887913ca5a48e11c914a713adc74ccc4cc78369c"
+    },
+    "data.n": {
+      "bytes": 10636,
+      "sha256": "1e37549c8b51957f528ca8fc26fe9194c570bb7ae338c9e8e323d86e4afaa802"
+    },
+    "docs/propuesta.md": {
+      "bytes": 64083,
+      "sha256": "f2ff645b352072897b7c5ff3c437fd0d8c07ba2aabddab701d71f2e3bd017a17"
+    },
+    "docs/pruebas.md": {
+      "bytes": 19473,
+      "sha256": "3edefa6d0917318dfe1a54115cf648ce69ea1de613d04e9ee014bb16aa6824c8"
+    },
+    "docs/rendimiento.md": {
+      "bytes": 19314,
+      "sha256": "a7d016fb0c40f5a7449bacfdfe6f84c428e01ee6ac8c534a7f2a1b663e2d0aff"
+    },
+    "docs/validacion-implementacion.md": {
+      "bytes": 41028,
+      "sha256": "9268a4a23c4b7628791291ac14cb576184b706384e8bfb7d175c4802d7ef11e5"
+    },
+    "docs/validacion-propuesta.md": {
+      "bytes": 17465,
+      "sha256": "a5f1af9547d3ed70af74051c3127bf4da8408dbc000e15173115b8bd0b290be5"
+    },
+    "engine.n": {
+      "bytes": 840,
+      "sha256": "1f89fba905b2d89036a1aaf6de889be737569ec767dc861c08b4e22aaf65dc28"
+    },
+    "engine/csv.n": {
+      "bytes": 21143,
+      "sha256": "9813b70301b4a32cfd574ad51b715baeb93cab344cde22d3fe181ba72072f004"
+    },
+    "engine/groups.n": {
+      "bytes": 7305,
+      "sha256": "338bededbb018b0663ea8c2c5a1b3f2aed0ff20e8b70c0c2aa7e001d1fffce2c"
+    },
+    "engine/plan.n": {
+      "bytes": 9585,
+      "sha256": "8037238e6572aaf6b76f38d028331cc739e3e5819eeb61567819159a11c74a4c"
+    },
+    "engine/sort.n": {
+      "bytes": 14748,
+      "sha256": "a6baaca29fc178de633846b5da622ca7421b99c2124575f22736b8cf6b090a6b"
+    },
+    "engine/table.n": {
+      "bytes": 5756,
+      "sha256": "102bd175c297d743ed3215c493bc0a412c3a6010750430262ffd85e3a80c481f"
+    },
+    "engine/writer.n": {
+      "bytes": 4134,
+      "sha256": "b883d5b3939ce075c67ba932ebf8f981b0db692e829adbc6d8373e9581346562"
+    },
+    "examples/consumer/main.n": {
+      "bytes": 4370,
+      "sha256": "1c5dbbf4a6e2553853956c51574faeafdf6935ded264e36d82718f3cfbba2cc1"
+    },
+    "examples/consumer/nexo.lock": {
+      "bytes": 254,
+      "sha256": "576ef580fc503c51b0c6b0b08fed163086a9e9f237b47ce54c0a83d8a427102b"
+    },
+    "examples/consumer/nexo.toml": {
+      "bytes": 108,
+      "sha256": "a23b2672d98c4555a08d736fb0efeac820a822e37911922ffc205be7a2816255"
+    },
+    "nexo.toml": {
+      "bytes": 58,
+      "sha256": "c9868c26274daa98e859a1c3c6c39c8d84df380cdac8b07446b9f84dee0b8e78"
+    },
+    "tests/csv.n": {
+      "bytes": 26759,
+      "sha256": "3a106949cefa9e342cfaa1c2e9c53ceb53740de546c4fb43dbf00378bb8ee7fb"
+    },
+    "tests/dialect.n": {
+      "bytes": 7473,
+      "sha256": "6f4ffa3d34c0fe9e7d081ef9c18d0debac42588b3a6f117d7aec1c765d87d074"
+    },
+    "tests/differential.py": {
+      "bytes": 13372,
+      "sha256": "f8d1fe0f528a06d5b148c60ed219b060d162e06461f9ddd8151b18599b862e1a"
+    },
+    "tests/internal.n.in": {
+      "bytes": 5611,
+      "sha256": "6b9a62a409f14f3fdb538a32147deec8ed3984e820f816c3f7bf35f2a6dc4149"
+    },
+    "tests/parallel_errors.py": {
+      "bytes": 4606,
+      "sha256": "1ec77f53f1879d9e83d4c2f033c8d61be4a608a4ca561dfb931b4a2664821429"
+    },
+    "tests/profile_csv.py": {
+      "bytes": 11405,
+      "sha256": "79dce3cd56f5599fe088744d8eb71c574cda2b95752aab32f1f813cfab1ed655"
+    },
+    "tests/profile_mixed.py": {
+      "bytes": 4679,
+      "sha256": "ba3ed661ad24c5b2d52d55bc986a91befa38cdb9e43ceaef7910a3e04e1d5748"
+    },
+    "tests/ranker.n.in": {
+      "bytes": 728,
+      "sha256": "686379ca286cf941ff393b4836562172bc9130dc99c9473c2897924be227948f"
+    },
+    "tests/reduction.n": {
+      "bytes": 1607,
+      "sha256": "3774403e2b9352c7fb6bb9b2c9c433aff4b848abfb7aaccab8901920ba3f8fd6"
+    },
+    "tests/reserve.py": {
+      "bytes": 1773,
+      "sha256": "a1ef154ecef6ea101e4879c19bf94ae52f84bdcb6ad8e06699df305dcc50ee05"
+    },
+    "tests/resources.py": {
+      "bytes": 6473,
+      "sha256": "f738685f0b6d1f0ddc9d2e8c59159aecdd2fa5baa31b68110d0bd58b5eeb6804"
+    },
+    "tests/sources.py": {
+      "bytes": 1886,
+      "sha256": "4779aa744f29066031b0971e6714c4a9c8d7e179772c5a4b67c51ab98b509c8a"
+    },
+    "tests/verification.py": {
+      "bytes": 3904,
+      "sha256": "bbf6e33825c083bd5f510373983139708ad3ffb66d730d67751bf86de8a4247c"
+    }
+  },
+  "commands": [
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "fmt",
+        ".",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "13 archivos, 0 sin formato\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "test",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\"passed\":21,\"failed\":0,\"ms\":4291,\"tests\":[{\"name\":\"TestDefaults\",\"file\":\"data.n\",\"line\":137,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":150},{\"name\":\"TestFileError\",\"file\":\"examples/consumer/main.n\",\"line\":115,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":166},{\"name\":\"TestBasic\",\"file\":\"tests/csv.n\",\"line\":15,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":185},{\"name\":\"TestOwnershipAndState\",\"file\":\"tests/csv.n\",\"line\":59,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":268},{\"name\":\"TestBlockBoundaries\",\"file\":\"tests/csv.n\",\"line\":86,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":124},{\"name\":\"TestValidityAndPredicates\",\"file\":\"tests/csv.n\",\"line\":122,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":111},{\"name\":\"TestNumbersAndRoundTrip\",\"file\":\"tests/csv.n\",\"line\":144,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":119},{\"name\":\"TestPlanErrors\",\"file\":\"tests/csv.n\",\"line\":160,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":112},{\"name\":\"TestWriterLimits\",\"file\":\"tests/csv.n\",\"line\":186,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":167},{\"name\":\"TestMetadataAndPlanLimits\",\"file\":\"tests/csv.n\",\"line\":221,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":141},{\"name\":\"TestGrouping\",\"file\":\"tests/csv.n\",\"line\":249,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":212},{\"name\":\"TestGroupOverflowAndPlans\",\"file\":\"tests/csv.n\",\"line\":277,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":134},{\"name\":\"TestGroupCapacity\",\"file\":\"tests/csv.n\",\"line\":314,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":173},{\"name\":\"TestSortedPrefixes\",\"file\":\"tests/csv.n\",\"line\":365,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":205},{\"name\":\"TestSorterStateAndLimits\",\"file\":\"tests/csv.n\",\"line\":403,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":132},{\"name\":\"TestAllLimits\",\"file\":\"tests/csv.n\",\"line\":494,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":123},{\"name\":\"TestHeapByteAccounting\",\"file\":\"tests/csv.n\",\"line\":511,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":113},{\"name\":\"TestOrderedOutputTarget\",\"file\":\"tests/csv.n\",\"line\":538,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":151},{\"name\":\"TestIntegerRuns\",\"file\":\"tests/csv.n\",\"line\":563,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":267},{\"name\":\"TestIntegerRunErrors\",\"file\":\"tests/csv.n\",\"line\":593,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":185},{\"name\":\"TestIntegerSortBlocks\",\"file\":\"tests/csv.n\",\"line\":627,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":429}],\"errors\":[],\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "test",
+        "--doc",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\"passed\":1,\"failed\":0,\"ms\":298,\"tests\":[{\"name\":\"README.md:16\",\"file\":\"README.md\",\"line\":16,\"column\":1,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"Té, negro cuesta 250 céntimos\\n\",\"stderr\":\"\",\"ms\":182}],\"errors\":[],\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$PY",
+        "-B",
+        "bench/adapt.py",
+        "--nexo-ref",
+        "$NEXO_SRC_BASE"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: fijado\n$WORK/implementation/A/out/mixed-build/adapter/main.n\n  bien   TestDataOffsets\n\n1 prueba: 1 bien (0.74 s)\n{'reference': '4badaa41d921902731fe644de9a8f8d27aefe680', 'control': '29a14acbb0d636b0318acf90d5220fc3160227ccc6f915c21857676f11f45040', 'meter': '354253c57c7c02b2af91e21bd31b72f62916d765e61223e68795136d89aad407', 'license': 'Apache-2.0', 'origin': 'https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador/medidas/velocidad/transacciones', 'adapter': {'bytes': 53226, 'sha256': '24966aa2a07a6d80005a281262cfda452282123cf2046a05833ec50fe3ef90d6'}, 'patch': {'bytes': 4440, 'sha256': '7d8a745f98eec4e1ace8da999b46a5412732927bdda85c76a2864f9965a17887'}, 'change': 'Insertar adapter.n.in y desviar solo CSV al entrar en ReadPart, antes de ReadBytes.'}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "check"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "check",
+        "--trust",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 8863,
+        "sha256": "5bd669586f774c6e51daf78e8263bd54aa08233f6f958a8019b0a088b28f7c34"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "check",
+        "--costs",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 79556,
+        "sha256": "4c4226229561a4b33797238c1f49acf368b4e5635d3f2d563020ea38dfcb53c3"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "doc",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 23007,
+        "sha256": "f6f051aafcc0d85db6ed5fa23b63f35763b476bdd6ad959e2dc5cc556e19ad25"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "check"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "check",
+        "--trust",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 16369,
+        "sha256": "a3b39c4265350a794dd2eb0fac41dd1844e151538f31ab1a0c1f0b204201446f"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "check",
+        "--costs",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 17084,
+        "sha256": "13a785db9a5ff48fd23409de6b42ba2c8a28d460709aa837938eafcf74cf0de9"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "doc",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\"name\":\"dataconsumer\",\"version\":\"0.1.0\",\"modules\":[{\"name\":\"dataconsumer\",\"file\":\"main.n\",\"doc\":\"Informe por producto. Sin argumentos usa fragmentos en memoria. Con - lee stdin.\\nCon una ruta, abre el archivo sin materializarlo y conserva los códigos de E/S.\",\"items\":[]}]}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "check"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "check",
+        "--trust",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 23762,
+        "sha256": "1e30f4ba270573c92db7e4ea3217483936fb9bceb96190f22902063ee4953388"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "check",
+        "--costs",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 42798,
+        "sha256": "8ce2a7ce2eeb01c5a91d266f5427694f948631d570de5effd96b61054e13619f"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "doc",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\"name\":\"databench\",\"version\":\"0.1.0\",\"modules\":[{\"name\":\"databench\",\"file\":\"main.n\",\"doc\":\"Perfil sintético C. El cronómetro abarca todas las aperturas y la salida cerrada.\",\"items\":[]}]}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "out/mixed-build/adapter",
+      "cmd": [
+        "nexo",
+        "check"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "out/mixed-build/adapter",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "out/mixed-build/adapter",
+      "cmd": [
+        "nexo",
+        "check",
+        "--trust",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 26795,
+        "sha256": "0a5446b9f7410396afd5e1e08dad97da04b3350996907cbe495458997b35e9be"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "out/mixed-build/adapter",
+      "cmd": [
+        "nexo",
+        "check",
+        "--costs",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 107697,
+        "sha256": "328043ae118df120dd352fe6c2d3c0684a8e48a6430c3ada3b04aaf9d8f150e3"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "out/mixed-build/adapter",
+      "cmd": [
+        "nexo",
+        "doc",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 797,
+        "sha256": "32966bc9ffd1bb443e923e41f374ef6e8def793bce50b8562c399a8f15a33d21"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        "examples/consumer"
+      ],
+      "status": 0,
+      "stdout": "product,count,valid_count,sum,min,max\ncafé,2,2,150,50,100\nagua,1,1,120,120,120\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "examples/consumer",
+        "-o",
+        "../out/consumer"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "../out/consumer"
+      ],
+      "status": 0,
+      "stdout": "product,count,valid_count,sum,min,max\ncafé,2,2,150,50,100\nagua,1,1,120,120,120\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench",
+        "-o",
+        "../out/data-bench"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "lock"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: fijado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "check",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "[]\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "check",
+        "--json"
+      ],
+      "status": 1,
+      "name": "NX-E1308-module",
+      "stdout": "[{\"code\":\"NX-E1308\",\"message\":\"`engine` es privado de `data`\",\"help\":\"es de otro paquete: usa lo que publica, que está en `nexo doc`\",\"file\":\"main.n\",\"line\":1,\"column\":23,\"start\":22,\"end\":28}]\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "check",
+        "--json"
+      ],
+      "status": 1,
+      "name": "NX-E1308-field",
+      "stdout": "[{\"code\":\"NX-E1308\",\"message\":\"el campo `block` es privado\",\"help\":null,\"file\":\"main.n\",\"line\":1,\"column\":38,\"start\":37,\"end\":42}]\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "check",
+        "--json"
+      ],
+      "status": 1,
+      "name": "NX-E0202",
+      "stdout": "[{\"code\":\"NX-E0202\",\"message\":\"`b` ya se entregó con `move`\",\"help\":\"entrega una copia, o úsala antes de moverla\",\"file\":\"main.n\",\"line\":1,\"column\":50,\"start\":49,\"end\":50}]\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "check",
+        "--json"
+      ],
+      "status": 1,
+      "name": "NX-E1318",
+      "stdout": "[{\"code\":\"NX-E1318\",\"message\":\"no se puede devolver aquí algo que tiene prestado `b`: acaba antes\",\"help\":\"declara antes `b`, para que dure por lo menos lo mismo; o usa una copia\",\"file\":\"main.n\",\"line\":2,\"column\":16,\"start\":84,\"end\":101}]\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "check",
+        "--json"
+      ],
+      "status": 1,
+      "name": "NX-E1311",
+      "stdout": "[{\"code\":\"NX-E1311\",\"message\":\"se pide `data` 0.1.1 y en ../Nexo.Data está la 0.1.0\",\"help\":\"cambia la que pides o usa una carpeta que la tenga\",\"file\":\"nexo.toml\",\"line\":7,\"column\":43,\"start\":118,\"end\":125}]\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 1,
+      "name": "checksum",
+      "stdout": "data 0.1.0: su código ha cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 1,
+      "name": "lock-table",
+      "stdout": "",
+      "stderr": "error[NX-E0002]: este archivo no lo escribió Nexo, o alguien lo ha cambiado\n  --> nexo.lock:4:1\n  |\n4 | [package]\n  | ^^^^^^^^^\n  = ayuda: ejecuta `nexo lock` para volver a hacerlo\n\n1 error\n"
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "-o",
+        "statuses"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot"
+      ],
+      "status": 0,
+      "stdout": "17 23\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "./statuses"
+      ],
+      "status": 0,
+      "stdout": "17 23\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$PY",
+        "-B",
+        "bench/baseline.py"
+      ],
+      "status": 0,
+      "stdout": "Pilotos C y M de 6.400 filas verificados.\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$PY",
+        "-B",
+        "tests/sources.py"
+      ],
+      "status": 0,
+      "stdout": "examples/consumer/main.n\n  bien   TestFileError\n\n1 prueba: 1 bien (0.43 s)\nMemoria, archivo, tubería, lectura corta, EOF, errores de apertura, lectura y sintaxis verificados.\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$PY",
+        "-B",
+        "tests/parallel_errors.py",
+        "--binary",
+        "$WORK/implementation/A/out/data-bench"
+      ],
+      "status": 0,
+      "stdout": "{1: {'data_race': 100, 'missing_race': 20, 'stop_after_first_read': 1, 'io_after_prefix': 1, 'late_data': 2, 'late_eof': 2, 'both_missing': 2}, 4: {'data_race': 100, 'missing_race': 20, 'stop_after_first_read': 1, 'io_after_prefix': 1, 'late_data': 2, 'late_eof': 2, 'both_missing': 2}}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$PY",
+        "-B",
+        "tests/differential.py",
+        "--seed",
+        "6400000"
+      ],
+      "status": 0,
+      "stdout": "binario {'count': 2073, 'seconds': 1.982, 'sha256': 'd3be56ccae44d0d6e3850718e49d5d6c94975b6ce3610823a3807302c9f38b90'}\nintérprete {'count': 2069, 'seconds': 6.292, 'sha256': '82a60717530767fc7a91d4a05e6f90272b27debf4d40e4bd52d53de1eb179bc9'}\n",
+      "stderr": ""
+    }
+  ],
+  "projects": {
+    "library": {
+      "trust": {
+        "bytes": 8863,
+        "sha256": "5bd669586f774c6e51daf78e8263bd54aa08233f6f958a8019b0a088b28f7c34"
+      },
+      "costs": {
+        "bytes": 79556,
+        "sha256": "4c4226229561a4b33797238c1f49acf368b4e5635d3f2d563020ea38dfcb53c3"
+      },
+      "doc": {
+        "bytes": 23007,
+        "sha256": "f6f051aafcc0d85db6ed5fa23b63f35763b476bdd6ad959e2dc5cc556e19ad25"
+      },
+      "modules": [
+        "std.prelude"
+      ],
+      "symbols": {
+        "std.prelude.ByteAt": [
+          "text_byte_at",
+          [],
+          [],
+          "Lee un byte del texto"
+        ],
+        "std.prelude.Room": [
+          "text_room",
+          [
+            "alloc"
+          ],
+          [],
+          "Amplía el sitio que le sobra a un texto"
+        ],
+        "std.prelude.Held": [
+          "text_held",
+          [],
+          [],
+          "Lee cuánta memoria mantiene ocupada un texto"
+        ],
+        "std.prelude.Cut": [
+          "text_slice",
+          [
+            "alloc"
+          ],
+          [],
+          "Un trozo del texto. En un ejecutable, uno de más de 23 bytes comparte la memoria del texto entero y la mantiene ocupada mientras exista (`Compact` da un texto cuya memoria no pasa del doble de lo suyo y 64 bytes, y puede ser la misma si ya era así); uno más corto se copia dentro de su valor. En `nexo run` se copian todos, aunque se solapen"
+        ],
+        "std.prelude.BitsOf": [
+          "f64_bits",
+          [],
+          [],
+          "Los bits de un decimal: hoja `ScalarBits` de D16"
+        ],
+        "std.prelude.OfBits": [
+          "f64_of_bits",
+          [],
+          [],
+          "El decimal que tiene esos bits: hoja `ScalarBits` de D16"
+        ],
+        "std.prelude.HighOf": [
+          "u64_high",
+          [],
+          [],
+          "La mitad alta de un producto de 64 bits por 64: una instrucción del procesador"
+        ],
+        "std.prelude.LeadingZeros": [
+          "u64_leading",
+          [],
+          [],
+          "Cuántos ceros tiene delante: una instrucción del procesador"
+        ],
+        "std.prelude.TrailingZeros": [
+          "u64_trailing",
+          [],
+          [],
+          "Cuántos tiene detrás: una instrucción del procesador"
+        ],
+        "std.prelude.WordAt": [
+          "text_word_at",
+          [],
+          [],
+          "Lee ocho bytes del texto de una vez: con ella se buscan y se leen números y JSON en Nexo"
+        ],
+        "std.prelude.String.ByteLen": [
+          "text_byte_len",
+          [],
+          [
+            "no_alloc",
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Lee un campo del valor"
+        ],
+        "std.prelude.String.FindByte": [
+          "text_find_byte",
+          [],
+          [],
+          "Buscar un byte. En Nexo se puede, pero byte a byte es bastante más lento que `memchr`, y todo lo que busca texto pasa por aquí"
+        ],
+        "std.prelude.String.Append": [
+          "text_append",
+          [
+            "alloc"
+          ],
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Escribe detrás del texto. En un ejecutable de un solo hilo, en el sitio que le sobra a su memoria, aunque la comparta con otros textos: ellos siguen viendo lo suyo. Con varios hilos o en `nexo run`, solo si no la comparte. Si no cabe, lo pasa a otra con el doble. A un texto vacío le basta con compartir la memoria del otro, si no le sobra mucha"
+        ],
+        "std.prelude.AddBytes": [
+          "text_add_bytes",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia un trozo de una lista al final de un texto, y mira que sea UTF-8 mientras lee"
+        ],
+        "std.prelude.AddText": [
+          "bytes_append",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia de una vez un trozo de un texto al final de una lista de bytes, que crece si hace falta"
+        ],
+        "std.prelude.ListRoom": [
+          "list_room",
+          [
+            "alloc"
+          ],
+          [],
+          "Guarda sitio de una vez para lo que se vaya a añadir a una lista"
+        ],
+        "std.prelude.AddAll": [
+          "list_append",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia de una vez al final de una lista lo que mira una vista, con el sitio justo"
+        ]
+      },
+      "functions": [
+        [
+          "DefaultOptions",
+          "never",
+          [
+            "no_alloc",
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "DefaultLimits",
+          "never",
+          [
+            "no_alloc",
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "TestDefaults",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch.Fields",
+          "maybe",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch.Len",
+          "never",
+          [
+            "no_alloc",
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch.Index",
+          "never",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch.Int",
+          "never",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch.Real",
+          "never",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch.Flag",
+          "never",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch.Text",
+          "maybe",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch.TextBytes",
+          "never",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch.Select",
+          "maybe",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "NewCsv",
+          "maybe",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Reader.Fields",
+          "maybe",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Reader.Take",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Reader.Feed",
+          "maybe",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Reader.Finish",
+          "maybe",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "EncodeCsv",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "NewGroups",
+          "maybe",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Groups.Add",
+          "maybe",
+          [
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Groups.Finish",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "NewSort",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Sorter.Add",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Sorter.Seal",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Sorter.Next",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.Problem",
+          "never",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.Quota",
+          "never",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.Overflow",
+          "never",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.Closed",
+          "never",
+          [
+            "no_block",
+            "no_io",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.AddSize",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Dialect",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.HasBom",
+          "never",
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.NeedsQuote",
+          "never",
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Within",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Config",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Schema",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Index",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Duplicate",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Distinct",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Own",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Mismatch",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.LiteralSize",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.SameKind",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Literal",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Build",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Compare",
+          "never",
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.CompareReal",
+          "never",
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.CompareBytes",
+          "never",
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.plan.Satisfies",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Empty",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Column.Valid",
+          "never",
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Column.View",
+          "never",
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Column.Size",
+          "never",
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Column.Mark",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Column.AddInt",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Column.EndText",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Column.CopyFrom",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Column.Matches",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Block.Check",
+          "never",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Block.RowSize",
+          "never",
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Block.CopyFrom",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.table.Block.Select",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Span.Text",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Start",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.PlainEnd",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Cursor.At",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Cursor.Here",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Cursor.CellError",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Cursor.RowError",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Cursor.CrError",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Cursor.EndField",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Cursor.Advance",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Cursor.Plain",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Cursor.Scan",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Conversion",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Equals",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Convert",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Matches",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Append",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Decode",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.New",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Machine.Fields",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Machine.PartialBom",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Machine.Bom",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Machine.EndRecord",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Machine.Feed",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Machine.Finish",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.csv.Machine.Take",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.writer.Format",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.writer.NeedQuotes",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.writer.Field",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.writer.Emit",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.writer.Encode",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.groups.Initial",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.groups.Stats.Update",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.groups.New",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.groups.ReadKey",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.groups.Reducer.Create",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.groups.Reducer.Position",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.groups.Reducer.Add",
+          "maybe",
+          [
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.groups.Reducer.Finish",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.At",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Present",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Compare",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.CopyCandidate",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Candidate.At",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Candidate.Emit",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Preferred",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Beats",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Rise",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Sink",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.New",
+          "maybe",
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Cost",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Pair.Compare",
+          "never",
+          [
+            "no_io",
+            "no_block"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Descending.Compare",
+          "never",
+          [
+            "no_io",
+            "no_block"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.IntegerPass",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Before",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Merge",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Ranker.CopyIntegers",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Ranker.Append",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Ranker.Consider",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Ranker.Add",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Ranker.Seal",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "engine.sort.Ranker.Next",
+          "maybe",
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ]
+      ]
+    },
+    "example": {
+      "trust": {
+        "bytes": 16369,
+        "sha256": "a3b39c4265350a794dd2eb0fac41dd1844e151538f31ab1a0c1f0b204201446f"
+      },
+      "costs": {
+        "bytes": 17084,
+        "sha256": "13a785db9a5ff48fd23409de6b42ba2c8a28d460709aa837938eafcf74cf0de9"
+      },
+      "doc": {
+        "bytes": 276,
+        "sha256": "7c7e1e98e497ca2439dad1e79d9a8edc694c250ef3ee13c03a78066223bee233"
+      },
+      "modules": [
+        "std.prelude",
+        "std.cli",
+        "std.console",
+        "std.fs",
+        "std.test"
+      ],
+      "symbols": {
+        "std.prelude.ByteAt": [
+          "text_byte_at",
+          [],
+          [],
+          "Lee un byte del texto"
+        ],
+        "std.prelude.Room": [
+          "text_room",
+          [
+            "alloc"
+          ],
+          [],
+          "Amplía el sitio que le sobra a un texto"
+        ],
+        "std.prelude.Held": [
+          "text_held",
+          [],
+          [],
+          "Lee cuánta memoria mantiene ocupada un texto"
+        ],
+        "std.prelude.Cut": [
+          "text_slice",
+          [
+            "alloc"
+          ],
+          [],
+          "Un trozo del texto. En un ejecutable, uno de más de 23 bytes comparte la memoria del texto entero y la mantiene ocupada mientras exista (`Compact` da un texto cuya memoria no pasa del doble de lo suyo y 64 bytes, y puede ser la misma si ya era así); uno más corto se copia dentro de su valor. En `nexo run` se copian todos, aunque se solapen"
+        ],
+        "std.prelude.BitsOf": [
+          "f64_bits",
+          [],
+          [],
+          "Los bits de un decimal: hoja `ScalarBits` de D16"
+        ],
+        "std.prelude.OfBits": [
+          "f64_of_bits",
+          [],
+          [],
+          "El decimal que tiene esos bits: hoja `ScalarBits` de D16"
+        ],
+        "std.prelude.HighOf": [
+          "u64_high",
+          [],
+          [],
+          "La mitad alta de un producto de 64 bits por 64: una instrucción del procesador"
+        ],
+        "std.prelude.LeadingZeros": [
+          "u64_leading",
+          [],
+          [],
+          "Cuántos ceros tiene delante: una instrucción del procesador"
+        ],
+        "std.prelude.TrailingZeros": [
+          "u64_trailing",
+          [],
+          [],
+          "Cuántos tiene detrás: una instrucción del procesador"
+        ],
+        "std.prelude.WordAt": [
+          "text_word_at",
+          [],
+          [],
+          "Lee ocho bytes del texto de una vez: con ella se buscan y se leen números y JSON en Nexo"
+        ],
+        "std.prelude.String.ByteLen": [
+          "text_byte_len",
+          [],
+          [
+            "no_alloc",
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Lee un campo del valor"
+        ],
+        "std.prelude.String.FindByte": [
+          "text_find_byte",
+          [],
+          [],
+          "Buscar un byte. En Nexo se puede, pero byte a byte es bastante más lento que `memchr`, y todo lo que busca texto pasa por aquí"
+        ],
+        "std.prelude.String.Append": [
+          "text_append",
+          [
+            "alloc"
+          ],
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Escribe detrás del texto. En un ejecutable de un solo hilo, en el sitio que le sobra a su memoria, aunque la comparta con otros textos: ellos siguen viendo lo suyo. Con varios hilos o en `nexo run`, solo si no la comparte. Si no cabe, lo pasa a otra con el doble. A un texto vacío le basta con compartir la memoria del otro, si no le sobra mucha"
+        ],
+        "std.prelude.String.ToBytes": [
+          "text_to_bytes",
+          [
+            "alloc"
+          ],
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Copia de un texto a una lista"
+        ],
+        "std.prelude.AddBytes": [
+          "text_add_bytes",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia un trozo de una lista al final de un texto, y mira que sea UTF-8 mientras lee"
+        ],
+        "std.prelude.AddText": [
+          "bytes_append",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia de una vez un trozo de un texto al final de una lista de bytes, que crece si hace falta"
+        ],
+        "std.prelude.ListRoom": [
+          "list_room",
+          [
+            "alloc"
+          ],
+          [],
+          "Guarda sitio de una vez para lo que se vaya a añadir a una lista"
+        ],
+        "std.prelude.AddAll": [
+          "list_append",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia de una vez al final de una lista lo que mira una vista, con el sitio justo"
+        ],
+        "std.prelude.Note": [
+          "app_note",
+          [
+            "io"
+          ],
+          [],
+          "Apunta el último fallo de este hilo: `Main` lo devuelve cuando el que lo apuntó ya acabó"
+        ],
+        "std.prelude.OnWindows": [
+          "system_windows",
+          [],
+          [],
+          "En qué sistema está. Lo usan las rutas"
+        ],
+        "std.cli.RawArg": [
+          "cli_arg",
+          [
+            "alloc",
+            "io"
+          ],
+          [],
+          "Un argumento de los que se dieron al programa, en bytes"
+        ],
+        "std.cli.RawExit": [
+          "app_exit",
+          [
+            "io"
+          ],
+          [],
+          "Hace el error que lleva el código con que acaba el programa, y guarda su mensaje"
+        ],
+        "std.console.RawWrite": [
+          "console_write",
+          [
+            "io",
+            "block"
+          ],
+          [],
+          "Escribir, con el mismo búfer que `Print`"
+        ],
+        "std.console.RawFill": [
+          "console_fill",
+          [
+            "io",
+            "block"
+          ],
+          [],
+          "Lee un trozo de la consola"
+        ],
+        "std.console.RawTakeBytes": [
+          "console_take_bytes",
+          [
+            "alloc",
+            "io"
+          ],
+          [],
+          "Se lleva los siguientes bytes de lo leído, tal como están"
+        ],
+        "std.fs.RawKind": [
+          "fs_kind",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Si una ruta es archivo o carpeta, y lo que ocupa"
+        ],
+        "std.fs.RawRemove": [
+          "fs_remove",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Borra un archivo"
+        ],
+        "std.fs.RawLock": [
+          "fs_lock",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Pone o quita el «solo lectura»: en Windows hay que quitarlo antes de borrar"
+        ],
+        "std.fs.RawOpen": [
+          "file_open",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Abre un archivo"
+        ],
+        "std.fs.RawRead": [
+          "file_read",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Lee un trozo"
+        ],
+        "std.fs.RawFinish": [
+          "file_finish",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Cierra un archivo y dice si eso ha fallado"
+        ],
+        "std.fs.RawWriteText": [
+          "file_write_text",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Escribe un trozo de un texto, sin copiarlo antes a una lista"
+        ],
+        "std.test.Folder": [
+          "test_dir",
+          [
+            "alloc"
+          ],
+          [],
+          "La carpeta que `nexo test` da a cada prueba"
+        ]
+      },
+      "functions": [
+        [
+          "Start",
+          "always",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Report.Feed",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Report.Finish",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Checked",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "File",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "Main",
+          "always",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "TestFileError",
+          "always",
+          [],
+          [
+            "no_suspend"
+          ]
+        ]
+      ]
+    },
+    "bench": {
+      "trust": {
+        "bytes": 23762,
+        "sha256": "1e30f4ba270573c92db7e4ea3217483936fb9bceb96190f22902063ee4953388"
+      },
+      "costs": {
+        "bytes": 42798,
+        "sha256": "8ce2a7ce2eeb01c5a91d266f5427694f948631d570de5effd96b61054e13619f"
+      },
+      "doc": {
+        "bytes": 191,
+        "sha256": "a91cad9674d5350af459b675ceaef4d83e49dd032b5269efca4a71ce35a5c70e"
+      },
+      "modules": [
+        "std.prelude",
+        "std.task",
+        "std.cli",
+        "std.fs",
+        "std.time"
+      ],
+      "symbols": {
+        "task_stopping": [
+          "task_stopping",
+          [],
+          [],
+          "Si han parado la tarea en marcha: lo mira cada `await`. Va con `task_open`"
+        ],
+        "std.prelude.ByteAt": [
+          "text_byte_at",
+          [],
+          [],
+          "Lee un byte del texto"
+        ],
+        "std.prelude.Room": [
+          "text_room",
+          [
+            "alloc"
+          ],
+          [],
+          "Amplía el sitio que le sobra a un texto"
+        ],
+        "std.prelude.Held": [
+          "text_held",
+          [],
+          [],
+          "Lee cuánta memoria mantiene ocupada un texto"
+        ],
+        "std.prelude.Cut": [
+          "text_slice",
+          [
+            "alloc"
+          ],
+          [],
+          "Un trozo del texto. En un ejecutable, uno de más de 23 bytes comparte la memoria del texto entero y la mantiene ocupada mientras exista (`Compact` da un texto cuya memoria no pasa del doble de lo suyo y 64 bytes, y puede ser la misma si ya era así); uno más corto se copia dentro de su valor. En `nexo run` se copian todos, aunque se solapen"
+        ],
+        "std.prelude.BitsOf": [
+          "f64_bits",
+          [],
+          [],
+          "Los bits de un decimal: hoja `ScalarBits` de D16"
+        ],
+        "std.prelude.OfBits": [
+          "f64_of_bits",
+          [],
+          [],
+          "El decimal que tiene esos bits: hoja `ScalarBits` de D16"
+        ],
+        "std.prelude.HighOf": [
+          "u64_high",
+          [],
+          [],
+          "La mitad alta de un producto de 64 bits por 64: una instrucción del procesador"
+        ],
+        "std.prelude.LeadingZeros": [
+          "u64_leading",
+          [],
+          [],
+          "Cuántos ceros tiene delante: una instrucción del procesador"
+        ],
+        "std.prelude.TrailingZeros": [
+          "u64_trailing",
+          [],
+          [],
+          "Cuántos tiene detrás: una instrucción del procesador"
+        ],
+        "std.prelude.WordAt": [
+          "text_word_at",
+          [],
+          [],
+          "Lee ocho bytes del texto de una vez: con ella se buscan y se leen números y JSON en Nexo"
+        ],
+        "std.prelude.String.ByteLen": [
+          "text_byte_len",
+          [],
+          [
+            "no_alloc",
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Lee un campo del valor"
+        ],
+        "std.prelude.String.FindByte": [
+          "text_find_byte",
+          [],
+          [],
+          "Buscar un byte. En Nexo se puede, pero byte a byte es bastante más lento que `memchr`, y todo lo que busca texto pasa por aquí"
+        ],
+        "std.prelude.String.Append": [
+          "text_append",
+          [
+            "alloc"
+          ],
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Escribe detrás del texto. En un ejecutable de un solo hilo, en el sitio que le sobra a su memoria, aunque la comparta con otros textos: ellos siguen viendo lo suyo. Con varios hilos o en `nexo run`, solo si no la comparte. Si no cabe, lo pasa a otra con el doble. A un texto vacío le basta con compartir la memoria del otro, si no le sobra mucha"
+        ],
+        "std.prelude.String.ToBytes": [
+          "text_to_bytes",
+          [
+            "alloc"
+          ],
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Copia de un texto a una lista"
+        ],
+        "std.prelude.AddBytes": [
+          "text_add_bytes",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia un trozo de una lista al final de un texto, y mira que sea UTF-8 mientras lee"
+        ],
+        "std.prelude.AddText": [
+          "bytes_append",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia de una vez un trozo de un texto al final de una lista de bytes, que crece si hace falta"
+        ],
+        "std.prelude.ListRoom": [
+          "list_room",
+          [
+            "alloc"
+          ],
+          [],
+          "Guarda sitio de una vez para lo que se vaya a añadir a una lista"
+        ],
+        "std.prelude.AddAll": [
+          "list_append",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia de una vez al final de una lista lo que mira una vista, con el sitio justo"
+        ],
+        "std.prelude.List<T>.Capacity": [
+          "mem_capacity",
+          [],
+          [
+            "no_alloc",
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Lee para cuántos valores tiene sitio un bloque o una lista"
+        ],
+        "std.prelude.Note": [
+          "app_note",
+          [
+            "io"
+          ],
+          [],
+          "Apunta el último fallo de este hilo: `Main` lo devuelve cuando el que lo apuntó ya acabó"
+        ],
+        "std.prelude.OnWindows": [
+          "system_windows",
+          [],
+          [],
+          "En qué sistema está. Lo usan las rutas"
+        ],
+        "std.task.RawOpen": [
+          "task_open",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador: turnos, estados y despertadores no piden nada al sistema y pueden ser Nexo"
+        ],
+        "std.task.RawClose": [
+          "task_close",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawNew": [
+          "task_new",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawFree": [
+          "task_free",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawKeep": [
+          "task_keep",
+          [],
+          [],
+          "Guarda un trabajo sin saber de qué tipo es"
+        ],
+        "std.task.RawFetch": [
+          "task_fetch",
+          [],
+          [],
+          "Saca el trabajo que guardó una tarea"
+        ],
+        "std.task.RawAdvance": [
+          "task_advance",
+          [
+            "alloc",
+            "io",
+            "block",
+            "suspend"
+          ],
+          [],
+          "Avanza una función `async`: es del lenguaje"
+        ],
+        "std.task.RawFinish": [
+          "task_finish",
+          [],
+          [],
+          "Saca el resultado de un trabajo que acabó: es del lenguaje"
+        ],
+        "std.task.RawNext": [
+          "task_next",
+          [
+            "alloc",
+            "block"
+          ],
+          [],
+          "Elegir a quién le toca puede ser Nexo. Dormir hasta que pase algo es del sistema"
+        ],
+        "std.task.RawEnter": [
+          "task_enter",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawState": [
+          "task_state",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawEnd": [
+          "task_end",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawStop": [
+          "task_stop",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawStopped": [
+          "task_stopped",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawShort": [
+          "task_short",
+          [],
+          [],
+          "Mirar cuántos procesadores hay es del sistema. Decidir si conviene otro hilo puede ser Nexo"
+        ],
+        "std.task.RawHire": [
+          "task_hire",
+          [
+            "alloc"
+          ],
+          [],
+          "Crear un hilo es del sistema. Darle trabajo puede ser Nexo"
+        ],
+        "std.task.RawSend": [
+          "task_send",
+          [
+            "alloc",
+            "block"
+          ],
+          [],
+          "Pasar una tarea a otro hilo es una operación atómica. Elegir a cuál puede ser Nexo"
+        ],
+        "std.task.RawSettle": [
+          "task_settle",
+          [
+            "alloc",
+            "block"
+          ],
+          [],
+          "Esperar a otro hilo es del sistema. El resto puede ser Nexo"
+        ],
+        "std.task.RawWatch": [
+          "task_watch",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawWake": [
+          "task_wake",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawPause": [
+          "task_pause",
+          [
+            "suspend"
+          ],
+          [],
+          "Donde se para: es del lenguaje"
+        ],
+        "std.cli.RawArg": [
+          "cli_arg",
+          [
+            "alloc",
+            "io"
+          ],
+          [],
+          "Un argumento de los que se dieron al programa, en bytes"
+        ],
+        "std.cli.RawExit": [
+          "app_exit",
+          [
+            "io"
+          ],
+          [],
+          "Hace el error que lleva el código con que acaba el programa, y guarda su mensaje"
+        ],
+        "std.fs.RawKind": [
+          "fs_kind",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Si una ruta es archivo o carpeta, y lo que ocupa"
+        ],
+        "std.fs.RawOpen": [
+          "file_open",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Abre un archivo"
+        ],
+        "std.fs.RawRead": [
+          "file_read",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Lee un trozo"
+        ],
+        "std.fs.RawWrite": [
+          "file_write",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Escribe un trozo de una lista"
+        ],
+        "std.fs.RawFinish": [
+          "file_finish",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Cierra un archivo y dice si eso ha fallado"
+        ],
+        "std.time.Ticks": [
+          "time_ticks",
+          [
+            "io"
+          ],
+          [
+            "no_alloc",
+            "no_block",
+            "no_suspend"
+          ],
+          "El reloj que no retrocede"
+        ]
+      },
+      "functions": [
+        [
+          "Schema",
+          "always",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Path",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Checked",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Io",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Report",
+          "maybe",
+          [],
+          [
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "NewWorker",
+          "always",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Integer",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Reduce",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Worker.Add",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Worker.Read",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "Worker.Totals",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Write",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "Ids",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "Products",
+          "always",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "Serial",
+          "always",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "Totals.Compare",
+          "never",
+          [
+            "no_io",
+            "no_block"
+          ],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Combine",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "One",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parallel",
+          "maybe",
+          [],
+          []
+        ],
+        [
+          "Main",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ]
+      ]
+    },
+    "adapter": {
+      "trust": {
+        "bytes": 26795,
+        "sha256": "0a5446b9f7410396afd5e1e08dad97da04b3350996907cbe495458997b35e9be"
+      },
+      "costs": {
+        "bytes": 107697,
+        "sha256": "328043ae118df120dd352fe6c2d3c0684a8e48a6430c3ada3b04aaf9d8f150e3"
+      },
+      "doc": {
+        "bytes": 797,
+        "sha256": "32966bc9ffd1bb443e923e41f374ef6e8def793bce50b8562c399a8f15a33d21"
+      },
+      "modules": [
+        "std.prelude",
+        "std.task",
+        "std.fs",
+        "std.cli",
+        "std.console",
+        "std.net"
+      ],
+      "symbols": {
+        "task_stopping": [
+          "task_stopping",
+          [],
+          [],
+          "Si han parado la tarea en marcha: lo mira cada `await`. Va con `task_open`"
+        ],
+        "std.prelude.ByteAt": [
+          "text_byte_at",
+          [],
+          [],
+          "Lee un byte del texto"
+        ],
+        "std.prelude.Room": [
+          "text_room",
+          [
+            "alloc"
+          ],
+          [],
+          "Amplía el sitio que le sobra a un texto"
+        ],
+        "std.prelude.Held": [
+          "text_held",
+          [],
+          [],
+          "Lee cuánta memoria mantiene ocupada un texto"
+        ],
+        "std.prelude.Cut": [
+          "text_slice",
+          [
+            "alloc"
+          ],
+          [],
+          "Un trozo del texto. En un ejecutable, uno de más de 23 bytes comparte la memoria del texto entero y la mantiene ocupada mientras exista (`Compact` da un texto cuya memoria no pasa del doble de lo suyo y 64 bytes, y puede ser la misma si ya era así); uno más corto se copia dentro de su valor. En `nexo run` se copian todos, aunque se solapen"
+        ],
+        "std.prelude.BitsOf": [
+          "f64_bits",
+          [],
+          [],
+          "Los bits de un decimal: hoja `ScalarBits` de D16"
+        ],
+        "std.prelude.OfBits": [
+          "f64_of_bits",
+          [],
+          [],
+          "El decimal que tiene esos bits: hoja `ScalarBits` de D16"
+        ],
+        "std.prelude.HighOf": [
+          "u64_high",
+          [],
+          [],
+          "La mitad alta de un producto de 64 bits por 64: una instrucción del procesador"
+        ],
+        "std.prelude.LeadingZeros": [
+          "u64_leading",
+          [],
+          [],
+          "Cuántos ceros tiene delante: una instrucción del procesador"
+        ],
+        "std.prelude.TrailingZeros": [
+          "u64_trailing",
+          [],
+          [],
+          "Cuántos tiene detrás: una instrucción del procesador"
+        ],
+        "std.prelude.WordAt": [
+          "text_word_at",
+          [],
+          [],
+          "Lee ocho bytes del texto de una vez: con ella se buscan y se leen números y JSON en Nexo"
+        ],
+        "std.prelude.String.ByteLen": [
+          "text_byte_len",
+          [],
+          [
+            "no_alloc",
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Lee un campo del valor"
+        ],
+        "std.prelude.String.FindByte": [
+          "text_find_byte",
+          [],
+          [],
+          "Buscar un byte. En Nexo se puede, pero byte a byte es bastante más lento que `memchr`, y todo lo que busca texto pasa por aquí"
+        ],
+        "std.prelude.String.Append": [
+          "text_append",
+          [
+            "alloc"
+          ],
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Escribe detrás del texto. En un ejecutable de un solo hilo, en el sitio que le sobra a su memoria, aunque la comparta con otros textos: ellos siguen viendo lo suyo. Con varios hilos o en `nexo run`, solo si no la comparte. Si no cabe, lo pasa a otra con el doble. A un texto vacío le basta con compartir la memoria del otro, si no le sobra mucha"
+        ],
+        "std.prelude.String.ToBytes": [
+          "text_to_bytes",
+          [
+            "alloc"
+          ],
+          [
+            "no_block",
+            "no_suspend",
+            "no_io"
+          ],
+          "Copia de un texto a una lista"
+        ],
+        "std.prelude.AddBytes": [
+          "text_add_bytes",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia un trozo de una lista al final de un texto, y mira que sea UTF-8 mientras lee"
+        ],
+        "std.prelude.AddText": [
+          "bytes_append",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia de una vez un trozo de un texto al final de una lista de bytes, que crece si hace falta"
+        ],
+        "std.prelude.ListRoom": [
+          "list_room",
+          [
+            "alloc"
+          ],
+          [],
+          "Guarda sitio de una vez para lo que se vaya a añadir a una lista"
+        ],
+        "std.prelude.AddAll": [
+          "list_append",
+          [
+            "alloc"
+          ],
+          [],
+          "Copia de una vez al final de una lista lo que mira una vista, con el sitio justo"
+        ],
+        "std.prelude.Note": [
+          "app_note",
+          [
+            "io"
+          ],
+          [],
+          "Apunta el último fallo de este hilo: `Main` lo devuelve cuando el que lo apuntó ya acabó"
+        ],
+        "std.prelude.OnWindows": [
+          "system_windows",
+          [],
+          [],
+          "En qué sistema está. Lo usan las rutas"
+        ],
+        "std.task.RawOpen": [
+          "task_open",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador: turnos, estados y despertadores no piden nada al sistema y pueden ser Nexo"
+        ],
+        "std.task.RawClose": [
+          "task_close",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawNew": [
+          "task_new",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawFree": [
+          "task_free",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawKeep": [
+          "task_keep",
+          [],
+          [],
+          "Guarda un trabajo sin saber de qué tipo es"
+        ],
+        "std.task.RawFetch": [
+          "task_fetch",
+          [],
+          [],
+          "Saca el trabajo que guardó una tarea"
+        ],
+        "std.task.RawAdvance": [
+          "task_advance",
+          [
+            "alloc",
+            "io",
+            "block",
+            "suspend"
+          ],
+          [],
+          "Avanza una función `async`: es del lenguaje"
+        ],
+        "std.task.RawFinish": [
+          "task_finish",
+          [],
+          [],
+          "Saca el resultado de un trabajo que acabó: es del lenguaje"
+        ],
+        "std.task.RawNext": [
+          "task_next",
+          [
+            "alloc",
+            "block"
+          ],
+          [],
+          "Elegir a quién le toca puede ser Nexo. Dormir hasta que pase algo es del sistema"
+        ],
+        "std.task.RawEnter": [
+          "task_enter",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawState": [
+          "task_state",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawEnd": [
+          "task_end",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawStop": [
+          "task_stop",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawStopped": [
+          "task_stopped",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawShort": [
+          "task_short",
+          [],
+          [],
+          "Mirar cuántos procesadores hay es del sistema. Decidir si conviene otro hilo puede ser Nexo"
+        ],
+        "std.task.RawHire": [
+          "task_hire",
+          [
+            "alloc"
+          ],
+          [],
+          "Crear un hilo es del sistema. Darle trabajo puede ser Nexo"
+        ],
+        "std.task.RawSend": [
+          "task_send",
+          [
+            "alloc",
+            "block"
+          ],
+          [],
+          "Pasar una tarea a otro hilo es una operación atómica. Elegir a cuál puede ser Nexo"
+        ],
+        "std.task.RawSettle": [
+          "task_settle",
+          [
+            "alloc",
+            "block"
+          ],
+          [],
+          "Esperar a otro hilo es del sistema. El resto puede ser Nexo"
+        ],
+        "std.task.RawWatch": [
+          "task_watch",
+          [],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawWake": [
+          "task_wake",
+          [
+            "alloc"
+          ],
+          [],
+          "El planificador, igual que `task_open`"
+        ],
+        "std.task.RawPause": [
+          "task_pause",
+          [
+            "suspend"
+          ],
+          [],
+          "Donde se para: es del lenguaje"
+        ],
+        "std.fs.RawKind": [
+          "fs_kind",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Si una ruta es archivo o carpeta, y lo que ocupa"
+        ],
+        "std.fs.RawOpen": [
+          "file_open",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Abre un archivo"
+        ],
+        "std.fs.RawRead": [
+          "file_read",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Lee un trozo"
+        ],
+        "std.cli.RawArg": [
+          "cli_arg",
+          [
+            "alloc",
+            "io"
+          ],
+          [],
+          "Un argumento de los que se dieron al programa, en bytes"
+        ],
+        "std.cli.RawExit": [
+          "app_exit",
+          [
+            "io"
+          ],
+          [],
+          "Hace el error que lleva el código con que acaba el programa, y guarda su mensaje"
+        ],
+        "std.console.RawWrite": [
+          "console_write",
+          [
+            "io",
+            "block"
+          ],
+          [],
+          "Escribir, con el mismo búfer que `Print`"
+        ],
+        "std.net.RawFind": [
+          "net_find",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Las direcciones de un equipo por su nombre"
+        ],
+        "std.net.RawListen": [
+          "net_listen",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Abre un puerto en una dirección"
+        ],
+        "std.net.RawAccept": [
+          "net_accept",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Recoge una conexión que ha llegado, y desde dónde"
+        ],
+        "std.net.RawReceive": [
+          "net_receive",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Lo que haya llegado. Si va cifrada, ya descifrado"
+        ],
+        "std.net.RawSendText": [
+          "net_send_text",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Envía lo que quepa de un texto, sin copiarlo antes a una lista"
+        ],
+        "std.net.RawShutWrite": [
+          "net_shut_write",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Avisa de que no se escribe más"
+        ],
+        "std.net.RawWatch": [
+          "net_watch",
+          [
+            "alloc",
+            "io",
+            "block"
+          ],
+          [],
+          "Apunta en el planificador qué conexión espera una tarea. Va con `task_open`"
+        ],
+        "std.net.RawPause": [
+          "task_pause",
+          [
+            "suspend"
+          ],
+          [],
+          "Donde se para: es del lenguaje"
+        ],
+        "std.net.RawTicks": [
+          "time_ticks",
+          [
+            "io"
+          ],
+          [],
+          "El reloj que no retrocede"
+        ]
+      },
+      "functions": [
+        [
+          "AtByte",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "ByteText",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Peek",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Fail",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Space",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Word",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Value",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Nested",
+          "always",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Object",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Digits",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Number",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Text",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Escape",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Scalar",
+          "always",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Parser.Hex",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "ParseJson",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "BuildRow",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Integer",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "CsvRow",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "ReadJsonFile",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "ReadCsvFile",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "At",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Slow",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "NewDraft",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Keep",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "FieldOf",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "ChannelOf",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "WholeAt",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "JsonRow",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "JsonPart",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "CsvPart",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "FilePath",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Layout",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "TestDataOffsets",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "KeepBlock",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "CsvProblem",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "DataCsv",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "ReadPart",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "Strict",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "DayKey",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "OrderBy",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "IdsOf",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Failed",
+          "maybe",
+          [],
+          [
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Join",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Checked",
+          "maybe",
+          [],
+          [
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Load",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "PartJob",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "OrderJob",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "IdsJob",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Numbers",
+          "always",
+          [],
+          [
+            "no_io",
+            "no_suspend"
+          ]
+        ],
+        [
+          "LoadParallel",
+          "maybe",
+          [],
+          []
+        ],
+        [
+          "Ready",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Encode",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "RowText",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Bad",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Good",
+          "never",
+          [],
+          [
+            "no_alloc",
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "IntField",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "CountFields",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "KeepDetail",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "KeepProduct",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "GetRow",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Account",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Report",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Query",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "Batch",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "QueryJob",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_suspend"
+          ]
+        ],
+        [
+          "BatchParallel",
+          "maybe",
+          [],
+          []
+        ],
+        [
+          "Respond",
+          "maybe",
+          [],
+          [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ]
+        ],
+        [
+          "ReadRequest",
+          "maybe",
+          [],
+          []
+        ],
+        [
+          "WriteAnswer",
+          "maybe",
+          [],
+          []
+        ],
+        [
+          "Connection",
+          "maybe",
+          [],
+          []
+        ],
+        [
+          "Attend",
+          "maybe",
+          [],
+          []
+        ],
+        [
+          "AttendAll",
+          "maybe",
+          [],
+          []
+        ],
+        [
+          "Serve",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ],
+        [
+          "Main",
+          "maybe",
+          [],
+          [
+            "no_suspend"
+          ]
+        ]
+      ]
+    }
+  },
+  "generated": {
+    "adapter.diff": {
+      "bytes": 4440,
+      "sha256": "7d8a745f98eec4e1ace8da999b46a5412732927bdda85c76a2864f9965a17887"
+    },
+    "adapter/LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "adapter/main.n": {
+      "bytes": 53226,
+      "sha256": "24966aa2a07a6d80005a281262cfda452282123cf2046a05833ec50fe3ef90d6"
+    },
+    "adapter/nexo.lock": {
+      "bytes": 267,
+      "sha256": "559857e5850f6dcd7eb05dfab189a4d31710b3622b1e6910070ae98b419e3d08"
+    },
+    "adapter/nexo.toml": {
+      "bytes": 118,
+      "sha256": "3a1fc90d665f8b9c274a5e11794ec9fd43ff186108e898805c67a4178293e60f"
+    },
+    "control/otra.n": {
+      "bytes": 49312,
+      "sha256": "29a14acbb0d636b0318acf90d5220fc3160227ccc6f915c21857676f11f45040"
+    },
+    "manifest.json": {
+      "bytes": 726,
+      "sha256": "3145ccfaa0993271d0d85d206ced7d37d5f94ac880b30773aa5f8aed9b1594a1"
+    }
+  },
+  "provenance": {
+    "reference": "4badaa41d921902731fe644de9a8f8d27aefe680",
+    "control": "29a14acbb0d636b0318acf90d5220fc3160227ccc6f915c21857676f11f45040",
+    "meter": "354253c57c7c02b2af91e21bd31b72f62916d765e61223e68795136d89aad407",
+    "license": "Apache-2.0",
+    "origin": "https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador/medidas/velocidad/transacciones",
+    "adapter": {
+      "bytes": 53226,
+      "sha256": "24966aa2a07a6d80005a281262cfda452282123cf2046a05833ec50fe3ef90d6"
+    },
+    "patch": {
+      "bytes": 4440,
+      "sha256": "7d8a745f98eec4e1ace8da999b46a5412732927bdda85c76a2864f9965a17887"
+    },
+    "change": "Insertar adapter.n.in y desviar solo CSV al entrar en ReadPart, antes de ReadBytes."
+  },
+  "api": {
+    "name": "data",
+    "version": "0.1.0",
+    "modules": [
+      {
+        "name": "data",
+        "items": [
+          {
+            "kind": "enum",
+            "name": "Kind",
+            "path": "data.Kind",
+            "signature": "pub enum Kind",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "variant",
+                "name": "Int",
+                "path": "data.Kind.Int",
+                "signature": "Int"
+              },
+              {
+                "kind": "variant",
+                "name": "Real",
+                "path": "data.Kind.Real",
+                "signature": "Real"
+              },
+              {
+                "kind": "variant",
+                "name": "Flag",
+                "path": "data.Kind.Flag",
+                "signature": "Flag"
+              },
+              {
+                "kind": "variant",
+                "name": "Text",
+                "path": "data.Kind.Text",
+                "signature": "Text"
+              }
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Field",
+            "path": "data.Field",
+            "signature": "pub struct Field",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "field",
+                "name": "Name",
+                "path": "data.Field.Name",
+                "signature": "pub Name: String"
+              },
+              {
+                "kind": "field",
+                "name": "Kind",
+                "path": "data.Field.Kind",
+                "signature": "pub Kind: Kind"
+              },
+              {
+                "kind": "field",
+                "name": "Nullable",
+                "path": "data.Field.Nullable",
+                "signature": "pub Nullable: Bool"
+              }
+            ]
+          },
+          {
+            "kind": "enum",
+            "name": "Op",
+            "path": "data.Op",
+            "signature": "pub enum Op",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "variant",
+                "name": "Eq",
+                "path": "data.Op.Eq",
+                "signature": "Eq"
+              },
+              {
+                "kind": "variant",
+                "name": "Ne",
+                "path": "data.Op.Ne",
+                "signature": "Ne"
+              },
+              {
+                "kind": "variant",
+                "name": "Lt",
+                "path": "data.Op.Lt",
+                "signature": "Lt"
+              },
+              {
+                "kind": "variant",
+                "name": "Le",
+                "path": "data.Op.Le",
+                "signature": "Le"
+              },
+              {
+                "kind": "variant",
+                "name": "Gt",
+                "path": "data.Op.Gt",
+                "signature": "Gt"
+              },
+              {
+                "kind": "variant",
+                "name": "Ge",
+                "path": "data.Op.Ge",
+                "signature": "Ge"
+              },
+              {
+                "kind": "variant",
+                "name": "IsNull",
+                "path": "data.Op.IsNull",
+                "signature": "IsNull"
+              },
+              {
+                "kind": "variant",
+                "name": "IsNotNull",
+                "path": "data.Op.IsNotNull",
+                "signature": "IsNotNull"
+              }
+            ]
+          },
+          {
+            "kind": "enum",
+            "name": "Value",
+            "path": "data.Value",
+            "signature": "pub enum Value",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "variant",
+                "name": "Null",
+                "path": "data.Value.Null",
+                "signature": "Null"
+              },
+              {
+                "kind": "variant",
+                "name": "Int",
+                "path": "data.Value.Int",
+                "signature": "Int(I64)"
+              },
+              {
+                "kind": "variant",
+                "name": "Real",
+                "path": "data.Value.Real",
+                "signature": "Real(F64)"
+              },
+              {
+                "kind": "variant",
+                "name": "Text",
+                "path": "data.Value.Text",
+                "signature": "Text(String)"
+              },
+              {
+                "kind": "variant",
+                "name": "Flag",
+                "path": "data.Value.Flag",
+                "signature": "Flag(Bool)"
+              }
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Predicate",
+            "path": "data.Predicate",
+            "signature": "pub struct Predicate",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "field",
+                "name": "Name",
+                "path": "data.Predicate.Name",
+                "signature": "pub Name: String"
+              },
+              {
+                "kind": "field",
+                "name": "Op",
+                "path": "data.Predicate.Op",
+                "signature": "pub Op: Op"
+              },
+              {
+                "kind": "field",
+                "name": "Value",
+                "path": "data.Predicate.Value",
+                "signature": "pub Value: Value"
+              }
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "SortKey",
+            "path": "data.SortKey",
+            "signature": "pub struct SortKey",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "field",
+                "name": "Name",
+                "path": "data.SortKey.Name",
+                "signature": "pub Name: String"
+              },
+              {
+                "kind": "field",
+                "name": "Descending",
+                "path": "data.SortKey.Descending",
+                "signature": "pub Descending: Bool"
+              },
+              {
+                "kind": "field",
+                "name": "NullsFirst",
+                "path": "data.SortKey.NullsFirst",
+                "signature": "pub NullsFirst: Bool"
+              }
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Options",
+            "path": "data.Options",
+            "signature": "pub struct Options",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "field",
+                "name": "Header",
+                "path": "data.Options.Header",
+                "signature": "pub Header: Bool"
+              },
+              {
+                "kind": "field",
+                "name": "Separator",
+                "path": "data.Options.Separator",
+                "signature": "pub Separator: U8"
+              },
+              {
+                "kind": "field",
+                "name": "NullToken",
+                "path": "data.Options.NullToken",
+                "signature": "pub NullToken: Option<String>"
+              },
+              {
+                "kind": "field",
+                "name": "AllowBom",
+                "path": "data.Options.AllowBom",
+                "signature": "pub AllowBom: Bool"
+              }
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Limits",
+            "path": "data.Limits",
+            "signature": "pub struct Limits",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "field",
+                "name": "MaxColumns",
+                "path": "data.Limits.MaxColumns",
+                "signature": "pub MaxColumns: I64"
+              },
+              {
+                "kind": "field",
+                "name": "MaxPredicates",
+                "path": "data.Limits.MaxPredicates",
+                "signature": "pub MaxPredicates: I64"
+              },
+              {
+                "kind": "field",
+                "name": "MaxFieldBytes",
+                "path": "data.Limits.MaxFieldBytes",
+                "signature": "pub MaxFieldBytes: I64"
+              },
+              {
+                "kind": "field",
+                "name": "MaxRecordBytes",
+                "path": "data.Limits.MaxRecordBytes",
+                "signature": "pub MaxRecordBytes: I64"
+              },
+              {
+                "kind": "field",
+                "name": "BatchRows",
+                "path": "data.Limits.BatchRows",
+                "signature": "pub BatchRows: I64"
+              },
+              {
+                "kind": "field",
+                "name": "BatchBytes",
+                "path": "data.Limits.BatchBytes",
+                "signature": "pub BatchBytes: I64"
+              },
+              {
+                "kind": "field",
+                "name": "MaxGroups",
+                "path": "data.Limits.MaxGroups",
+                "signature": "pub MaxGroups: I64"
+              },
+              {
+                "kind": "field",
+                "name": "MaxGroupBytes",
+                "path": "data.Limits.MaxGroupBytes",
+                "signature": "pub MaxGroupBytes: I64"
+              },
+              {
+                "kind": "field",
+                "name": "MaxSortRows",
+                "path": "data.Limits.MaxSortRows",
+                "signature": "pub MaxSortRows: I64"
+              },
+              {
+                "kind": "field",
+                "name": "MaxSortBytes",
+                "path": "data.Limits.MaxSortBytes",
+                "signature": "pub MaxSortBytes: I64"
+              },
+              {
+                "kind": "field",
+                "name": "MaxOutputBytes",
+                "path": "data.Limits.MaxOutputBytes",
+                "signature": "pub MaxOutputBytes: I64"
+              }
+            ]
+          },
+          {
+            "kind": "fn",
+            "name": "DefaultOptions",
+            "path": "data.DefaultOptions",
+            "signature": "pub fn DefaultOptions() -> Options with no_alloc, no_block, no_io, no_suspend",
+            "params": [],
+            "returns": "Options",
+            "contract": [
+              "no_alloc",
+              "no_block",
+              "no_io",
+              "no_suspend"
+            ]
+          },
+          {
+            "kind": "fn",
+            "name": "DefaultLimits",
+            "path": "data.DefaultLimits",
+            "signature": "pub fn DefaultLimits() -> Limits with no_alloc, no_block, no_io, no_suspend",
+            "params": [],
+            "returns": "Limits",
+            "contract": [
+              "no_alloc",
+              "no_block",
+              "no_io",
+              "no_suspend"
+            ]
+          },
+          {
+            "kind": "enum",
+            "name": "Code",
+            "path": "data.Code",
+            "signature": "pub enum Code",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "variant",
+                "name": "BadOptions",
+                "path": "data.Code.BadOptions",
+                "signature": "BadOptions"
+              },
+              {
+                "kind": "variant",
+                "name": "BadSchema",
+                "path": "data.Code.BadSchema",
+                "signature": "BadSchema"
+              },
+              {
+                "kind": "variant",
+                "name": "UnknownColumn",
+                "path": "data.Code.UnknownColumn",
+                "signature": "UnknownColumn"
+              },
+              {
+                "kind": "variant",
+                "name": "DuplicateColumn",
+                "path": "data.Code.DuplicateColumn",
+                "signature": "DuplicateColumn"
+              },
+              {
+                "kind": "variant",
+                "name": "TypeMismatch",
+                "path": "data.Code.TypeMismatch",
+                "signature": "TypeMismatch"
+              },
+              {
+                "kind": "variant",
+                "name": "BadPredicate",
+                "path": "data.Code.BadPredicate",
+                "signature": "BadPredicate"
+              },
+              {
+                "kind": "variant",
+                "name": "BadOrder",
+                "path": "data.Code.BadOrder",
+                "signature": "BadOrder"
+              },
+              {
+                "kind": "variant",
+                "name": "UnexpectedBom",
+                "path": "data.Code.UnexpectedBom",
+                "signature": "UnexpectedBom"
+              },
+              {
+                "kind": "variant",
+                "name": "UnexpectedQuote",
+                "path": "data.Code.UnexpectedQuote",
+                "signature": "UnexpectedQuote"
+              },
+              {
+                "kind": "variant",
+                "name": "TrailingText",
+                "path": "data.Code.TrailingText",
+                "signature": "TrailingText"
+              },
+              {
+                "kind": "variant",
+                "name": "BareCr",
+                "path": "data.Code.BareCr",
+                "signature": "BareCr"
+              },
+              {
+                "kind": "variant",
+                "name": "UnclosedQuote",
+                "path": "data.Code.UnclosedQuote",
+                "signature": "UnclosedQuote"
+              },
+              {
+                "kind": "variant",
+                "name": "InvalidUtf8",
+                "path": "data.Code.InvalidUtf8",
+                "signature": "InvalidUtf8"
+              },
+              {
+                "kind": "variant",
+                "name": "MissingHeader",
+                "path": "data.Code.MissingHeader",
+                "signature": "MissingHeader"
+              },
+              {
+                "kind": "variant",
+                "name": "HeaderMismatch",
+                "path": "data.Code.HeaderMismatch",
+                "signature": "HeaderMismatch"
+              },
+              {
+                "kind": "variant",
+                "name": "WrongWidth",
+                "path": "data.Code.WrongWidth",
+                "signature": "WrongWidth"
+              },
+              {
+                "kind": "variant",
+                "name": "NullRequired",
+                "path": "data.Code.NullRequired",
+                "signature": "NullRequired"
+              },
+              {
+                "kind": "variant",
+                "name": "InvalidValue",
+                "path": "data.Code.InvalidValue",
+                "signature": "InvalidValue"
+              },
+              {
+                "kind": "variant",
+                "name": "OutOfRange",
+                "path": "data.Code.OutOfRange",
+                "signature": "OutOfRange"
+              },
+              {
+                "kind": "variant",
+                "name": "ColumnLimit",
+                "path": "data.Code.ColumnLimit",
+                "signature": "ColumnLimit"
+              },
+              {
+                "kind": "variant",
+                "name": "FieldLimit",
+                "path": "data.Code.FieldLimit",
+                "signature": "FieldLimit"
+              },
+              {
+                "kind": "variant",
+                "name": "RecordLimit",
+                "path": "data.Code.RecordLimit",
+                "signature": "RecordLimit"
+              },
+              {
+                "kind": "variant",
+                "name": "GroupLimit",
+                "path": "data.Code.GroupLimit",
+                "signature": "GroupLimit"
+              },
+              {
+                "kind": "variant",
+                "name": "GroupBytesLimit",
+                "path": "data.Code.GroupBytesLimit",
+                "signature": "GroupBytesLimit"
+              },
+              {
+                "kind": "variant",
+                "name": "SortLimit",
+                "path": "data.Code.SortLimit",
+                "signature": "SortLimit"
+              },
+              {
+                "kind": "variant",
+                "name": "SortBytesLimit",
+                "path": "data.Code.SortBytesLimit",
+                "signature": "SortBytesLimit"
+              },
+              {
+                "kind": "variant",
+                "name": "OutputLimit",
+                "path": "data.Code.OutputLimit",
+                "signature": "OutputLimit"
+              },
+              {
+                "kind": "variant",
+                "name": "InvalidState",
+                "path": "data.Code.InvalidState",
+                "signature": "InvalidState"
+              },
+              {
+                "kind": "variant",
+                "name": "IndexOutOfRange",
+                "path": "data.Code.IndexOutOfRange",
+                "signature": "IndexOutOfRange"
+              },
+              {
+                "kind": "variant",
+                "name": "SchemaMismatch",
+                "path": "data.Code.SchemaMismatch",
+                "signature": "SchemaMismatch"
+              },
+              {
+                "kind": "variant",
+                "name": "Overflow",
+                "path": "data.Code.Overflow",
+                "signature": "Overflow"
+              },
+              {
+                "kind": "variant",
+                "name": "UnrepresentableNull",
+                "path": "data.Code.UnrepresentableNull",
+                "signature": "UnrepresentableNull"
+              }
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Error",
+            "path": "data.Error",
+            "signature": "pub struct Error",
+            "derives": [
+              "PartialEq",
+              "Format"
+            ],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "field",
+                "name": "Code",
+                "path": "data.Error.Code",
+                "signature": "pub Code: Code"
+              },
+              {
+                "kind": "field",
+                "name": "Detail",
+                "path": "data.Error.Detail",
+                "signature": "pub Detail: String"
+              },
+              {
+                "kind": "field",
+                "name": "Offset",
+                "path": "data.Error.Offset",
+                "signature": "pub Offset: Option<I64>"
+              },
+              {
+                "kind": "field",
+                "name": "Line",
+                "path": "data.Error.Line",
+                "signature": "pub Line: Option<I64>"
+              },
+              {
+                "kind": "field",
+                "name": "Record",
+                "path": "data.Error.Record",
+                "signature": "pub Record: Option<I64>"
+              },
+              {
+                "kind": "field",
+                "name": "Column",
+                "path": "data.Error.Column",
+                "signature": "pub Column: Option<I64>"
+              },
+              {
+                "kind": "field",
+                "name": "Name",
+                "path": "data.Error.Name",
+                "signature": "pub Name: Option<String>"
+              },
+              {
+                "kind": "field",
+                "name": "Limit",
+                "path": "data.Error.Limit",
+                "signature": "pub Limit: Option<I64>"
+              }
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Batch",
+            "path": "data.Batch",
+            "signature": "pub struct Batch",
+            "derives": [],
+            "private_fields": true,
+            "members": [
+              {
+                "kind": "fn",
+                "name": "Fields",
+                "path": "data.Batch.Fields",
+                "signature": "pub fn Fields(self: view) -> List<Field> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  }
+                ],
+                "returns": "List<Field>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Len",
+                "path": "data.Batch.Len",
+                "signature": "pub fn Len(self: view) -> I64 with no_alloc, no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  }
+                ],
+                "returns": "I64",
+                "contract": [
+                  "no_alloc",
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Index",
+                "path": "data.Batch.Index",
+                "signature": "pub fn Index(self: view, name: view String) -> Result<I64, Error> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "name",
+                    "mode": "view",
+                    "type": "String",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<I64, Error>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Int",
+                "path": "data.Batch.Int",
+                "signature": "pub fn Int(self: view, row: view I64, col: view I64) -> Result<Option<I64>, Error> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "row",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  },
+                  {
+                    "name": "col",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Option<I64>, Error>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Real",
+                "path": "data.Batch.Real",
+                "signature": "pub fn Real(self: view, row: view I64, col: view I64) -> Result<Option<F64>, Error> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "row",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  },
+                  {
+                    "name": "col",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Option<F64>, Error>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Flag",
+                "path": "data.Batch.Flag",
+                "signature": "pub fn Flag(self: view, row: view I64, col: view I64) -> Result<Option<Bool>, Error> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "row",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  },
+                  {
+                    "name": "col",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Option<Bool>, Error>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Text",
+                "path": "data.Batch.Text",
+                "signature": "pub fn Text(self: view, row: view I64, col: view I64) -> Result<Option<String>, Error> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "row",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  },
+                  {
+                    "name": "col",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Option<String>, Error>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "TextBytes",
+                "path": "data.Batch.TextBytes",
+                "signature": "pub fn TextBytes(self: view, row: view I64, col: view I64) -> Result<Option<Slice<U8>>, Error> from(self) with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "row",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  },
+                  {
+                    "name": "col",
+                    "mode": "view",
+                    "type": "I64",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Option<Slice<U8>>, Error>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Select",
+                "path": "data.Batch.Select",
+                "signature": "pub fn Select(self: view, projection: view List<String>, predicates: view List<Predicate>, limits: view Limits) -> Result<Batch, Error> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "projection",
+                    "mode": "view",
+                    "type": "List<String>",
+                    "default": null
+                  },
+                  {
+                    "name": "predicates",
+                    "mode": "view",
+                    "type": "List<Predicate>",
+                    "default": null
+                  },
+                  {
+                    "name": "limits",
+                    "mode": "view",
+                    "type": "Limits",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Batch, Error>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Step",
+            "path": "data.Step",
+            "signature": "pub struct Step",
+            "derives": [],
+            "private_fields": false,
+            "members": [
+              {
+                "kind": "field",
+                "name": "Consumed",
+                "path": "data.Step.Consumed",
+                "signature": "pub Consumed: I64"
+              },
+              {
+                "kind": "field",
+                "name": "Block",
+                "path": "data.Step.Block",
+                "signature": "pub Block: Option<Batch>"
+              }
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Reader",
+            "path": "data.Reader",
+            "signature": "pub struct Reader",
+            "derives": [],
+            "private_fields": true,
+            "members": [
+              {
+                "kind": "fn",
+                "name": "Fields",
+                "path": "data.Reader.Fields",
+                "signature": "pub fn Fields(self: view) -> List<Field> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "view",
+                    "type": null,
+                    "default": null
+                  }
+                ],
+                "returns": "List<Field>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Feed",
+                "path": "data.Reader.Feed",
+                "signature": "pub fn Feed(self: edit, bytes: view Slice<U8>) -> Result<Step, Error> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "edit",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "bytes",
+                    "mode": "view",
+                    "type": "Slice<U8>",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Step, Error>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Finish",
+                "path": "data.Reader.Finish",
+                "signature": "pub fn Finish(self: edit) -> Result<Option<Batch>, Error> with no_block, no_io, no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "edit",
+                    "type": null,
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Option<Batch>, Error>",
+                "contract": [
+                  "no_block",
+                  "no_io",
+                  "no_suspend"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "fn",
+            "name": "NewCsv",
+            "path": "data.NewCsv",
+            "signature": "pub fn NewCsv(fields: view List<Field>, projection: view List<String>, predicates: view List<Predicate>, options: view Options, limits: view Limits) -> Result<Reader, Error> with no_block, no_io, no_suspend",
+            "params": [
+              {
+                "name": "fields",
+                "mode": "view",
+                "type": "List<Field>",
+                "default": null
+              },
+              {
+                "name": "projection",
+                "mode": "view",
+                "type": "List<String>",
+                "default": null
+              },
+              {
+                "name": "predicates",
+                "mode": "view",
+                "type": "List<Predicate>",
+                "default": null
+              },
+              {
+                "name": "options",
+                "mode": "view",
+                "type": "Options",
+                "default": null
+              },
+              {
+                "name": "limits",
+                "mode": "view",
+                "type": "Limits",
+                "default": null
+              }
+            ],
+            "returns": "Result<Reader, Error>",
+            "contract": [
+              "no_block",
+              "no_io",
+              "no_suspend"
+            ]
+          },
+          {
+            "kind": "fn",
+            "name": "EncodeCsv",
+            "path": "data.EncodeCsv",
+            "signature": "pub fn EncodeCsv(batch: view Batch, options: view Options, includeHeader: view Bool, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend",
+            "params": [
+              {
+                "name": "batch",
+                "mode": "view",
+                "type": "Batch",
+                "default": null
+              },
+              {
+                "name": "options",
+                "mode": "view",
+                "type": "Options",
+                "default": null
+              },
+              {
+                "name": "includeHeader",
+                "mode": "view",
+                "type": "Bool",
+                "default": null
+              },
+              {
+                "name": "limits",
+                "mode": "view",
+                "type": "Limits",
+                "default": null
+              }
+            ],
+            "returns": "Result<Bytes, Error>",
+            "contract": [
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Groups",
+            "path": "data.Groups",
+            "signature": "pub struct Groups",
+            "derives": [],
+            "private_fields": true,
+            "members": [
+              {
+                "kind": "fn",
+                "name": "Add",
+                "path": "data.Groups.Add",
+                "signature": "pub fn Add(self: edit, batch: view Batch) -> Result<(), Error> with no_suspend",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "edit",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "batch",
+                    "mode": "view",
+                    "type": "Batch",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<(), Error>",
+                "contract": [
+                  "no_suspend"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Finish",
+                "path": "data.Groups.Finish",
+                "signature": "pub fn Finish(self: edit) -> Result<Batch, Error> with no_block, no_suspend, no_io",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "edit",
+                    "type": null,
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Batch, Error>",
+                "contract": [
+                  "no_block",
+                  "no_suspend",
+                  "no_io"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "fn",
+            "name": "NewGroups",
+            "path": "data.NewGroups",
+            "signature": "pub fn NewGroups(fields: view List<Field>, keys: view List<String>, measure: view String, limits: view Limits) -> Result<Groups, Error> with no_block, no_io, no_suspend",
+            "params": [
+              {
+                "name": "fields",
+                "mode": "view",
+                "type": "List<Field>",
+                "default": null
+              },
+              {
+                "name": "keys",
+                "mode": "view",
+                "type": "List<String>",
+                "default": null
+              },
+              {
+                "name": "measure",
+                "mode": "view",
+                "type": "String",
+                "default": null
+              },
+              {
+                "name": "limits",
+                "mode": "view",
+                "type": "Limits",
+                "default": null
+              }
+            ],
+            "returns": "Result<Groups, Error>",
+            "contract": [
+              "no_block",
+              "no_io",
+              "no_suspend"
+            ]
+          },
+          {
+            "kind": "struct",
+            "name": "Sorter",
+            "path": "data.Sorter",
+            "signature": "pub struct Sorter",
+            "derives": [],
+            "private_fields": true,
+            "members": [
+              {
+                "kind": "fn",
+                "name": "Add",
+                "path": "data.Sorter.Add",
+                "signature": "pub fn Add(self: edit, batch: move Batch) -> Result<(), Error> with no_block, no_suspend, no_io",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "edit",
+                    "type": null,
+                    "default": null
+                  },
+                  {
+                    "name": "batch",
+                    "mode": "move",
+                    "type": "Batch",
+                    "default": null
+                  }
+                ],
+                "returns": "Result<(), Error>",
+                "contract": [
+                  "no_block",
+                  "no_suspend",
+                  "no_io"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Seal",
+                "path": "data.Sorter.Seal",
+                "signature": "pub fn Seal(self: edit) -> Result<(), Error> with no_block, no_suspend, no_io",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "edit",
+                    "type": null,
+                    "default": null
+                  }
+                ],
+                "returns": "Result<(), Error>",
+                "contract": [
+                  "no_block",
+                  "no_suspend",
+                  "no_io"
+                ]
+              },
+              {
+                "kind": "fn",
+                "name": "Next",
+                "path": "data.Sorter.Next",
+                "signature": "pub fn Next(self: edit) -> Result<Option<Batch>, Error> with no_block, no_suspend, no_io",
+                "params": [
+                  {
+                    "name": "self",
+                    "mode": "edit",
+                    "type": null,
+                    "default": null
+                  }
+                ],
+                "returns": "Result<Option<Batch>, Error>",
+                "contract": [
+                  "no_block",
+                  "no_suspend",
+                  "no_io"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "fn",
+            "name": "NewSort",
+            "path": "data.NewSort",
+            "signature": "pub fn NewSort(fields: view List<Field>, order: view List<SortKey>, take: view Option<I64>, limits: view Limits) -> Result<Sorter, Error> with no_io, no_block, no_suspend",
+            "params": [
+              {
+                "name": "fields",
+                "mode": "view",
+                "type": "List<Field>",
+                "default": null
+              },
+              {
+                "name": "order",
+                "mode": "view",
+                "type": "List<SortKey>",
+                "default": null
+              },
+              {
+                "name": "take",
+                "mode": "view",
+                "type": "Option<I64>",
+                "default": null
+              },
+              {
+                "name": "limits",
+                "mode": "view",
+                "type": "Limits",
+                "default": null
+              }
+            ],
+            "returns": "Result<Sorter, Error>",
+            "contract": [
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "errors": {
+    "1": {
+      "data_race": 100,
+      "missing_race": 20,
+      "stop_after_first_read": 1,
+      "io_after_prefix": 1,
+      "late_data": 2,
+      "late_eof": 2,
+      "both_missing": 2
+    },
+    "4": {
+      "data_race": 100,
+      "missing_race": 20,
+      "stop_after_first_read": 1,
+      "io_after_prefix": 1,
+      "late_data": 2,
+      "late_eof": 2,
+      "both_missing": 2
+    }
+  },
+  "dialect": {
+    "seed": 6400000,
+    "directed": 73,
+    "generated": 1000,
+    "valid_mutations": 500,
+    "invalid_mutations": 500,
+    "compiled": {
+      "count": 2073,
+      "seconds": 1.982,
+      "sha256": "d3be56ccae44d0d6e3850718e49d5d6c94975b6ce3610823a3807302c9f38b90"
+    },
+    "interpreted": {
+      "count": 2069,
+      "seconds": 6.292,
+      "sha256": "82a60717530767fc7a91d4a05e6f90272b27debf4d40e4bd52d53de1eb179bc9"
+    }
+  },
+  "executables": {
+    "consumer": {
+      "bytes": 276696,
+      "sha256": "ba0ea28b5f6670ed479be7af3038fc59477d38f3ab3ae1eeba2667799d20d3ce"
+    },
+    "data-bench": {
+      "bytes": 379000,
+      "sha256": "4774650bd4bf525ac03d008e9a13a40516bd653eff169cdbd60211d56dcb3ef2"
+    },
+    "dialect/dialect": {
+      "bytes": 301552,
+      "sha256": "fcedef75ead655043101976a206ab79e30a8315b1695a7d5424dddea793bf8d7"
+    },
+    "mixed-build/integrated": {
+      "bytes": 418000,
+      "sha256": "0f2583c4d1b67ee7cc4157055d239a22fbed4bac396d6c9104e30bd56812b5c2"
+    },
+    "mixed-build/original": {
+      "bytes": 346616,
+      "sha256": "6b1288c5b2977d28d13b8136b6c11590c7444ada6604a927f65f54bc0ea34564"
+    }
+  },
+  "end": "2026-12-30T09:05:00.706588+00:00"
+}
