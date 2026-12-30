@@ -1,0 +1,56 @@
+// Este cliente se compila sin cambios con las dos versiones. Ninguna
+// variante nueva de Kind puede pasar inadvertida en el match.
+use std.env;
+use compression;
+use compression.{Format, Kind, Mode, Strategy};
+
+fn Category(kind: view Kind) -> I64 {
+    return match kind {
+        Kind.InvalidArgument or Kind.InvalidState => {
+            value: 1;
+        },
+        Kind.OutOfRange or Kind.SizeOverflow => {
+            value: 2;
+        },
+        Kind.InputLimit or Kind.OutputLimit or Kind.BlockLimit or Kind.MemberLimit or Kind.HeaderLimit => {
+            value: 3;
+        },
+        Kind.Truncated or Kind.TrailingData or Kind.InvalidHeader or Kind.DictionaryRequired => {
+            value: 4;
+        },
+        Kind.ReservedBlock or Kind.StoredLength or Kind.InvalidTree or Kind.InvalidRepeat or Kind.MissingEndCode or Kind.InvalidCode or Kind.InvalidDistance => {
+            value: 5;
+        },
+        Kind.HeaderCrc or Kind.AdlerMismatch or Kind.CrcMismatch or Kind.SizeMismatch => {
+            value: 6;
+        }
+    };
+}
+
+fn Main() -> Result<(), I64> {
+    let mode = env.Get("MODE").Or("");
+    let limits = compression.DefaultLimits();
+    var held: Bytes = [];
+    edit held.TryReserve(39313408)?;
+    if mode == "D" {
+        Drop(compression.NewDecoder(Format.Zlib, Mode.First, limits).OrErr(21)?);
+    } else if mode == "S" or mode == "F" {
+        let strategy = if mode == "S" then Strategy.Store else Strategy.Fast;
+        Drop(compression.NewEncoder(Format.Zlib, strategy, limits).OrErr(22)?);
+    } else if mode == "probe" {
+        var extra: Bytes = [];
+        if (edit extra.TryReserve(44110)) != Err(-9901) {
+            return Err(23);
+        }
+    } else if mode != "hold" {
+        return Err(24);
+    }
+    if held.Capacity() < 39313408 or held.Len() != 0 {
+        return Err(25);
+    }
+    return Ok(());
+}
+
+fn TestClassicErrors() {
+    AssertEq(Category(Kind.SizeMismatch), 6);
+}
