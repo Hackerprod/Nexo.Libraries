@@ -1,0 +1,1217 @@
+{
+  "label": "F",
+  "start": "2026-12-30T12:56:52.027306+00:00",
+  "tracer": "strace -- version 6.13",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "tools": {
+    "faults.py": {
+      "bytes": 13305,
+      "sha256": "1fe68540a7414a6ceaa78a1a42e3fbdd47582987d3d3937e7c1bcbfcfdd95985"
+    },
+    "pipe.n.in": {
+      "bytes": 467,
+      "sha256": "6ae03bddb2d0479381e48f49883abbfdd99d755dfc08210ee8685b57e27bf44f"
+    },
+    "repair_equiv.py": {
+      "bytes": 6627,
+      "sha256": "f5a9b2782931bdce98055e6e1f065c301d943a5ab54b0124a21db059b3241d69"
+    },
+    "repair_errors.py": {
+      "bytes": 11676,
+      "sha256": "5090ef4aab171ad23f2db56f8a2eacd5143e9eb264a4d5181bdf95598d30ad7a"
+    }
+  },
+  "flags": [
+    "strace",
+    "-f",
+    "-qq",
+    "-yy",
+    "-s",
+    "0",
+    "-e",
+    "trace=openat,read,write,close"
+  ],
+  "executable": {
+    "bytes": 400408,
+    "sha256": "50b59215ea1d8168e09fc8bcc279b6970bc59c1cc9578e299862f8ccba556117"
+  },
+  "commands": [
+    {
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "examples/consumer",
+        "-o",
+        "$WORK/errors/F/consumer"
+      ],
+      "cwd": "$WORK/choices/F/Nexo.Data",
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "main.n",
+        "-o",
+        "lengths"
+      ],
+      "cwd": "$WORK/errors/F/pipe",
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "cases": {
+    "read-1": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=read:error=EIO:when=2",
+        "-P",
+        "$WORK/errors/F/con tilde á y ñ/shard000.csv",
+        "-o",
+        "$WORK/errors/F/read-1.log",
+        "$WORK/choices/F/out/data-bench",
+        "C2",
+        "$WORK/errors/F/con tilde á y ñ",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "1"
+      ],
+      "case": "C2",
+      "workers": 1,
+      "path": "input",
+      "injection": [
+        "read:error=EIO:when=2"
+      ],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": -1,
+          "failure": "EIO",
+          "injected": true,
+          "requested": 65536
+        },
+        {
+          "operation": "close",
+          "result": 0,
+          "failure": null,
+          "injected": false
+        }
+      ],
+      "status": 1,
+      "response": null,
+      "output": {
+        "bytes": 23,
+        "sha256": "cbce9dfdc17c07b3351e3c619788e51936f3ad4a57005c5c798a446a7f2481ef"
+      },
+      "stderr": "error: falló la operación de archivo: $DIR/shard000.csv (-9299)\n"
+    },
+    "read-4": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=read:error=EIO:when=2",
+        "-P",
+        "$WORK/errors/F/con tilde á y ñ/shard000.csv",
+        "-o",
+        "$WORK/errors/F/read-4.log",
+        "$WORK/choices/F/out/data-bench",
+        "C2",
+        "$WORK/errors/F/con tilde á y ñ",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "4"
+      ],
+      "case": "C2",
+      "workers": 4,
+      "path": "input",
+      "injection": [
+        "read:error=EIO:when=2"
+      ],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": -1,
+          "failure": "EIO",
+          "injected": true,
+          "requested": 65536
+        },
+        {
+          "operation": "close",
+          "result": 0,
+          "failure": null,
+          "injected": false
+        }
+      ],
+      "status": 1,
+      "response": null,
+      "output": {
+        "bytes": 23,
+        "sha256": "cbce9dfdc17c07b3351e3c619788e51936f3ad4a57005c5c798a446a7f2481ef"
+      },
+      "stderr": "error: falló la operación de archivo: $DIR/shard000.csv (-9299)\n"
+    },
+    "short": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-P",
+        "$WORK/errors/F/con tilde á y ñ/shard000.csv",
+        "-o",
+        "$WORK/errors/F/short.log",
+        "$WORK/choices/F/out/data-bench",
+        "C3",
+        "$WORK/errors/F/con tilde á y ñ",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "1"
+      ],
+      "case": "C3",
+      "workers": 1,
+      "path": "input",
+      "injection": [],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": 7225,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": 0,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "close",
+          "result": 0,
+          "failure": null,
+          "injected": false
+        }
+      ],
+      "status": 0,
+      "response": {
+        "sha": {
+          "bytes": 63,
+          "sha256": "b7baa205ee091177d17e7e6057acde22735d5bd0afe2cafda7d651507bd2fe6c"
+        },
+        "fields": [
+          "batch_rows",
+          "capacity",
+          "ns",
+          "workers"
+        ],
+        "ns_type": "int",
+        "capacity": 65536,
+        "workers": 1,
+        "batch_rows": 8192
+      },
+      "output": {
+        "bytes": 65560,
+        "sha256": "e40c96362f7906deae88d6c27ae2df94fc17ea552645f10298a6969dbe3bbcb3"
+      },
+      "stderr": ""
+    },
+    "finish": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=close:error=EIO:when=1",
+        "-P",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "-o",
+        "$WORK/errors/F/finish.log",
+        "$WORK/choices/F/out/data-bench",
+        "C3",
+        "$WORK/errors/F/con tilde á y ñ",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "1"
+      ],
+      "case": "C3",
+      "workers": 1,
+      "path": "output",
+      "injection": [
+        "close:error=EIO:when=1"
+      ],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "write",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "write",
+          "result": 24,
+          "failure": null,
+          "injected": false,
+          "requested": 24
+        },
+        {
+          "operation": "close",
+          "result": -1,
+          "failure": "EIO",
+          "injected": true
+        }
+      ],
+      "status": 1,
+      "response": null,
+      "output": {
+        "bytes": 65560,
+        "sha256": "e40c96362f7906deae88d6c27ae2df94fc17ea552645f10298a6969dbe3bbcb3"
+      },
+      "stderr": "error: falló la operación de archivo: $DIR/out (-9299)\n"
+    },
+    "combined-1-ENOSPC": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=write:error=ENOSPC:when=1",
+        "-e",
+        "inject=close:error=EIO:when=1",
+        "-P",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "-o",
+        "$WORK/errors/F/combined-1-ENOSPC.log",
+        "$WORK/choices/F/out/data-bench",
+        "C3",
+        "$WORK/errors/F/con tilde á y ñ",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "1"
+      ],
+      "case": "C3",
+      "workers": 1,
+      "path": "output",
+      "injection": [
+        "write:error=ENOSPC:when=1",
+        "close:error=EIO:when=1"
+      ],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "write",
+          "result": -1,
+          "failure": "ENOSPC",
+          "injected": true,
+          "requested": 65536
+        },
+        {
+          "operation": "close",
+          "result": -1,
+          "failure": "EIO",
+          "injected": true
+        }
+      ],
+      "status": 1,
+      "response": null,
+      "output": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": "error: no queda espacio en el disco: $DIR/out (-9207)\n"
+    },
+    "combined-2-ENOSPC": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=write:error=ENOSPC:when=2",
+        "-e",
+        "inject=close:error=EIO:when=1",
+        "-P",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "-o",
+        "$WORK/errors/F/combined-2-ENOSPC.log",
+        "$WORK/choices/F/out/data-bench",
+        "C3",
+        "$WORK/errors/F/con tilde á y ñ",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "1"
+      ],
+      "case": "C3",
+      "workers": 1,
+      "path": "output",
+      "injection": [
+        "write:error=ENOSPC:when=2",
+        "close:error=EIO:when=1"
+      ],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "write",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "write",
+          "result": -1,
+          "failure": "ENOSPC",
+          "injected": true,
+          "requested": 24
+        },
+        {
+          "operation": "close",
+          "result": -1,
+          "failure": "EIO",
+          "injected": true
+        }
+      ],
+      "status": 1,
+      "response": null,
+      "output": {
+        "bytes": 65536,
+        "sha256": "5a7163bddea78d93b1bd7c36634c45d7e621425234e87d2289c8ce5310ff0cfd"
+      },
+      "stderr": "error: no queda espacio en el disco: $DIR/out (-9207)\n"
+    },
+    "combined-1-EIO": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=write:error=EIO:when=1",
+        "-e",
+        "inject=close:error=ENOSPC:when=1",
+        "-P",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "-o",
+        "$WORK/errors/F/combined-1-EIO.log",
+        "$WORK/choices/F/out/data-bench",
+        "C3",
+        "$WORK/errors/F/con tilde á y ñ",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "1"
+      ],
+      "case": "C3",
+      "workers": 1,
+      "path": "output",
+      "injection": [
+        "write:error=EIO:when=1",
+        "close:error=ENOSPC:when=1"
+      ],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "write",
+          "result": -1,
+          "failure": "EIO",
+          "injected": true,
+          "requested": 65536
+        },
+        {
+          "operation": "close",
+          "result": -1,
+          "failure": "ENOSPC",
+          "injected": true
+        }
+      ],
+      "status": 1,
+      "response": null,
+      "output": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": "error: falló la operación de archivo: $DIR/out (-9299)\n"
+    },
+    "combined-2-EIO": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=write:error=EIO:when=2",
+        "-e",
+        "inject=close:error=ENOSPC:when=1",
+        "-P",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "-o",
+        "$WORK/errors/F/combined-2-EIO.log",
+        "$WORK/choices/F/out/data-bench",
+        "C3",
+        "$WORK/errors/F/con tilde á y ñ",
+        "$WORK/errors/F/con tilde á y ñ/out",
+        "1"
+      ],
+      "case": "C3",
+      "workers": 1,
+      "path": "output",
+      "injection": [
+        "write:error=EIO:when=2",
+        "close:error=ENOSPC:when=1"
+      ],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "write",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "write",
+          "result": -1,
+          "failure": "EIO",
+          "injected": true,
+          "requested": 24
+        },
+        {
+          "operation": "close",
+          "result": -1,
+          "failure": "ENOSPC",
+          "injected": true
+        }
+      ],
+      "status": 1,
+      "response": null,
+      "output": {
+        "bytes": 65536,
+        "sha256": "5a7163bddea78d93b1bd7c36634c45d7e621425234e87d2289c8ce5310ff0cfd"
+      },
+      "stderr": "error: falló la operación de archivo: $DIR/out (-9299)\n"
+    }
+  },
+  "races": {
+    "counts": {
+      "1-original-data": 100,
+      "1-original-missing": 20,
+      "4-original-data": 100,
+      "4-original-missing": 20,
+      "1-InvalidValue": 14,
+      "4-InvalidValue": 42,
+      "1-UnclosedQuote": 14,
+      "4-UnclosedQuote": 42,
+      "1-BareCr": 14,
+      "4-BareCr": 42,
+      "1-InvalidUtf8": 14,
+      "4-InvalidUtf8": 42,
+      "1-missing": 14,
+      "4-missing": 42,
+      "1-open": 1,
+      "4-open": 1
+    },
+    "transcript": "c8fc970c87b12ac69df40b5196d498f7802549626c336a92e3813848eb30711c"
+  },
+  "consumer": {
+    "bytes": 293888,
+    "sha256": "08aac0d6d2ed6e4be58761a8c7aecf89011a0cf3ef2faa3ff72fd64275618e68"
+  },
+  "pipe": {
+    "status": 1,
+    "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+  },
+  "boundaries": {
+    "files": {
+      "lengths": {
+        "bytes": 65808,
+        "sha256": "8571ef432fdd091bec9bbabb44f26b50cbb8a680b982683635e3e2530649529a"
+      },
+      "main.n": {
+        "bytes": 467,
+        "sha256": "6ae03bddb2d0479381e48f49883abbfdd99d755dfc08210ee8685b57e27bf44f"
+      }
+    },
+    "modes": {
+      "exe": {
+        "text": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "bytes": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "line": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "print": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            65537,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            131072,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ]
+        ]
+      },
+      "run": {
+        "text": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "bytes": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "line": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "print": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            65537,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            131072,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ]
+        ]
+      }
+    }
+  },
+  "end": "2026-12-30T12:57:32.555026+00:00"
+}

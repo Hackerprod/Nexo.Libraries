@@ -1,0 +1,878 @@
+{
+  "label": "L",
+  "start": "2026-12-30T13:00:03.647833+00:00",
+  "tracer": "strace -- version 6.13",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "tools": {
+    "faults.py": {
+      "bytes": 13305,
+      "sha256": "1fe68540a7414a6ceaa78a1a42e3fbdd47582987d3d3937e7c1bcbfcfdd95985"
+    },
+    "pipe.n.in": {
+      "bytes": 467,
+      "sha256": "6ae03bddb2d0479381e48f49883abbfdd99d755dfc08210ee8685b57e27bf44f"
+    },
+    "repair_equiv.py": {
+      "bytes": 6627,
+      "sha256": "f5a9b2782931bdce98055e6e1f065c301d943a5ab54b0124a21db059b3241d69"
+    },
+    "repair_errors.py": {
+      "bytes": 11676,
+      "sha256": "5090ef4aab171ad23f2db56f8a2eacd5143e9eb264a4d5181bdf95598d30ad7a"
+    }
+  },
+  "flags": [
+    "strace",
+    "-f",
+    "-qq",
+    "-yy",
+    "-s",
+    "0",
+    "-e",
+    "trace=openat,read,write,close"
+  ],
+  "executable": {
+    "bytes": 354848,
+    "sha256": "a0e29ea6fd763e2903950690b83b887da958fab086b42397b3c40fe2921d6931"
+  },
+  "commands": [
+    {
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "examples/consumer",
+        "-o",
+        "$WORK/errors/L/consumer"
+      ],
+      "cwd": "$WORK/choices/L/Nexo.Data",
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "main.n",
+        "-o",
+        "lengths"
+      ],
+      "cwd": "$WORK/errors/L/pipe",
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "cases": {
+    "read-1": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=read:error=EIO:when=2",
+        "-P",
+        "$WORK/errors/L/con tilde á y ñ/shard000.csv",
+        "-o",
+        "$WORK/errors/L/read-1.log",
+        "$WORK/choices/L/out/data-bench",
+        "C2",
+        "$WORK/errors/L/con tilde á y ñ",
+        "$WORK/errors/L/con tilde á y ñ/out",
+        "1"
+      ],
+      "case": "C2",
+      "workers": 1,
+      "path": "input",
+      "injection": [
+        "read:error=EIO:when=2"
+      ],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": -1,
+          "failure": "EIO",
+          "injected": true,
+          "requested": 65536
+        },
+        {
+          "operation": "close",
+          "result": 0,
+          "failure": null,
+          "injected": false
+        }
+      ],
+      "status": 1,
+      "response": null,
+      "output": {
+        "bytes": 23,
+        "sha256": "cbce9dfdc17c07b3351e3c619788e51936f3ad4a57005c5c798a446a7f2481ef"
+      },
+      "stderr": "error: falló la operación de archivo: $DIR/shard000.csv (-9299)\n"
+    },
+    "read-4": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=read:error=EIO:when=2",
+        "-P",
+        "$WORK/errors/L/con tilde á y ñ/shard000.csv",
+        "-o",
+        "$WORK/errors/L/read-4.log",
+        "$WORK/choices/L/out/data-bench",
+        "C2",
+        "$WORK/errors/L/con tilde á y ñ",
+        "$WORK/errors/L/con tilde á y ñ/out",
+        "4"
+      ],
+      "case": "C2",
+      "workers": 4,
+      "path": "input",
+      "injection": [
+        "read:error=EIO:when=2"
+      ],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": -1,
+          "failure": "EIO",
+          "injected": true,
+          "requested": 65536
+        },
+        {
+          "operation": "close",
+          "result": 0,
+          "failure": null,
+          "injected": false
+        }
+      ],
+      "status": 1,
+      "response": null,
+      "output": {
+        "bytes": 23,
+        "sha256": "cbce9dfdc17c07b3351e3c619788e51936f3ad4a57005c5c798a446a7f2481ef"
+      },
+      "stderr": "error: falló la operación de archivo: $DIR/shard000.csv (-9299)\n"
+    },
+    "short": {
+      "cmd": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-P",
+        "$WORK/errors/L/con tilde á y ñ/shard000.csv",
+        "-o",
+        "$WORK/errors/L/short.log",
+        "$WORK/choices/L/out/data-bench",
+        "C3",
+        "$WORK/errors/L/con tilde á y ñ",
+        "$WORK/errors/L/con tilde á y ñ/out",
+        "1"
+      ],
+      "case": "C3",
+      "workers": 1,
+      "path": "input",
+      "injection": [],
+      "events": [
+        {
+          "operation": "openat",
+          "result": 1,
+          "failure": null,
+          "injected": false
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": 65536,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": 7225,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "read",
+          "result": 0,
+          "failure": null,
+          "injected": false,
+          "requested": 65536
+        },
+        {
+          "operation": "close",
+          "result": 0,
+          "failure": null,
+          "injected": false
+        }
+      ],
+      "status": 0,
+      "response": {
+        "sha": {
+          "bytes": 63,
+          "sha256": "ffbe1dec36bd8802852755cf04ba6a2f141c51e13182439483f20c540ff8e531"
+        },
+        "fields": [
+          "batch_rows",
+          "capacity",
+          "ns",
+          "workers"
+        ],
+        "ns_type": "int",
+        "capacity": 65536,
+        "workers": 1,
+        "batch_rows": 8192
+      },
+      "output": {
+        "bytes": 65560,
+        "sha256": "e40c96362f7906deae88d6c27ae2df94fc17ea552645f10298a6969dbe3bbcb3"
+      },
+      "stderr": ""
+    }
+  },
+  "consumer": {
+    "bytes": 276696,
+    "sha256": "ba0ea28b5f6670ed479be7af3038fc59477d38f3ab3ae1eeba2667799d20d3ce"
+  },
+  "pipe": {
+    "status": -13,
+    "stderr": ""
+  },
+  "boundaries": {
+    "files": {
+      "lengths": {
+        "bytes": 65808,
+        "sha256": "8571ef432fdd091bec9bbabb44f26b50cbb8a680b982683635e3e2530649529a"
+      },
+      "main.n": {
+        "bytes": 467,
+        "sha256": "6ae03bddb2d0479381e48f49883abbfdd99d755dfc08210ee8685b57e27bf44f"
+      }
+    },
+    "modes": {
+      "exe": {
+        "text": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "bytes": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "line": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "print": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            65537,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            131072,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ]
+        ]
+      },
+      "run": {
+        "text": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "bytes": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "line": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65537,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            131072,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ]
+        ],
+        "print": [
+          [
+            1,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65535,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": 1,
+              "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+            }
+          ],
+          [
+            65536,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            65537,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            131072,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ],
+          [
+            1000000,
+            {
+              "status": -13,
+              "stderr": ""
+            },
+            {
+              "status": -13,
+              "stderr": ""
+            }
+          ]
+        ]
+      }
+    }
+  },
+  "end": "2026-12-30T13:00:27.894268+00:00"
+}
