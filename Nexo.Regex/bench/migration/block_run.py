@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import math
 import os
+import select
 import signal
 import subprocess
 import time
@@ -15,6 +16,102 @@ import storage
 import tables
 
 NAMES = ["old", "new"]
+RESPONSE_NS = 90_000_000_000
+ARENA_NS = 300_000_000_000
+
+
+def kill_group(proc):
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+class Worker:
+    """Un único plazo por línea. No mezclar el búfer de readline con lecturas del descriptor."""
+    def __init__(self, job, args, cwd):
+        self.root = cwd.parent.parent
+        self.rss = 0
+        self.aborted = False
+        self.proc = subprocess.Popen([*args, *job.args()], cwd=cwd, stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     text=True, errors="replace", start_new_session=True)
+        os.set_blocking(self.proc.stdout.fileno(), False)
+
+    def abort(self, event):
+        self.aborted = True
+        kill_group(self.proc)
+        try:
+            self.proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            event["cleanup_timeout"] = True
+        event["exit"] = self.proc.returncode
+        # Un escritor que conserve stderr abierto nunca debe bloquear la ruta de fallo.
+        fd = self.proc.stderr.fileno()
+        os.set_blocking(fd, False)
+        try:
+            message = os.read(fd, 65536)
+        except BlockingIOError:
+            message = b""
+        if message:
+            event["diagnostic"] = message.decode(errors="replace").replace(str(self.root), "$ROOT")
+        for stream in (self.proc.stdin, self.proc.stdout, self.proc.stderr):
+            try:
+                stream.close()
+            except BrokenPipeError:
+                pass
+
+    def receive(self, event, count=None):
+        fd = self.proc.stdout.fileno()
+        pending = bytearray()
+        started = time.monotonic_ns()
+        deadline = started + RESPONSE_NS
+        try:
+            if count is not None:
+                event["requested"] = count
+                print(count, file=self.proc.stdin, flush=True)
+            while True:
+                left = deadline - time.monotonic_ns()
+                if left <= 0 or not select.select([fd], [], [], left/1e9)[0]:
+                    raise TimeoutError("Línea incompleta al agotarse el plazo")
+                try:
+                    chunk = os.read(fd, 4096)
+                except BlockingIOError:
+                    continue
+                pending.extend(chunk)
+                received = time.monotonic_ns()
+                if received > deadline:
+                    raise TimeoutError("Línea recibida fuera de plazo")
+                if not chunk:
+                    raise EOFError("Salida cerrada antes de completar la línea")
+                if b"\n" in chunk:
+                    if not chunk.endswith(b"\n") or chunk.count(b"\n") != 1:
+                        raise ValueError("Más de una respuesta para la misma petición")
+                    line = pending.decode("ascii").strip()
+                    if count is None and line != "READY":
+                        raise ValueError("El trabajador no emitió READY")
+                    event["line_ns"] = received - started
+                    return line
+        except BaseException as exc:
+            event["partial"] = pending.decode(errors="replace").replace(str(self.root), "$ROOT")
+            if isinstance(exc, TimeoutError):
+                event.update(timeout="line", limit_ns=RESPONSE_NS, line_ns=time.monotonic_ns()-started)
+            self.abort(event)
+            raise
+
+    def close(self, event):
+        if self.aborted:
+            event["aborted"] = True
+            return
+        try:
+            out, err = self.proc.communicate("0\n", timeout=5)
+        except BaseException:
+            self.abort(event)
+            raise
+        if out or not err.startswith("RSS_KiB "):
+            event["diagnostic"] = [s.replace(str(self.root), "$ROOT") for s in (out, err)]
+            raise ValueError("Respuesta de cierre inválida")
+        self.rss = int(err.split()[1])
 
 
 class Backend:
@@ -32,19 +129,21 @@ class Backend:
             return self.program(e, spec)
         if op == "open":
             args = pairs.command(self.root, NAMES, self.cpu, spec, side)
-            worker = pairs.Worker(self.jobs[spec["case"]], args, self.cwd)
+            worker = Worker(self.jobs[spec["case"]], args, self.cwd)
             e["pid"] = worker.proc.pid
+            ready = worker.receive(e)
             self.workers[side] = worker
-            return "READY"
+            return ready
         worker = self.workers[side]
         e["pid"] = worker.proc.pid
         if op == "close":
-            worker.close()
-            del self.workers[side]
+            try:
+                worker.close(e)
+            finally:
+                del self.workers[side]
             return [worker.rss, worker.proc.returncode]
         assert op == "response"
-        print(count, file=worker.proc.stdin, flush=True)
-        received = worker.receive()
+        received = worker.receive(e, count)
         try:
             return [count, *map(int, received.split())]
         except ValueError:
@@ -58,23 +157,26 @@ class Backend:
             work = self.root / s
             args = ["taskset", "-c", str(self.cpu), work / "bin/measure",
                     work / "storage/plain", kind, str(n), mode]
-            timeout = 90
+            timeout = RESPONSE_NS // 1_000_000_000
         else:
             case = spec["case"].split(".")[1]
             base = self.root / "observed"
             for ext in (".log", ".tpl", ".out"):
                 base.with_suffix(ext).unlink(missing_ok=True)
             args = pairs.command(self.root, NAMES, self.cpu, spec, s) + ["run", case, base]
-            timeout = 300
+            timeout = ARENA_NS // 1_000_000_000
         proc = subprocess.Popen(args, cwd=self.cwd, text=True, start_new_session=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         e["pid"] = proc.pid
         try:
             out, err = proc.communicate(timeout=timeout)
         except BaseException:
-            if proc.poll() is None:
-                os.killpg(proc.pid, signal.SIGKILL)
-            out, err = proc.communicate()
+            kill_group(proc)
+            try:
+                out, err = proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired as cleanup:
+                e["cleanup_timeout"] = True
+                out, err = [(x or b"").decode(errors="replace") for x in (cleanup.output, cleanup.stderr)]
             e["exit"] = proc.returncode
             e["partial"] = [x.replace(str(self.root), "$ROOT") for x in (out, err)]
             raise
@@ -124,13 +226,19 @@ class Series:
                 assert v == "READY"
             elif op == "response":
                 tables.check_batch(self.backend.jobs[self.spec["case"]], v, self.counts[side])
+                if v[1] > RESPONSE_NS:
+                    e.update(timeout="internal", limit_ns=RESPONSE_NS)
+                    raise TimeoutError("Duración interna del lote superior al plazo")
             elif op == "close":
                 del self.ids[side]
-                assert v[0] > 0 and v[1] == 0
+                assert e.get("aborted") or (v[0] > 0 and v[1] == 0)
             elif stage == "storage":
                 assert v[0] > 0 and v[1] == storage.expected(*self.spec["case"]) and v[2] == 0
             else:
-                assert v["status"] == 0
+                assert v["status"] == 0 and type(v["ns"]) is int
+                if v["ns"] > ARENA_NS:
+                    e.update(timeout="internal", limit_ns=ARENA_NS)
+                    raise TimeoutError("Duración interna de LangArena superior al plazo")
                 tables.check_arena(v, "run", self.spec["case"].split(".")[1], True)
             return v
         except BaseException as exc:
@@ -143,10 +251,12 @@ class Series:
 
     @contextmanager
     def workers(self, order, stage, b):
+        completed = False
         try:
             for side in order:
                 self.invoke("open", stage, b, -1, side)
             yield
+            completed = True
         finally:
             first_error = None
             for side in list(self.ids):
@@ -154,7 +264,7 @@ class Series:
                     self.invoke("close", stage, b, -1, side)
                 except BaseException as exc:
                     first_error = first_error or exc
-            if first_error:
+            if first_error and completed:
                 raise first_error
 
     def calibrate(self):

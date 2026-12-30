@@ -1,0 +1,158 @@
+{
+  "pilot_sha256": "c994fb5097ae3325a56a32879d06af1ed4b0caf070059e72cb5af52b82f930f3",
+  "original_index_sha256": "08c2848ab70ade4fd0041fcb8432f201998998a64d1ff381d6e0af6ed5d2ba98",
+  "corrected_index_sha256": "206742fe72c16f70c285204b0589618f2a25be01f30f0df2a80943d870e5b50a",
+  "calendar_sha256": "81a2983a28e287b1ebea4a3d2c70a183940c36eaf3deecc476dd90c6239313cd",
+  "phases_sha256": "015bae51742677d31dde202d4c501349af79efd9e5c7f951d602120ffe4a4460",
+  "identical_plan_except_tools": true,
+  "scripts": {
+    "block_run.py": "b95cf286863fc3cfdc626ad8eb266403e15213cb620b49a00e4c5ea737b39bf0",
+    "block_trace.py": "d36edc0986d80191bd01f630e52ffcb08ffef1b9dd37848a04a9089049d903b5",
+    "check_blocks.py": "97502768068d3fced85054b26cbfd047a3d318580c93f5f7c8224aabd32b77ef",
+    "check_deadlines.py": "a00dade70ad88ecfcc51ff48c163fc41dc9485aa8a5ff3ce41f9d16d90c1ef31"
+  },
+  "controls": {
+    "check_deadlines.py": {
+      "delays": [
+        90.0,
+        60.0,
+        30.0
+      ],
+      "limits": {
+        "stages": [
+          "calibration",
+          "warmup",
+          "sample",
+          "memory",
+          "arena"
+        ],
+        "at_limit": 5,
+        "rejected_live": 5,
+        "rejected_replay": 5
+      },
+      "eof": {
+        "stage": "calibration",
+        "op": "open",
+        "fragment": "REA",
+        "exception": "EOFError",
+        "elapsed_s": 0.05,
+        "failures": 1,
+        "cursor": 0,
+        "live": 0,
+        "resumed": 1,
+        "prior_failure_preserved": true
+      }
+    },
+    "check_deadlines.py --ready": {
+      "ready": {
+        "stage": "calibration",
+        "op": "open",
+        "fragment": "READ",
+        "exception": "TimeoutError",
+        "elapsed_s": 90.11,
+        "failures": 1,
+        "cursor": 0,
+        "live": 0
+      }
+    },
+    "plazo.py": {
+      "response_limit": 90,
+      "external_limit": 94,
+      "elapsed_seconds": 90.19,
+      "exception": "TimeoutError",
+      "response_fault": "TimeoutError",
+      "stage": "calibration",
+      "progress": 0,
+      "failures": 1,
+      "workers_open": 0,
+      "saved_partial": true
+    },
+    "techos.py": {
+      "control_cases": 5,
+      "replay_accepted": []
+    },
+    "simulador.py --all": {
+      "accepted_over_limit": [],
+      "complete": {
+        "calibration_processes": 272,
+        "memory": 4298,
+        "processes": 34298,
+        "series": 344,
+        "storage": 1034,
+        "supplements": 77,
+        "time": 21032,
+        "warmup": 22730,
+        "windows": 26
+      },
+      "failures": 8,
+      "identical_pause": true,
+      "lost_failures_rejected": 24,
+      "negative_controls": 31,
+      "restarts": 18
+    },
+    "check_blocks.py --calendar": {
+      "model": {
+        "chunk": 512,
+        "generator": "PCG64",
+        "numpy": "2.3.5",
+        "order": "length,phase,position",
+        "phase": [
+          "AB",
+          "BA"
+        ],
+        "positions": [
+          410,
+          15975
+        ],
+        "seed": 20261231,
+        "simulations": 16384
+      },
+      "tests": {
+        "adapter-series": 5,
+        "arena-control": 1,
+        "changed-clock": 1,
+        "changed-cpu": 1,
+        "changed-environment": 1,
+        "changed-fingerprint": 1,
+        "changed-ledger": 4,
+        "changed-reps": 1,
+        "continuous-equals-paused": 1,
+        "controller-windows": 3,
+        "corrupt-raw": 1,
+        "duplicate": 1,
+        "duplicate-supplement": 1,
+        "extreme-dependence": 77,
+        "failed-series": 8,
+        "interval-changes": 8,
+        "invalid-supplement": 1,
+        "lost-answer": 1,
+        "lost-control": 1,
+        "lost-warmup": 1,
+        "manifest-capacity": 1,
+        "manifest-case": 1,
+        "manifest-index": 1,
+        "manifest-n": 1,
+        "manifest-sides": 1,
+        "manifest-sizes": 1,
+        "missing-failure": 24,
+        "missing-file": 5,
+        "out-of-order-supplement": 1,
+        "overlap": 1,
+        "permutations-per-model": 16384,
+        "phase-capacity": 6,
+        "repeatable-derivations": 2,
+        "reuse-process": 1,
+        "rewritten-failure": 8,
+        "short-restarts": 18,
+        "short-series": 1,
+        "statistical-boundaries": 1,
+        "storage-control": 1,
+        "unsealed": 1,
+        "wrong-pid": 1,
+        "wrong-rss-origin": 1,
+        "wrong-turn": 1
+      }
+    },
+    "verify_migration_rejected": 11
+  }
+}

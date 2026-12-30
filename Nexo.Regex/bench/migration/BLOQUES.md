@@ -1,6 +1,6 @@
 # Confirmación de compiladores por tramos
 
-Este instrumental ejecuta el [apéndice](../../docs/propuesta-confirmacion-migracion.md) y sus [criterios de validación](../../docs/validacion-propuesta-confirmacion-migracion.md). Se aplica al [corte común](../../docs/migracion-comparacion.md) de los compiladores b87b8031 y 07ac8865 sobre el mismo producto. Requiere la revisión del instrumento por D antes de medir. Los tres planes y el piloto de C se leen sin modificaciones. La elección de procesos se almacena en un [manifiesto adicional](../../docs/evidencia-migracion/controlador-confirmacion/manifest.json).
+Este instrumental ejecuta el [apéndice](../../docs/propuesta-confirmacion-migracion.md) y sus [criterios de validación](../../docs/validacion-propuesta-confirmacion-migracion.md). Se aplica al [corte común](../../docs/migracion-comparacion.md) de los compiladores b87b8031 y 07ac8865 sobre el mismo producto. Requiere la revisión del instrumento por D antes de medir. Los tres planes y el piloto de C se leen sin modificaciones. La elección de procesos se almacena en un [manifiesto adicional actualizado](../../docs/evidencia-migracion/controlador-confirmacion-plazos/manifest.json). El [manifiesto inicial](../../docs/evidencia-migracion/controlador-confirmacion/manifest.json) se conserva junto a la [revisión preliminar de D](../../docs/validacion-controlador-migracion.md).
 
 ## Antes de reservar una ventana
 
@@ -11,11 +11,13 @@ set -eu
 export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 T=bench/migration
 C=docs/evidencia-migracion/compiladores
-P=docs/evidencia-migracion/controlador-confirmacion
+P=docs/evidencia-migracion/controlador-confirmacion-plazos
 D="$W/confirmation"
 S="$W/supplement"
 python3 -B "$T/power.py"
 python3 -B "$T/check_design.py" --simulate
+python3 -B "$T/check_deadlines.py"
+python3 -B "$T/check_deadlines.py" --ready
 python3 -B "$T/check_blocks.py" --calendar "$C" "$P"
 python3 -B "$T/block_plan.py" "$C" "$P"
 ```
@@ -35,9 +37,9 @@ La preparación copia a `D` los controles de la extracción de D, comprueba toda
 
 [block_plan.py](block_plan.py) coteja las tres huellas publicadas y reconstruye los signos orientados y las fases desde C. Mantiene 140 series de tiempo, 136 de RSS y 68 de almacenamiento. Las cuatro series de LangArena aportan también su RSS. En total son 348 comparaciones. Se conservan los casos y tamaños de V2, incluidas las series indeterminadas. El índice local parte de cero dentro del plan original de cada clase. En el suplemento se conserva el índice del plan original de tiempo.
 
-El [calendario](../../docs/evidencia-migracion/controlador-confirmacion/calendar.tsv) codifica 136 líneas de operaciones y primitivas y su huella es `81a2983a28e287b1ebea4a3d2c70a183940c36eaf3deecc476dd90c6239313cd`. Las capacidades una, dos y cuatro corresponden a 59, 9 y 68 series. Son 20 716 parejas útiles, 11 365 pares de trabajadores de medida y 22 730 parejas de calentamiento, antes de descartes. Las otras 316 parejas de tiempo son programas completos. Se añaden 4 298 parejas de RSS y 1 034 de almacenamiento en procesos propios.
+El [calendario](../../docs/evidencia-migracion/controlador-confirmacion-plazos/calendar.tsv) codifica 136 líneas de operaciones y primitivas y su huella es `81a2983a28e287b1ebea4a3d2c70a183940c36eaf3deecc476dd90c6239313cd`. Las capacidades una, dos y cuatro corresponden a 59, 9 y 68 series. Son 20 716 parejas útiles, 11 365 pares de trabajadores de medida y 22 730 parejas de calentamiento, antes de descartes. Las otras 316 parejas de tiempo son programas completos. Se añaden 4 298 parejas de RSS y 1 034 de almacenamiento en procesos propios.
 
-El [control de fases](../../docs/evidencia-migracion/controlador-confirmacion/phases.csv) publica la convolución con pesos enteros, la decisión exacta y los controles Monte Carlo de la primera capacidad admisible. Se reinicia `random.Random(20261231)` por distribución, se agrupan quíntuplas en orden lexicográfico y se reparten las multiplicidades por binomiales condicionales. Las distribuciones idénticas se reutilizan. Los cálculos de V2 siguen en [power.py](power.py) y [design.py](design.py). Las comprobaciones de la planificación usan exclusivamente Python 3.12. La simulación se coteja con la distribución exacta. La decisión de n queda congelada.
+El [control de fases](../../docs/evidencia-migracion/controlador-confirmacion-plazos/phases.csv) publica la convolución con pesos enteros, la decisión exacta y los controles Monte Carlo de la primera capacidad admisible. Se reinicia `random.Random(20261231)` por distribución, se agrupan quíntuplas en orden lexicográfico y se reparten las multiplicidades por binomiales condicionales. Las distribuciones idénticas se reutilizan. Los cálculos de V2 siguen en [power.py](power.py) y [design.py](design.py). Las comprobaciones de la planificación usan exclusivamente Python 3.12. La simulación se coteja con la distribución exacta. La decisión de n queda congelada.
 
 Los tramos son contiguos. Se añade la serie siguiente si es de la misma clase y el total previsto con descartes no supera 1 200 s. Una serie que sobrepase por sí sola esa proyección ocupa un tramo completo. El campo `stop` es exclusivo. Ninguna duración estimada es un tope que corte la serie. `seconds` estima el coste sin descartes y `with_discards` aplica la proporción del caso en C. El arranque y cierre de cada par adicional se carga al coste medido en el piloto. Las estimaciones de 24 404 y 28 330 s excluyen las pausas y verificaciones externas. Los reintentos pueden variar al cambiar n.
 
@@ -99,7 +101,7 @@ Para excluir un deterioro del 5 % se exige extremo superior estrictamente menor 
 [check_blocks.py](check_blocks.py) simula los trabajadores y el adaptador, incluidos LangArena, primitivas, almacenamiento, RSS separado y controladores con varias ventanas. Compara pausa y continuidad, inyecta respuestas de 99 999 999 ns en ambos calentamientos y al final, exige conservar los nueve descartes y los fallos de control, interrupción o tiempo agotado. Comprueba las alteraciones de trazas, archivos, identidades, huellas, turnos y procesos. Retira también simultáneamente el error y su índice. Prueba los dos sentidos de las conclusiones, empates, potencia, varianza cero, dependencia inducida y derivación reproducible de un suplemento. La opción `--calendar` reconstruye el manifiesto y comprueba el modelo extremo de dependencia del dictamen B sobre las 136 particiones. Ninguna de estas órdenes inicia las mediciones de D.
 
 
-### Resultado del control previo de C
+### Resultado del primer control de C en f44f98e
 
 En la preparación del instrumento se ejecutaron `power.py`, `check_design.py --simulate`, `check_blocks.py`, la generación con `block_plan.py --emit` y una segunda reconstrucción mediante `check_blocks.py --calendar`. Se usaron Python 3.12.14 y NumPy 2.3.5 en un solo núcleo. La validación V2 rechazó las once alteraciones. La copia del piloto conservó sus huellas y la comprobación de reanudación rechazó la máscara de CPU distinta. No se ejecutaron series de confirmación.
 
@@ -114,3 +116,43 @@ La lista tiene 26 tramos. Los índices 0 a 23 corresponden a tiempo, el 24 a RSS
 | 0 | `nexo/arena.log` | 210 | 2 493,1 s |
 | 11 | `general/arena.log` | 26 | 1 388,5 s |
 | 12 | `general/arena.template` | 54 | 1 350,1 s |
+
+
+## Corrección de los plazos tras la revisión preliminar de D
+
+[La revisión de D](../../docs/validacion-controlador-migracion.md) detectó dos fallos en el instrumental de f44f98e. El lector heredado podía bloquearse después del primer fragmento sin salto de línea. Además, si los relojes simulados eran suficientemente largos, se aceptaban duraciones internas superiores al plazo. Se conservan el banco histórico, el piloto, los registros de revisión y el [manifiesto del primer instrumento](../../docs/evidencia-migracion/controlador-confirmacion/sha256.json). La nueva campaña requiere revalidación de D sobre las [huellas actualizadas](../../docs/evidencia-migracion/controlador-confirmacion-plazos/sha256.json).
+
+[El adaptador](block_run.py) fija un único instante de vencimiento monotónico por línea. Para `READY` empieza al esperar la preparación. Para los lotes empieza antes del envío de la petición. Se lee el descriptor de salida sin bloqueo y se descuenta el tiempo transcurrido en cada fragmento hasta completar el salto de línea. El plazo es 90 s en total, incluidos todos los fragmentos. Si hay fin de archivo, error o vencimiento, se cierra el grupo del trabajador y se recoge el diagnóstico sin esperar a que se cierre el descriptor de error. La traza distingue la apertura de una petición de lote, conserva el último fragmento y registra la fase y las repeticiones solicitadas. Se mantienen el intento fallido y el cursor de la serie pendiente.
+
+El controlador y [la reconstrucción](block_trace.py) comprueban por separado que los nanosegundos declarados de calibración, calentamiento, muestra útil y operación de RSS no superan 90 000 000 000. Para el reloj interno de LangArena el límite es 300 000 000 000. Los dos extremos exactos se admiten. Una duración superior por un nanosegundo basta para rechazar la muestra. El lanzador de programas completos mantiene 300 s de espera de proceso en LangArena y 90 s en almacenamiento. Los controles de archivos y contenido posteriores a la terminación siguen fuera del reloj del programa.
+
+### Repetir los negativos de plazos
+
+Ejecutar fuera de una ventana con el entorno anterior. [check_deadlines.py](check_deadlines.py) inyecta los extremos en el adaptador y altera por separado trazas válidas con controles y relojes coherentes. También comprueba el fin prematuro de la salida con el diagnóstico aún abierto, la recuperación de esa serie y las respuestas fragmentadas. `--ready` emite tres fragmentos en los segundos 0, 31 y 62. La última parte con el salto de línea solo estaría disponible a los 93 s. Los dos ensayos de espera real, `--ready` y `plazo.py`, requieren unos 90 s cada uno.
+
+```sh
+V=docs/evidencia-migracion/validacion-controlador/f44f98e
+P0=docs/evidencia-migracion/controlador-confirmacion
+cmp "$P0/calendar.tsv" "$P/calendar.tsv"
+cmp "$P0/phases.csv" "$P/phases.csv"
+python3 -B "$T/check_deadlines.py"
+python3 -B "$T/check_deadlines.py" --ready
+python3 -B "$V/plazo.py"
+python3 -B "$V/techos.py" "$W/data"
+python3 -B "$V/simulador.py" "$W/data" --all
+```
+
+Los reproductores originales de D leen la lista publicada con f44f98e y usan el adaptador y verificador de la copia actual. Los negativos de tiempos no ejecutan programas de producto. Las órdenes de preparación y medición al principio de la guía usan el nuevo manifiesto.
+
+
+### Resultados de la corrección
+
+La [evidencia de C](../../docs/evidencia-migracion/comprobacion-plazos.json) conserva las salidas de los negativos y las huellas. En las cinco etapas se admitió el tiempo interno exacto de frontera. Por encima del límite en un nanosegundo se registraron cinco rechazos durante la ejecución y otros cinco al reconstruir trazas alteradas. Los dos controles independientes de D devolvieron listas vacías de excesos admitidos. La prueba de fragmentos con reloj simulado observó esperas máximas sucesivas de 90, 60 y 30 s, admitió el último byte a los 90 s y rechazó ese byte un nanosegundo después.
+
+La reconstrucción del piloto volvió a rechazar las once alteraciones de V2. Coinciden byte por byte el calendario y los resultados de las fases. El manifiesto completo solo difiere en las huellas del adaptador, del verificador de trazas y de sus dos programas de prueba. La huella SHA‑256 del índice actualizado es `206742fe72c16f70c285204b0589618f2a25be01f30f0df2a80943d870e5b50a`.
+
+
+En las esperas reales el reproductor original de D agotó el plazo con el fragmento `140000000 1` a los 90,19 s y la preparación incompleta conservó `READ` a los 90,11 s. Son tiempos de pared que incluyen apertura y cierre de procesos. En ambos casos se registró `TimeoutError`, un fallo, cursor cero y ningún trabajador abierto. La salida cerrada prematuramente con el diagnóstico abierto produjo `EOFError` en 0,05 s. Se volvió a ejecutar con trabajadores de prueba que sí completaban las líneas y se verificaron las diez parejas útiles junto con el fallo inicial.
+
+
+El simulador de D recorrió los 26 tramos y las 344 series, con 34 298 procesos simulados y 348 comparaciones. Conservó los ocho fracasos, los 18 reinicios completos y la secuencia de controles y turnos al reanudar. Rechazó 24 pérdidas de archivos de fallo o de su índice y otras 31 alteraciones. Los 77 suplementos de ese ensayo se deben a sus cocientes constantes. La lista de la campaña real solo se podrá determinar tras sellarla. No se iniciaron mediciones de confirmación.

@@ -337,11 +337,10 @@ def launcher(base):
             commands.append(args[-1])
             self.proc = SimpleNamespace(pid=next(pids), stdin=io.StringIO(), returncode=None)
 
-        def receive(self):
-            n = self.proc.stdin.getvalue().splitlines()[-1]
-            return f"140000000 {n} 3 5"
+        def receive(self, event, count=None):
+            return "READY" if count is None else f"140000000 {count} 3 5"
 
-        def close(self):
+        def close(self, event):
             self.proc.returncode = 0
             self.rss = 6800
 
@@ -366,7 +365,7 @@ def launcher(base):
         assert out == path / "observed" and data == path / "data/data"
         return arena()
 
-    with (patch.object(pairs, "Worker", Worker),
+    with (patch.object(block_run, "Worker", Worker),
           patch.object(block_run.subprocess, "Popen", Program),
           patch.object(block_run.run, "check", checked),
           redirect_stdout(io.StringIO())):

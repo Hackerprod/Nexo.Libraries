@@ -30,7 +30,24 @@ def check_windows(events, row):
             counter += 1
         if "fault" in e:
             assert row["status"] == "failed" and e["fault"]
+            if "timeout" in e:
+                assert e["fault"] == "TimeoutError"
+                if e["timeout"] == "line":
+                    assert e["op"] in ("open", "response") and isinstance(e["partial"], str)
+                    assert e["limit_ns"] == 90_000_000_000 and "exit" in e
+                else:
+                    assert e["timeout"] == "internal"
+                    if e["op"] == "response":
+                        assert e["value"][1] > e["limit_ns"] == 90_000_000_000
+                    else:
+                        assert e["op"] == "program" and e["stage"] == "arena"
+                        assert e["value"]["ns"] > e["limit_ns"] == 300_000_000_000
             continue
+        if "line_ns" in e:
+            assert e["op"] in ("open", "response")
+            assert 0 <= e["line_ns"] <= 90_000_000_000 and e["line_ns"] <= monotonic-e["mono_start_ns"]
+        if e.get("aborted"):
+            assert row["status"] == "failed" and e["op"] == "close"
         assert type(e["pid"]) is int and e["pid"] > 0
         metadata = (e["pid"], e["side"], e["epoch"], e["block"])
         if e["op"] in ("open", "program"):
@@ -41,9 +58,12 @@ def check_windows(events, row):
         if e["op"] in ("close", "program"):
             del live[e["id"]]
         if e["op"] == "response":
-            assert e["value"][1] <= monotonic-e["mono_start_ns"]
+            ns = e["value"][1]
+            assert 0 < ns <= 90_000_000_000 and ns <= monotonic-e["mono_start_ns"]
+            assert e.get("requested", e["value"][0]) == e["value"][0]
         elif e["stage"] == "arena":
-            assert e["value"]["ns"] <= monotonic-e["mono_start_ns"]
+            ns = e["value"]["ns"]
+            assert type(ns) is int and 0 < ns <= 300_000_000_000 and ns <= monotonic-e["mono_start_ns"]
     if row["status"] == "ok":
         assert not live
 
