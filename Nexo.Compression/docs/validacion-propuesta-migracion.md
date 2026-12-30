@@ -1,5 +1,20 @@
 # Nexo.Compression 0.2.0 · validación independiente de la propuesta de migración
 
+## Dictamen vigente
+
+**B · PASS en `e64a60c4122a3640b173bf0079e40cb50f123572` · 30 de diciembre de 2026.** La [propuesta corregida](propuesta-migracion.md) resuelve los cuatro puntos de la primera revisión. El cambio respecto de `e6e32d0fe99fd89b6893770f72943aed68922244` se limita a esa propuesta. Contrasté el diff con los fuentes y los registros de B de ambos compiladores. Se mantienen el producto, los clientes, los bloqueos, las entradas y los programas de ensayo. La revalidación fue documental, sin repetir las sondas.
+
+| Punto revisado | Fundamento del cierre |
+|---|---|
+| [Límites por modo](propuesta-migracion.md#límites-efectivos-del-trabajador-original) | El §6 refleja los 512 MiB de entrada y salida de `Work` en destino preasignado, flujos, archivos y RAM. El sumidero retorna antes de construir el códec. `Own`, los constructores del banco y el ejemplo conservan los valores predeterminados. Los manifiestos y el verificador deben distinguir ambas configuraciones. Siguen exigidas las pruebas de 64 y 256 MiB. |
+| [Comprobaciones de clientes](propuesta-migracion.md#3-compatibilidad-y-análisis-estático) | El §3 incluye costes, confianza, pruebas, ejemplos y formato en cada uno de los tres clientes, además de bloqueo, análisis y compilación. Se separan las salidas por revisión y cliente. En los registros anteriores, las cinco operaciones añadidas terminaron con código 0 en los seis pares de cliente y compilador. |
+| [Efectos de OrErr](#identidad-api-y-compilador) | El §3 distingue éxito genérico de reemplazo concreto. Los tres diagnósticos de #83 coinciden para I64 y `InitError`. Se mantienen los controles positivos de éxito concreto y `MapErr` y la traducción de `Result<(), I64>` en `TryFill` con sus promesas. |
+| [Capacidades y direcciones](#reserva-y-liberación) | El §5 conserva el auditor de éxito y exige por separado la sonda de direcciones, longitudes, capacidades, anchos y reservas en cada avance, incluidos errores y recorridos largos. Las 24 inspecciones históricas por serie y compilador se distinguen de los seis estados y 38 pasos de la sonda adicional por familia, compilador y configuración de GCC. C y D ampliarán esta última a los recorridos largos. |
+
+C puede iniciar la comparación de compiladores con dos extracciones idénticas de `21d076782fa7366942353c1609618c8b67202fbd`. Debe publicar y confirmar ese corte antes de adaptar el ejemplo o el trabajador. El fallo de limpieza de `.part` sigue reproducido en las fuentes originales. La adopción del escritor, la no regresión y la validación independiente de D quedan pendientes.
+
+## Historial del primer dictamen
+
 **B · FAIL en `c806685e1c9c381aab787e2b91b8b40a9c21519c` · 30 de diciembre de 2026.** El procedimiento de medida contradice los límites del trabajador que se debe conservar intacto. Además, faltan comprobaciones por consumidor. La corrección pedida se limita a la [propuesta](propuesta-migracion.md). Los dos compiladores admiten el producto 0.2.0 sin adaptación. Confirmé en el ejemplo que un fallo al cerrar el temporal vacío deja ese archivo en disco con 07ac8865.
 
 ## Corrección requerida antes de C
