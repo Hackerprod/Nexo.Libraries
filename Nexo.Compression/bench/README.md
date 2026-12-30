@@ -1,21 +1,24 @@
-# Banco de Nexo.Compression
+# Banco histórico de Nexo.Compression 0.1.0
+
+El [banco de 0.2.0](init/README.md) mide por separado el cambio en los constructores zlib. Para revisar esas mediciones desde la raíz del paquete ejecuta `python3 -B bench/init/verify.py`. El resto de esta página corresponde a 0.1.0.
 
 Los [resultados](results/README.md) reúnen tamaños, latencias, rendimiento y memoria máxima. Para comparar una combinación concreta, buscar su clave en [medidas.tsv](results/medidas.tsv). Cada fila enlaza por esa clave con el [registro de entradas y salidas](results/cases.json) y las [muestras individuales](results/samples). Los códigos de los trabajadores y sus dependencias solo intervienen en las pruebas.
 
 ## Auditar sin compilar
 
-Desde la raíz de Nexo.Compression, con Python 3.12.14, ejecutar estos comandos. No requieren red ni regenerar los archivos de entrada.
+El verificador histórico comprueba las fuentes y los bloqueos de 0.1.0. Desde la raíz del repositorio, con Python 3.12.14, extrae el paquete por SHA en un directorio vacío. No hace falta red ni regenerar los archivos de entrada.
 
 ```sh
-python3 -B bench/verify.py
-(cd bench/results && sha256sum --check SHA256SUMS)
+dest=$(mktemp -d)
+git archive 142e0be56c4ead06e9ec0c28fc455f3c37dfa58b -- Nexo.Compression | tar -xf - -C "$dest"
+(cd "$dest/Nexo.Compression" && python3 -B bench/verify.py && cd bench/results && sha256sum --check SHA256SUMS)
 ```
 
 El verificador genera de nuevo Z, R, L, P, los mensajes y el caso de colisiones C. Revisa las huellas de las fuentes de trabajo, el plan completo, los tamaños de referencia, la identidad de cada archivo entre lectores, los tipos de bloque, el uso de parejas, la cota de salida, los recuentos, los controles de memoria y las aperturas y copias de archivo. Reconstruye el orden exacto de las rondas y sus validaciones, aplica los dos calentamientos y recalcula las tablas y el resumen en memoria para contrastarlos byte por byte. Las huellas detectan cambios respecto de lo publicado. Repetir la preparación permite contrastar además el contenido de los archivos originales y comprimidos.
 
 ## Repetir el banco
 
-Se necesita una copia de Git con el producto y, para el piloto A/B, el historial hasta `45c254a`. Usar Linux x86-64, una CPU lógica permitida y libre, Nexo 0.9.0 en la revisión [4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680), Go 1.27.5, GCC, ar, Rust, Cargo, Python y GNU gzip. Las versiones completas y las instrucciones de CPU están en [system.json](results/system.json). Preparar las dos [distribuciones C verificadas](../tests/README.md#escritura-y-cruces-con-versiones-fijadas) en una carpeta externa. Se usan los nombres `zlib.tar.gz` y `libdeflate.tar.gz`.
+Ejecuta los comandos siguientes desde `Nexo.Compression` en una copia de Git de `142e0be56c4ead06e9ec0c28fc455f3c37dfa58b`. Para el piloto A/B conserva el historial hasta `45c254a`. Usar Linux x86-64, una CPU lógica permitida y libre, Nexo 0.9.0 en la revisión [4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680), Go 1.27.5, GCC, ar, Rust, Cargo, Python y GNU gzip. Las versiones completas y las instrucciones de CPU están en [system.json](results/system.json). Preparar las dos [distribuciones C verificadas](../tests/README.md#escritura-y-cruces-con-versiones-fijadas) en una carpeta externa. Se usan los nombres `zlib.tar.gz` y `libdeflate.tar.gz`.
 
 ```sh
 export NEXO_REF=/ruta/al/repositorio/Nexo
