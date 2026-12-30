@@ -1,0 +1,48 @@
+[
+  {
+    "cwd": "$WORK/storage",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "storage.n",
+      "-o",
+      "plain"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/storage",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "--emit-c",
+      "storage.n",
+      "-o",
+      "raw.c"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/storage",
+    "cmd": [
+      "gcc",
+      "-std=gnu11",
+      "-O3",
+      "-DNX_AUDIT",
+      "trace.c",
+      "-o",
+      "trace",
+      "-pthread",
+      "-lm"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

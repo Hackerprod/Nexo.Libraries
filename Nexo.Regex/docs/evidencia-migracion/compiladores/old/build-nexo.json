@@ -1,0 +1,165 @@
+[
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "bench/operations.n",
+      "-o",
+      "$WORK/bin/nexo/operations"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "bench/main.n",
+      "-o",
+      "$WORK/bin/nexo/main"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "--emit-c",
+      "bench/operations.n",
+      "-o",
+      "$WORK/bin/nexo/op.c"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "gcc",
+      "-O3",
+      "-std=gnu11",
+      "-DNX_AUDIT",
+      "$WORK/bin/nexo/audit.c",
+      "-o",
+      "$WORK/bin/nexo/audit",
+      "-pthread",
+      "-lm"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "gcc",
+      "-O3",
+      "-std=gnu11",
+      "-DNX_AUDIT",
+      "$WORK/bin/nexo/poison.c",
+      "-o",
+      "$WORK/bin/nexo/poison",
+      "-pthread",
+      "-lm"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "bench/every.n",
+      "-o",
+      "$WORK/bin/nexo/every"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "gcc",
+      "-O2",
+      "bench/measure.c",
+      "-o",
+      "$WORK/bin/measure"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "g++",
+      "-std=c++17",
+      "-O3",
+      "-DNDEBUG",
+      "-Wall",
+      "-Wextra",
+      "bench/native.cc",
+      "$(pkg-config --cflags --libs re2 libpcre2-8)",
+      "-o",
+      "$WORK/bin/native"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "$WORK/bin/native",
+      "info"
+    ],
+    "code": 0,
+    "stdout": "{\"pcre2\":\"10.46 2025-08-27\",\"jit\":1,\"match_limit\":10000000,\"depth_limit\":10000000,\"heap_limit_kib\":20000000,\"re2_max_mem_bytes\":8388608}\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "bench/primitives.n",
+      "-o",
+      "$WORK/bin/loop"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "g++",
+      "-std=c++17",
+      "-O3",
+      "-DNDEBUG",
+      "-Wall",
+      "-Wextra",
+      "bench/primitives.cc",
+      "-o",
+      "$WORK/bin/memchr"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

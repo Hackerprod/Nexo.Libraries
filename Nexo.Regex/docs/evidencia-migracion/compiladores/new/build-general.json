@@ -1,0 +1,93 @@
+[
+  {
+    "cwd": "$WORK/general/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "bench/operations.n",
+      "-o",
+      "$WORK/bin/general/operations"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/general/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "bench/main.n",
+      "-o",
+      "$WORK/bin/general/main"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/general/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "--emit-c",
+      "bench/operations.n",
+      "-o",
+      "$WORK/bin/general/op.c"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/general/Nexo.Regex",
+    "cmd": [
+      "gcc",
+      "-O3",
+      "-std=gnu11",
+      "-DNX_AUDIT",
+      "$WORK/bin/general/audit.c",
+      "-o",
+      "$WORK/bin/general/audit",
+      "-pthread",
+      "-lm"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/general/Nexo.Regex",
+    "cmd": [
+      "gcc",
+      "-O3",
+      "-std=gnu11",
+      "-DNX_AUDIT",
+      "$WORK/bin/general/poison.c",
+      "-o",
+      "$WORK/bin/general/poison",
+      "-pthread",
+      "-lm"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/general/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "bench/every.n",
+      "-o",
+      "$WORK/bin/general/every"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

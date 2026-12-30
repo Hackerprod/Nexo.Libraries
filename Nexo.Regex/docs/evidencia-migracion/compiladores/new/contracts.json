@@ -1,0 +1,311 @@
+[
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "check"
+    ],
+    "code": 0,
+    "stdout": "sin errores\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "doc",
+      "--json"
+    ],
+    "code": 0,
+    "stdout": {
+      "file": "api.json",
+      "sha256": "312c1986c132eb33d9a90d911784d13979f04ba62823017617c8cc580fe95bcf"
+    },
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "check",
+      "--costs",
+      "--json"
+    ],
+    "code": 0,
+    "stdout": {
+      "file": "costs.json",
+      "sha256": "1380788d26fe94649bab76c2e38a14dfd1d159adacdd318dc3d3a83c781e6f71"
+    },
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "check",
+      "--trust",
+      "--json"
+    ],
+    "code": 0,
+    "stdout": {
+      "file": "trust.json",
+      "sha256": "34b6a23e222c52c766b92725d1e3d0e028eec202720bd9d04952e35245d24a63"
+    },
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "fmt",
+      ".",
+      "--check"
+    ],
+    "code": 0,
+    "stdout": "16 archivos, 0 sin formato\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "test",
+      "--json"
+    ],
+    "code": 0,
+    "stdout": {
+      "file": "nexo-tests.json",
+      "sha256": "e43b41fd435226e8b23a95453266301c9bd1cac1a6118353e74013a1aaaf9a9c"
+    },
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/general/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "test",
+      "--json"
+    ],
+    "code": 0,
+    "stdout": {
+      "file": "general-tests.json",
+      "sha256": "a6d1bb2cc65c3daba29590563e7b20cc62804f57440d2e7c7ca80b6c71dea39b"
+    },
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "test",
+      "--doc"
+    ],
+    "code": 0,
+    "stdout": "README.md\n  bien   línea 16\n  bien   línea 62\n  bien   línea 101\ntests/README.md\n  bien   línea 19\n  bien   línea 29\n\n5 pruebas: 5 bien (0.51 s)\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "check",
+      "examples/consumer"
+    ],
+    "code": 0,
+    "stdout": "sin errores\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex/examples/consumer",
+    "cmd": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "code": 0,
+    "stdout": "todo está como en nexo.lock\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "run",
+      "--no-hot",
+      "examples/consumer"
+    ],
+    "code": 0,
+    "stdout": "hola $1\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "examples/consumer",
+      "-o",
+      "$WORK/consumer"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "$WORK/consumer"
+    ],
+    "code": 0,
+    "stdout": "hola $1\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex/examples/negative",
+    "cmd": [
+      "nexo",
+      "check"
+    ],
+    "code": 1,
+    "stdout": "",
+    "stderr": "error[NX-E1308]: `engine` es privado de `regex`\n  --> main.n:4:17\n  |\n4 |     Print(regex.engine.Rune);\n  |                 ^^^^^^\n  = ayuda: es de otro paquete: usa lo que publica, que está en `nexo doc`\n\n1 error\n"
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex/examples/negative",
+    "cmd": [
+      "nexo",
+      "check"
+    ],
+    "code": 1,
+    "stdout": "",
+    "stderr": "error[NX-E0415]: aquí se exige `no_io` y hace entrada o salida en main.n:6\n  --> main.n:5:32\n  |\n5 |     let s = r.ReplaceWith(\"a\", fn(doc: view String, c: view regex.Captures) -> String {\n  |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  = ayuda: evita esa parte, o quita `no_io` de donde se exige\n\n1 error\n"
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex/examples/negative",
+    "cmd": [
+      "nexo",
+      "check"
+    ],
+    "code": 1,
+    "stdout": "",
+    "stderr": "error[NX-E1308]: el campo `program` es privado\n  --> main.n:1:65\n  |\n1 | fn Check(r: view regex.Regex, c: view regex.Captures) { Print(r.program); }\n  |                                                                 ^^^^^^^\n\n1 error\n"
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex/examples/negative",
+    "cmd": [
+      "nexo",
+      "check"
+    ],
+    "code": 1,
+    "stdout": "",
+    "stderr": "error[NX-E1308]: el campo `slots` es privado\n  --> main.n:1:65\n  |\n1 | fn Check(r: view regex.Regex, c: view regex.Captures) { Print(c.slots); }\n  |                                                                 ^^^^^\n\n1 error\n"
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex/examples/negative",
+    "cmd": [
+      "nexo",
+      "check"
+    ],
+    "code": 1,
+    "stdout": "",
+    "stderr": "error[NX-E1311]: se pide `regex` 9.9.9 y en ../.. está la 0.1.0\n  --> nexo.toml:7:37\n  |\n7 | regex = { path = \"../..\", version = \"9.9.9\" }\n  |                                     ^^^^^^^\n  = ayuda: cambia la que pides o usa una carpeta que la tenga\n\n1 error\n"
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex/examples/negative",
+    "cmd": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "code": 1,
+    "stdout": "regex 0.1.0: su código ha cambiado\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "python3",
+      "tests/differential.py",
+      "--seed",
+      "20261228"
+    ],
+    "code": 0,
+    "stdout": "Contraste re2\nContraste pcre2\nContraste python\nContraste probe\nContraste probe-general\n{'seed': 20261228, 'generator': 2, 'cases': 12525, 'valid': 10440, 'invalid': 2085, 'valid_mutations': 400, 'substitutions': 10440, 'families': {'boundary': 12, 'directed': 11, 'generated': 10000, 'invalid': 2000, 'literal': 17, 'mutation': 400, 'operator': 85}, 'reference_limits': 4, 'dialect_checks': 10, 'unexplained': 0}\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex/tests/.work",
+    "cmd": [
+      "sha256sum",
+      "-c",
+      "../../docs/evidencia/lotes.sha256"
+    ],
+    "code": 0,
+    "stdout": "inputs.jsonl: OK\nanswers.jsonl: OK\ndialects.jsonl: OK\nreference-limits.jsonl: OK\nregressions.jsonl: OK\ndivergences.jsonl: OK\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "cmp",
+      "tests/.work/summary.json",
+      "docs/evidencia/summary.json"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "python3",
+      "tests/prefixes.py"
+    ],
+    "code": 0,
+    "stdout": "51 patrones × 832 textos = 42432 parejas\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "cmp",
+      "tests/.work/prefixes.jsonl",
+      "docs/evidencia/prefixes.jsonl"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "python3",
+      "tests/verify.py"
+    ],
+    "code": 0,
+    "stdout": "{'version': 'nexo 0.9.0', 'no_alloc': ['Tally', 'engine.vm.Direct', 'engine.vm.Next', 'engine.vm.Search'], 'trust': ['list_append', 'list_room', 'text_add_bytes', 'text_append', 'text_byte_at', 'text_byte_len', 'text_find_byte', 'text_slice']}\nprograma 16384 grupos 32\nrechazo ^(a+)+$ 1048577\nrechazo ^(a|aa)+$ 1048577\nrechazo ^(a?)*b$ 1048577\nvacíos 1000001 ResultLimit\nsalida 67108864 OutputLimit\nrangos [A-Za-z]+ 8388608 1048576 4398042316800 4398045462528 ResultLimit\nrangos . 8388600 4194300 17592147596650 17592155985250 ResultLimit\nrangos [^ ]+ 8388600 2097150 8796070652600 8796076944050 ResultLimit\nlineal ^(a+)+$ 1025 8 1026 7172 8198\nlineal ^(a+)+$ 2049 8 2050 14340 16390\nlineal ^(a+)+$ 4097 8 4098 28676 32774\nlineal ^(a+)+$ 8193 8 8194 57348 65542\nlineal ^(a+)+$ 16385 8 16386 114692 131078\nlineal ^(a+)+$ 32769 8 32770 229380 262150\nlineal ^(a+)+$ 65537 8 65538 458756 524294\nlineal ^(a+)+$ 131073 8 131074 917508 1048582\nlineal ^(a+)+$ 262145 8 262146 1835012 2097158\nlineal ^(a+)+$ 524289 8 524290 3670020 4194310\nlineal ^(a+)+$ 1048577 8 1048578 7340036 8388614\nlineal ^(a|aa)+$ 1025 10 1026 9222 10248\nlineal ^(a|aa)+$ 2049 10 2050 18438 20488\nlineal ^(a|aa)+$ 4097 10 4098 36870 40968\nlineal ^(a|aa)+$ 8193 10 8194 73734 81928\nlineal ^(a|aa)+$ 16385 10 16386 147462 163848\nlineal ^(a|aa)+$ 32769 10 32770 294918 327688\nlineal ^(a|aa)+$ 65537 10 65538 589830 655368\nlineal ^(a|aa)+$ 131073 10 131074 1179654 1310728\nlineal ^(a|aa)+$ 262145 10 262146 2359302 2621448\nlineal ^(a|aa)+$ 524289 10 524290 4718598 5242888\nlineal ^(a|aa)+$ 1048577 10 1048578 9437190 10485768\nlineal ^(a?)*b$ 1025 10 1026 7177 8203\nlineal ^(a?)*b$ 2049 10 2050 14345 16395\nlineal ^(a?)*b$ 4097 10 4098 28681 32779\nlineal ^(a?)*b$ 8193 10 8194 57353 65547\nlineal ^(a?)*b$ 16385 10 16386 114697 131083\nlineal ^(a?)*b$ 32769 10 32770 229385 262155\nlineal ^(a?)*b$ 65537 10 65538 458761 524299\nlineal ^(a?)*b$ 131073 10 131074 917513 1048587\nlineal ^(a?)*b$ 262145 10 262146 1835017 2097163\nlineal ^(a?)*b$ 524289 10 524290 3670025 4194315\nlineal ^(a?)*b$ 1048577 10 1048578 7340041 8388619\nlineal (a+)+b 1025 7 1026 6148 7174\nlineal (a+)+b 2049 7 2050 12292 14342\nlineal (a+)+b 4097 7 4098 24580 28678\nlineal (a+)+b 8193 7 8194 49156 57350\nlineal (a+)+b 16385 7 16386 98308 114694\nlineal (a+)+b 32769 7 32770 196612 229382\nlineal (a+)+b 65537 7 65538 393220 458758\nlineal (a+)+b 131073 7 131074 786436 917510\nlineal (a+)+b 262145 7 262146 1572868 1835014\nlineal (a+)+b 524289 7 524290 3145732 3670022\nlineal (a+)+b 1048577 7 1048578 6291460 7340038\ncuadrático 1024 6 24982 75018 681 0\ncuadrático 1024 6 24982 75018 681 0\nmemoria 65536 3 264 8192\nmemoria 8388608 3 264 1048576\nmáximo 16384 32 17695840\nreservas Search 1056868 0\nreservas Next 1056820 0\nreservas Tally 4 0\n",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/Nexo.Regex",
+    "cmd": [
+      "cmp",
+      "tests/.work/verify/verified.json",
+      "docs/evidencia/verified.json"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "cwd": "$WORK/general/Nexo.Regex",
+    "cmd": [
+      "python3",
+      "tests/verify.py"
+    ],
+    "code": 0,
+    "stdout": "{'version': 'nexo 0.9.0', 'no_alloc': ['Tally', 'engine.vm.Direct', 'engine.vm.Next', 'engine.vm.Search'], 'trust': ['list_append', 'list_room', 'text_add_bytes', 'text_append', 'text_byte_at', 'text_byte_len', 'text_find_byte', 'text_slice']}\nprograma 16384 grupos 32\nrechazo ^(a+)+$ 1048577\nrechazo ^(a|aa)+$ 1048577\nrechazo ^(a?)*b$ 1048577\nvacíos 1000001 ResultLimit\nsalida 67108864 OutputLimit\nrangos [A-Za-z]+ 8388608 1048576 4398042316800 4398045462528 ResultLimit\nrangos . 8388600 4194300 17592147596650 17592155985250 ResultLimit\nrangos [^ ]+ 8388600 2097150 8796070652600 8796076944050 ResultLimit\nlineal ^(a+)+$ 1025 8 1026 7172 8198\nlineal ^(a+)+$ 2049 8 2050 14340 16390\nlineal ^(a+)+$ 4097 8 4098 28676 32774\nlineal ^(a+)+$ 8193 8 8194 57348 65542\nlineal ^(a+)+$ 16385 8 16386 114692 131078\nlineal ^(a+)+$ 32769 8 32770 229380 262150\nlineal ^(a+)+$ 65537 8 65538 458756 524294\nlineal ^(a+)+$ 131073 8 131074 917508 1048582\nlineal ^(a+)+$ 262145 8 262146 1835012 2097158\nlineal ^(a+)+$ 524289 8 524290 3670020 4194310\nlineal ^(a+)+$ 1048577 8 1048578 7340036 8388614\nlineal ^(a|aa)+$ 1025 10 1026 9222 10248\nlineal ^(a|aa)+$ 2049 10 2050 18438 20488\nlineal ^(a|aa)+$ 4097 10 4098 36870 40968\nlineal ^(a|aa)+$ 8193 10 8194 73734 81928\nlineal ^(a|aa)+$ 16385 10 16386 147462 163848\nlineal ^(a|aa)+$ 32769 10 32770 294918 327688\nlineal ^(a|aa)+$ 65537 10 65538 589830 655368\nlineal ^(a|aa)+$ 131073 10 131074 1179654 1310728\nlineal ^(a|aa)+$ 262145 10 262146 2359302 2621448\nlineal ^(a|aa)+$ 524289 10 524290 4718598 5242888\nlineal ^(a|aa)+$ 1048577 10 1048578 9437190 10485768\nlineal ^(a?)*b$ 1025 10 1026 7177 8203\nlineal ^(a?)*b$ 2049 10 2050 14345 16395\nlineal ^(a?)*b$ 4097 10 4098 28681 32779\nlineal ^(a?)*b$ 8193 10 8194 57353 65547\nlineal ^(a?)*b$ 16385 10 16386 114697 131083\nlineal ^(a?)*b$ 32769 10 32770 229385 262155\nlineal ^(a?)*b$ 65537 10 65538 458761 524299\nlineal ^(a?)*b$ 131073 10 131074 917513 1048587\nlineal ^(a?)*b$ 262145 10 262146 1835017 2097163\nlineal ^(a?)*b$ 524289 10 524290 3670025 4194315\nlineal ^(a?)*b$ 1048577 10 1048578 7340041 8388619\nlineal (a+)+b 1025 7 1026 6148 7174\nlineal (a+)+b 2049 7 2050 12292 14342\nlineal (a+)+b 4097 7 4098 24580 28678\nlineal (a+)+b 8193 7 8194 49156 57350\nlineal (a+)+b 16385 7 16386 98308 114694\nlineal (a+)+b 32769 7 32770 196612 229382\nlineal (a+)+b 65537 7 65538 393220 458758\nlineal (a+)+b 131073 7 131074 786436 917510\nlineal (a+)+b 262145 7 262146 1572868 1835014\nlineal (a+)+b 524289 7 524290 3145732 3670022\nlineal (a+)+b 1048577 7 1048578 6291460 7340038\ncuadrático 1024 6 24982 75018 681 0\ncuadrático 1024 6 24982 75018 681 0\nmemoria 65536 3 264 8192\nmemoria 8388608 3 264 1048576\nmáximo 16384 32 17695840\nreservas Search 1056868 0\nreservas Next 1056820 0\nreservas Tally 4 0\n",
+    "stderr": ""
+  }
+]
