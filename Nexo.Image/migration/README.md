@@ -29,12 +29,12 @@ python -B migration/diff.py "$W/L" "$W/R"
 for side in L R; do
     run=left
     if [ "$side" = R ]; then run=right; fi
-    "$run" python -B migration/reports.py "$W/$side" clients
     "$run" python -B migration/probes.py "$W/$side" --target "$NEW_REF"
-    for part in core gate cross corpus external io space; do
+    for part in core gate cross corpus external io space publication; do
         "$run" python -B migration/suite.py "$W/$side" "$part" \
             --cpu "$CPU" --header "$QOI_H" --photo "$PHOTO"
     done
+    "$run" python -B migration/reports.py "$W/$side" clients
 done
 left python -B migration/suite.py "$W/L" history
 ```
@@ -43,6 +43,8 @@ left python -B migration/suite.py "$W/L" history
 - [diff.py](diff.py) comprueba las referencias históricas y contrasta los cambios por función, sin perder multiplicidad ni orden en las rutas de asignación. Sólo omite localización y texto de los diagnósticos. La opción `--output` sirve para proponer una referencia a revisión. En una réplica se coteja con la ya publicada.
 - [suite.py](suite.py) conserva el rechazo del verificador original cuando éste exige la revisión anterior. El puente de verificación para 07ac8865 mantiene las firmas, las cuotas y los oráculos de contenido. Comprueba los símbolos y costes concretos de la nueva estándar. [probes.py](probes.py) toma los mismos programas oficiales de 07ac8865 en ambos lados, además de probar campos con orden de bytes explícito, márgenes de error y promesas de efectos.
 - [transport.py](transport.py) comprueba los contratos observables de archivo, FIFO y consola. La simulación de cierre se filtra por archivo. El segundo cierre del temporal puede pertenecer a un lector abierto más tarde. El control de cinco descriptores usa un BMP de altura negativa compatible con QOI. Se verifica el resultado y la conservación del destino anterior. `strace` queda fuera de los límites del hijo.
+
+- [rename.py](rename.py) conserva por separado el fallo de [Nexo #88](https://github.com/Hackerprod/Nexo/issues/88) en el programa mínimo y en el ejemplo completo. Tras la fase `io`, la fase `publication` comprueba que el diagnóstico sale con estado 1 en las dos revisiones históricas. No sustituye al control de `fs.Size` ni al de error de la llamada `rename`. Su salida incluye los bytes de archivos desechables antes y después. El fallo de la biblioteca estándar queda abierto en este contraste.
 
 ## Preparar el banco
 
@@ -67,6 +69,17 @@ done
 | F + letra | [Doce rutas BMP y QOI](../codecs/bench/README.md). Una imagen por ciclo. |
 
 En A0 y A5 un ciclo incluye 1.024 operaciones. Los demás trabajos de almacenamiento hacen dos. Las tasas usan el área y los bytes activos de [spec.py](../bench/spec.py), por lo que una operación de transferencia de propiedad no se presenta como copia de un ráster. En Tt los bytes se refieren al resultado F32. En los formatos se informa del ráster y del archivo por separado.
+
+## Contraste funcional y lectura del código generado
+
+[codepaths.py](codepaths.py) extrae del C y del desensamblado las llamadas, las lecturas de tablas y el inventario de instrucciones de las funciones inspeccionadas. Se ejecuta como parte de [functional.py](functional.py). Para reunir la evidencia propia se necesitan ambos lados ya construidos, los ensayos anteriores y el banco preparado. Para verificar una entrega existente sólo hace falta la segunda orden, con la ruta del archivo a comprobar. `QOI_H` y `PHOTO` deben estar exportadas al reunir la evidencia.
+
+```bash
+python -B migration/functional.py "$W/functional.json.gz" --save "$W/L" "$W/R"
+python -B migration/functional.py migration/evidence/compiler.json.gz
+```
+
+El informe comprimido es un objeto JSON con las claves `L` y `R`. Cada lado contiene el manifiesto, herramientas, construcciones, fuentes identificadas, sondas, trazas, registros e informes completos. Los datos de cada entrega son propios, incluidos tiempos de comprobación, identificadores de proceso y temporales. Se cotejan los resultados deterministas y las clases de error especificadas.
 
 ## Calendario y medición
 
@@ -103,3 +116,41 @@ El [supervisor](bank.py) usa un descriptor privado para el PID real y `wait4` en
 En cada diferencia el signo positivo indica mayor coste a la derecha. Los cocientes se calculan derecha sobre izquierda. Se conservan las medianas por orden, mitad y escala, los cuartiles inclusivos y la MAD absoluta y relativa. Cuando el denominador vale cero el cociente queda sin definir. Para doce pares se añade el intervalo entre la tercera y la décima diferencia ordenadas. Su cobertura binomial del 96,14 % presupone independencia y continuidad.
 
 Para atribuir un efecto se requieren cinco de seis signos concordantes en cada mitad, escala y ejecutor, controles válidos y ningún cambio de signo entre los órdenes. La decisión de RAM suma los márgenes de los dos lados. La [propuesta](../docs/propuesta-migracion.md#decisión) explica los controles de ruido, los umbrales de investigación y la potencia limitada del criterio. Un signo cero identifica evidencia insuficiente.
+
+## Comprobación de las cifras publicadas
+
+Desde `Nexo.Image` se pueden reconstruir las [tablas del primer paso](../docs/comparacion-migracion.md) con el calendario y las muestras, sin ejecutar de nuevo los hijos.
+
+```bash
+python -B migration/tablas.py migration/results/compiler docs/comparacion-migracion.md --why
+```
+
+La comprobación señala cada activación de los criterios de investigación. El contenido entre los dos marcadores del documento debe coincidir con el texto deducido de los resultados brutos. Para preparar tablas nuevas se usa `--insert` en el documento de la nueva entrega. Los resultados históricos se conservan con sus cifras originales.
+## Diagnóstico de vectorización sin cronometraje
+
+El [mínimo de expansión](expansion.n.txt) corresponde a [Nexo #89](https://github.com/Hackerprod/Nexo/issues/89). [vector.py](vector.py) compila el mínimo con las mismas opciones del banco, sin opciones de CPU adicionales. Verifica los anchos 129 y 257 y sus márgenes. Para leer las decisiones de GCC recompila el C emitido en `diag` con `-fopt-info-vec-all`. El desensamblado analizado procede del ejecutable original del banco y del mínimo, con dos cargas `movdqu` de 16 bytes y cuatro escrituras `movups` para cada grupo de 16 píxeles de gris con alfa. La salida [vector.json.gz](vector.json.gz) incluye las instrucciones de ese bucle y el resumen de GCC por función.
+
+Después de la preparación de ambas copias del banco, fuera de la ventana de tiempos y con `diag` todavía ausente en cada temporal, se puede reproducir la captura. La opción `--verify` coteja todos los registros con los publicados. Si la herramienta o la arquitectura son distintas, guardar el diagnóstico propio sin atribuirle esta identidad.
+
+```bash
+left  python -B migration/vector.py "$W/L" --prepare --verify
+right python -B migration/vector.py "$W/R" --prepare --verify
+```
+
+Para inspeccionar el mínimo por separado, en otro temporal y con una de las revisiones de Nexo activada, usar las órdenes siguientes desde `Nexo.Image`.
+
+```bash
+dir=$(mktemp -d)
+cp migration/expansion.n.txt "$dir/expansion.n"
+(
+    cd "$dir"
+    nexo version --json
+    nexo check expansion.n --json
+    nexo run --no-hot expansion.n test
+    nexo build --no-hot --stack 8 --map-path "$PWD=project" expansion.n -o app
+    nexo build --no-hot --stack 8 --map-path "$PWD=project" --emit-c expansion.n -o app.c
+    ./app test
+    ./app
+    objdump -d app > app.s
+)
+```
