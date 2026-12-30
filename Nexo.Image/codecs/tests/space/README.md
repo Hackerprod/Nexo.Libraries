@@ -37,3 +37,19 @@ El máximo de `ru_maxrss` informado por el kernel puede quedar por debajo de una
 ## Estados y pila
 
 En este destino `Reader`, `Info` y `Spec` midieron 1.272, 1.088 y 800 bytes. Para los cuatro tipos de píxel `Decoder<P>` midió 1.616 y `Encoder<P>` 1.456. Del grafo de GCC con `-fcallgraph-info=su` se suman los marcos conocidos de cada ruta, incluidos los dinámicos acotados. El mayor total fue 56.448 bytes desde `nx_thread`. Desde `Pair` se obtuvieron 33.712 para RGB y 33.600 para RGBA. El informe enumera las llamadas sin tamaño disponible, incluidas llamadas indirectas y bibliotecas del sistema. Este cálculo parcial no certifica el máximo total de la pila ni se generaliza a otras compilaciones.
+
+## Reproducir el control de un estado concreto
+
+```nexo
+use std.mem;
+use image.Rgba8;
+use codecs;
+
+fn Main() {
+    let bytes = mem.SizeOf<codecs.Decoder<Rgba8>>();
+    Print(bytes <= 4096);
+}
+```
+```salida
+true
+```
