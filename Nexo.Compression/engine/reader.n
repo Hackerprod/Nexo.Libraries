@@ -5,6 +5,7 @@ use package.Format;
 use package.Mode;
 use package.Limits;
 use package.Error;
+use package.InitError;
 use package.Kind;
 use package.Step;
 use package.Status;
@@ -49,8 +50,17 @@ pub struct Reader {
 
 pub fn NewReader(format: view Format, mode: view Mode, limits: view Limits) -> Result<Reader, Error> with no_io, no_block, no_suspend {
     engine.Validate(limits)?;
+    return Ok(InitReader(format, mode, limits, inflate.NewRaw(limits)));
+}
+
+pub fn TryNewReader(format: view Format, mode: view Mode, limits: view Limits) -> Result<Reader, InitError> with no_io, no_block, no_suspend {
+    let body = inflate.TryNewRaw(limits)?;
+    return Ok(InitReader(format, mode, limits, move body));
+}
+
+fn InitReader(format: view Format, mode: view Mode, limits: view Limits, body: move inflate.Raw) -> Reader with no_alloc, no_io, no_block, no_suspend {
     let first = if format == Format.Raw then Phase.Body else if format == Format.Zlib then Phase.Zlib else Phase.Member;
-    return Ok(Reader(inflate.NewRaw(limits), format, mode, limits, first, 0, 0, 0, 0, 0, 0, 1, 0));
+    return Reader(move body, format, mode, limits, first, 0, 0, 0, 0, 0, 0, 1, 0);
 }
 
 extend Reader {
