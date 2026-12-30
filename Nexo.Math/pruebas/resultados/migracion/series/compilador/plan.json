@@ -1,0 +1,2716 @@
+{
+  "nombre": "compilador",
+  "tipo": "compilador",
+  "bloques": 12,
+  "CPU": [
+    3,
+    2,
+    1,
+    4,
+    0
+  ],
+  "escalas": [
+    1.0,
+    3.5,
+    7.0,
+    14.0,
+    28.0
+  ],
+  "objetivos_ms": [
+    190,
+    320
+  ],
+  "mínimo_ms": 100,
+  "MAD_rel": 0.05,
+  "fuentes": {
+    "base": {
+      "catálogo": "2901dc0f30eedb0894a9bc53603b9ca755e2daa8513957d8be15959b60fd18ef",
+      "inicio": {
+        "UTC": "2026-12-30T04:59:13.258+00:00",
+        "compilador": {
+          "revisión": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+          "sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+          "versión": "nexo 0.9.0",
+          "opciones": "f2c7bcdfcb252470fe51bcc286ef5f65367034807988b8feb47d2fc4de269966",
+          "servicio": "37e706edffd15e83533b3dc48d087c435230b01100a2f33e8470d11de4d97625",
+          "std_math": "6d1689941e99f87015e0dee1f2bb77e4fcac8d7baef369968a37d2ddb0768fa8"
+        },
+        "fuentes": "3c4f4e5897cf8ea80f974df46b8b0192ac7c10a4b191722a53fc1ede9d22258f",
+        "programa": {
+          "auxiliar.n.txt": "b266f63d32fc2ea325dbfeecc496bd71f9770e98142e275e1d80da2b0bd9a7d5",
+          "banco.py": "ff9b4f5b6599283350c5e0629c3871a0897eb358deb0a3869bc7d255f1309192",
+          "compatibilidad.py": "af13099e258f1df0ed874743ebc98cad3e22faf02eebde8eef27a4d676e4c07d",
+          "comun.py": "46164f413f6f72d7556174ccbc7da2a4c0c40e3ba9282adfb99ec65022af2786",
+          "controles.py": "ff0d2927c394d2c7b1dbdbd8b54e7c930ff8ab0bf851ce61e3631112fa8b4952",
+          "cronometro.py": "c25229829e253e65cffb2819ff4e9040607e0635f28261476c73e9659f72ea63",
+          "evidencia.py": "6e0922e015b49f8a22c241414686843b0a649e1cad39aae52b8cab13fab14520",
+          "familias.py": "22a59c085c9cca5fefe579474bbcd521d6ab33fb3da63b3a67613b0c3503efcc",
+          "lectura.py": "adc94b309aab34ece764df7960eb3b2cbf0c319e946c6ea7ced83db700c0fe45",
+          "memoria.py": "ce6f0921d85313511b199de1f8d4337a3f1f2969569636071a88fd58afe3eddc",
+          "migrar.py": "3e1cf23abe27d14de3938401d6ec935451e4205d8672d0ca2570f6b0eefc9ba7",
+          "parejas.py": "bca80781b0da1921e5d2acd4283781e03e0aa529f2aee1976261375719cebb03",
+          "sonda.c": "103fb1e18a76ece8de67789747937299c0fe4178fffd6a14bd97dbbc71ba170d",
+          "verificaciones.py": "8d68f01741a63777cb205cd3b03778c5352d53e91fca815bda7d293e1aa82600"
+        },
+        "hilos": {
+          "OPENBLAS_NUM_THREADS": "1",
+          "MKL_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "BLIS_NUM_THREADS": "1"
+        },
+        "python": "3.12.14",
+        "afinidad": [
+          0
+        ]
+      },
+      "cierre": {
+        "UTC": "2026-12-30T04:59:32.485+00:00",
+        "fuentes": "3c4f4e5897cf8ea80f974df46b8b0192ac7c10a4b191722a53fc1ede9d22258f",
+        "órdenes": 85,
+        "sha256": "d6bb5667551f03efd069064b3e6b085664c6cb9ab2ad5b38fb258f9ca898ba7f"
+      }
+    },
+    "destino": {
+      "catálogo": "acbd7e7dda707106ffbe674dd2b81400a129c62cfbf5c929ad15fe357602546e",
+      "inicio": {
+        "UTC": "2026-12-30T04:59:13.882+00:00",
+        "compilador": {
+          "revisión": "07ac8865adada732f82f264d90a5fce9d33709a0",
+          "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d",
+          "versión": "{\"version\":\"0.9.0\",\"revision\":\"07ac8865adada732f82f264d90a5fce9d33709a0\",\"dirty\":false}",
+          "opciones": "1a1df9dd0aa6b8f9929e6640951f4f7b194ca77eedf687d48fd36e6f851690ea",
+          "servicio": "2e056bda6b4f2f0c00faffce513cd0cd1ee6d3386bf983b704441169458e81d5",
+          "std_math": "46028af3b51e502c2cdc1ad546ccaebc740eeb5ac11326c6670cb6a78a9f4c47"
+        },
+        "fuentes": "3c4f4e5897cf8ea80f974df46b8b0192ac7c10a4b191722a53fc1ede9d22258f",
+        "programa": {
+          "auxiliar.n.txt": "b266f63d32fc2ea325dbfeecc496bd71f9770e98142e275e1d80da2b0bd9a7d5",
+          "banco.py": "ff9b4f5b6599283350c5e0629c3871a0897eb358deb0a3869bc7d255f1309192",
+          "compatibilidad.py": "af13099e258f1df0ed874743ebc98cad3e22faf02eebde8eef27a4d676e4c07d",
+          "comun.py": "46164f413f6f72d7556174ccbc7da2a4c0c40e3ba9282adfb99ec65022af2786",
+          "controles.py": "ff0d2927c394d2c7b1dbdbd8b54e7c930ff8ab0bf851ce61e3631112fa8b4952",
+          "cronometro.py": "c25229829e253e65cffb2819ff4e9040607e0635f28261476c73e9659f72ea63",
+          "evidencia.py": "6e0922e015b49f8a22c241414686843b0a649e1cad39aae52b8cab13fab14520",
+          "familias.py": "22a59c085c9cca5fefe579474bbcd521d6ab33fb3da63b3a67613b0c3503efcc",
+          "lectura.py": "adc94b309aab34ece764df7960eb3b2cbf0c319e946c6ea7ced83db700c0fe45",
+          "memoria.py": "ce6f0921d85313511b199de1f8d4337a3f1f2969569636071a88fd58afe3eddc",
+          "migrar.py": "3e1cf23abe27d14de3938401d6ec935451e4205d8672d0ca2570f6b0eefc9ba7",
+          "parejas.py": "bca80781b0da1921e5d2acd4283781e03e0aa529f2aee1976261375719cebb03",
+          "sonda.c": "103fb1e18a76ece8de67789747937299c0fe4178fffd6a14bd97dbbc71ba170d",
+          "verificaciones.py": "8d68f01741a63777cb205cd3b03778c5352d53e91fca815bda7d293e1aa82600"
+        },
+        "hilos": {
+          "OPENBLAS_NUM_THREADS": "1",
+          "MKL_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "BLIS_NUM_THREADS": "1"
+        },
+        "python": "3.12.14",
+        "afinidad": [
+          1
+        ]
+      },
+      "cierre": {
+        "UTC": "2026-12-30T05:00:20.018+00:00",
+        "fuentes": "3c4f4e5897cf8ea80f974df46b8b0192ac7c10a4b191722a53fc1ede9d22258f",
+        "órdenes": 101,
+        "sha256": "7558d527d4f748d0ca653f944041319b78322468fcec74ebcce9588f9a8f03ca"
+      }
+    }
+  },
+  "programas": {
+    "base": {
+      "trabajo/banco/Nexo": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+      "trabajo/banco/nexo.c": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+      "registros/banco/rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+      "trabajo/qr/Nexo": "23f01d98e726ab745e876ce3c285ed69e8f863bd2e0a53ee343e99123ff752ca",
+      "trabajo/qr/nexo.c": "9359f6c397ae66e054430789074040b44e1042b31258f293b771973ce823d3e4",
+      "trabajo/qr/Ampliada": "67a81fe5f8b2b649605c410cf4e57d1f115d1534820880fceb16082eec92bf11",
+      "trabajo/qr/ampliada.c": "b18b5acf50eb9900bfc924b4cebb9a88241a96585ba188b6e4ce7d0007b2f904",
+      "trabajo/qr/SinVectorizar": "0b0ee736ccb9279769f4865d942523215a653e30d4a72487599724953ca18aaf",
+      "trabajo/qr/control.c": "5f4862a0b6ebcd0578c7539087e071dd664531b7178ccf54910544ad382a6094",
+      "registros/banco/auxiliar": "bc6859a5a7dc8043922cbe4a45fbc2fe55bde700e49d7d56851753cefe5721d7",
+      "registros/banco/auxiliar.c": "62b392acdd5a6a259620f2e50b91ecd671e25f1f1c75e3e14eb788b86c6c0d79",
+      "registros/banco/pares": "4dce6e37b295ea151433fabefab462cc9c3b0ea6cc410da33226cad2fb45610b",
+      "registros/banco/pares.c": "21b5c786679fb78641c952eb10994c4a528a91854705922d8bc6bfa9f9b84ba3"
+    },
+    "destino": {
+      "trabajo/banco/Nexo": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+      "trabajo/banco/nexo.c": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+      "registros/banco/rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+      "trabajo/qr/Nexo": "1c30ce472522a1acb1860fa22234cb0d68d535d281691b3127b2677c4a6ccaa4",
+      "trabajo/qr/nexo.c": "aadcddc49e73f7f8b667febbe3558df4acb147eaa2e4162fba0ae142e3653afd",
+      "trabajo/qr/Ampliada": "6e04fde33eb48dfe7c96837862b4f6a3a2e6c1787eb1f5ebe32070a8f0361b05",
+      "trabajo/qr/ampliada.c": "35534b7c169bd333c7f1e641413093e45128a83569fe64a602892a59f36d51ba",
+      "trabajo/qr/SinVectorizar": "210e6a58946f0848d8d1d0bb9cc1775151b8a9969e01649f82017c3cf159cc5c",
+      "trabajo/qr/control.c": "f879db0e0c2872543922f210892ac65d321bc17a0da1e112ae4575ed4fa17ad2",
+      "registros/banco/auxiliar": "a6026fb304d1c4f0c736cce340e7cad0d91fefc6058260237d44b9078970fdba",
+      "registros/banco/auxiliar.c": "ee9751070b936cc05756668f5917e3b6420284d7dc82bfcc2cb16a9b239c5f77",
+      "registros/banco/pares": "f3f860c6b8e7e07bdc36f7703f086ca8d9cec7bf0443642e74ae866e066d5596",
+      "registros/banco/pares.c": "3c8e114f6537ed9ff321d73f6afaaec684852ddb80c1e121014c6f3ef9c32d15",
+      "registros/banco/Axpy-base": "b6c4fbdd3e8b6e5796867429a761db34f829e3102cebee2b6becf26ad1920ffe",
+      "registros/banco/Axpy-base.c": "52d8772ad480059944888559c1f12058efe59c57f58441af1d7c9c144a5cf14b",
+      "registros/banco/Axpy-v3": "9f8482d45bed0d55fd6f98b40bb2b4007eb80d9f8049de66c639772140c02cef",
+      "registros/banco/Axpy-v3.c": "52d8772ad480059944888559c1f12058efe59c57f58441af1d7c9c144a5cf14b"
+    }
+  },
+  "pares": {
+    "V3-dot": {
+      "X": {
+        "op": 1,
+        "m": 65536,
+        "k": 3,
+        "n": 1,
+        "lote": 65536,
+        "args": [
+          1,
+          65536,
+          3,
+          1
+        ],
+        "sumas": [
+          115.37584781646729,
+          59.27249622344971
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-01.bin",
+        "SHA_entrada": "7b00733dd9e2bbb346b69df0ecf7c7ae2b6f19c3bd71284905b475f55ee025b4",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "af8639da91ea2e594109033db8037c081b35d1e29812122a0114df9f7d9c57f4",
+        "cantidad": 131072,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 1,
+        "m": 65536,
+        "k": 3,
+        "n": 1,
+        "lote": 65536,
+        "args": [
+          1,
+          65536,
+          3,
+          1
+        ],
+        "sumas": [
+          115.37584781646729,
+          59.27249622344971
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-01.bin",
+        "SHA_entrada": "7b00733dd9e2bbb346b69df0ecf7c7ae2b6f19c3bd71284905b475f55ee025b4",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "af8639da91ea2e594109033db8037c081b35d1e29812122a0114df9f7d9c57f4",
+        "cantidad": 131072,
+        "rol": "destino"
+      }
+    },
+    "V3-cross": {
+      "X": {
+        "op": 2,
+        "m": 65536,
+        "k": 3,
+        "n": 3,
+        "lote": 65536,
+        "args": [
+          2,
+          65536,
+          3,
+          3
+        ],
+        "sumas": [
+          -353.7930603027344,
+          130.83111667633057
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-01.bin",
+        "SHA_entrada": "7b00733dd9e2bbb346b69df0ecf7c7ae2b6f19c3bd71284905b475f55ee025b4",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "723194912e101580c46b99e32189b84a62413148fc2902acbf69c231950c56be",
+        "cantidad": 393216,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 2,
+        "m": 65536,
+        "k": 3,
+        "n": 3,
+        "lote": 65536,
+        "args": [
+          2,
+          65536,
+          3,
+          3
+        ],
+        "sumas": [
+          -353.7930603027344,
+          130.83111667633057
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-01.bin",
+        "SHA_entrada": "7b00733dd9e2bbb346b69df0ecf7c7ae2b6f19c3bd71284905b475f55ee025b4",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "723194912e101580c46b99e32189b84a62413148fc2902acbf69c231950c56be",
+        "cantidad": 393216,
+        "rol": "destino"
+      }
+    },
+    "M4-MM": {
+      "X": {
+        "op": 3,
+        "m": 8192,
+        "k": 4,
+        "n": 4,
+        "lote": 8192,
+        "args": [
+          3,
+          8192,
+          4,
+          4
+        ],
+        "sumas": [
+          163.6854829788208,
+          220.9199571609497
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-02.bin",
+        "SHA_entrada": "78520d4f2dc7670a42d5260f40dde77ebd28fe7eaad8154e1d9780c26cf85d6f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "342ad61afa8cb5d07e5cad7c02da52f038e39807b2f9aed8c3f6cc5e67a028c6",
+        "cantidad": 262144,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 3,
+        "m": 8192,
+        "k": 4,
+        "n": 4,
+        "lote": 8192,
+        "args": [
+          3,
+          8192,
+          4,
+          4
+        ],
+        "sumas": [
+          163.6854829788208,
+          220.9199571609497
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-02.bin",
+        "SHA_entrada": "78520d4f2dc7670a42d5260f40dde77ebd28fe7eaad8154e1d9780c26cf85d6f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "342ad61afa8cb5d07e5cad7c02da52f038e39807b2f9aed8c3f6cc5e67a028c6",
+        "cantidad": 262144,
+        "rol": "destino"
+      }
+    },
+    "M4-MV": {
+      "X": {
+        "op": 4,
+        "m": 8192,
+        "k": 4,
+        "n": 1,
+        "lote": 8192,
+        "args": [
+          4,
+          8192,
+          4,
+          1
+        ],
+        "sumas": [
+          -105.75960540771484,
+          -265.5653066635132
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-03.bin",
+        "SHA_entrada": "31c415bd1f8010ac175e4485e8d8b6c82031497ff887c3dd0a3ff18a78feba82",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "a9167412a85ca35d148dd6fa42a3f9c4b26aff41329419c14571307172595bf9",
+        "cantidad": 65536,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 4,
+        "m": 8192,
+        "k": 4,
+        "n": 1,
+        "lote": 8192,
+        "args": [
+          4,
+          8192,
+          4,
+          1
+        ],
+        "sumas": [
+          -105.75960540771484,
+          -265.5653066635132
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-03.bin",
+        "SHA_entrada": "31c415bd1f8010ac175e4485e8d8b6c82031497ff887c3dd0a3ff18a78feba82",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "a9167412a85ca35d148dd6fa42a3f9c4b26aff41329419c14571307172595bf9",
+        "cantidad": 65536,
+        "rol": "destino"
+      }
+    },
+    "MV": {
+      "X": {
+        "op": 5,
+        "m": 256,
+        "k": 384,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          5,
+          256,
+          384,
+          1
+        ],
+        "sumas": [
+          -49.761178970336914,
+          5.187928199768066
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-04.bin",
+        "SHA_entrada": "8c8049d5a4434672ae49bc051bcefbec9c1cfd7fb373147599fc7669af1199dc",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "87e09e9c51af05033571c2ae29dc0406e3b4a3d8fa7a1ffcc8435383203579df",
+        "cantidad": 512,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 5,
+        "m": 256,
+        "k": 384,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          5,
+          256,
+          384,
+          1
+        ],
+        "sumas": [
+          -49.761178970336914,
+          5.187928199768066
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-04.bin",
+        "SHA_entrada": "8c8049d5a4434672ae49bc051bcefbec9c1cfd7fb373147599fc7669af1199dc",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "87e09e9c51af05033571c2ae29dc0406e3b4a3d8fa7a1ffcc8435383203579df",
+        "cantidad": 512,
+        "rol": "destino"
+      }
+    },
+    "MM-32x32x32-reuso": {
+      "X": {
+        "op": 6,
+        "m": 32,
+        "k": 32,
+        "n": 32,
+        "lote": 1,
+        "args": [
+          6,
+          32,
+          32,
+          32
+        ],
+        "sumas": [
+          -58.78308868408203,
+          -14.605758666992188
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-05.bin",
+        "SHA_entrada": "74f4ab2b44369b6cc25375021ec2ad61fd5d569a908025b8f8a61f7e49cbd4e9",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "df953d1809076fcf15d9183d0966f0572e1031441a946d5a3bef28fa29a25eae",
+        "cantidad": 2048,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 6,
+        "m": 32,
+        "k": 32,
+        "n": 32,
+        "lote": 1,
+        "args": [
+          6,
+          32,
+          32,
+          32
+        ],
+        "sumas": [
+          -58.78308868408203,
+          -14.605758666992188
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-05.bin",
+        "SHA_entrada": "74f4ab2b44369b6cc25375021ec2ad61fd5d569a908025b8f8a61f7e49cbd4e9",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "df953d1809076fcf15d9183d0966f0572e1031441a946d5a3bef28fa29a25eae",
+        "cantidad": 2048,
+        "rol": "destino"
+      }
+    },
+    "MM-32x32x32-nueva": {
+      "X": {
+        "op": 7,
+        "m": 32,
+        "k": 32,
+        "n": 32,
+        "lote": 1,
+        "args": [
+          7,
+          32,
+          32,
+          32
+        ],
+        "sumas": [
+          -58.78308868408203,
+          -14.605758666992188
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-05.bin",
+        "SHA_entrada": "74f4ab2b44369b6cc25375021ec2ad61fd5d569a908025b8f8a61f7e49cbd4e9",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "df953d1809076fcf15d9183d0966f0572e1031441a946d5a3bef28fa29a25eae",
+        "cantidad": 2048,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 7,
+        "m": 32,
+        "k": 32,
+        "n": 32,
+        "lote": 1,
+        "args": [
+          7,
+          32,
+          32,
+          32
+        ],
+        "sumas": [
+          -58.78308868408203,
+          -14.605758666992188
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-05.bin",
+        "SHA_entrada": "74f4ab2b44369b6cc25375021ec2ad61fd5d569a908025b8f8a61f7e49cbd4e9",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "df953d1809076fcf15d9183d0966f0572e1031441a946d5a3bef28fa29a25eae",
+        "cantidad": 2048,
+        "rol": "destino"
+      }
+    },
+    "MM-128x128x128-reuso": {
+      "X": {
+        "op": 6,
+        "m": 128,
+        "k": 128,
+        "n": 128,
+        "lote": 1,
+        "args": [
+          6,
+          128,
+          128,
+          128
+        ],
+        "sumas": [
+          406.7887020111084,
+          -632.7701473236084
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-06.bin",
+        "SHA_entrada": "4b22cd0e23663af5b0a618307fd53ffb0fb69826724285cb55224c5521e4238e",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "c0d4727debf3dff28bad96dca06f681ab8cd836627af9f233ddcd83570cf483f",
+        "cantidad": 32768,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 6,
+        "m": 128,
+        "k": 128,
+        "n": 128,
+        "lote": 1,
+        "args": [
+          6,
+          128,
+          128,
+          128
+        ],
+        "sumas": [
+          406.7887020111084,
+          -632.7701473236084
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-06.bin",
+        "SHA_entrada": "4b22cd0e23663af5b0a618307fd53ffb0fb69826724285cb55224c5521e4238e",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "c0d4727debf3dff28bad96dca06f681ab8cd836627af9f233ddcd83570cf483f",
+        "cantidad": 32768,
+        "rol": "destino"
+      }
+    },
+    "MM-128x128x128-nueva": {
+      "X": {
+        "op": 7,
+        "m": 128,
+        "k": 128,
+        "n": 128,
+        "lote": 1,
+        "args": [
+          7,
+          128,
+          128,
+          128
+        ],
+        "sumas": [
+          406.7887020111084,
+          -632.7701473236084
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-06.bin",
+        "SHA_entrada": "4b22cd0e23663af5b0a618307fd53ffb0fb69826724285cb55224c5521e4238e",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "c0d4727debf3dff28bad96dca06f681ab8cd836627af9f233ddcd83570cf483f",
+        "cantidad": 32768,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 7,
+        "m": 128,
+        "k": 128,
+        "n": 128,
+        "lote": 1,
+        "args": [
+          7,
+          128,
+          128,
+          128
+        ],
+        "sumas": [
+          406.7887020111084,
+          -632.7701473236084
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-06.bin",
+        "SHA_entrada": "4b22cd0e23663af5b0a618307fd53ffb0fb69826724285cb55224c5521e4238e",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "c0d4727debf3dff28bad96dca06f681ab8cd836627af9f233ddcd83570cf483f",
+        "cantidad": 32768,
+        "rol": "destino"
+      }
+    },
+    "MM-256x256x256-reuso": {
+      "X": {
+        "op": 6,
+        "m": 256,
+        "k": 256,
+        "n": 256,
+        "lote": 1,
+        "args": [
+          6,
+          256,
+          256,
+          256
+        ],
+        "sumas": [
+          -1642.987853050232,
+          -1152.0718517303467
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-07.bin",
+        "SHA_entrada": "6ebb422d16ac856e56faa71a0f3ede635913ab958c7654bf9558a3d75416bdb0",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "8792b74bd6d6f4d4459f5978b533695cb053d7930a234e80b82b5a176d702119",
+        "cantidad": 131072,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 6,
+        "m": 256,
+        "k": 256,
+        "n": 256,
+        "lote": 1,
+        "args": [
+          6,
+          256,
+          256,
+          256
+        ],
+        "sumas": [
+          -1642.987853050232,
+          -1152.0718517303467
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-07.bin",
+        "SHA_entrada": "6ebb422d16ac856e56faa71a0f3ede635913ab958c7654bf9558a3d75416bdb0",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "8792b74bd6d6f4d4459f5978b533695cb053d7930a234e80b82b5a176d702119",
+        "cantidad": 131072,
+        "rol": "destino"
+      }
+    },
+    "MM-256x256x256-nueva": {
+      "X": {
+        "op": 7,
+        "m": 256,
+        "k": 256,
+        "n": 256,
+        "lote": 1,
+        "args": [
+          7,
+          256,
+          256,
+          256
+        ],
+        "sumas": [
+          -1642.987853050232,
+          -1152.0718517303467
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-07.bin",
+        "SHA_entrada": "6ebb422d16ac856e56faa71a0f3ede635913ab958c7654bf9558a3d75416bdb0",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "8792b74bd6d6f4d4459f5978b533695cb053d7930a234e80b82b5a176d702119",
+        "cantidad": 131072,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 7,
+        "m": 256,
+        "k": 256,
+        "n": 256,
+        "lote": 1,
+        "args": [
+          7,
+          256,
+          256,
+          256
+        ],
+        "sumas": [
+          -1642.987853050232,
+          -1152.0718517303467
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-07.bin",
+        "SHA_entrada": "6ebb422d16ac856e56faa71a0f3ede635913ab958c7654bf9558a3d75416bdb0",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "8792b74bd6d6f4d4459f5978b533695cb053d7930a234e80b82b5a176d702119",
+        "cantidad": 131072,
+        "rol": "destino"
+      }
+    },
+    "MM-63x97x31-reuso": {
+      "X": {
+        "op": 6,
+        "m": 63,
+        "k": 97,
+        "n": 31,
+        "lote": 1,
+        "args": [
+          6,
+          63,
+          97,
+          31
+        ],
+        "sumas": [
+          251.01214027404785,
+          148.9446563720703
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-08.bin",
+        "SHA_entrada": "4548afa6ac677dda27fb076c04509519f58fe1c9a25c80bf4bd51ee9b7670d49",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "154c21d5ca76578e5d13b5be391a1f9e0d106304d2ed1b8aa844dd5494857769",
+        "cantidad": 3906,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 6,
+        "m": 63,
+        "k": 97,
+        "n": 31,
+        "lote": 1,
+        "args": [
+          6,
+          63,
+          97,
+          31
+        ],
+        "sumas": [
+          251.01214027404785,
+          148.9446563720703
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-08.bin",
+        "SHA_entrada": "4548afa6ac677dda27fb076c04509519f58fe1c9a25c80bf4bd51ee9b7670d49",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "154c21d5ca76578e5d13b5be391a1f9e0d106304d2ed1b8aa844dd5494857769",
+        "cantidad": 3906,
+        "rol": "destino"
+      }
+    },
+    "MM-63x97x31-nueva": {
+      "X": {
+        "op": 7,
+        "m": 63,
+        "k": 97,
+        "n": 31,
+        "lote": 1,
+        "args": [
+          7,
+          63,
+          97,
+          31
+        ],
+        "sumas": [
+          251.01214027404785,
+          148.9446563720703
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-08.bin",
+        "SHA_entrada": "4548afa6ac677dda27fb076c04509519f58fe1c9a25c80bf4bd51ee9b7670d49",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "154c21d5ca76578e5d13b5be391a1f9e0d106304d2ed1b8aa844dd5494857769",
+        "cantidad": 3906,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 7,
+        "m": 63,
+        "k": 97,
+        "n": 31,
+        "lote": 1,
+        "args": [
+          7,
+          63,
+          97,
+          31
+        ],
+        "sumas": [
+          251.01214027404785,
+          148.9446563720703
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-08.bin",
+        "SHA_entrada": "4548afa6ac677dda27fb076c04509519f58fe1c9a25c80bf4bd51ee9b7670d49",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "154c21d5ca76578e5d13b5be391a1f9e0d106304d2ed1b8aa844dd5494857769",
+        "cantidad": 3906,
+        "rol": "destino"
+      }
+    },
+    "LU-1-64": {
+      "X": {
+        "op": 8,
+        "m": 64,
+        "k": 64,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          8,
+          64,
+          64,
+          1
+        ],
+        "sumas": [
+          -0.0076546118483217015,
+          -0.2287496214823261
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-09.bin",
+        "SHA_entrada": "4c1f3fc2f6ac8fec094f25b251e286df20337f549f00605c74ac079daafc9e22",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "74e1779c1d81c3fe3edfd3ccb4f0c938e107df2464f14c966e68492570cdbe48",
+        "cantidad": 128,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 8,
+        "m": 64,
+        "k": 64,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          8,
+          64,
+          64,
+          1
+        ],
+        "sumas": [
+          -0.0076546118483217015,
+          -0.2287496214823261
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-09.bin",
+        "SHA_entrada": "4c1f3fc2f6ac8fec094f25b251e286df20337f549f00605c74ac079daafc9e22",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "74e1779c1d81c3fe3edfd3ccb4f0c938e107df2464f14c966e68492570cdbe48",
+        "cantidad": 128,
+        "rol": "destino"
+      }
+    },
+    "LU-16-64": {
+      "X": {
+        "op": 9,
+        "m": 64,
+        "k": 64,
+        "n": 16,
+        "lote": 1,
+        "args": [
+          9,
+          64,
+          64,
+          16
+        ],
+        "sumas": [
+          0.11079932931052573,
+          0.22377274667439967
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-09.bin",
+        "SHA_entrada": "4c1f3fc2f6ac8fec094f25b251e286df20337f549f00605c74ac079daafc9e22",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "99bb8e0c9ba1f84745df2560c4e4b04fd22414413499b77fc49b3785c16a3ccf",
+        "cantidad": 2048,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 9,
+        "m": 64,
+        "k": 64,
+        "n": 16,
+        "lote": 1,
+        "args": [
+          9,
+          64,
+          64,
+          16
+        ],
+        "sumas": [
+          0.11079932931052573,
+          0.22377274667439967
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-09.bin",
+        "SHA_entrada": "4c1f3fc2f6ac8fec094f25b251e286df20337f549f00605c74ac079daafc9e22",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "99bb8e0c9ba1f84745df2560c4e4b04fd22414413499b77fc49b3785c16a3ccf",
+        "cantidad": 2048,
+        "rol": "destino"
+      }
+    },
+    "SPD-1-64": {
+      "X": {
+        "op": 10,
+        "m": 64,
+        "k": 64,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          10,
+          64,
+          64,
+          1
+        ],
+        "sumas": [
+          -0.048373057689573326,
+          -0.03051300862113286
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-11.bin",
+        "SHA_entrada": "99522f5ebd4c9da5aef64bcd96c6e908d9916b75a4b0dc92e0b14cfa5a29172f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "932e9e5aadafeab5711a3ece6d6b3c66de90af6ac86da7cc09a3a6e86454a86f",
+        "cantidad": 128,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 10,
+        "m": 64,
+        "k": 64,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          10,
+          64,
+          64,
+          1
+        ],
+        "sumas": [
+          -0.048373057689573326,
+          -0.03051300862113286
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-11.bin",
+        "SHA_entrada": "99522f5ebd4c9da5aef64bcd96c6e908d9916b75a4b0dc92e0b14cfa5a29172f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "932e9e5aadafeab5711a3ece6d6b3c66de90af6ac86da7cc09a3a6e86454a86f",
+        "cantidad": 128,
+        "rol": "destino"
+      }
+    },
+    "LU-1-128": {
+      "X": {
+        "op": 8,
+        "m": 128,
+        "k": 128,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          8,
+          128,
+          128,
+          1
+        ],
+        "sumas": [
+          0.14513260640633482,
+          0.08232730138320635
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-10.bin",
+        "SHA_entrada": "419ebd6e9ab0c5ea923fa49bb368661720f61459c1ec6a1401c0bfd59d9e4a50",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "c826b02882e70cf240b72515d51d19ffcfe9229f67b79ad98a11cf9914c8b9ba",
+        "cantidad": 256,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 8,
+        "m": 128,
+        "k": 128,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          8,
+          128,
+          128,
+          1
+        ],
+        "sumas": [
+          0.14513260640633482,
+          0.08232730138320635
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-10.bin",
+        "SHA_entrada": "419ebd6e9ab0c5ea923fa49bb368661720f61459c1ec6a1401c0bfd59d9e4a50",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "c826b02882e70cf240b72515d51d19ffcfe9229f67b79ad98a11cf9914c8b9ba",
+        "cantidad": 256,
+        "rol": "destino"
+      }
+    },
+    "LU-16-128": {
+      "X": {
+        "op": 9,
+        "m": 128,
+        "k": 128,
+        "n": 16,
+        "lote": 1,
+        "args": [
+          9,
+          128,
+          128,
+          16
+        ],
+        "sumas": [
+          0.4954302379231603,
+          -0.4646673013324317
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-10.bin",
+        "SHA_entrada": "419ebd6e9ab0c5ea923fa49bb368661720f61459c1ec6a1401c0bfd59d9e4a50",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "70b7353a49eb13f2e6091cc801eb8a43082fe1eda3002718bfb5573125ab9680",
+        "cantidad": 4096,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 9,
+        "m": 128,
+        "k": 128,
+        "n": 16,
+        "lote": 1,
+        "args": [
+          9,
+          128,
+          128,
+          16
+        ],
+        "sumas": [
+          0.4954302379231603,
+          -0.4646673013324317
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-10.bin",
+        "SHA_entrada": "419ebd6e9ab0c5ea923fa49bb368661720f61459c1ec6a1401c0bfd59d9e4a50",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "70b7353a49eb13f2e6091cc801eb8a43082fe1eda3002718bfb5573125ab9680",
+        "cantidad": 4096,
+        "rol": "destino"
+      }
+    },
+    "SPD-1-128": {
+      "X": {
+        "op": 10,
+        "m": 128,
+        "k": 128,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          10,
+          128,
+          128,
+          1
+        ],
+        "sumas": [
+          0.039537077448326886,
+          0.051287060238940356
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-12.bin",
+        "SHA_entrada": "89862a9659ddacbaef40f3a3bd4e8157e801f5516760ca50a77e28eecb5e9d28",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "0864bf24584a22386a2c2815923cb499075135da16123718928f6c92d061ab93",
+        "cantidad": 256,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 10,
+        "m": 128,
+        "k": 128,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          10,
+          128,
+          128,
+          1
+        ],
+        "sumas": [
+          0.039537077448326886,
+          0.051287060238940356
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-12.bin",
+        "SHA_entrada": "89862a9659ddacbaef40f3a3bd4e8157e801f5516760ca50a77e28eecb5e9d28",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "0864bf24584a22386a2c2815923cb499075135da16123718928f6c92d061ab93",
+        "cantidad": 256,
+        "rol": "destino"
+      }
+    },
+    "IA": {
+      "X": {
+        "op": 11,
+        "m": 256,
+        "k": 128,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          11,
+          256,
+          128,
+          1
+        ],
+        "sumas": [
+          255.99999999999977,
+          256.00000000000034
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+        "entrada": "trabajo/banco/entrada-13.bin",
+        "SHA_entrada": "8d12fa033193972f2d191127d43ad9323bd0c7d0f4182da4eeddd968f9436e72",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "37c8c543697af483a7bedaa1449e2650d3313f53cc4f5eb3bc15e9a35a4e8a85",
+        "cantidad": 65536,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 11,
+        "m": 256,
+        "k": 128,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          11,
+          256,
+          128,
+          1
+        ],
+        "sumas": [
+          255.99999999999977,
+          256.00000000000034
+        ],
+        "control": null,
+        "binario": "trabajo/banco/Nexo",
+        "SHA_binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+        "C": "trabajo/banco/nexo.c",
+        "SHA_C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+        "entrada": "trabajo/banco/entrada-13.bin",
+        "SHA_entrada": "8d12fa033193972f2d191127d43ad9323bd0c7d0f4182da4eeddd968f9436e72",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "37c8c543697af483a7bedaa1449e2650d3313f53cc4f5eb3bc15e9a35a4e8a85",
+        "cantidad": 65536,
+        "rol": "destino"
+      }
+    },
+    "QR-16": {
+      "X": {
+        "op": 21,
+        "m": 16,
+        "k": 16,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          16
+        ],
+        "sumas": [
+          -0.027343750000000888,
+          -0.5859375000000014
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "23f01d98e726ab745e876ce3c285ed69e8f863bd2e0a53ee343e99123ff752ca",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "9359f6c397ae66e054430789074040b44e1042b31258f293b771973ce823d3e4",
+        "entrada": "trabajo/qr/entrada-31.bin",
+        "SHA_entrada": "5283610d4bc9a259966bc8b1906ef97352f6a6a63e6b41ffccd7e8f4b99192bc",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "cbf83d396fbfd434a5f716a31429d50873d235f1fe3920a1ff51e30a271e8c40",
+        "cantidad": 32,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 16,
+        "k": 16,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          16
+        ],
+        "sumas": [
+          -0.027343750000000888,
+          -0.5859375000000014
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "1c30ce472522a1acb1860fa22234cb0d68d535d281691b3127b2677c4a6ccaa4",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "aadcddc49e73f7f8b667febbe3558df4acb147eaa2e4162fba0ae142e3653afd",
+        "entrada": "trabajo/qr/entrada-31.bin",
+        "SHA_entrada": "5283610d4bc9a259966bc8b1906ef97352f6a6a63e6b41ffccd7e8f4b99192bc",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "cbf83d396fbfd434a5f716a31429d50873d235f1fe3920a1ff51e30a271e8c40",
+        "cantidad": 32,
+        "rol": "destino"
+      }
+    },
+    "QR-16-Ampliada": {
+      "X": {
+        "op": 21,
+        "m": 16,
+        "k": 16,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          16
+        ],
+        "sumas": [
+          -0.027343749999999778,
+          -0.5859374999999998
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Ampliada",
+        "SHA_binario": "67a81fe5f8b2b649605c410cf4e57d1f115d1534820880fceb16082eec92bf11",
+        "C": "trabajo/qr/ampliada.c",
+        "SHA_C": "b18b5acf50eb9900bfc924b4cebb9a88241a96585ba188b6e4ce7d0007b2f904",
+        "entrada": "trabajo/qr/entrada-31.bin",
+        "SHA_entrada": "5283610d4bc9a259966bc8b1906ef97352f6a6a63e6b41ffccd7e8f4b99192bc",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "ec71999d022eabd2b9a3a81736390e76c8d5766bd525a24d0e8b960192c12301",
+        "cantidad": 32,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 16,
+        "k": 16,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          16
+        ],
+        "sumas": [
+          -0.027343749999999778,
+          -0.5859374999999998
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Ampliada",
+        "SHA_binario": "6e04fde33eb48dfe7c96837862b4f6a3a2e6c1787eb1f5ebe32070a8f0361b05",
+        "C": "trabajo/qr/ampliada.c",
+        "SHA_C": "35534b7c169bd333c7f1e641413093e45128a83569fe64a602892a59f36d51ba",
+        "entrada": "trabajo/qr/entrada-31.bin",
+        "SHA_entrada": "5283610d4bc9a259966bc8b1906ef97352f6a6a63e6b41ffccd7e8f4b99192bc",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "ec71999d022eabd2b9a3a81736390e76c8d5766bd525a24d0e8b960192c12301",
+        "cantidad": 32,
+        "rol": "destino"
+      }
+    },
+    "QR-16-SinVectorizar": {
+      "X": {
+        "op": 21,
+        "m": 16,
+        "k": 16,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          16
+        ],
+        "sumas": [
+          -0.027343750000000888,
+          -0.5859375000000014
+        ],
+        "control": null,
+        "binario": "trabajo/qr/SinVectorizar",
+        "SHA_binario": "0b0ee736ccb9279769f4865d942523215a653e30d4a72487599724953ca18aaf",
+        "C": "trabajo/qr/control.c",
+        "SHA_C": "5f4862a0b6ebcd0578c7539087e071dd664531b7178ccf54910544ad382a6094",
+        "entrada": "trabajo/qr/entrada-31.bin",
+        "SHA_entrada": "5283610d4bc9a259966bc8b1906ef97352f6a6a63e6b41ffccd7e8f4b99192bc",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "cbf83d396fbfd434a5f716a31429d50873d235f1fe3920a1ff51e30a271e8c40",
+        "cantidad": 32,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 16,
+        "k": 16,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          16
+        ],
+        "sumas": [
+          -0.027343750000000888,
+          -0.5859375000000014
+        ],
+        "control": null,
+        "binario": "trabajo/qr/SinVectorizar",
+        "SHA_binario": "210e6a58946f0848d8d1d0bb9cc1775151b8a9969e01649f82017c3cf159cc5c",
+        "C": "trabajo/qr/control.c",
+        "SHA_C": "f879db0e0c2872543922f210892ac65d321bc17a0da1e112ae4575ed4fa17ad2",
+        "entrada": "trabajo/qr/entrada-31.bin",
+        "SHA_entrada": "5283610d4bc9a259966bc8b1906ef97352f6a6a63e6b41ffccd7e8f4b99192bc",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "cbf83d396fbfd434a5f716a31429d50873d235f1fe3920a1ff51e30a271e8c40",
+        "cantidad": 32,
+        "rol": "destino"
+      }
+    },
+    "QR-48": {
+      "X": {
+        "op": 21,
+        "m": 48,
+        "k": 48,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          48
+        ],
+        "sumas": [
+          -0.5830078124999968,
+          2.8115234375000013
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "23f01d98e726ab745e876ce3c285ed69e8f863bd2e0a53ee343e99123ff752ca",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "9359f6c397ae66e054430789074040b44e1042b31258f293b771973ce823d3e4",
+        "entrada": "trabajo/qr/entrada-32.bin",
+        "SHA_entrada": "be710b56543188bf3cf4492e76577b5aa4e77b21322135c6a38941246265e88b",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "e5a4f448eea2f747ed2703155c61e4780887e62a63345f28e2d8301812a65590",
+        "cantidad": 96,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 48,
+        "k": 48,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          48
+        ],
+        "sumas": [
+          -0.5830078124999968,
+          2.8115234375000013
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "1c30ce472522a1acb1860fa22234cb0d68d535d281691b3127b2677c4a6ccaa4",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "aadcddc49e73f7f8b667febbe3558df4acb147eaa2e4162fba0ae142e3653afd",
+        "entrada": "trabajo/qr/entrada-32.bin",
+        "SHA_entrada": "be710b56543188bf3cf4492e76577b5aa4e77b21322135c6a38941246265e88b",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "e5a4f448eea2f747ed2703155c61e4780887e62a63345f28e2d8301812a65590",
+        "cantidad": 96,
+        "rol": "destino"
+      }
+    },
+    "QR-48-Ampliada": {
+      "X": {
+        "op": 21,
+        "m": 48,
+        "k": 48,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          48
+        ],
+        "sumas": [
+          -0.5830078124999994,
+          2.8115234375
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Ampliada",
+        "SHA_binario": "67a81fe5f8b2b649605c410cf4e57d1f115d1534820880fceb16082eec92bf11",
+        "C": "trabajo/qr/ampliada.c",
+        "SHA_C": "b18b5acf50eb9900bfc924b4cebb9a88241a96585ba188b6e4ce7d0007b2f904",
+        "entrada": "trabajo/qr/entrada-32.bin",
+        "SHA_entrada": "be710b56543188bf3cf4492e76577b5aa4e77b21322135c6a38941246265e88b",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "8fd35173f9564fa14db6c426e119fe8014fc1ae666de66215a303830be355d4b",
+        "cantidad": 96,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 48,
+        "k": 48,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          48
+        ],
+        "sumas": [
+          -0.5830078124999994,
+          2.8115234375
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Ampliada",
+        "SHA_binario": "6e04fde33eb48dfe7c96837862b4f6a3a2e6c1787eb1f5ebe32070a8f0361b05",
+        "C": "trabajo/qr/ampliada.c",
+        "SHA_C": "35534b7c169bd333c7f1e641413093e45128a83569fe64a602892a59f36d51ba",
+        "entrada": "trabajo/qr/entrada-32.bin",
+        "SHA_entrada": "be710b56543188bf3cf4492e76577b5aa4e77b21322135c6a38941246265e88b",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "8fd35173f9564fa14db6c426e119fe8014fc1ae666de66215a303830be355d4b",
+        "cantidad": 96,
+        "rol": "destino"
+      }
+    },
+    "QR-48-SinVectorizar": {
+      "X": {
+        "op": 21,
+        "m": 48,
+        "k": 48,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          48
+        ],
+        "sumas": [
+          -0.5830078124999968,
+          2.8115234375000013
+        ],
+        "control": null,
+        "binario": "trabajo/qr/SinVectorizar",
+        "SHA_binario": "0b0ee736ccb9279769f4865d942523215a653e30d4a72487599724953ca18aaf",
+        "C": "trabajo/qr/control.c",
+        "SHA_C": "5f4862a0b6ebcd0578c7539087e071dd664531b7178ccf54910544ad382a6094",
+        "entrada": "trabajo/qr/entrada-32.bin",
+        "SHA_entrada": "be710b56543188bf3cf4492e76577b5aa4e77b21322135c6a38941246265e88b",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "e5a4f448eea2f747ed2703155c61e4780887e62a63345f28e2d8301812a65590",
+        "cantidad": 96,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 48,
+        "k": 48,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          48
+        ],
+        "sumas": [
+          -0.5830078124999968,
+          2.8115234375000013
+        ],
+        "control": null,
+        "binario": "trabajo/qr/SinVectorizar",
+        "SHA_binario": "210e6a58946f0848d8d1d0bb9cc1775151b8a9969e01649f82017c3cf159cc5c",
+        "C": "trabajo/qr/control.c",
+        "SHA_C": "f879db0e0c2872543922f210892ac65d321bc17a0da1e112ae4575ed4fa17ad2",
+        "entrada": "trabajo/qr/entrada-32.bin",
+        "SHA_entrada": "be710b56543188bf3cf4492e76577b5aa4e77b21322135c6a38941246265e88b",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "e5a4f448eea2f747ed2703155c61e4780887e62a63345f28e2d8301812a65590",
+        "cantidad": 96,
+        "rol": "destino"
+      }
+    },
+    "QR-96": {
+      "X": {
+        "op": 21,
+        "m": 96,
+        "k": 96,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          96
+        ],
+        "sumas": [
+          -0.517578125000002,
+          3.3564453124999956
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "23f01d98e726ab745e876ce3c285ed69e8f863bd2e0a53ee343e99123ff752ca",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "9359f6c397ae66e054430789074040b44e1042b31258f293b771973ce823d3e4",
+        "entrada": "trabajo/qr/entrada-33.bin",
+        "SHA_entrada": "ccdcabb729484b9b3eee69a7ccf83347b41db7357e2d1c41679ca7d48e5ea21f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "6a8810938e63d0b9a4722af3cf768197dbfac9aef5bc354f02b05ce28565d1e2",
+        "cantidad": 192,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 96,
+        "k": 96,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          96
+        ],
+        "sumas": [
+          -0.517578125000002,
+          3.3564453124999956
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "1c30ce472522a1acb1860fa22234cb0d68d535d281691b3127b2677c4a6ccaa4",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "aadcddc49e73f7f8b667febbe3558df4acb147eaa2e4162fba0ae142e3653afd",
+        "entrada": "trabajo/qr/entrada-33.bin",
+        "SHA_entrada": "ccdcabb729484b9b3eee69a7ccf83347b41db7357e2d1c41679ca7d48e5ea21f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "6a8810938e63d0b9a4722af3cf768197dbfac9aef5bc354f02b05ce28565d1e2",
+        "cantidad": 192,
+        "rol": "destino"
+      }
+    },
+    "QR-96-Ampliada": {
+      "X": {
+        "op": 21,
+        "m": 96,
+        "k": 96,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          96
+        ],
+        "sumas": [
+          -0.5175781249999981,
+          3.356445312499996
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Ampliada",
+        "SHA_binario": "67a81fe5f8b2b649605c410cf4e57d1f115d1534820880fceb16082eec92bf11",
+        "C": "trabajo/qr/ampliada.c",
+        "SHA_C": "b18b5acf50eb9900bfc924b4cebb9a88241a96585ba188b6e4ce7d0007b2f904",
+        "entrada": "trabajo/qr/entrada-33.bin",
+        "SHA_entrada": "ccdcabb729484b9b3eee69a7ccf83347b41db7357e2d1c41679ca7d48e5ea21f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "12e96732281e5508eacfbf2c83955458d75c53cfbbb9515f23da151e90906fce",
+        "cantidad": 192,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 96,
+        "k": 96,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          96
+        ],
+        "sumas": [
+          -0.5175781249999981,
+          3.356445312499996
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Ampliada",
+        "SHA_binario": "6e04fde33eb48dfe7c96837862b4f6a3a2e6c1787eb1f5ebe32070a8f0361b05",
+        "C": "trabajo/qr/ampliada.c",
+        "SHA_C": "35534b7c169bd333c7f1e641413093e45128a83569fe64a602892a59f36d51ba",
+        "entrada": "trabajo/qr/entrada-33.bin",
+        "SHA_entrada": "ccdcabb729484b9b3eee69a7ccf83347b41db7357e2d1c41679ca7d48e5ea21f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "12e96732281e5508eacfbf2c83955458d75c53cfbbb9515f23da151e90906fce",
+        "cantidad": 192,
+        "rol": "destino"
+      }
+    },
+    "QR-96-SinVectorizar": {
+      "X": {
+        "op": 21,
+        "m": 96,
+        "k": 96,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          96
+        ],
+        "sumas": [
+          -0.517578125000002,
+          3.3564453124999956
+        ],
+        "control": null,
+        "binario": "trabajo/qr/SinVectorizar",
+        "SHA_binario": "0b0ee736ccb9279769f4865d942523215a653e30d4a72487599724953ca18aaf",
+        "C": "trabajo/qr/control.c",
+        "SHA_C": "5f4862a0b6ebcd0578c7539087e071dd664531b7178ccf54910544ad382a6094",
+        "entrada": "trabajo/qr/entrada-33.bin",
+        "SHA_entrada": "ccdcabb729484b9b3eee69a7ccf83347b41db7357e2d1c41679ca7d48e5ea21f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "6a8810938e63d0b9a4722af3cf768197dbfac9aef5bc354f02b05ce28565d1e2",
+        "cantidad": 192,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 96,
+        "k": 96,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          96
+        ],
+        "sumas": [
+          -0.517578125000002,
+          3.3564453124999956
+        ],
+        "control": null,
+        "binario": "trabajo/qr/SinVectorizar",
+        "SHA_binario": "210e6a58946f0848d8d1d0bb9cc1775151b8a9969e01649f82017c3cf159cc5c",
+        "C": "trabajo/qr/control.c",
+        "SHA_C": "f879db0e0c2872543922f210892ac65d321bc17a0da1e112ae4575ed4fa17ad2",
+        "entrada": "trabajo/qr/entrada-33.bin",
+        "SHA_entrada": "ccdcabb729484b9b3eee69a7ccf83347b41db7357e2d1c41679ca7d48e5ea21f",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "6a8810938e63d0b9a4722af3cf768197dbfac9aef5bc354f02b05ce28565d1e2",
+        "cantidad": 192,
+        "rol": "destino"
+      }
+    },
+    "Bareiss-16": {
+      "X": {
+        "op": 21,
+        "m": 16,
+        "k": 16,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          16
+        ],
+        "sumas": [
+          3.1086244689504383e-15,
+          5.999999999999999
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "23f01d98e726ab745e876ce3c285ed69e8f863bd2e0a53ee343e99123ff752ca",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "9359f6c397ae66e054430789074040b44e1042b31258f293b771973ce823d3e4",
+        "entrada": "registros/banco/empate-16.bin",
+        "SHA_entrada": "53b6a997c8ed5fcd718158b0eb0e3320db43e3806243139f51c6d105690635a7",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "21e7825a5c1fd1b7998919613deec8fc67bff54b6bfc8bc76b214e059ae52b0b",
+        "cantidad": 32,
+        "bloques": [
+          {
+            "índice": 50,
+            "permutación": [
+              5,
+              12,
+              8,
+              10,
+              11,
+              7,
+              4,
+              1,
+              9,
+              15,
+              13,
+              6,
+              3,
+              14,
+              0,
+              2
+            ],
+            "condición": 4.0446501917136395,
+            "solución": [
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408"
+            ],
+            "error": 6.661338147750939e-16,
+            "residuo": 8.684411214845666e-17
+          },
+          {
+            "índice": 57,
+            "permutación": [
+              11,
+              0,
+              4,
+              15,
+              10,
+              6,
+              7,
+              12,
+              2,
+              13,
+              8,
+              1,
+              5,
+              14,
+              9,
+              3
+            ],
+            "condición": 4.0446501917136395,
+            "solución": [
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408"
+            ],
+            "error": 1.1102230246251565e-15,
+            "residuo": 9.080418348371881e-17
+          }
+        ],
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 16,
+        "k": 16,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          16
+        ],
+        "sumas": [
+          3.1086244689504383e-15,
+          5.999999999999999
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "1c30ce472522a1acb1860fa22234cb0d68d535d281691b3127b2677c4a6ccaa4",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "aadcddc49e73f7f8b667febbe3558df4acb147eaa2e4162fba0ae142e3653afd",
+        "entrada": "registros/banco/empate-16.bin",
+        "SHA_entrada": "53b6a997c8ed5fcd718158b0eb0e3320db43e3806243139f51c6d105690635a7",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "21e7825a5c1fd1b7998919613deec8fc67bff54b6bfc8bc76b214e059ae52b0b",
+        "cantidad": 32,
+        "bloques": [
+          {
+            "índice": 50,
+            "permutación": [
+              5,
+              12,
+              8,
+              10,
+              11,
+              7,
+              4,
+              1,
+              9,
+              15,
+              13,
+              6,
+              3,
+              14,
+              0,
+              2
+            ],
+            "condición": 4.0446501917136395,
+            "solución": [
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408"
+            ],
+            "error": 6.661338147750939e-16,
+            "residuo": 8.684411214845666e-17
+          },
+          {
+            "índice": 57,
+            "permutación": [
+              11,
+              0,
+              4,
+              15,
+              10,
+              6,
+              7,
+              12,
+              2,
+              13,
+              8,
+              1,
+              5,
+              14,
+              9,
+              3
+            ],
+            "condición": 4.0446501917136395,
+            "solución": [
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408"
+            ],
+            "error": 1.1102230246251565e-15,
+            "residuo": 9.080418348371881e-17
+          }
+        ],
+        "rol": "destino"
+      }
+    },
+    "Bareiss-32": {
+      "X": {
+        "op": 21,
+        "m": 32,
+        "k": 32,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          32
+        ],
+        "sumas": [
+          4.000000000000001,
+          -8.0
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "23f01d98e726ab745e876ce3c285ed69e8f863bd2e0a53ee343e99123ff752ca",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "9359f6c397ae66e054430789074040b44e1042b31258f293b771973ce823d3e4",
+        "entrada": "registros/banco/empate-32.bin",
+        "SHA_entrada": "4981a63f4c259fb2f742c43575aa00ac7984ea5267ad38a3518f06938fe5630e",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "a05e5fcd5ebd534dfaea605c868abe703e5a6e231083838623f953895cb28a3d",
+        "cantidad": 64,
+        "bloques": [
+          {
+            "índice": 113,
+            "permutación": [
+              27,
+              11,
+              26,
+              31,
+              28,
+              15,
+              23,
+              24,
+              16,
+              5,
+              18,
+              22,
+              3,
+              7,
+              17,
+              12,
+              29,
+              25,
+              20,
+              9,
+              19,
+              21,
+              4,
+              0,
+              1,
+              14,
+              13,
+              8,
+              30,
+              10,
+              2,
+              6
+            ],
+            "condición": 4.098308024267015,
+            "solución": [
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408"
+            ],
+            "error": 1.4432899320127035e-15,
+            "residuo": 2.2419160110496783e-16
+          },
+          {
+            "índice": 120,
+            "permutación": [
+              11,
+              16,
+              8,
+              3,
+              22,
+              30,
+              1,
+              13,
+              27,
+              24,
+              18,
+              2,
+              10,
+              26,
+              14,
+              15,
+              19,
+              31,
+              29,
+              23,
+              7,
+              0,
+              17,
+              9,
+              21,
+              12,
+              4,
+              20,
+              5,
+              25,
+              28,
+              6
+            ],
+            "condición": 4.098308024267016,
+            "solución": [
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216"
+            ],
+            "error": 2.55351295663786e-15,
+            "residuo": 1.3993182979958193e-16
+          }
+        ],
+        "rol": "base"
+      },
+      "Y": {
+        "op": 21,
+        "m": 32,
+        "k": 32,
+        "n": 1,
+        "lote": 1,
+        "args": [
+          32
+        ],
+        "sumas": [
+          4.000000000000001,
+          -8.0
+        ],
+        "control": null,
+        "binario": "trabajo/qr/Nexo",
+        "SHA_binario": "1c30ce472522a1acb1860fa22234cb0d68d535d281691b3127b2677c4a6ccaa4",
+        "C": "trabajo/qr/nexo.c",
+        "SHA_C": "aadcddc49e73f7f8b667febbe3558df4acb147eaa2e4162fba0ae142e3653afd",
+        "entrada": "registros/banco/empate-32.bin",
+        "SHA_entrada": "4981a63f4c259fb2f742c43575aa00ac7984ea5267ad38a3518f06938fe5630e",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "a05e5fcd5ebd534dfaea605c868abe703e5a6e231083838623f953895cb28a3d",
+        "cantidad": 64,
+        "bloques": [
+          {
+            "índice": 113,
+            "permutación": [
+              27,
+              11,
+              26,
+              31,
+              28,
+              15,
+              23,
+              24,
+              16,
+              5,
+              18,
+              22,
+              3,
+              7,
+              17,
+              12,
+              29,
+              25,
+              20,
+              9,
+              19,
+              21,
+              4,
+              0,
+              1,
+              14,
+              13,
+              8,
+              30,
+              10,
+              2,
+              6
+            ],
+            "condición": 4.098308024267015,
+            "solución": [
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408"
+            ],
+            "error": 1.4432899320127035e-15,
+            "residuo": 2.2419160110496783e-16
+          },
+          {
+            "índice": 120,
+            "permutación": [
+              11,
+              16,
+              8,
+              3,
+              22,
+              30,
+              1,
+              13,
+              27,
+              24,
+              18,
+              2,
+              10,
+              26,
+              14,
+              15,
+              19,
+              31,
+              29,
+              23,
+              7,
+              0,
+              17,
+              9,
+              21,
+              12,
+              4,
+              20,
+              5,
+              25,
+              28,
+              6
+            ],
+            "condición": 4.098308024267016,
+            "solución": [
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "13830554455654793216",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "4607182418800017408",
+              "13830554455654793216",
+              "13830554455654793216"
+            ],
+            "error": 2.55351295663786e-15,
+            "residuo": 1.3993182979958193e-16
+          }
+        ],
+        "rol": "destino"
+      }
+    },
+    "Suma": {
+      "X": {
+        "op": 31,
+        "m": 256,
+        "k": 128,
+        "n": 1,
+        "lote": 256,
+        "args": [
+          1,
+          256,
+          128
+        ],
+        "sumas": [
+          122.134765625,
+          -203.064453125
+        ],
+        "control": null,
+        "binario": "registros/banco/auxiliar",
+        "SHA_binario": "bc6859a5a7dc8043922cbe4a45fbc2fe55bde700e49d7d56851753cefe5721d7",
+        "C": "registros/banco/auxiliar.c",
+        "SHA_C": "62b392acdd5a6a259620f2e50b91ecd671e25f1f1c75e3e14eb788b86c6c0d79",
+        "entrada": "trabajo/banco/entrada-13.bin",
+        "SHA_entrada": "8d12fa033193972f2d191127d43ad9323bd0c7d0f4182da4eeddd968f9436e72",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "ee3f852309544f16d1620c189fcef633942430b134f42f5433c900c09a8c519f",
+        "cantidad": 512,
+        "error": 0.0,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 31,
+        "m": 256,
+        "k": 128,
+        "n": 1,
+        "lote": 256,
+        "args": [
+          1,
+          256,
+          128
+        ],
+        "sumas": [
+          122.134765625,
+          -203.064453125
+        ],
+        "control": null,
+        "binario": "registros/banco/auxiliar",
+        "SHA_binario": "a6026fb304d1c4f0c736cce340e7cad0d91fefc6058260237d44b9078970fdba",
+        "C": "registros/banco/auxiliar.c",
+        "SHA_C": "ee9751070b936cc05756668f5917e3b6420284d7dc82bfcc2cb16a9b239c5f77",
+        "entrada": "trabajo/banco/entrada-13.bin",
+        "SHA_entrada": "8d12fa033193972f2d191127d43ad9323bd0c7d0f4182da4eeddd968f9436e72",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "ee3f852309544f16d1620c189fcef633942430b134f42f5433c900c09a8c519f",
+        "cantidad": 512,
+        "error": 0.0,
+        "rol": "destino"
+      }
+    },
+    "LogSumExp": {
+      "X": {
+        "op": 32,
+        "m": 256,
+        "k": 128,
+        "n": 1,
+        "lote": 256,
+        "args": [
+          2,
+          256,
+          128
+        ],
+        "sumas": [
+          1283.8086406278535,
+          1281.7641368725936
+        ],
+        "control": null,
+        "binario": "registros/banco/auxiliar",
+        "SHA_binario": "bc6859a5a7dc8043922cbe4a45fbc2fe55bde700e49d7d56851753cefe5721d7",
+        "C": "registros/banco/auxiliar.c",
+        "SHA_C": "62b392acdd5a6a259620f2e50b91ecd671e25f1f1c75e3e14eb788b86c6c0d79",
+        "entrada": "trabajo/banco/entrada-13.bin",
+        "SHA_entrada": "8d12fa033193972f2d191127d43ad9323bd0c7d0f4182da4eeddd968f9436e72",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "c574eaebbf4622fcf978f167aeed02bb4cad5e0ef3dc6946d75a7aa253946d0d",
+        "cantidad": 512,
+        "error": 1.1368683772161603e-13,
+        "rol": "base"
+      },
+      "Y": {
+        "op": 32,
+        "m": 256,
+        "k": 128,
+        "n": 1,
+        "lote": 256,
+        "args": [
+          2,
+          256,
+          128
+        ],
+        "sumas": [
+          1283.8086406278535,
+          1281.7641368725936
+        ],
+        "control": null,
+        "binario": "registros/banco/auxiliar",
+        "SHA_binario": "a6026fb304d1c4f0c736cce340e7cad0d91fefc6058260237d44b9078970fdba",
+        "C": "registros/banco/auxiliar.c",
+        "SHA_C": "ee9751070b936cc05756668f5917e3b6420284d7dc82bfcc2cb16a9b239c5f77",
+        "entrada": "trabajo/banco/entrada-13.bin",
+        "SHA_entrada": "8d12fa033193972f2d191127d43ad9323bd0c7d0f4182da4eeddd968f9436e72",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "c574eaebbf4622fcf978f167aeed02bb4cad5e0ef3dc6946d75a7aa253946d0d",
+        "cantidad": 512,
+        "error": 1.1368683772161603e-13,
+        "rol": "destino"
+      }
+    },
+    "Determinante": {
+      "X": {
+        "op": 33,
+        "m": 16,
+        "k": 16,
+        "n": 16,
+        "lote": 1,
+        "args": [
+          3,
+          16,
+          16
+        ],
+        "sumas": [
+          5e-324,
+          2.2250738585072167e-308
+        ],
+        "control": null,
+        "binario": "registros/banco/auxiliar",
+        "SHA_binario": "bc6859a5a7dc8043922cbe4a45fbc2fe55bde700e49d7d56851753cefe5721d7",
+        "C": "registros/banco/auxiliar.c",
+        "SHA_C": "62b392acdd5a6a259620f2e50b91ecd671e25f1f1c75e3e14eb788b86c6c0d79",
+        "entrada": "registros/banco/determinante.bin",
+        "SHA_entrada": "9d2e5ecb44b0dbbc14d0c6b333b57928c55d751b0ce5c551419a533c02218eae",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "adf0f7ab3c84fc03b5561a029b632483e7b6754359b6d8e00a5874f892d44e76",
+        "cantidad": 2,
+        "determinantes": [
+          1,
+          4503599627370527
+        ],
+        "rol": "base"
+      },
+      "Y": {
+        "op": 33,
+        "m": 16,
+        "k": 16,
+        "n": 16,
+        "lote": 1,
+        "args": [
+          3,
+          16,
+          16
+        ],
+        "sumas": [
+          5e-324,
+          2.2250738585072167e-308
+        ],
+        "control": null,
+        "binario": "registros/banco/auxiliar",
+        "SHA_binario": "a6026fb304d1c4f0c736cce340e7cad0d91fefc6058260237d44b9078970fdba",
+        "C": "registros/banco/auxiliar.c",
+        "SHA_C": "ee9751070b936cc05756668f5917e3b6420284d7dc82bfcc2cb16a9b239c5f77",
+        "entrada": "registros/banco/determinante.bin",
+        "SHA_entrada": "9d2e5ecb44b0dbbc14d0c6b333b57928c55d751b0ce5c551419a533c02218eae",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "componentes": "adf0f7ab3c84fc03b5561a029b632483e7b6754359b6d8e00a5874f892d44e76",
+        "cantidad": 2,
+        "determinantes": [
+          1,
+          4503599627370527
+        ],
+        "rol": "destino"
+      }
+    },
+    "Pares": {
+      "X": {
+        "op": 40,
+        "m": 1,
+        "k": 1,
+        "n": 1,
+        "lote": 1000000,
+        "args": [],
+        "sumas": [],
+        "control": "pair",
+        "binario": "registros/banco/pares",
+        "SHA_binario": "4dce6e37b295ea151433fabefab462cc9c3b0ea6cc410da33226cad2fb45610b",
+        "C": "registros/banco/pares.c",
+        "SHA_C": "21b5c786679fb78641c952eb10994c4a528a91854705922d8bc6bfa9f9b84ba3",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "rol": "base"
+      },
+      "Y": {
+        "op": 40,
+        "m": 1,
+        "k": 1,
+        "n": 1,
+        "lote": 1000000,
+        "args": [],
+        "sumas": [],
+        "control": "pair",
+        "binario": "registros/banco/pares",
+        "SHA_binario": "f3f860c6b8e7e07bdc36f7703f086ca8d9cec7bf0443642e74ae866e066d5596",
+        "C": "registros/banco/pares.c",
+        "SHA_C": "3c8e114f6537ed9ff321d73f6afaaec684852ddb80c1e121014c6f3ef9c32d15",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "rol": "destino"
+      }
+    },
+    "Axpy": {
+      "X": {
+        "op": 41,
+        "m": 1,
+        "k": 1,
+        "n": 1,
+        "lote": 1024,
+        "args": [],
+        "sumas": [],
+        "control": "Axpy",
+        "binario": "registros/banco/Axpy-base",
+        "SHA_binario": "b6c4fbdd3e8b6e5796867429a761db34f829e3102cebee2b6becf26ad1920ffe",
+        "C": "registros/banco/Axpy-base.c",
+        "SHA_C": "52d8772ad480059944888559c1f12058efe59c57f58441af1d7c9c144a5cf14b",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "rol": "destino"
+      },
+      "Y": {
+        "op": 41,
+        "m": 1,
+        "k": 1,
+        "n": 1,
+        "lote": 1024,
+        "args": [],
+        "sumas": [],
+        "control": "Axpy",
+        "binario": "registros/banco/Axpy-v3",
+        "SHA_binario": "9f8482d45bed0d55fd6f98b40bb2b4007eb80d9f8049de66c639772140c02cef",
+        "C": "registros/banco/Axpy-v3.c",
+        "SHA_C": "52d8772ad480059944888559c1f12058efe59c57f58441af1d7c9c144a5cf14b",
+        "rss": "registros/banco/rss",
+        "SHA_rss": "07a8e6b4fb9b5ebe7783b2d6a5761e0838f811c41110835ac48de4c4e655e2b6",
+        "rol": "destino"
+      }
+    }
+  },
+  "entorno": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext cpuid_fault vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr arat npt nrip_save tsc_scale vmcb_clean flushbyasid pausefilter pfthreshold v_vmsave_vmload avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm arch_capabilities",
+    "kernel": "6.18.64",
+    "arquitectura": "x86_64",
+    "sistema": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "versiones": {
+      "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)"
+    },
+    "hilos": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "RAYON_NUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1"
+    },
+    "afinidad": [
+      0,
+      1
+    ]
+  },
+  "controlador": {
+    "parejas.py": "bca80781b0da1921e5d2acd4283781e03e0aa529f2aee1976261375719cebb03",
+    "cronometro.py": "45d894551f81ae0fd8e8b254b4d2a601b41a566fa3b8970a8aad27ad132bc1f8",
+    "banco.py": "ff9b4f5b6599283350c5e0629c3871a0897eb358deb0a3869bc7d255f1309192",
+    "comun.py": "46164f413f6f72d7556174ccbc7da2a4c0c40e3ba9282adfb99ec65022af2786",
+    "lectura.py": "adc94b309aab34ece764df7960eb3b2cbf0c319e946c6ea7ced83db700c0fe45"
+  }
+}

@@ -1,0 +1,64 @@
+// Los dos bancos se leen completos antes del reloj.
+use std.cli;
+use std.fs;
+use std.math;
+use std.parse;
+use std.test;
+use std.time;
+use nm.{dense, numeric};
+use nm.dense.factor;
+
+fn Number(i: view I64) -> I64 {
+    return test.Value(parse.I64(test.Value(cli.Require(i))));
+}
+
+fn Main() {
+    let bytes = test.Value(fs.ReadBytes(test.Value(cli.Require(0))));
+    let op = Number(1);
+    let rows = Number(2);
+    let width = Number(3);
+    let count = Number(4);
+    AssertEq(Len(bytes), 16 * rows * width);
+    var x: List<F64> = [];
+    edit x.Reserve(2 * rows * width);
+    for j in 0..<2 * rows * width {
+        var word = U64(0);
+        for i in 0..<8 {
+            word = word.BitOr(U64(bytes[j * 8 + i]).ShiftLeft(i * 8));
+        }
+        edit x.Push(math.FromBits(word));
+    }
+    let a = test.Value(dense.Borrow(rows, width, x[0..<rows * width]));
+    let b = test.Value(dense.Borrow(rows, width, x[rows * width..<2 * rows * width]));
+    let matrices = [a, b];
+    let reps = if count == 0 then 2 else count;
+    var total = 0.0;
+    let start = time.Ticks();
+    for j in 0..<reps {
+        if op == 3 {
+            let lu = test.Value(factor.Lu(matrices[j % 2]));
+            let det = test.Value(lu.Determinant());
+            if count == 0 {
+                Print(math.Bits(det));
+            }
+            total += det;
+        } else {
+            var sum = 0.0;
+            let base = j % 2 * rows * width;
+            for i in 0..<rows {
+                let lo = base + i * width;
+                let row: Slice<F64> = x[lo..<lo + width];
+                let value = if op == 1 then test.Value(numeric.Sum(row)) else test.Value(numeric.LogSumExp(row));
+                if count == 0 {
+                    Print(math.Bits(value));
+                }
+                sum += value;
+            }
+            total += sum;
+        }
+    }
+    let elapsed = time.Ticks() - start;
+    if count != 0 {
+        Print("{elapsed} {math.Bits(total)}");
+    }
+}
