@@ -1,0 +1,32 @@
+--- a/bench/main.n
++++ b/bench/main.n
+@@ -321,16 +321,13 @@
+-        var row = Totals(key, Integer(partial, i, 1, path)?, Integer(partial, i, 2, path)?, Integer(partial, i, 3, path)?, Integer(partial, i, 4, path)?, Integer(partial, i, 5, path)?);
+-        match combined.Get(key) {
+-            Some(old) => {
+-                row.count += old.count;
+-                row.valid += old.valid;
+-                row.sum += old.sum;
+-                if old.min < row.min {
+-                    row.min = old.min;
+-                }
+-                if old.max > row.max {
+-                    row.max = old.max;
+-                }
+-            },
+-            None => {}
+-        }
+-        edit combined.Set(key, row);
++        let row = Totals(key, Integer(partial, i, 1, path)?, Integer(partial, i, 2, path)?, Integer(partial, i, 3, path)?, Integer(partial, i, 4, path)?, Integer(partial, i, 5, path)?);
++        let initial = Totals(key, 0, 0, 0, row.min, row.max);
++        edit combined.EditOr(key, initial, fn [view row](total: edit Totals) {
++            total.count += row.count;
++            total.valid += row.valid;
++            total.sum += row.sum;
++            if row.min < total.min {
++                total.min = row.min;
++            }
++            if row.max > total.max {
++                total.max = row.max;
++            }
++        });

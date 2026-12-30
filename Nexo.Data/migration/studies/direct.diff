@@ -1,0 +1,93 @@
+--- a/engine/csv.n
++++ b/engine/csv.n
+@@ -405 +405 @@
+-fn Append(column: edit table.Column, span: view Span, record: view String, row: view I64) -> Result<(), Error> {
++fn Append(column: edit table.Column, span: view Span, bytes: view Slice<U8>, record: view String, row: view I64) -> Result<(), Error> {
+@@ -422 +422 @@
+-                    edit column.Bytes.AppendText(record, span.begin, span.end);
++                    edit column.Bytes.Append(bytes[span.begin..<span.end]);
+@@ -430,0 +431,37 @@
++// La ruta sin texto exige un registro cerrado y sin desescape. Una
++// conversión dudosa, una cabecera o un token recuperan la ruta general.
++fn Direct(cursor: view Cursor, scan: view plan.Scan, options: view Options) -> Bool {
++    if (cursor.number == 1 and options.Header) or options.NullToken.IsSome() {
++        return false;
++    }
++    if cursor.needsConversion {
++        if cursor.spans.Len() != scan.Input.Len() {
++            return false;
++        }
++        for i in 0..<cursor.spans.Len() {
++            let span = cursor.spans[i];
++            if span.escapes or (not span.literalInt and scan.Input[i].Kind != Kind.Text) {
++                return false;
++            }
++        }
++    }
++    for test in scan.Tests {
++        match test.Value {
++            package.Value.Text(_) => {
++                return false;
++            },
++            _ => {}
++        }
++    }
++    return true;
++}
++
++fn Invalid(cursor: view Cursor, fields: view List<Field>, at: view I64) -> Error {
++    for i in 0..<cursor.spans.Len() {
++        if at < cursor.spans[i].end {
++            return cursor.CellError(Code.InvalidUtf8, fields, i);
++        }
++    }
++    return cursor.RowError(Code.InvalidUtf8, fields);
++}
++
+@@ -432,14 +469,26 @@
+-    let record = match bytes.ToText() {
+-        Ok(s) => {
+-            value: s;
+-        },
+-        Err(_) => {
+-            for i in 0..<cursor.spans.Len() {
+-                let span = cursor.spans[i];
+-                if bytes[span.begin..<span.end].ToText().IsErr() {
+-                    return Err(cursor.CellError(Code.InvalidUtf8, scan.Input, i));
+-                }
+-            }
+-            return Err(cursor.RowError(Code.InvalidUtf8, scan.Input));
+-        }
+-    };
++    let direct = Direct(cursor, scan, options);
++    var record = "";
++    if direct {
++        match text.CheckUtf8(bytes) {
++            Err(e) => {
++                return Err(Invalid(cursor, scan.Input, e.At));
++            },
++            Ok(_) => {}
++        }
++    } else {
++        match bytes.ToText() {
++            Ok(move value) => {
++                record = move value;
++            },
++            Err(_) => {
++                match text.CheckUtf8(bytes) {
++                    Err(e) => {
++                        return Err(Invalid(cursor, scan.Input, e.At));
++                    },
++                    Ok(_) => {
++                        return Err(cursor.RowError(Code.InvalidUtf8, scan.Input));
++                    }
++                }
++            }
++        }
++    }
+@@ -461 +510 @@
+-    if cursor.needsConversion or options.NullToken.IsSome() {
++    if not direct and (cursor.needsConversion or options.NullToken.IsSome()) {
+@@ -475 +524 @@
+-            Append(edit block.Columns[j], cursor.spans[scan.Indices[j]], record, row)?;
++            Append(edit block.Columns[j], cursor.spans[scan.Indices[j]], bytes, record, row)?;

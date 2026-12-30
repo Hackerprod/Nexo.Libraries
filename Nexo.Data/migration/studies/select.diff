@@ -1,0 +1,41 @@
+--- a/engine/plan.n
++++ b/engine/plan.n
+@@ -268,0 +269,15 @@
++// Comparación binaria de UTF-8 ya validado. El literal pertenece al plan.
++pub fn CompareText(bytes: view Slice<U8>, literal: view String) -> I64 with no_alloc, no_io, no_block, no_suspend {
++    let n = literal.ByteLen();
++    for i in 0..<Len(bytes) {
++        if i >= n {
++            return 1;
++        }
++        let b = literal.ByteAt(i);
++        if bytes[i] != b {
++            return if bytes[i] < b then -1 else 1;
++        }
++    }
++    return Compare(Len(bytes), n);
++}
++
+@@ -293 +308,5 @@
+-    match test.Op {
++    return Accept(test.Op, relation);
++}
++
++pub fn Accept(op: view Op, relation: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
++    match op {
+--- a/engine/table.n
++++ b/engine/table.n
+@@ -109 +109,12 @@
+-                return plan.Satisfies(test, true, 0, 0.0, self.View(row).ToText().Or(""));
++                match test.Value {
++                    package.Value.Text(t) => {
++                        let bytes = self.View(row);
++                        if Len(bytes) != t.ByteLen() and (test.Op == package.Op.Eq or test.Op == package.Op.Ne) {
++                            return test.Op == package.Op.Ne;
++                        }
++                        return plan.Accept(test.Op, plan.CompareText(bytes, t));
++                    },
++                    _ => {
++                        return false;
++                    }
++                }

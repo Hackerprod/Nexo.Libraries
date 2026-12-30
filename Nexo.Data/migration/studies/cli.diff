@@ -1,0 +1,148 @@
+--- a/bench/main.n
++++ b/bench/main.n
+@@ -25,9 +25,3 @@
+-// cli.Exit y el último detalle de E/S son estado del proceso. Las tareas
+-// devuelven la ruta y la causa por valor mientras haya trabajo concurrente.
+-enum Failure {
+-    Data(String, data.Error),
+-    Io(String, I64),
+-    Invalid(String)
+-}
+-
+-fn Checked<T>(r: move Result<T, data.Error>, file: view String) -> Result<T, Failure> from(r) {
++// Cada operación conserva su mensaje y su código. Al devolver el resultado
++// de la tarea más antigua, el primer error sigue el orden de archivo.
++fn Checked<T>(r: move Result<T, data.Error>, file: view String) -> Result<T, I64> from(r) {
+@@ -39,6 +33,6 @@
+-            return Err(Failure.Data(file, move e));
+-        }
+-    }
+-}
+-
+-fn Io<T>(r: move Result<T, I64>, file: view String) -> Result<T, Failure> from(r) {
++            return Err(cli.Exit(2, "{file} {e}"));
++        }
++    }
++}
++
++fn Io<T>(r: move Result<T, I64>, file: view String) -> Result<T, I64> from(r) {
+@@ -50,16 +44 @@
+-            return Err(Failure.Io(file, code));
+-        }
+-    }
+-}
+-
+-// Solo Main forma el diagnóstico final, después de abandonar la región.
+-fn Report(failure: view Failure) -> I64 {
+-    match failure {
+-        Failure.Data(file, e) => {
+-            return cli.Exit(2, "{file} {e}");
+-        },
+-        Failure.Io(file, code) => {
+-            return cli.Exit(1, "{app.Describe(code)}: {file} ({code})");
+-        },
+-        Failure.Invalid(message) => {
+-            return cli.Exit(2, message);
++            return Err(cli.Exit(1, "{app.Describe(code)}: {file} ({code})"));
+@@ -82 +61 @@
+-fn NewWorker(which: view String, limits: view data.Limits, path: view String) -> Result<Worker, Failure> {
++fn NewWorker(which: view String, limits: view data.Limits, path: view String) -> Result<Worker, I64> {
+@@ -98 +77 @@
+-        return Err(Failure.Invalid("Caso desconocido."));
++        return Err(cli.Exit(2, "Caso desconocido."));
+@@ -103 +82 @@
+-fn Integer(block: view data.Batch, row: view I64, col: view I64, path: view String) -> Result<I64, Failure> {
++fn Integer(block: view data.Batch, row: view I64, col: view I64, path: view String) -> Result<I64, I64> {
+@@ -106 +85 @@
+-            return Err(Failure.Data(path, move e));
++            return Err(cli.Exit(2, "{path} {e}"));
+@@ -112,6 +91,6 @@
+-            return Err(Failure.Invalid("{path} entero nulo inesperado."));
+-        }
+-    }
+-}
+-
+-fn Reduce(sums: edit List<I64>, block: view data.Batch, path: view String) -> Result<(), Failure> {
++            return Err(cli.Exit(2, "{path} entero nulo inesperado."));
++        }
++    }
++}
++
++fn Reduce(sums: edit List<I64>, block: view data.Batch, path: view String) -> Result<(), I64> {
+@@ -131 +110 @@
+-                    return Err(Failure.Data(path, move e));
++                    return Err(cli.Exit(2, "{path} {e}"));
+@@ -137 +116 @@
+-                    return Err(Failure.Invalid("{path} texto nulo inesperado."));
++                    return Err(cli.Exit(2, "{path} texto nulo inesperado."));
+@@ -147 +126 @@
+-    fn Add(self: edit, input: move Option<data.Batch>, path: view String) -> Result<(), Failure> {
++    fn Add(self: edit, input: move Option<data.Batch>, path: view String) -> Result<(), I64> {
+@@ -169 +148 @@
+-    fn Read(self: edit, path: view String, bytes: edit Bytes) -> Result<(), Failure> {
++    fn Read(self: edit, path: view String, bytes: edit Bytes) -> Result<(), I64> {
+@@ -187 +166 @@
+-    fn Totals(self: edit, path: view String) -> Result<data.Batch, Failure> {
++    fn Totals(self: edit, path: view String) -> Result<data.Batch, I64> {
+@@ -193,7 +172,7 @@
+-                return Err(Failure.Invalid("Falta un operador del plan."));
+-            }
+-        }
+-    }
+-}
+-
+-fn Write(path: view String, buffer: view Bytes, first: view Bool) -> Result<(), Failure> {
++                return Err(cli.Exit(2, "Falta un operador del plan."));
++            }
++        }
++    }
++}
++
++fn Write(path: view String, buffer: view Bytes, first: view Bool) -> Result<(), I64> {
+@@ -206 +185 @@
+-fn Ids(s: edit data.Sorter, path: view String) -> Result<(), Failure> {
++fn Ids(s: edit data.Sorter, path: view String) -> Result<(), I64> {
+@@ -237 +216 @@
+-fn Products(block: move data.Batch, path: view String, top: view Bool, limits: view data.Limits) -> Result<(), Failure> {
++fn Products(block: move data.Batch, path: view String, top: view Bool, limits: view data.Limits) -> Result<(), I64> {
+@@ -261 +240 @@
+-fn Serial(which: view String, dir: view String, destination: view String, limits: view data.Limits) -> Result<I64, Failure> {
++fn Serial(which: view String, dir: view String, destination: view String, limits: view data.Limits) -> Result<I64, I64> {
+@@ -289 +268 @@
+-                return Err(Failure.Invalid("Falta un operador del plan."));
++                return Err(cli.Exit(2, "Falta un operador del plan."));
+@@ -318 +297 @@
+-fn Combine(combined: edit Map<I64, Totals>, partial: view data.Batch, path: view String) -> Result<(), Failure> {
++fn Combine(combined: edit Map<I64, Totals>, partial: view data.Batch, path: view String) -> Result<(), I64> {
+@@ -346 +325 @@
+-async fn One(path: move String, limits: move data.Limits) -> Result<Partial, Failure> {
++async fn One(path: move String, limits: move data.Limits) -> Result<Partial, I64> {
+@@ -355 +334 @@
+-async fn Parallel(dir: move String, destination: move String, limits: move data.Limits) -> Result<I64, Failure> {
++async fn Parallel(dir: move String, destination: move String, limits: move data.Limits) -> Result<I64, I64> {
+@@ -359 +338 @@
+-        var queue: List<TaskHandle<Result<Partial, Failure>>> = [];
++        var queue: List<TaskHandle<Result<Partial, I64>>> = [];
+@@ -364 +343,8 @@
+-            let oldest = (edit queue.RemoveAt(0)).OrErr(Failure.Invalid("Cola vacía."))?;
++            let oldest = match edit queue.RemoveAt(0) {
++                Some(move job) => {
++                    value: move job;
++                },
++                None => {
++                    return Err(cli.Exit(2, "Cola vacía."));
++                }
++            };
+@@ -374 +360 @@
+-                    return Err(Failure.Invalid("{Path(dir,i)} tarea cancelada."));
++                    return Err(cli.Exit(2, "{Path(dir,i)} tarea cancelada."));
+@@ -407,8 +393 @@
+-    let capacity = match result {
+-        Ok(n) => {
+-            value: n;
+-        },
+-        Err(failure) => {
+-            return Err(Report(failure));
+-        }
+-    };
++    let capacity = result?;

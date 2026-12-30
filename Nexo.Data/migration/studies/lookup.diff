@@ -1,0 +1,46 @@
+--- a/engine/plan.n
++++ b/engine/plan.n
+@@ -13,0 +14 @@
++use std.map;
+@@ -111,3 +112,6 @@
+-    for i in 0..<fields.Len() {
+-        for j in 0..<i {
+-            if fields[j].Name == fields[i].Name {
++    // Para planes anchos, identificar repetidos sin buscar cada prefijo.
++    if fields.Len() > 64 {
++        var names = map.New<String, Bool>();
++        edit names.Reserve(fields.Len());
++        for f in fields {
++            if names.Get(f.Name).IsSome() {
+@@ -116,5 +120,16 @@
+-        }
+-    }
+-    for i in 0..<indices.Len() {
+-        for j in 0..<i {
+-            if indices[i] == indices[j] {
++            edit names.Set(f.Name, true);
++        }
++    } else {
++        for i in 0..<fields.Len() {
++            for j in 0..<i {
++                if fields[j].Name == fields[i].Name {
++                    return Err(Duplicate());
++                }
++            }
++        }
++    }
++    if indices.Len() > 64 {
++        var seen = map.New<I64, Bool>();
++        edit seen.Reserve(indices.Len());
++        for index in indices {
++            if seen.Get(index).IsSome() {
+@@ -121,0 +137,9 @@
++            }
++            edit seen.Set(index, true);
++        }
++    } else {
++        for i in 0..<indices.Len() {
++            for j in 0..<i {
++                if indices[i] == indices[j] {
++                    return Err(Duplicate());
++                }

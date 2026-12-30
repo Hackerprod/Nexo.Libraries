@@ -1,0 +1,8 @@
+--- a/bench/main.n
++++ b/bench/main.n
+@@ -404,0 +405 @@
++    let cpu = time.CpuTicks();
+@@ -416 +417,2 @@
+-    Print("{{\"ns\":{elapsed},\"capacity\":{capacity},\"workers\":{threads},\"batch_rows\":{limits.BatchRows}}}");
++    let spent = time.CpuTicks() - cpu;
++    Print("{{\"cpu_ticks\":{spent},\"ns\":{elapsed},\"capacity\":{capacity},\"workers\":{threads},\"batch_rows\":{limits.BatchRows}}}");

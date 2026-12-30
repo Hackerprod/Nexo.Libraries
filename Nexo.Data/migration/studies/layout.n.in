@@ -1,0 +1,70 @@
+// Proyección fija del perfil de ordenación. El valor de control depende de
+// ambas columnas. La segunda pasada suma solo los importes.
+use std.cli;
+use std.parse;
+use std.table;
+use std.time;
+
+struct Pair {
+    id: I64;
+    amount: I64;
+}
+
+fn Value(i: view I64) -> Pair {
+    return Pair(i + 1, i % 101 - 50);
+}
+
+fn ListCase(n: view I64) -> I64 {
+    var rows: List<Pair> = [];
+    for i in 0..<n {
+        edit rows.Push(Value(i));
+    }
+    var sum = rows[n - 1].id;
+    for row in rows {
+        sum += row.amount;
+    }
+    return sum;
+}
+
+fn AosCase(n: view I64) -> I64 {
+    var rows = table.New<Pair, table.Aos>();
+    for i in 0..<n {
+        edit rows.Push(Value(i));
+    }
+    var sum = rows.Row(n - 1).id;
+    for row in rows {
+        sum += row.amount;
+    }
+    return sum;
+}
+
+fn SoaCase(n: view I64) -> I64 {
+    var rows = table.New<Pair, table.Soa>();
+    for i in 0..<n {
+        edit rows.Push(Value(i));
+    }
+    var sum = rows.Row(n - 1).id;
+    for row in rows {
+        sum += row.amount;
+    }
+    return sum;
+}
+
+fn Main() -> Result<(), I64> {
+    let mode = cli.Require(0)?;
+    let count = parse.I64(cli.Require(1)?)?;
+    let n = parse.I64(cli.Require(2)?)?;
+    let target = parse.I64(cli.Require(3)?)?;
+    var checksum = 0;
+    let cpu = time.CpuTicks();
+    let start = time.Ticks();
+    for i in 0..<count {
+        let sum = if mode == "list" then ListCase(n) else if mode == "aos" then AosCase(n) else SoaCase(n);
+        checksum += sum;
+    }
+    let duration = time.Ticks() - start;
+    let spent = time.CpuTicks() - cpu;
+    AssertEq(checksum, count * target);
+    Print("{count} {checksum} {duration} {spent}");
+    return Ok(());
+}

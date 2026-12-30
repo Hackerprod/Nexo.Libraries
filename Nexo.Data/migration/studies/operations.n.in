@@ -1,0 +1,81 @@
+// Sonda externa común a las variantes. Cada caso comprueba los bytes de la
+// primera y la última entrega. Generación y verificación quedan fuera del reloj.
+use std.cli;
+use std.fs;
+use std.test;
+use std.parse;
+use std.time;
+
+fn Plan(width: view I64, count: view I64) -> Result<(), data.Error> {
+    var fields: List<data.Field> = [];
+    for i in 0..<width {
+        edit fields.Push(data.Field("col_{i}", data.Kind.Text, false));
+    }
+    let limits = data.DefaultLimits();
+    let dialect = data.DefaultOptions();
+    var checksum = 0;
+    let cpu = time.CpuTicks();
+    let start = time.Ticks();
+    for i in 0..<count {
+        let reader = data.NewCsv(fields, [], [], dialect, limits)?;
+        checksum += reader.Fields().Len();
+    }
+    let duration = time.Ticks() - start;
+    let spent = time.CpuTicks() - cpu;
+    AssertEq(checksum, width * count);
+    Print("{count} {checksum} {duration} {spent}");
+    return Ok(());
+}
+
+fn Main() -> Result<(), data.Error> {
+    let mode = test.Value(cli.Require(0));
+    let count = test.Value(parse.I64(test.Value(cli.Require(1))));
+    if mode == "wide" or mode == "narrow" {
+        return Plan(if mode == "wide" then 1024 else 10, count);
+    }
+    let src = test.Value(fs.ReadBytes(test.Value(cli.Require(2))));
+    let expected = test.Value(fs.ReadBytes(test.Value(cli.Require(3))));
+    let fields = [data.Field("k", data.Kind.Text, false), data.Field("v", data.Kind.Int, false)];
+    let options = data.Options(false, 44, None, true);
+    let limits = data.DefaultLimits();
+    let literal = test.Value(cli.Require(4));
+    let tests = [data.Predicate("k", data.Op.Eq, data.Value.Text(literal))];
+    var reader = data.NewCsv(fields, [], [], options, limits)?;
+    let step = edit reader.Feed(src)?;
+    AssertEq(step.Consumed, src.Len());
+    test.Check((edit reader.Finish()?).IsNone());
+    match move step.Block {
+        Some(move block) => {
+            AssertEq(block.Len(), 8192);
+            var checksum = 0;
+            var elapsed = 0;
+            var spent = 0;
+            for i in 0..<count {
+                let cpu = time.CpuTicks();
+                let start = time.Ticks();
+                if mode == "select" {
+                    let result = block.Select(["v"], tests, limits)?;
+                    elapsed += time.Ticks() - start;
+                    spent += time.CpuTicks() - cpu;
+                    checksum += result.Len();
+                    if i == 0 or i + 1 == count {
+                        AssertEq(data.EncodeCsv(result, options, false, limits)?, expected);
+                    }
+                } else {
+                    let bytes = data.EncodeCsv(block, options, false, limits)?;
+                    elapsed += time.Ticks() - start;
+                    spent += time.CpuTicks() - cpu;
+                    checksum += bytes.Len();
+                    if i == 0 or i + 1 == count {
+                        AssertEq(bytes, expected);
+                    }
+                }
+            }
+            Print("{count} {checksum} {elapsed} {spent}");
+        },
+        None => {
+            Fail("Falta el bloque entero de 8.192 filas.");
+        }
+    }
+    return Ok(());
+}

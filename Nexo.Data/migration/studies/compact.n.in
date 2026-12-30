@@ -1,0 +1,24 @@
+// Se mantienen vivos los recortes, no una lista de los textos de partida.
+use std.cli;
+use std.parse;
+
+fn Main() -> Result<(), I64> {
+    let mode = cli.Require(0)?;
+    let length = parse.I64(cli.Require(1)?)?;
+    let n = parse.I64(cli.Require(2)?)?;
+    var kept: List<String> = [];
+    for i in 0..<n {
+        let source = "{i}{"a".Repeat(262144)}";
+        let piece = source.SliceBytes(16, 16 + length)?;
+        edit kept.Push(if mode == "compact" then piece.Compact() else piece);
+    }
+    let expected = "a".Repeat(length);
+    var bytes = 0;
+    for piece in kept {
+        AssertEq(piece, expected);
+        bytes += piece.ByteLen();
+    }
+    AssertEq(bytes, n * length);
+    Print("{n} {bytes}");
+    return Ok(());
+}

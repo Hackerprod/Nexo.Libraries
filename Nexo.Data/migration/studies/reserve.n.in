@@ -1,0 +1,14 @@
+// El número de elementos adicionales desbordaría el tamaño de la lista.
+// Fuerza el fallo de forma determinista sin agotar la memoria de la máquina.
+fn Main() -> Result<(), I64> {
+    var buffer: Bytes = [1, 2, 3];
+    let old = buffer.Capacity();
+    AssertEq(edit buffer.TryReserve(9223372036854775807), Err(-9901));
+    AssertEq(buffer.Capacity(), old);
+    AssertEq(buffer.Len(), 3);
+    AssertEq(buffer[2], 3);
+    edit buffer.TryReserve(65536)?;
+    AssertEq(buffer.Len(), 3);
+    Print("{buffer.Capacity()}");
+    return Ok(());
+}

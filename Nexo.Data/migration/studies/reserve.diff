@@ -1,0 +1,5 @@
+--- a/bench/main.n
++++ b/bench/main.n
+@@ -209 +209 @@
+-    edit buffer.Reserve(65536);
++    Io(edit buffer.TryReserve(65536), path)?;

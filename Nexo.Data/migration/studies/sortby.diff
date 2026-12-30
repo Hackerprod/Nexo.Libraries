@@ -1,0 +1,52 @@
+--- a/engine/sort.n
++++ b/engine/sort.n
+@@ -237,24 +236,0 @@
+-// Decorar índices permite que Sort compare enteros contiguos sin copiar columnas.
+-// Se conserva el orden de las claves de menor prioridad al ordenar la siguiente.
+-struct Pair {
+-    value: I64;
+-    row: I64;
+-}
+-
+-impl Order for Pair {
+-    fn Compare(self: view, other: view Pair) -> I64 with no_io, no_block {
+-        return plan.Compare(self.value, other.value);
+-    }
+-}
+-
+-// El sentido pertenece a la pasada entera. Cada elemento necesita dos I64.
+-struct Descending {
+-    pair: Pair;
+-}
+-
+-impl Order for Descending {
+-    fn Compare(self: view, other: view Descending) -> I64 with no_io, no_block {
+-        return plan.Compare(other.pair.value, self.pair.value);
+-    }
+-}
+-
+@@ -274,21 +250,3 @@
+-    if descending {
+-        var pairs: List<Descending> = [];
+-        edit pairs.Reserve(indices.Len());
+-        for index in indices {
+-            edit pairs.Push(Descending(Pair(values[index], index)));
+-        }
+-        edit pairs.Sort();
+-        for i in 0..<indices.Len() {
+-            indices[i] = pairs[i].pair.row;
+-        }
+-        return;
+-    }
+-    var pairs: List<Pair> = [];
+-    edit pairs.Reserve(indices.Len());
+-    for index in indices {
+-        edit pairs.Push(Pair(values[index], index));
+-    }
+-    edit pairs.Sort();
+-    for i in 0..<indices.Len() {
+-        indices[i] = pairs[i].row;
+-    }
++    edit indices.SortBy(fn [view values](row: view I64) -> I64 {
++        return values[row];
++    }, descending);

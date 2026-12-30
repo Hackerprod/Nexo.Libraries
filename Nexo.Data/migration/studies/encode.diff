@@ -1,0 +1,120 @@
+--- a/engine/plan.n
++++ b/engine/plan.n
+@@ -268,0 +269,15 @@
++// Comparación binaria de UTF-8 ya validado. El literal pertenece al plan.
++pub fn CompareText(bytes: view Slice<U8>, literal: view String) -> I64 with no_alloc, no_io, no_block, no_suspend {
++    let n = literal.ByteLen();
++    for i in 0..<Len(bytes) {
++        if i >= n {
++            return 1;
++        }
++        let b = literal.ByteAt(i);
++        if bytes[i] != b {
++            return if bytes[i] < b then -1 else 1;
++        }
++    }
++    return Compare(Len(bytes), n);
++}
++
+--- a/engine/writer.n
++++ b/engine/writer.n
+@@ -13,2 +13,2 @@
+-fn Format(column: view table.Column, row: view I64) -> String {
+-    match column.Kind {
++fn Value(out: edit Bytes, column: view table.Column, row: view I64, options: view Options, origin: view I64, limits: view Limits) -> Result<(), Error> {
++    let s = match column.Kind {
+@@ -16 +16 @@
+-            return text.FromI64(column.Ints[row]);
++            value: text.FromI64(column.Ints[row]);
+@@ -19 +19 @@
+-            return text.General(column.Reals[row], 17);
++            value: text.General(column.Reals[row], 17);
+@@ -22 +22 @@
+-            return if column.Flags[row] then "true" else "false";
++            value: if column.Flags[row] then "true" else "false";
+@@ -25 +25 @@
+-            return column.View(row).ToText().Or("");
++            return Validated(edit out, column.View(row), options, origin, limits);
+@@ -27 +27,2 @@
+-    }
++    };
++    return Field(edit out, s, NeedQuotes(s, options), origin, limits);
+@@ -41,0 +43,57 @@
++fn Check(size: view I64, written: view I64, total: view I64, limits: view Limits) -> Result<(), Error> {
++    let recordLeft = limits.MaxRecordBytes - written;
++    let outputLeft = limits.MaxOutputBytes - total;
++    if size > limits.MaxFieldBytes and limits.MaxFieldBytes <= recordLeft and limits.MaxFieldBytes <= outputLeft {
++        return Err(engine.Quota(Code.FieldLimit, limits.MaxFieldBytes));
++    }
++    if size > recordLeft and recordLeft <= outputLeft {
++        return Err(engine.Quota(Code.RecordLimit, limits.MaxRecordBytes));
++    }
++    if size > outputLeft {
++        return Err(engine.Quota(Code.OutputLimit, limits.MaxOutputBytes));
++    }
++    return Ok(());
++}
++
++// La columna garantiza UTF-8. La primera pasada cuenta las comillas antes
++// de ampliar la salida. Así el coste del desdoblamiento entra en las cuotas.
++fn Validated(out: edit Bytes, s: view Slice<U8>, options: view Options, origin: view I64, limits: view Limits) -> Result<(), Error> {
++    var quote = Len(s) >= 3 and s[0] == 239 and s[1] == 187 and s[2] == 191;
++    match options.NullToken {
++        Some(t) => {
++            if Len(s) == t.ByteLen() and plan.CompareText(s, t) == 0 {
++                quote = true;
++            }
++        },
++        None => {}
++    }
++    var escaped = 0;
++    for b in s {
++        if b == 34 {
++            escaped += 1;
++            quote = true;
++        } else if b == options.Separator or b == 10 or b == 13 {
++            quote = true;
++        }
++    }
++    let size = Len(s).TryAdd(if quote then 2 + escaped else 0).OrErr(engine.Overflow())?;
++    Check(size, out.Len() - origin, out.Len(), limits)?;
++    if quote {
++        edit out.Push(34);
++    }
++    var start = 0;
++    if escaped > 0 {
++        for i in 0..<Len(s) {
++            if s[i] == 34 {
++                edit out.Append(s[start..<i + 1]);
++                start = i;
++            }
++        }
++    }
++    edit out.Append(s[start..<Len(s)]);
++    if quote {
++        edit out.Push(34);
++    }
++    return Ok(());
++}
++
+@@ -52,11 +110 @@
+-    let recordLeft = limits.MaxRecordBytes - (out.Len() - origin);
+-    let outputLeft = limits.MaxOutputBytes - out.Len();
+-    if size > limits.MaxFieldBytes and limits.MaxFieldBytes <= recordLeft and limits.MaxFieldBytes <= outputLeft {
+-        return Err(engine.Quota(Code.FieldLimit, limits.MaxFieldBytes));
+-    }
+-    if size > recordLeft and recordLeft <= outputLeft {
+-        return Err(engine.Quota(Code.RecordLimit, limits.MaxRecordBytes));
+-    }
+-    if size > outputLeft {
+-        return Err(engine.Quota(Code.OutputLimit, limits.MaxOutputBytes));
+-    }
++    Check(size, out.Len() - origin, out.Len(), limits)?;
+@@ -100,0 +149,3 @@
++        } else if row < 0 {
++            let s = block.Fields[i].Name;
++            Field(edit out, s, NeedQuotes(s, options), origin, limits)?;
+@@ -102,2 +153 @@
+-            let s = if row < 0 then block.Fields[i].Name else Format(block.Columns[i], row);
+-            Field(edit out, s, NeedQuotes(s, options), origin, limits)?;
++            Value(edit out, block.Columns[i], row, options, origin, limits)?;

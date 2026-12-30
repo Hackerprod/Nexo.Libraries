@@ -1,0 +1,61 @@
+--- a/bench/main.n
++++ b/bench/main.n
+@@ -199,5 +199,24 @@
+-fn Write(path: view String, buffer: view Bytes, first: view Bool) -> Result<(), Failure> {
+-    if first {
+-        return Io(fs.WriteBytes(path, buffer), path);
+-    }
+-    return Io(fs.AppendBytes(path, buffer), path);
++// Si falla la entrada, no truncar el informe anterior. Un error tardío
++// puede dejar en disco el prefijo ya escrito.
++fn Write(output: edit Option<fs.Writer>, path: view String, buffer: view Bytes) -> Result<(), Failure> {
++    match edit output {
++        Some(edit opened) => {
++            return Io(edit opened.Write(buffer), path);
++        },
++        None => {}
++    }
++    var file = Io(fs.OpenWrite(path), path)?;
++    Io(edit file.Write(buffer), path)?;
++    output = Some(move file);
++    return Ok(());
++}
++
++fn Finish(output: move Option<fs.Writer>, path: view String) -> Result<(), Failure> {
++    match move output {
++        Some(move file) => {
++            return Io(move file.Finish(), path);
++        },
++        None => {
++            return Io(fs.WriteBytes(path, []), path);
++        }
++    }
+@@ -210 +229 @@
+-    var first = true;
++    var file: Option<fs.Writer> = None;
+@@ -220,2 +239 @@
+-                        Write(path, buffer, first)?;
+-                        first = false;
++                        Write(edit file, path, buffer)?;
+@@ -231,4 +249,4 @@
+-    if first or not buffer.IsEmpty() {
+-        Write(path, buffer, first)?;
+-    }
+-    return Ok(());
++    if not buffer.IsEmpty() {
++        Write(edit file, path, buffer)?;
++    }
++    return Finish(move file, path);
+@@ -242 +260 @@
+-    var first = true;
++    var file: Option<fs.Writer> = None;
+@@ -247,2 +265 @@
+-                Write(path, output, first)?;
+-                first = false;
++                Write(edit file, path, output)?;
+@@ -255,4 +272 @@
+-    if first {
+-        Io(fs.WriteBytes(path, []), path)?;
+-    }
+-    return Ok(());
++    return Finish(move file, path);
