@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "$work_root/io-tools/resident_io.py", line 444, in <module>
+    obtain(active, reference, c.b.owned(target), args.owner, args.pilot)
+  File "$work_root/io-tools/resident_io.py", line 387, in obtain
+    data = acquire(here, binaries, args, role, mode, fast)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$work_root/io-tools/resident_io.py", line 221, in acquire
+    assert 'index' in captures, (role, mode, args[:6], sorted(captures), cleaned[-650:])
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: ('worker', 'operation', ['own', '1', '0', '1', '65536', '1'], ['exit', 'large', 'release'], ', MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fd2b49de000\n370811 munmap(0x7fd2b49de000, 528384)   = 0 (DELAYED)\n370811 munmap(0x7fe2c4d6a000, 135168)   = 0 (DELAYED)\n370811 munmap(0x7fd2b4a5f000, 1052672)  = 0 (DELAYED)\n370811 madvise(0x7fe2b4b70000, 268414976, MADV_DONTNEED) = 0 (DELAYED)\n370810 munmap(0x7fe2b4b70000, 268439552) = 0 (DELAYED)\n370810 exit_group(0)                    = ?\n370809 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, {..., ru_maxrss=2564, ...}) = 370810\n370809 brk(NULL)                        = 0x56474eef4000\n370809 brk(0x56474ef15000)              = 0x56474ef15000\n370809 exit_group(0)                    = ?\n')

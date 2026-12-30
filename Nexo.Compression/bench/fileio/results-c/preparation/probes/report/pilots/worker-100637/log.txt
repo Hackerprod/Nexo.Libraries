@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "$work_root/io-tools/worker_io.py", line 154, in <module>
+    main(c.b.owned(parser.parse_args().work))
+  File "$work_root/io-tools/worker_io.py", line 144, in main
+    data = suite(folder, project, binary)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$work_root/io-tools/worker_io.py", line 110, in suite
+    trial('success-' + str(size), size=size)
+  File "$work_root/io-tools/worker_io.py", line 82, in trial
+    assert err == ('close ok\n' if real else '')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

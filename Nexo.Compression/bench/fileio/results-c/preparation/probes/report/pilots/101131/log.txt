@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "$work_root/io-tools/resident_io.py", line 465, in <module>
+    obtain(active, reference, c.b.owned(target), args.owner, args.pilot)
+  File "$work_root/io-tools/resident_io.py", line 408, in obtain
+    data = acquire(here, binaries, args, role, mode, fast)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$work_root/io-tools/resident_io.py", line 219, in acquire
+    assert 'release' in captures, (role, mode, sorted(captures), cleaned[-650:])
+           ^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('worker', 'operation', ['exit', 'index', 'large'], '71241 munmap(0x7f6e4961e000, 528384)   = 0 (DELAYED)\n371241 munmap(0x7f7e599aa000, 135168)   = 0 (DELAYED)\n371241 munmap(0x7f6e49239000, 2101248)  = 0 (DELAYED)\n371241 munmap(0x7f6e4969f000, 1052672)  = 0 (DELAYED)\n371241 madvise(0x7f7e497b0000, 268414976, MADV_DONTNEED) = 0 (DELAYED)\n371240 munmap(0x7f7e497b0000, 268439552) = 0 (DELAYED)\n371240 exit_group(0)                    = ?\n371239 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, {..., ru_maxrss=3592, ...}) = 371240\n371239 brk(NULL)                        = 0x5594aa0e4000\n371239 brk(0x5594aa105000)              = 0x5594aa105000\n371239 exit_group(0)                    = ?\n')

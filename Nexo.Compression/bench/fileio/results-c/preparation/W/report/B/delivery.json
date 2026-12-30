@@ -1,0 +1,351 @@
+{
+  "example": {
+    "aliases": [
+      [
+        "Stream",
+        "l20",
+        "l104",
+        "Writer_Write"
+      ]
+    ],
+    "audit": "71d3c850c83df80687912046b8716361dbc431c0329047300acec59885856ed4",
+    "binary": "2bb116554ec98f2ae27b5824f697d305ff0fd8a54c1281de9f88694a5ec39bb9",
+    "body": "cd981e43363361ed3ae371ce490d315e4254da1b27881048307b8d50e0d95ebe",
+    "counts": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1024,
+        0,
+        1,
+        1
+      ],
+      [
+        65535,
+        0,
+        1,
+        1
+      ],
+      [
+        65536,
+        0,
+        1,
+        1
+      ]
+    ],
+    "emitted": "0464f61c243136b084261789e1eb5d429fae66b00599f93618b3cb93f9009557",
+    "fixed": {
+      "finish": 0,
+      "open": 4
+    },
+    "frames": {
+      "f329_Decoder_Advance": {
+        "direct_calls": [
+          "f359_Reader_Read"
+        ],
+        "sha": "e9707af69d3944e113ad19ef18b625be1aeb0b59dd10d0951428fe89495a9e4f",
+        "sub_rsp": [
+          168,
+          8
+        ]
+      },
+      "f329_Decoder_Advance.cold": {
+        "direct_calls": [],
+        "sha": "d8df5f190a7829f32f751a03cc96c3fc75ca81733c3b0a504499fb16e705b84b",
+        "sub_rsp": []
+      },
+      "f78_Stream": {
+        "direct_calls": [
+          "f107_Crc",
+          "f173_Open",
+          "f329_Decoder_Advance",
+          "f77_CodecError"
+        ],
+        "sha": "ec152e3cbebaa73d8fc3f350d6d17eaa0e9a914106a31a4c2abb8a3c37363e12",
+        "sub_rsp": [
+          4232,
+          8,
+          8,
+          48
+        ]
+      },
+      "f78_Stream.cold": {
+        "direct_calls": [
+          "f84_Crc32.part.0"
+        ],
+        "sha": "e8f94573f7593295302ebff7232fa3b5a3b3d88e0583927c4bfe5b6c877420ab",
+        "sub_rsp": []
+      },
+      "f81_Main": {
+        "direct_calls": [
+          "f173_Open",
+          "f62_Shown.constprop.0",
+          "f63_RawBytes",
+          "f64_RawOf",
+          "f78_Stream"
+        ],
+        "sha": "423b03e3bc05c8333cd14b46dfcba7a9ce87d35700a9777e1a3606ed1ac35707",
+        "sub_rsp": [
+          616
+        ]
+      },
+      "f81_Main.cold": {
+        "direct_calls": [],
+        "sha": "966cc44bc512966be2f38898a7716651da9fe155571028a606759a6e6aea01b2",
+        "sub_rsp": []
+      }
+    },
+    "output": "e5baef9d59555bc2425e0709f9c0e1f87dc7eb0338cf7c71d303bd5d74ccc704",
+    "sections": [
+      108039,
+      1696,
+      65712
+    ]
+  },
+  "worker": {
+    "aliases": [
+      [
+        "Part_Encoder",
+        "(*l4)",
+        "l93",
+        "Writer_Write"
+      ],
+      [
+        "Part_Decoder",
+        "(*l4)",
+        "l93",
+        "Writer_Write"
+      ]
+    ],
+    "audit": "7dee9fe5ba80eed389776ac92a6293576d5fbbed78dc69edccde960f0a53d57e",
+    "binary": "b4e2310b8032d571b798769c99cc664fb755c7bd72970a17525192b26383e2a3",
+    "body": "f05d584883dd0cb7b9567b68b219243caa40af8f1304809010866b375be88417",
+    "counts": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1024,
+        0,
+        1,
+        1
+      ],
+      [
+        65535,
+        0,
+        1,
+        1
+      ],
+      [
+        65536,
+        0,
+        1,
+        1
+      ]
+    ],
+    "emitted": "429c1a5439722a8a6d417166e71acf36415989598ade2124672c4645ad8301fa",
+    "fixed": {
+      "finish": 0,
+      "open": 4
+    },
+    "frames": {
+      "f337_Decoder_Advance": {
+        "direct_calls": [
+          "f367_Reader_Read"
+        ],
+        "sha": "de14184c4f39e23c6d0f6b9b02dd0af7d2d875f843f95385eac5653f201388f1",
+        "sub_rsp": [
+          168,
+          8
+        ]
+      },
+      "f337_Decoder_Advance.cold": {
+        "direct_calls": [],
+        "sha": "d353e5d0122c047d1f75413152d2bd3a629fdb9f310d5ae204956d73aca3d180",
+        "sub_rsp": []
+      },
+      "f340_Encoder_Advance": {
+        "direct_calls": [
+          "f346_Writer_Seal"
+        ],
+        "sha": "0f057af76e568c044c59d615924a6c688706b4c6cb4419a66ae2fd126f168298",
+        "sub_rsp": [
+          520
+        ]
+      },
+      "f340_Encoder_Advance.cold": {
+        "direct_calls": [],
+        "sha": "2df24cf841229ac282074faad5382810bb42f21cf1d64b4e5d2bf42760be789c",
+        "sub_rsp": []
+      },
+      "f346_Writer_Seal": {
+        "direct_calls": [
+          "f108_Crc"
+        ],
+        "sha": "81cb7850301d50097ea38be01349d3cca10e3bb794327b6b2332c8ec82f58033",
+        "sub_rsp": [
+          472
+        ]
+      },
+      "f346_Writer_Seal.cold": {
+        "direct_calls": [
+          "f128_Length.part.0"
+        ],
+        "sha": "61ca18fcef66d83a3891d0ff12207cf50188c1ff4610819b0a0b83760449a3b8",
+        "sub_rsp": []
+      },
+      "f510_Part_Encoder.isra.0": {
+        "direct_calls": [
+          "f340_Encoder_Advance"
+        ],
+        "sha": "163eea860bf497017b0204b346a7aa360e85b44e217acbef2031262da1d1c39b",
+        "sub_rsp": [
+          616,
+          8,
+          8
+        ]
+      },
+      "f510_Part_Encoder.isra.0.cold": {
+        "direct_calls": [],
+        "sha": "721a3191225060f936f1ddf6ded9c5dee130e1f7da8981de8fd612c37255e76e",
+        "sub_rsp": []
+      },
+      "f511_Part_Decoder.isra.0": {
+        "direct_calls": [
+          "f337_Decoder_Advance"
+        ],
+        "sha": "b60138085a8684ed5256dbfaff4ea5e86174fd0712831fd0b0749783131f8114",
+        "sub_rsp": [
+          616,
+          8,
+          8
+        ]
+      },
+      "f511_Part_Decoder.isra.0.cold": {
+        "direct_calls": [],
+        "sha": "1da3bfd62b3e69f2d19e9ea2e458bfa30c92c620a813fac73c3de5dd8545bb1f",
+        "sub_rsp": []
+      },
+      "f79_Work": {
+        "direct_calls": [
+          "f171_Open",
+          "f510_Part_Encoder.isra.0",
+          "f511_Part_Decoder.isra.0",
+          "f87_NewDecoder.constprop.0",
+          "f92_NewEncoder.constprop.0"
+        ],
+        "sha": "71eb3ca8abf7213e85f21b124584c699d918e88596b23c1b4df5009d4bd7f8df",
+        "sub_rsp": [
+          3944
+        ]
+      },
+      "f79_Work.cold": {
+        "direct_calls": [],
+        "sha": "67d285686d95c04d836dee7789ae585f50ab1824830da5008b6c3ae2e39a04cb",
+        "sub_rsp": []
+      },
+      "f81_Run.isra.0": {
+        "direct_calls": [
+          "f171_Open",
+          "f173_LoadBytes",
+          "f340_Encoder_Advance",
+          "f79_Work",
+          "f90_Decode.constprop.0",
+          "f92_NewEncoder.constprop.0"
+        ],
+        "sha": "fecc07402a70a507ae54b0963c22c728db4125aedf78981f5bb87eb83c0c2a9e",
+        "sub_rsp": [
+          2008,
+          8,
+          8
+        ]
+      },
+      "f81_Run.isra.0.cold": {
+        "direct_calls": [],
+        "sha": "bf171b155cdb2bdd0fa5f9960637322d6bb851e410eba33abda54f8dc03ff085",
+        "sub_rsp": []
+      },
+      "f82_Main": {
+        "direct_calls": [
+          "f62_Shown.constprop.0",
+          "f81_Run.isra.0"
+        ],
+        "sha": "9cf62555df7acea221032962ce48dd82bd8319b04bcf8b74efb9a1407560c287",
+        "sub_rsp": [
+          312
+        ]
+      },
+      "f82_Main.cold": {
+        "direct_calls": [],
+        "sha": "e85acaa6ad806da59b8f2a7d0cfd18ab7ba5cbd28b0fdd81a1f32c59a0e23795",
+        "sub_rsp": []
+      },
+      "f87_NewDecoder.constprop.0": {
+        "direct_calls": [],
+        "sha": "55c334eb91dca900912c2ff40f24fa0f24edf8df6e3cd700a114344a0e6f7a00",
+        "sub_rsp": [
+          2568
+        ]
+      },
+      "f87_NewDecoder.constprop.0.cold": {
+        "direct_calls": [],
+        "sha": "13e2aef221dd00bd480ae3810851ee2101ce2053fecb1b1dc7078496ce05354f",
+        "sub_rsp": []
+      },
+      "f90_Decode.constprop.0": {
+        "direct_calls": [
+          "f337_Decoder_Advance",
+          "f87_NewDecoder.constprop.0"
+        ],
+        "sha": "dc88f6bfdf8a8ebf3b83d654a7794a3e34c04f05f5b824915ec1f97d0868e4ef",
+        "sub_rsp": [
+          1640,
+          8,
+          8
+        ]
+      },
+      "f90_Decode.constprop.0.cold": {
+        "direct_calls": [],
+        "sha": "1b670d09a28d13c58bf81e37e54b490bfa434846658da403290d7e6e0054ee96",
+        "sub_rsp": []
+      },
+      "f92_NewEncoder.constprop.0": {
+        "direct_calls": [],
+        "sha": "fba22699ed95c2c4d4ef356fe70296f4263e58b433dd0c02f69dabf64538b002",
+        "sub_rsp": [
+          1336
+        ]
+      },
+      "f92_NewEncoder.constprop.0.cold": {
+        "direct_calls": [],
+        "sha": "8bcf94c239a1e1b522df7e32a2aa977ad1a05398af558e11d9d6f3654b7babe2",
+        "sub_rsp": []
+      }
+    },
+    "output": "e5baef9d59555bc2425e0709f9c0e1f87dc7eb0338cf7c71d303bd5d74ccc704",
+    "sections": [
+      171453,
+      1696,
+      65712
+    ]
+  }
+}
