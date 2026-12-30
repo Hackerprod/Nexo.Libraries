@@ -1,0 +1,96 @@
+{
+  "run_exit_file": "ejecucion/salida.txt",
+  "run_exit_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+  "run_exit": 0,
+  "run_output_file": "ejecucion/run.txt",
+  "run_output_sha256": "d8ee0b7112dd72b725d9bff92f9e2c2975e452cf3b9a388b57990390be888b3a",
+  "wrapper_exit": 1,
+  "case_tests_without_benchmark": [
+    {
+      "command": "exit 0",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": true,
+      "tty": false,
+      "exit": 0
+    },
+    {
+      "command": "set -u; exit 0",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": true,
+      "tty": false,
+      "exit": 0
+    },
+    {
+      "command": "set -e; exit 0",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": true,
+      "tty": false,
+      "exit": 1
+    },
+    {
+      "command": "set -eu; exit 0",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": true,
+      "tty": false,
+      "exit": 1
+    },
+    {
+      "command": "set -eu; exit 0",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": false,
+      "tty": false,
+      "exit": 0
+    },
+    {
+      "command": "set -eu; true",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": true,
+      "tty": false,
+      "exit": 0
+    },
+    {
+      "command": "set -eu; r=0; set +e; exit \"$r\"",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": true,
+      "tty": false,
+      "exit": 0
+    },
+    {
+      "command": "set -eu; r=7; set +e; exit \"$r\"",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": true,
+      "tty": false,
+      "exit": 7
+    },
+    {
+      "command": "(set -eu; exit 0)",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": true,
+      "tty": false,
+      "exit": 0
+    },
+    {
+      "command": "set -x; set -eu; exit 0",
+      "bash": "5.2.37(1)-release",
+      "shlvl": 1,
+      "login_shell": true,
+      "tty": false,
+      "exit": 1,
+      "selected_trace": [
+        "+ set -eu",
+        "+ exit 0",
+        "++ '[' -x /usr/bin/clear_console ']'",
+        "++ /usr/bin/clear_console -q"
+      ]
+    }
+  ]
+}
