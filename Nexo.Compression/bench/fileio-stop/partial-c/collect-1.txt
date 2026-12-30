@@ -1,0 +1,36 @@
+191 de 1604 observaciones completas. El índice 191 y su recuperación quedan rechazados.
+Origen reconstruido C 194 intentos, 191 válidos, quedan 1413
+200 / 1604 observaciones, intentos 203
+220 / 1604 observaciones, intentos 223
+240 / 1604 observaciones, intentos 243
+260 / 1604 observaciones, intentos 263
+280 / 1604 observaciones, intentos 283
+Interrupción recuperable 281 1 (0, 'ejemplo.d.gzip.L.multi.nexo.-', 'O', 'operation') ['exit']
+300 / 1604 observaciones, intentos 304
+320 / 1604 observaciones, intentos 324
+340 / 1604 observaciones, intentos 344
+360 / 1604 observaciones, intentos 364
+380 / 1604 observaciones, intentos 384
+400 / 1604 observaciones, intentos 404
+420 / 1604 observaciones, intentos 424
+440 / 1604 observaciones, intentos 444
+Traceback (most recent call last):
+  File "$package/bench/fileio-continuation/continue_memory.py", line 256, in <module>
+    collect(initial, directory)
+  File "$package/bench/fileio-continuation/continue_memory.py", line 222, in collect
+    if attempt(base, work, journal, private, group, index, ordinal) is not None:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$package/bench/fileio-continuation/continue_memory.py", line 177, in attempt
+    missing = assess(base.root, base.setup, entry, result, raw)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$package/bench/fileio-continuation/attempt_proof.py", line 235, in assess
+    p.examine(root, setup, entry, observed)
+  File "$package/bench/fileio/resident_io.py", line 381, in examine
+    row = summarize(data, stage, role)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$package/bench/fileio/resident_io.py", line 331, in summarize
+    verify_index(entries, trace, capture['syscall'][1], item['entry'][1])
+  File "$package/bench/fileio/resident_io.py", line 284, in verify_index
+    assert key == 'memoria.c.raw.R.-.nexo.1' and key not in historical()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

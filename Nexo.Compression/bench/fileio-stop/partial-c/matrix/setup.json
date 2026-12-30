@@ -1,0 +1,105 @@
+{
+  "collector": "9451512db61332d1288cc2e5471b09b02c85a1097fe34183688c6a8d45692d8f",
+  "cpu": 4,
+  "empty": 8,
+  "environment": {
+    "LC_ALL": "C",
+    "PATH": "/usr/bin:/bin",
+    "TZ": "UTC"
+  },
+  "options": [
+    [
+      "-f",
+      "-qq",
+      "-v",
+      "-e",
+      "signal=none",
+      "-e",
+      "trace=mmap,munmap,mremap,mprotect,brk,madvise,exit_group,wait4",
+      "-e",
+      "inject=exit_group:delay_enter=100ms:when=1+"
+    ],
+    [
+      "-e",
+      "inject=madvise:delay_enter=120ms:when=1+"
+    ],
+    [
+      "-e",
+      "inject=munmap:delay_enter=110ms:when=1+"
+    ]
+  ],
+  "original": [
+    "flujo4.c.gzip.L.-.nexo.1",
+    "flujo64.c.gzip.L.-.nexo.1",
+    "flujo64.c.zlib.P.-.nexo.1",
+    "memoria.c.raw.P.-.nexo.1",
+    "memoria.c.raw.Z.-.nexo.1",
+    "mensajes.c.raw.m1.-.nexo.1",
+    "mensajes.c.raw.m32767.-.nexo.1",
+    "mensajes.c.raw.m32768.-.nexo.1",
+    "mensajes.c.raw.m32769.-.nexo.1",
+    "ram.c.gzip.Z8.-.nexo.1"
+  ],
+  "owner": "C",
+  "parser": "adcc5b4ca56ecdcebe389e17e186c5999bfeb3cb7c938f3fd2a2167d4c3d7750",
+  "passes": 2,
+  "pilot": false,
+  "primary": "e3c1f8fa7997553df64d2152274f9ac0a17f24fb9022ce16542706f3a20ebd47",
+  "programs": {
+    "G": {
+      "bin/consumer": "fee3edd600b407aec03a63f808c5fd4451c31f7d6d7a239d3c446c36aad9495f",
+      "bin/consumer.c": "6c8dec61de0e4e0fe36d3ad568ed825edfb5ff234662d8bf0ce8e26c8ba74c2f",
+      "bin/control": "a49f66b1ba333c2cd164aa886bd4e1723d961d9eabad2b1d0a3814e4a00fa600",
+      "bin/example": "6911ec571e4417767dfb282e6803b1590b6f4997ee3740f8ffa5b939512edeac",
+      "bin/launch": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "bin/nexo-worker": "b4e2310b8032d571b798769c99cc664fb755c7bd72970a17525192b26383e2a3",
+      "bin/nexo-worker.c": "429c1a5439722a8a6d417166e71acf36415989598ade2124672c4645ad8301fa",
+      "bin/stream": "ba6f6af93c7c29c030a2f10fd2179dacc566f0e720303c43cddb015f75636e83",
+      "bin/stream.c": "345f9953441057293f5f446b25b336bc194d5844426f322dcca0227d0deb5aa9"
+    },
+    "K": {
+      "bin/consumer": "2c631bdd2148513caf08f4e754e6d29d64e540c1374a921346b0871854a25e5e",
+      "bin/consumer.c": "ddbd19ae0f62bc0ea6cf11355f1700ba993f12599f4653c310b7f014dc28eee0",
+      "bin/control": "a49f66b1ba333c2cd164aa886bd4e1723d961d9eabad2b1d0a3814e4a00fa600",
+      "bin/example": "6911ec571e4417767dfb282e6803b1590b6f4997ee3740f8ffa5b939512edeac",
+      "bin/launch": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "bin/nexo-worker": "883e644362f2f5516c0232bee851baa7024fe4af3f46da7d7ffaf38e185a1c6d",
+      "bin/nexo-worker.c": "7a75bed1920980216c527fc3bbf12aebe172743d7dad485af0559284b561d50e",
+      "bin/stream": "ba6f6af93c7c29c030a2f10fd2179dacc566f0e720303c43cddb015f75636e83",
+      "bin/stream.c": "345f9953441057293f5f446b25b336bc194d5844426f322dcca0227d0deb5aa9"
+    },
+    "O": {
+      "bin/consumer": "1791cdc83f27030cfdefdd58265533cd5a16227b092651231b47bcb937dd0767",
+      "bin/consumer.c": "894f95849b0dafbb06294b1e7d121c5ec5d5fb78db04324d95ea05cf994b5038",
+      "bin/control": "a49f66b1ba333c2cd164aa886bd4e1723d961d9eabad2b1d0a3814e4a00fa600",
+      "bin/example": "6911ec571e4417767dfb282e6803b1590b6f4997ee3740f8ffa5b939512edeac",
+      "bin/launch": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "bin/nexo-worker": "a506a11a8feb443ee5325853bea5981a2c4bf6e0706dcbd048ffdb03e7030dc9",
+      "bin/nexo-worker.c": "e66ffffdc8968ad5d57ce8cf7defbdfc21c39de986f727949c1e5ee5a0d4f4c7",
+      "bin/stream": "0a780a2a2e1edbb90b0b7371d44f152f014a10171d2ad433cfae2b992efa1404",
+      "bin/stream.c": "3641d332f7e02cf9271a5945c5cfca112dd5cdacb32ffa4b9c835e7616b577a5"
+    },
+    "V": {
+      "bin/consumer": "51dce92cdbfbfbf827263bf95f9f555162cb0673fe14a9c6ba017451e4743e4a",
+      "bin/consumer.c": "67dbc09671d40b140f0afb98c91c8d32220145b371f5e49c335e62a619235de4",
+      "bin/control": "a49f66b1ba333c2cd164aa886bd4e1723d961d9eabad2b1d0a3814e4a00fa600",
+      "bin/example": "6911ec571e4417767dfb282e6803b1590b6f4997ee3740f8ffa5b939512edeac",
+      "bin/launch": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "bin/nexo-worker": "6872bf037c1593d834c45cdffdb29e60d6d6b1010cbbe59fcc02b25fdc13bd5c",
+      "bin/nexo-worker.c": "a250ede818a835938c4a73dd1c7f19e62aa7b59a173cc17652fba802d94849b6",
+      "bin/stream": "ba6f6af93c7c29c030a2f10fd2179dacc566f0e720303c43cddb015f75636e83",
+      "bin/stream.c": "345f9953441057293f5f446b25b336bc194d5844426f322dcca0227d0deb5aa9"
+    },
+    "W": {
+      "bin/consumer": "2bb116554ec98f2ae27b5824f697d305ff0fd8a54c1281de9f88694a5ec39bb9",
+      "bin/consumer.c": "0464f61c243136b084261789e1eb5d429fae66b00599f93618b3cb93f9009557",
+      "bin/control": "a49f66b1ba333c2cd164aa886bd4e1723d961d9eabad2b1d0a3814e4a00fa600",
+      "bin/example": "6911ec571e4417767dfb282e6803b1590b6f4997ee3740f8ffa5b939512edeac",
+      "bin/launch": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "bin/nexo-worker": "b4e2310b8032d571b798769c99cc664fb755c7bd72970a17525192b26383e2a3",
+      "bin/nexo-worker.c": "429c1a5439722a8a6d417166e71acf36415989598ade2124672c4645ad8301fa",
+      "bin/stream": "ba6f6af93c7c29c030a2f10fd2179dacc566f0e720303c43cddb015f75636e83",
+      "bin/stream.c": "345f9953441057293f5f446b25b336bc194d5844426f322dcca0227d0deb5aa9"
+    }
+  }
+}
