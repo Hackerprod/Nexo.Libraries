@@ -1,0 +1,104 @@
+{
+  "UTC": "2026-12-30T10:12:56.669+00:00",
+  "aperturas": [
+    {
+      "desde": "2026-12-30T10:16:00Z",
+      "hasta": "2026-12-30T11:00:00Z"
+    },
+    {
+      "desde": "2026-12-30T13:30:00Z",
+      "hasta": "2026-12-30T15:30:00Z"
+    }
+  ],
+  "revisión_D": "8ef6f4eee104b0ff8b18ffe2d7a53f4cef5528e9",
+  "identidad": {
+    "arranque": "13b69ac0cedac904382afb2402669c1521fafb2d88c2576205b67f57e7f183c7",
+    "máquina": "acd689dd100ba5a5f9718c8cb5547a82a08eea80e53f071b37be69e4d22c11db",
+    "grupo": "5f118723af646511777de9bc875eb27a38a22727297929bca1f3914cd759e6b8",
+    "ejecutable": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+    "versión": "CPython 3.12.14",
+    "CLK_TCK": 100
+  },
+  "fijo": {
+    "código": {
+      "criterios.py": "00af9652383c18b776f9631936f950098f9c346ad724399a001fb377f27e6c2c",
+      "disponibilidad.py": "3eb845356b4642eab2c30d7750c94fd4404f73b50a0f41d2beaf234639bb9139",
+      "entorno_sonda.py": "125056b31e077e2691e96b6eca896be91c5b72dcd540fac8f4c8f6d7babff515",
+      "expediente.py": "286cefadab7ec44d3982d7c6adfb0f6a8b425000f4b0c50373f2c1d1ac13b3d4",
+      "operacion.py": "e40897d59e52a1a3948efb4e53f65df4567068914e245d479bddc682b22b1798",
+      "sinteticos.py": "f09a71400ae8212170a45d953d4ba5b266b946a5bc847056e15a4e2be5175b9b",
+      "sonda.py": "7d4ae25f7385f66f6e72a44eafee37d92d0fe80fcbe50f6b1e5870ae1feb3ba6",
+      "transicion_simulada.py": "a9e8ed3f4c30919c03133adaa39d2e73db8336fdb5f76f511ba876610183669c"
+    },
+    "normas": {
+      "propuesta-disponibilidad-migracion.md": "656b49791500194b38ec0d5e518d59500de1de3ce68c31131596338aa4a4432c",
+      "validacion-propuesta-disponibilidad-migracion.md": "d93dffb685a48f34caf73b7b26e68cfbc5ea32776b433cecb2f7af8826e16bce"
+    },
+    "revisiones": {
+      "tramo": "62a9da25a473f341188d95df69f4dd434cbedee4",
+      "propuesta": "eeefc74489cc7bdcfe2ddba724cb02fb335eae77",
+      "validación": "2b4373ea2858b8b972394ccaf94f7d0e1ed589b2"
+    },
+    "plan": "f3eca033899f59e1117797520f2148484e892b69eaf8ae90d7dc4cd96aabc6fa",
+    "enmienda": "10c916fa14f475fcdeeb818c120738c74aa5a46fc2b8ac831952e551926b7ef6",
+    "cierre": "7759ca045c1e0c389f9bc0d4c5f08e6f908f7d5594522f8a2746e5f19713f8aa",
+    "siguiente": {
+      "autor": "C",
+      "serie": "compilador",
+      "etapa": 0,
+      "CPU": 3,
+      "caso": "MM-256x256x256-nueva",
+      "intento": 1,
+      "objetivo_ns": 190000000.0,
+      "dispersos": 0
+    },
+    "política": {
+      "CPU": 3,
+      "lote": 4096,
+      "módulo": 18446744073709551616,
+      "intervalos": 2,
+      "mínimo_ns": 30000000000,
+      "máximo_ns": 31000000000,
+      "plazo_exclusivo_ns": 120000000000,
+      "máximo_oportunidades": 2,
+      "cuota": "400000 100000",
+      "total": "20*abs(T*10^9-dt_ns*CLK_TCK) < dt_ns*CLK_TCK",
+      "robo": "5*steal < T",
+      "usuario": "4*(user+nice) >= 3*T",
+      "reposo": "100*(idle+iowait) <= T",
+      "limitación": "nr_throttled y throttled_usec sin incremento"
+    },
+    "orden": [
+      "python",
+      "-B",
+      "pruebas/disponibilidad/disponibilidad.py",
+      "$REGISTRO",
+      "usar",
+      "--banco",
+      "$BANCO",
+      "--original",
+      "$ORIGINAL",
+      "--reserva",
+      "$RESERVA",
+      "--último",
+      "$ULTIMO",
+      "--número",
+      "$N"
+    ],
+    "medir": {
+      "función": "cadena.medir",
+      "destino": "$BANCO",
+      "raiz": "$ORIGINAL",
+      "acta": "10c916fa14f475fcdeeb818c120738c74aa5a46fc2b8ac831952e551926b7ef6",
+      "último": "7759ca045c1e0c389f9bc0d4c5f08e6f908f7d5594522f8a2746e5f19713f8aa",
+      "hasta": null
+    }
+  },
+  "entorno": "dfbc1f8f54a16a5808bb54a1c36fc5090e8d9f23c83806cf6f4d71d44535dbdb",
+  "instrumental": "f24ae9af1095736fa7b011999e69655cb61e944fb2b5b8269ac21626db8f20ee",
+  "directorios": {
+    "registro": "2db8909bd94fe3a84db290dd9405b675b77585f5c688ad4f5bd0c5a3d0f737ef",
+    "banco": "8e0aa2e2f5f4c1da31dbf77cfee1ff84aa6f46e409383e5928aaee31edb23a58",
+    "original": "454cd025b29fb8faf429d00775afd47165c81fbf1eec43c4feaaae59fc414aaa"
+  }
+}
