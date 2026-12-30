@@ -1,0 +1,90 @@
+{
+  "binary": {
+    "bytes": 379000,
+    "sha256": "4774650bd4bf525ac03d008e9a13a40516bd653eff169cdbd60211d56dcb3ef2"
+  },
+  "build": {
+    "bytes": 153261,
+    "sha256": "97e345682a8535d34055737d9b2b260755c3c0599260717c54d9584acddb53af"
+  },
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "variant": "implementation-A",
+  "case": "C1",
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "status": 0,
+  "start": "2026-12-30T10:03:02.955473+00:00",
+  "end": "2026-12-30T10:03:12.751672+00:00",
+  "command": [
+    "gp-collect-app",
+    "-p",
+    "1",
+    "-o",
+    "capture.er",
+    "$WORK/implementation/A/out/data-bench",
+    "C1",
+    "$INPUT/csv-6400000/shards",
+    "output",
+    "1"
+  ],
+  "workers": 1,
+  "input": {
+    "csv": {
+      "bytes": 439020125,
+      "sha256": "49990c472b7091e3747d84f47bf6aa47aa017b7fac472cd368ba65abe8d3edf1"
+    }
+  },
+  "output": {
+    "bytes": 126,
+    "sha256": "aaf9bfbacf942671bb0224e7a0405189ca28a7a268a301dfa3eaf6862c11e31e"
+  },
+  "affinity": [
+    2
+  ],
+  "functions": [
+    "Functions sorted by metric: Exclusive Total CPU Time",
+    "",
+    "Excl. Total   Incl. Total    Name",
+    "CPU           CPU",
+    " sec.      %   sec.      %",
+    "1.118 100.00  1.118 100.00   <Total>",
+    "0.331  29.61  0.331  29.61   f379_Cursor_Scan",
+    "0.192  17.17  0.389  34.79   f114_Decode",
+    "0.108   9.66  0.108   9.66   <static>@0x161e67 (<libc.so.6>)",
+    "0.099   8.86  1.031  92.22   f337_Worker_Read",
+    "0.071   6.35  0.131  11.72   f66_Reduce",
+    "0.066   5.90  0.066   5.90   <static>@0x9a6fc (<libc.so.6>)",
+    "0.060   5.37  0.060   5.37   f65_Integer",
+    "0.048   4.29  0.079   7.07   f335_Slice_U8_ToText",
+    "0.030   2.68  0.091   8.14   nx_bytes_append",
+    "0.016   1.43  0.098   8.77   <static>@0x9fc63 (<libc.so.6>)",
+    "0.016   1.43  0.016   1.43   f383_Machine_EndRecord",
+    "0.015   1.34  0.024   2.15   f370_Span_Text",
+    "0.015   1.34  0.015   1.34   madvise",
+    "0.014   1.25  0.031   2.77   nx_str_new",
+    "0.012   1.07  0.012   1.07   nx_alloc",
+    "0.004   0.36  0.004   0.36   nx_text_append",
+    "0.004   0.36  0.004   0.36   nx_text_slice",
+    "0.003   0.27  0.003   0.27   fstatat",
+    "0.003   0.27  0.087   7.78   nx_realloc",
+    "0.002   0.18  0.002   0.18   <static>@0x9de00 (<libc.so.6>)",
+    "0.002   0.18  0.017   1.52   free",
+    "0.002   0.18  0.002   0.18   nx_array_grow",
+    "0.002   0.18  0.002   0.18   nx_free",
+    "0.001   0.09  0.001   0.09   f106_Empty",
+    "0.001   0.09  0.001   0.09   f282_DecimalAt",
+    "0.001   0.09  0.018   1.61   nx_drop_57"
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "binary": {
+    "bytes": 418000,
+    "sha256": "0f2583c4d1b67ee7cc4157055d239a22fbed4bac396d6c9104e30bd56812b5c2"
+  },
+  "build": {
+    "bytes": 153261,
+    "sha256": "97e345682a8535d34055737d9b2b260755c3c0599260717c54d9584acddb53af"
+  },
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "variant": "implementation-A",
+  "case": "M",
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "status": 0,
+  "start": "2026-12-30T10:03:22.870626+00:00",
+  "end": "2026-12-30T10:04:12.845250+00:00",
+  "command": [
+    "gp-collect-app",
+    "-p",
+    "1",
+    "-o",
+    "capture.er",
+    "$WORK/implementation/A/out/mixed-build/integrated",
+    "batch",
+    "--data",
+    "$INPUT/mixed-6400000/shards",
+    "--queries",
+    "$INPUT/mixed-6400000/queries.jsonl",
+    "--threads",
+    "1"
+  ],
+  "workers": 1,
+  "input": {
+    "queries": {
+      "bytes": 95588,
+      "sha256": "faaf8e383a01984366f3e0623ac24536faa7a2398b27bc4c23e0f80675bd7254"
+    },
+    "mixed.csv": {
+      "bytes": 885892301,
+      "sha256": "1860214ab4fa9569c11f007b0c8485ef6eddd1f16250911f14b83b66e9fc8fe2"
+    },
+    "mixed.jsonl": {
+      "bytes": 1181518362,
+      "sha256": "2db61e9e7c987ccbc0b3c37b6c83401e7ce145e4adb0635b0e94c2c5839495e9"
+    }
+  },
+  "output": {
+    "bytes": 850282,
+    "sha256": "4b7c2a8e71f85ab036913400ef68fa6489dbc4c3a4f8f9fd165782f31891ef51"
+  },
+  "affinity": [
+    2
+  ],
+  "functions": [
+    "Functions sorted by metric: Exclusive Total CPU Time",
+    "",
+    "Excl. Total   Incl. Total    Name",
+    "CPU           CPU",
+    " sec.      %   sec.      %",
+    "5.439 100.00  5.439 100.00   <Total>",
+    "2.570  47.25  2.570  47.25   <static>@0x161e67 (<libc.so.6>)",
+    "0.931  17.12  2.353  43.26   f83_JsonPart",
+    "0.462   8.49  0.462   8.49   f493_Cursor_Scan",
+    "0.327   6.01  0.364   6.69   f95_IdsOf",
+    "0.310   5.70  0.863  15.87   f88_KeepBlock",
+    "0.125   2.30  0.129   2.37   f117_Query",
+    "0.100   1.84  0.100   1.84   <static>@0x9a6fc (<libc.so.6>)",
+    "0.088   1.62  0.242   4.45   f168_Decode",
+    "0.072   1.32  0.075   1.38   f94_OrderBy",
+    "0.069   1.27  0.098   1.80   f460_Batch_Text.part.0.isra.0",
+    "0.066   1.21  0.066   1.21   f252_DecimalAt",
+    "0.059   1.08  0.578  10.63   f440_Slice_U8_ToText",
+    "0.050   0.92  1.678  30.85   f90_DataCsv",
+    "0.027   0.50  0.027   0.50   munmap",
+    "0.020   0.37  0.086   1.58   f251_NumberAt",
+    "0.020   0.37  0.020   0.37   f78_Keep",
+    "0.019   0.35  1.738  31.95   nx_text_append",
+    "0.017   0.31  0.017   0.31   f416_String_SliceBytes",
+    "0.014   0.26  0.520   9.56   nx_str_new",
+    "0.013   0.24  0.013   0.24   brk",
+    "0.011   0.20  0.018   0.33   <static>@0x9de00 (<libc.so.6>)",
+    "0.010   0.18  0.018   0.33   nx_alloc",
+    "0.008   0.15  0.099   1.82   <static>@0x9fc63 (<libc.so.6>)",
+    "0.008   0.15  0.013   0.24   f484_Span_Text",
+    "0.008   0.15  0.008   0.15   f826_Map_I64_I64_Link.isra.0",
+    "0.008   0.15  0.008   0.15   nx_free",
+    "0.005   0.09  0.005   0.09   f497_Machine_EndRecord",
+    "0.003   0.06  0.012   0.22   malloc",
+    "0.003   0.06  0.003   0.06   mprotect",
+    "0.003   0.06  0.103   1.89   nx_realloc",
+    "0.002   0.04  0.002   0.04   nx_slab_less",
+    "0.002   0.04  0.002   0.04   nx_text_slice",
+    "0.001   0.02  0.001   0.02   f408_String_Find",
+    "0.001   0.02  0.001   0.02   f422_String_Compact",
+    "0.001   0.02  0.001   0.02   f445_Parser_Value",
+    "0.001   0.02  0.036   0.66   free",
+    "0.001   0.02  0.001   0.02   fstatat",
+    "0.001   0.02  0.001   0.02   mmap",
+    "0.001   0.02  0.001   0.02   mremap",
+    "0.001   0.02  0.001   0.02   nx_str_i64",
+    "0.001   0.02  0.099   1.82   realloc"
+  ]
+}

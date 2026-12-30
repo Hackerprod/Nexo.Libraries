@@ -1,0 +1,85 @@
+{
+  "binary": {
+    "bytes": 380728,
+    "sha256": "d184319c70ad1406fc1772bafe7321bba873a092d322ef5c5536d13f041d3b65"
+  },
+  "build": {
+    "bytes": 155352,
+    "sha256": "481e423a8c8f5f9461f4114d44fc261c0f45aea9c7271b19c69e98cae4d2d4c0"
+  },
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "variant": "implementation-B",
+  "case": "C2",
+  "package": "703e05f07d6b962d577e8cf5cb0ac57ea0eab628",
+  "status": 0,
+  "start": "2026-12-30T10:04:46.283359+00:00",
+  "end": "2026-12-30T10:04:51.417095+00:00",
+  "command": [
+    "gp-collect-app",
+    "-p",
+    "1",
+    "-o",
+    "capture.er",
+    "$WORK/implementation/B/out/data-bench",
+    "C2",
+    "$INPUT/csv-6400000/shards",
+    "output",
+    "1"
+  ],
+  "workers": 1,
+  "input": {
+    "csv": {
+      "bytes": 439020125,
+      "sha256": "49990c472b7091e3747d84f47bf6aa47aa017b7fac472cd368ba65abe8d3edf1"
+    }
+  },
+  "output": {
+    "bytes": 781934,
+    "sha256": "ea6d5769f02108bf45bcc4aaceefd9c8673029eb4b8621f4f0b171ef27255b43"
+  },
+  "affinity": [
+    2
+  ],
+  "functions": [
+    "Functions sorted by metric: Exclusive Total CPU Time",
+    "",
+    "Excl. Total   Incl. Total    Name",
+    "CPU           CPU",
+    " sec.      %   sec.      %",
+    "0.831 100.00  0.831 100.00   <Total>",
+    "0.308  37.06  0.308  37.06   f383_Cursor_Scan",
+    "0.154  18.53  0.154  18.53   <static>@0x9a6fc (<libc.so.6>)",
+    "0.083   9.99  0.714  85.92   f341_Worker_Read",
+    "0.065   7.82  0.065   7.82   f612_Map_I64_I64_Find",
+    "0.053   6.38  0.122  14.68   f340_Worker_Add",
+    "0.050   6.02  0.098  11.79   f339_Slice_U8_ToText",
+    "0.048   5.78  0.143  17.21   f116_Decode",
+    "0.018   2.17  0.018   2.17   nx_alloc",
+    "0.017   2.05  0.017   2.05   <static>@0x161e67 (<libc.so.6>)",
+    "0.015   1.81  0.048   5.78   nx_str_new",
+    "0.006   0.72  0.006   0.72   f387_Machine_EndRecord",
+    "0.003   0.36  0.004   0.48   <static>@0x9fc63 (<libc.so.6>)",
+    "0.002   0.24  0.002   0.24   f140_Merge.isra.0",
+    "0.002   0.24  0.002   0.24   nx_free",
+    "0.001   0.12  0.003   0.36   f123_Emit",
+    "0.001   0.12  0.001   0.12   fstatat",
+    "0.001   0.12  0.001   0.12   nx_array_grow",
+    "0.001   0.12  0.001   0.12   nx_eq_27.isra.0",
+    "0.001   0.12  0.002   0.24   nx_realloc",
+    "0.001   0.12  0.001   0.12   nx_str_concat",
+    "0.001   0.12  0.001   0.12   nx_str_i64"
+  ]
+}
