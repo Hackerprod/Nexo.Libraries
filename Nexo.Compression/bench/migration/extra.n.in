@@ -1,0 +1,107 @@
+fn Allocate(kind: view I64, format: view Format, limits: view Limits, classic: view Bool, invalid: view Bool) -> Result<(), InitError> {
+    let reader = kind == 68 or kind == 87;
+    let mode = if kind == 68 then Mode.First else Mode.Whole;
+    let strategy = if kind == 83 then Strategy.Store else Strategy.Fast;
+    let bad = compression.Error(compression.Kind.InvalidArgument, 0, 0, 0, None);
+    if classic {
+        if reader {
+            match compression.NewDecoder(format, mode, limits) {
+                Ok(_) => {
+                    AssertEq(invalid, false);
+                },
+                Err(issue) => {
+                    AssertEq(invalid, true);
+                    AssertEq(issue, bad);
+                }
+            }
+        } else {
+            match compression.NewEncoder(format, strategy, limits) {
+                Ok(_) => {
+                    AssertEq(invalid, false);
+                },
+                Err(issue) => {
+                    AssertEq(invalid, true);
+                    AssertEq(issue, bad);
+                }
+            }
+        }
+    } else if reader {
+        Drop(compression.TryNewDecoder(format, mode, limits)?);
+    } else {
+        Drop(compression.TryNewEncoder(format, strategy, limits)?);
+    }
+    return Ok(());
+}
+
+fn Cases(kind: view I64, format: view Format, classic: view Bool, invalid: view Bool) {
+    let max = 9223372036854775807;
+    let other = if invalid then -1 else 0;
+    let first = if invalid then 1 else 0;
+    for bits in first..<32 {
+        let limits = Limits(if bits % 2 == 0 then max else other, if bits / 2 % 2 == 0 then max else other, if bits / 4 % 2 == 0 then max else other, if bits / 8 % 2 == 0 then max else other, if bits < 16 then max else other);
+        let outcome = Allocate(kind, format, limits, classic, invalid);
+        if invalid and not classic {
+            AssertEq(outcome, Err(InitError.InvalidArgument));
+        } else {
+            AssertEq(outcome, Ok(()));
+        }
+    }
+}
+
+fn Canary(kind: view I64, format: view Format, deny: view Bool) -> Result<(), I64> {
+    var own: Bytes = [];
+    edit own.TryReserve(65537)?;
+    for i in 0..<65537 {
+        edit own.Push(U8(i % 251));
+    }
+    let capacity = own.Capacity();
+    let max = 9223372036854775807;
+    for j in 0..<3 {
+        let limits = if j == 0 then Limits(0, 0, 0, 0, 0) else if j == 1 then Limits(max, max, max, max, max) else compression.DefaultLimits();
+        let outcome = Allocate(kind, format, limits, false, false);
+        if deny {
+            AssertEq(outcome, Err(InitError.ReserveFailed));
+        } else {
+            AssertEq(outcome, Ok(()));
+        }
+        AssertEq(own.Capacity(), capacity);
+        AssertEq(own.Len(), 65537);
+        for i in 0..<65537 {
+            AssertEq(own[i], U8(i % 251));
+        }
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    let mode = env.Get("MODE").Or("");
+    let kind = I64(mode.ByteAt(0));
+    let state = if kind == 68 or kind == 87 then State.Reader else if kind == 83 then State.Store else State.Fast;
+    let format = if mode.ByteAt(1) == 48 then Format.Raw else if mode.ByteAt(1) == 49 then Format.Zlib else Format.Gzip;
+    let classic = mode.EndsWith("C") or mode.EndsWith("c");
+    let invalid = mode.EndsWith("C") or mode.EndsWith("T");
+    let canary = mode.EndsWith("!") or mode.EndsWith("+");
+    let deny = mode.EndsWith("!");
+    var held: Bytes = [];
+    edit held.TryReserve(39313408)?;
+    let cap = held.Capacity();
+    if mode == "hold" {
+    } else if mode == "probe" {
+        var extra: Bytes = [];
+        if (edit extra.TryReserve(44110)) != Err(-9901) {
+            return Err(40);
+        }
+    } else if canary {
+        Canary(kind, format, deny)?;
+    } else {
+        Cases(kind, format, classic, invalid);
+    }
+    if cap < 39313408 or held.Capacity() != cap or held.Len() != 0 {
+        return Err(47);
+    }
+    Drop(held);
+    if deny {
+        return Rebuild(state);
+    }
+    return Ok(());
+}

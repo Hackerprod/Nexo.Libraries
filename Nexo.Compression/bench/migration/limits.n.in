@@ -1,0 +1,80 @@
+use compression;
+use compression.{Format, Kind, Mode, Status};
+use std.core;
+use std.fs;
+use std.test;
+
+fn Trial(input: view Bytes, tail: view Bytes, times: view I64, output: view Bool, delta: view I64, checked: view Bool) {
+    var limits = compression.DefaultLimits();
+    let format = if output then Format.Zlib else Format.Raw;
+    var reader = if checked then test.Value(compression.TryNewDecoder(format, Mode.Whole, limits)) else test.Value(compression.NewDecoder(format, Mode.Whole, limits));
+    // Modificar la variable del cliente no debe alterar el presupuesto del estado.
+    limits.MaxInput = 0;
+    limits.MaxOutput = 0;
+    var dst = core.FillList(U8(181), 65538);
+    var used = 0;
+    var made = 0;
+    var calls = 0;
+    var at = 0;
+    var part = 0;
+    var eof = false;
+    while true {
+        let bytes: Slice<U8> = if part < times then input[0..<Len(input)] else tail[0..<Len(tail)];
+        let step = if eof then edit reader.Finish(edit dst[1..<65537]) else edit reader.Feed(bytes[at..<Len(bytes)], edit dst[1..<65537]);
+        calls += 1;
+        AssertEq(dst[0], U8(181));
+        AssertEq(dst[65537], U8(181));
+        match step {
+            Err(e) => {
+                AssertEq(delta, 1);
+                AssertEq(e.Kind, if output then Kind.OutputLimit else Kind.InputLimit);
+                if not output {
+                    AssertEq(e.Byte, 67108864);
+                }
+                AssertEq(e.DictionaryId, None);
+                Print("{output} {delta} {calls} {used} {made} {e.Kind} {e.Byte} {e.Bit} {e.Member}");
+                break;
+            },
+            Ok(s) => {
+                at += s.Consumed;
+                used += s.Consumed;
+                made += s.Written;
+                for i in 1..<s.Written + 1 {
+                    AssertEq(dst[i], U8(0));
+                }
+                if s.Status == Status.End {
+                    AssertEq(eof, true);
+                    AssertEq(delta <= 0, true);
+                    AssertEq(used, times * Len(input) + Len(tail));
+                    AssertEq(made, if output then 268435456 + delta else 67108864 + delta - 2048 * 5);
+                    Print("{output} {delta} {calls} {used} {made} {s.Status}");
+                    break;
+                }
+                if s.Status == Status.NeedInput {
+                    AssertEq(eof, false);
+                    AssertEq(at, Len(bytes));
+                    part += 1;
+                    eof = part > times;
+                    at = 0;
+                } else {
+                    AssertEq(s.Written, 65536);
+                }
+            }
+        }
+    }
+    let closed = compression.Error(Kind.InvalidState, 0, 0, 0, None);
+    AssertEq(edit reader.Finish(edit dst[0..<0]), Err(closed));
+}
+
+fn Main() -> Result<(), I64> {
+    let input = fs.ReadBytes("block")?;
+    for checked in [false, true] {
+        for delta in [-1, 0, 1] {
+            let tail = fs.ReadBytes("last{delta}")?;
+            Trial(input, tail, 2047, false, delta, checked);
+            let compressed = fs.ReadBytes("z{delta}")?;
+            Trial(input, compressed, 0, true, delta, checked);
+        }
+    }
+    return Ok(());
+}
