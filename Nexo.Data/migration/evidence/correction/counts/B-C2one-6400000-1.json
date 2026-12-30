@@ -1,0 +1,64 @@
+{
+  "label": "B",
+  "case": "C2one",
+  "rows": 6400000,
+  "workers": 1,
+  "source": {
+    "bytes": 1523708,
+    "sha256": "704d0cbbf79401518825184696938b7d21a71809475bb0eecf955c64cbc66979"
+  },
+  "binary": {
+    "bytes": 380728,
+    "sha256": "d184319c70ad1406fc1772bafe7321bba873a092d322ef5c5536d13f041d3b65"
+  },
+  "trace": {
+    "bytes": 385272,
+    "sha256": "9cefd2f0b3bcc9e955897e818098f3d197f301927a92012706e7d64f2cad63aa"
+  },
+  "cmd": [
+    "$WORK/counts/B/C/trace",
+    "C2one",
+    "$INPUT/csv-6400000/one.csv",
+    "$WORK/counts/B/C/C2one-6400000-1.out",
+    "1"
+  ],
+  "start": "2026-12-30T12:46:14.720433+00:00",
+  "inputs": {
+    "csv": {
+      "bytes": 439020125,
+      "sha256": "49990c472b7091e3747d84f47bf6aa47aa017b7fac472cd368ba65abe8d3edf1"
+    }
+  },
+  "parts": [],
+  "order": [],
+  "counters": {
+    "0": {
+      "Cells": 1563022,
+      "Header": 10,
+      "Decode": 6400001,
+      "Scanned": 6400000,
+      "Filtered": 5618489,
+      "Selected": 781511,
+      "Omitted": 45850,
+      "Discarded": 330621,
+      "ReadCsv": 1,
+      "Position": 781511,
+      "Create": 20000,
+      "MapSet": 20000,
+      "Groups": 781511
+    },
+    "128": {
+      "SortedRows": 20000,
+      "BytesWritten": 781934,
+      "Writes": 3,
+      "Sealed": 1
+    }
+  },
+  "status": 0,
+  "capacity": 65536,
+  "output": {
+    "bytes": 781934,
+    "sha256": "ea6d5769f02108bf45bcc4aaceefd9c8673029eb4b8621f4f0b171ef27255b43"
+  },
+  "end": "2026-12-30T12:46:20.546026+00:00"
+}
