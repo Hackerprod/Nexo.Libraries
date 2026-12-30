@@ -1,0 +1,239 @@
+// Cliente del banco. El canal de control no transporta archivos.
+use std.cli;
+use std.console;
+use std.core;
+use std.fs;
+use std.parse;
+use std.test;
+use std.time;
+use image;
+use codecs;
+use codecs.Status;
+use codecs.Error;
+
+struct Job {
+    w: I64;
+    h: I64;
+    b: I64;
+    size: I64;
+    write: Bool;
+    owned: Bool;
+    one: Bool;
+    spec: codecs.Spec;
+}
+
+fn Select(id: view String, w: view I64, h: view I64, b: view I64, size: view I64) -> Job with no_alloc, no_io, no_block, no_suspend {
+    let output = id == "b" or id == "f" or id == "h" or id == "j" or id == "l";
+    let owned = id == "e" or id == "f" or id == "g" or id == "h";
+    let one = id == "i" or id == "j";
+    let spec = if id == "b" then codecs.bmp.Bgr24() else if id == "l" then codecs.bmp.Rgb565(codecs.bmp.Precision.Round) else codecs.qoi.Srgb();
+    return Job(w, h, b, size, output, owned, one, spec);
+}
+
+fn Signal(name: view String) {
+    test.Value(console.Println(name));
+    test.Value(console.Flush());
+    AssertEq(test.Value(console.ReadLine()), Some("GO"));
+}
+
+fn Source(path: view String, size: view I64) -> Bytes {
+    AssertEq(test.Value(fs.Size(path)), size);
+    var file = test.Value(fs.OpenRead(path));
+    var block = core.FillList(U8(173), size);
+    // Archivos regulares preparados por el padre. Una lectura corta invalida la medición.
+    AssertEq(test.Value(edit file.Read(edit block, size)), size);
+    AssertEq(block.Capacity(), size);
+    return move block;
+}
+
+fn Read<P: image.Pixel8 and Copy and SuspendSafe>(job: view Job, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    var r = codecs.NewReader()?;
+    var at = 0;
+    while true {
+        let end = if job.one then at + 1 else Len(src);
+        let header = edit r.Header(src[at..<end])?;
+        at += header.Consumed;
+        if header.Ready {
+            break;
+        }
+    }
+    let info = r.Info()?;
+    let top = info.Order() == codecs.Order.TopDown;
+    let row = job.w * job.b;
+    var d = move r.Open<P>(codecs.Mode.Whole)?;
+    var j = 0;
+    var x = 0;
+    var check: Array<U8, length: 1> = [173];
+    var end = if job.one then at + 1 else Len(src);
+    while true {
+        let y = if top then j else job.h - 1 - j;
+        let start = y * row + x;
+        let finish = if job.one then start + 1 else (y + 1) * row;
+        let step = if j == job.h then (edit d.Feed(src[at..<end], edit check)) else (edit d.Feed(src[at..<end], edit dst[start..<finish]));
+        let part = step?;
+        at += part.Consumed;
+        x += part.Written;
+        if part.Status == Status.RowEnd {
+            j += 1;
+            x = 0;
+        } else if part.Status == Status.NeedInput {
+            if at == Len(src) {
+                break;
+            }
+            end = at + 1;
+        }
+    }
+    let last = edit d.Finish(edit check)?;
+    if j != job.h or x != 0 or last.Status != Status.End or last.Written != 0 or check[0] != 173 {
+        Fail("Fin de lectura incorrecto");
+    }
+    return Ok(());
+}
+
+fn Write<P: image.Pixel8 and Copy and SuspendSafe>(job: view Job, pixels: view image.View<P>, dst: edit Slice<U8>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    var e = codecs.NewEncoder<P>(job.w, job.h, job.spec)?;
+    let top = e.Plan().Order() == codecs.Order.TopDown;
+    var total = 0;
+    var check: Array<U8, length: 1> = [173];
+    for j in 0..<job.h {
+        let y = if top then j else job.h - 1 - j;
+        let row = pixels.Row(y).OrErr(codecs.Error(codecs.Kind.InvalidState, None, 0, -1, codecs.Field.None, 0))?;
+        var at = 0;
+        var end = if job.one then 1 else Len(row);
+        while true {
+            let next = if job.one then total + 1 else Len(dst);
+            let step = if total == Len(dst) then (edit e.Feed(row[at..<end], edit check)) else (edit e.Feed(row[at..<end], edit dst[total..<next]));
+            let part = step?;
+            total += part.Written;
+            at += part.Consumed;
+            if part.Status == Status.NeedInput {
+                if at == Len(row) {
+                    break;
+                }
+                end = at + 1;
+            }
+        }
+    }
+    while true {
+        let next = if job.one then total + 1 else Len(dst);
+        let step = if total == Len(dst) then (edit e.Finish(edit check)) else (edit e.Finish(edit dst[total..<next]));
+        let part = step?;
+        total += part.Written;
+        if part.Status == Status.End {
+            break;
+        }
+    }
+    if total != Len(dst) or check[0] != 173 {
+        Fail("Longitud de escritura incorrecta");
+    }
+    return Ok(());
+}
+
+fn Prepare<P: image.Pixel8 and Copy and SuspendSafe>(j: view Job, src: view Slice<U8>) -> Result<image.View<P>, Error> from(src) with no_alloc, no_io, no_block, no_suspend {
+    let layout = image.Tight<P>(j.w, j.h).MapErr(fn(e: move image.Error) -> Error {
+        return Error(codecs.Kind.Image(e), None, 0, -1, codecs.Field.Raster, 0);
+    })?;
+    return layout.Bind(src).MapErr(fn(e: move image.Error) -> Error {
+        return Error(codecs.Kind.Image(e), None, 0, -1, codecs.Field.Raster, 0);
+    });
+}
+
+fn Once<P: image.Pixel8 and Copy and SuspendSafe>(j: view Job, src: view Slice<U8>, output: edit Bytes) -> Result<(), Error> with no_io, no_block, no_suspend {
+    if j.write {
+        let pixels = Prepare<P>(j, src)?;
+        if j.owned {
+            output = codecs.Encode(pixels, j.spec)?;
+        } else {
+            Write(j, pixels, edit output[16..<16 + j.size])?;
+        }
+    } else if j.owned {
+        let decoded = codecs.DecodeAs<P>(src)?;
+        output = move decoded.IntoBytes();
+    } else {
+        Read<P>(j, src, edit output[16..<16 + j.size])?;
+    }
+    return Ok(());
+}
+
+fn Save(prefix: view String, job: view Job, input: view Bytes, data: view Bytes, pad: view I64) {
+    AssertEq(Len(data), job.size + pad * 2);
+    for i in 0..<pad {
+        AssertEq(data[i], U8(173));
+        AssertEq(data[Len(data) - 1 - i], U8(173));
+    }
+    test.Value(fs.WriteBytes("{prefix}.src", input));
+    test.Value(fs.WriteBytes("{prefix}.out", data[pad..<pad + job.size]));
+}
+
+fn Batch<P: image.Pixel8 and Copy and SuspendSafe>(j: view Job, input: view Bytes, n: view I64) -> Result<(), Error> {
+    let pad = if j.owned then 0 else 16;
+    var data = core.FillList(U8(173), if j.owned then 0 else j.size + 32);
+    Signal("P");
+    Once<P>(j, input, edit data)?;
+    Signal("W");
+    let warm = U64(data[pad + 7 % j.size]);
+    let first = Len(data) - 2 * pad;
+    let cap = data.Capacity();
+    Save("w", j, input, data, pad);
+    if j.owned {
+        data = [];
+    } else {
+        for edit v in data {
+            v = 173;
+        }
+    }
+    var sum = U64(0);
+    Signal("E");
+    Signal("S");
+    let startCpu = time.CpuTicks();
+    let start = time.Ticks();
+    for i in 0..<n {
+        if j.owned {
+            data = [];
+        }
+        Once<P>(j, input, edit data)?;
+        sum += U64(data[pad + (31 * i + 7) % j.size]);
+    }
+    let end = time.Ticks();
+    let endCpu = time.CpuTicks();
+    Signal("F");
+    Save("f", j, input, data, pad);
+    let len = Len(data) - 2 * pad;
+    Print("{n} {startCpu} {start} {end} {endCpu} {warm} {sum} {Len(input)} {input.Capacity()} {first} {cap} {len} {data.Capacity()} {pad}");
+    return Ok(());
+}
+
+fn Number(i: view I64) -> I64 {
+    return test.Value(parse.I64(cli.Get(i).Or("0")));
+}
+
+fn Main() -> Result<(), Error> {
+    if cli.Get(0).IsNone() {
+        TestTiny()?;
+        Print("BGR24 y lectura por bytes verificados");
+        return Ok(());
+    }
+    Signal("A");
+    Signal("B");
+    let j = Select(cli.Get(0).Or(""), Number(1), Number(2), Number(3), Number(5));
+    let n = Number(6);
+    let src = Source(cli.Get(7).Or(""), Number(4));
+    if j.b == 3 {
+        return Batch<image.Rgb8>(j, src, n);
+    }
+    return Batch<image.Rgba8>(j, src, n);
+}
+
+fn TestTiny() -> Result<(), Error> {
+    let rgb: Bytes = [1, 2, 3];
+    let bmp = Select("b", 1, 1, 3, 58);
+    var file = core.FillList(U8(173), 90);
+    Once<image.Rgb8>(bmp, rgb, edit file)?;
+    let read = Select("i", 1, 1, 3, 3);
+    var raw = core.FillList(U8(173), 35);
+    Once<image.Rgb8>(read, file[16..<74], edit raw)?;
+    for i in 0..<3 {
+        AssertEq(raw[16 + i], rgb[i]);
+    }
+    return Ok(());
+}
