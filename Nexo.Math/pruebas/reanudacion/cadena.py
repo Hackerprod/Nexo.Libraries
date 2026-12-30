@@ -2,12 +2,12 @@
 import copy
 from datetime import datetime, timezone
 import os
-from ascendencia import CICLO, controladores, origen, recuperar
+from ascendencia import CICLO, controladores, origen, recuperar, verificar_entorno
 from comun import ahora, exige, interior, inventario, leer, nuevo, sha
 from cronometro import leer_filas
 from registro_tramo import (cotejar, directorio, guardar, leer_intento, leer_lineas, pausar,
                             registrar, validar_pausa)
-from secuencia import Ventana, avanzar, cerrar, clave, iniciar
+from secuencia import Ventana, avanzar, cerrar, clave, fecha_utc, iniciar, natural
 import interrupcion
 import trabajo_mm
 from obligaciones import matriz
@@ -24,19 +24,51 @@ def ficheros(path,nombres):
     exige({x.name for x in entradas} == set(nombres), "archivo ausente o sobrante en " + path.name)
 
 
-def previo(raiz,sello):
-    plan,ascendencia = origen()
-    carpeta = interior(raiz,"acta")
+# Los archivos del acta examinada por D se conservan byte a byte. La enmienda
+# identifica la versión del lector y del escritor que regirá las futuras ventanas.
+ACTA_ORIGINAL = "412f43337cced25c62f1a9e9b4255b06a6d566b4adc3e2270d631a6b42dc2b58"
+PUBLICACIONES = dict(acta="6498e777afa65fd98eb387d719e841f85ab03ea5",
+                     revisión="017ba0978e40d259b5adb181466fcb901c4e2a2a")
+
+
+def revisar_acta(carpeta,plan,ascendencia,sello,anterior=False):
     exige(sha(carpeta/"acta.json") == sello, "acta distinta")
     meta = leer(carpeta/"acta.json")
     archivos = inventario(carpeta)
     del archivos["acta.json"]
-    exige(meta["archivos"] == archivos and meta["controladores"] == controladores(), "artefacto distinto")
+    exige(meta["archivos"] == archivos, "artefacto distinto")
+    if anterior:
+        exige(sello == ACTA_ORIGINAL, "acta original distinta")
+    else:
+        exige(meta["controladores"] == controladores(), "controladores distintos")
+    fecha_utc(meta.get("UTC"),"acta")
+    verificar_entorno(plan,meta.get("entorno"),False)
     exige(meta["ascendencia"] == ascendencia and meta["política"] == POLÍTICA, "ascendencia distinta")
     exige(meta["siguiente"] == clave(plan,iniciar(plan)), "primera clave no autorizada")
     exige(meta["trabajo"] == "verificado" and meta["autor"] == "C", "sin diagnóstico")
     trabajo_mm.auditar(carpeta/"MM128",plan)
     exige(leer(carpeta/"obligaciones.json") == matriz(plan,iniciar(plan)), "obligaciones distintas")
+
+
+def previo(raiz,sello):
+    plan,ascendencia = origen()
+    carpeta = interior(raiz,"acta")
+    cambio = interior(raiz,"enmienda")
+    if cambio.exists():
+        revisar_acta(carpeta,plan,ascendencia,ACTA_ORIGINAL,True)
+        ficheros(cambio,{"controles.json","enmienda.json"})
+        exige(sha(cambio/"enmienda.json") == sello, "enmienda distinta")
+        datos = leer(cambio/"enmienda.json")
+        fecha_utc(datos.get("UTC"),"enmienda")
+        verificar_entorno(plan,datos.get("entorno"),False)
+        exige(datos["anterior"] == ACTA_ORIGINAL and datos["publicaciones"] == PUBLICACIONES
+              and datos["plan"] == interrupcion.PLAN, "enmienda sin ascendencia")
+        exige(datos["controladores"] == controladores(), "controladores distintos")
+        exige(datos["controles"] == sha(cambio/"controles.json"), "controles distintos")
+        exige(datos["autor"] == "C" and datos["siguiente"] == clave(plan,iniciar(plan)),
+              "enmienda sin clave correcta")
+    else:
+        revisar_acta(carpeta,plan,ascendencia,sello)
     return plan
 
 
@@ -80,13 +112,20 @@ def revisar_ventana(path,plan,estado,acta,anterior):
     exige(inicio["anterior"] == anterior and inicio["acta"] == acta and
           inicio["plan"] == interrupcion.PLAN, "ascendencia de ventana")
     exige(inicio["clave"] == clave(plan,estado) and estado["estado"] == "pendiente", "reinicio inválido")
-    exige(inicio["entorno"]["entorno"] == {k:v for k,v in plan["entorno"].items() if k!="afinidad"}
-          and set(plan["CPU"]) <= set(inicio["entorno"]["afinidad"]), "entorno de ventana")
+    fecha_utc(inicio.get("inicio"),"inicio de ventana")
+    if inicio["hasta"] is not None:
+        try:
+            limite = datetime.fromisoformat(inicio["hasta"])
+        except (ValueError,TypeError):
+            limite = None
+        exige(limite is not None and limite.tzinfo, "límite de reserva inválido")
+    verificar_entorno(plan,inicio.get("entorno"),True)
     anterior = sha(path/"inicio.json")
     ventana = Ventana()
     nombres = ["inicio.json","cierre.json"]
     exige((path/"cierre.json").is_file(), "ventana sin cierre")
     fin = leer(interior(path,"cierre.json"))
+    fecha_utc(fin.get("fin"),"cierre de ventana")
     i = 0
     previo_ns = -1
     while True:
@@ -97,13 +136,15 @@ def revisar_ventana(path,plan,estado,acta,anterior):
         exige((intento/"sello.json").is_file(), "intento sin cierre")
         ficheros(intento,NOMBRES | {"sello.json"})
         sello = leer(intento/"sello.json")
+        fecha_utc(sello.get("cierre"),"cierre de intento")
         cl = clave(plan,estado)
         exige(cl == sello["clave"], "salto de etapa o de intento")
         exige(sello["acta"] == acta and sello["anterior"] == anterior and
               sello["plan"] == inicio["plan"], "ascendencia del intento")
         exige(sello["archivos"] == {k:sha(intento/k) for k in NOMBRES}, "registro alterado")
         eventos = leer_lineas(intento/"condiciones.jsonl")
-        exige(eventos[0]["reloj_ns"] > previo_ns, "cronología de intentos")
+        exige(eventos and natural(eventos[0].get("reloj_ns")) and eventos[0]["reloj_ns"] > previo_ns,
+              "cronología de intentos")
         exige(sello["informe"]["resultado"]["estado"] != "error de integridad",
               "error de integridad, registro preservado y continuación bloqueada")
         res = leer_intento(plan,cl,leer_filas(intento),leer_lineas(intento/"crudos.jsonl"),eventos)

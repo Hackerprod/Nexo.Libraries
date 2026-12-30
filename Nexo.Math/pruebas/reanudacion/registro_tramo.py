@@ -15,7 +15,7 @@ from unittest.mock import patch
 from banco import comprobar
 from comun import ahora, exige, sha
 import cronometro as reloj
-from secuencia import procesar, revisar_eventos, validar_fila
+from secuencia import fecha_utc, natural, procesar, revisar_evento, revisar_eventos, validar_fila
 
 
 def sincronizar(f):
@@ -110,8 +110,9 @@ class Captura:
 
 
 def validar_bytes(bruto,caso,meta,fila):
+    fecha_utc(bruto.get("UTC"),"registro crudo")
     exige(bruto["orden"] == argv(caso,meta) and bruto["objetivo"] == meta,"orden cruda")
-    exige(bruto["estado"] == fila["estado"] == 0, "estado del hijo")
+    exige(type(bruto["estado"]) is int and bruto["estado"] == fila["estado"] == 0, "estado del hijo")
     out = b64decode(bruto["stdout"],validate=True)
     err = b64decode(bruto["stderr"],validate=True)
     exige(out.split() == [str(fila["ns"]).encode(), str(fila["control"]).encode()],
@@ -136,7 +137,7 @@ def leer_intento(plan,cl,filas,brutos,eventos):
           "pausa dentro de un intento")
     res = procesar(plan,cl,obtener)
     exige(n == len(filas) == len(brutos), "filas o salidas sobrantes")
-    res["presión"] = revisar_eventos(cl,eventos,res)
+    res["presión"] = revisar_eventos(cl,eventos,res,plan["CPU"])
     return res
 
 
@@ -146,12 +147,33 @@ def cotejar(res,registro):
     exige(res == registro, "resumen alterado")
 
 
+def parcial(bruto,meta):
+    """Solo se usa para archivar un rechazo. Nunca admite una medida como válida."""
+    fila = dict(meta, UTC=bruto["UTC"], estado=bruto["estado"])
+    def conservar(k,v):
+        if v.isdigit():
+            try:
+                fila[k] = int(v)
+            except ValueError:
+                # El entero excedió el límite de conversión. Queda en el flujo crudo.
+                pass
+    datos = b64decode(bruto["stdout"],validate=True).split()
+    if len(datos) == 2:
+        for k,v in zip(("ns","control"),datos):
+            conservar(k,v)
+    tokens = b64decode(bruto["stderr"],validate=True).split()
+    for k in ("rss", *reloj.COLUMNAS[-6:]):
+        nombre = k.encode()+b"="
+        campos = [t[len(nombre):] for t in tokens if t.startswith(nombre)]
+        if len(campos) == 1:
+            conservar(k,campos[0])
+    return fila
+
+
 def registrar(raiz,path,plan,cl):
     """Un único inicio y fin o error. Ante un fallo de escritura no hay cierre válido."""
-    entrada = condiciones(cl,"inicio")
     with (path/"condiciones.jsonl").open("x") as eventos, (path/"crudos.jsonl").open("x") as crudo, \
          (path/"muestras.csv").open("x",newline="") as csvfile:
-        linea(eventos,entrada)
         writer = csv.DictWriter(csvfile,fieldnames=reloj.COLUMNAS,lineterminator="\n")
         writer.writeheader()
         sincronizar(csvfile)
@@ -160,28 +182,40 @@ def registrar(raiz,path,plan,cl):
         def obtener(caso,meta):
             try:
                 fila,error = cap.invocar(caso,meta)
-            except (ValueError,UnicodeError):
-                # El hijo terminó pero su texto no se convirtió. No inventar las medidas.
+                # El medidor histórico puede devolver ceros de relleno o campos inesperados.
+                # No enviar nada al CSV hasta verificar identidad, estado, esquema y bytes.
+                exige(cap.bruto["estado"] == 0, "estado del hijo")
+                exige(not error, "formato de salida del hijo")
+                validar_fila(fila,meta,caso)
+                validar_bytes(cap.bruto,caso,meta,fila)
+            except BaseException:
                 if cap.bruto is not None:
-                    writer.writerow(dict(meta, UTC=cap.bruto["UTC"],estado=cap.bruto["estado"]))
+                    writer.writerow(parcial(cap.bruto,meta))
                     sincronizar(csvfile)
                 raise
             writer.writerow(fila)
             sincronizar(csvfile)
-            exige(not error, "fallo del hijo")
-            validar_bytes(cap.bruto,caso,meta,fila)
             return fila
+        fin = None
         try:
-            exige(entrada["CPU_efectiva"] == cl["CPU"] and entrada["afinidad"] == [cl["CPU"]],
-                  "afinidad inicial")
+            entrada = condiciones(cl,"inicio")
+            linea(eventos,entrada)
+            revisar_evento(cl,entrada,plan["CPU"])
             res = procesar(plan,cl,obtener)
             fallo = res["resultado"]["estado"] == "crecimiento fallido"
             fin = condiciones(cl,"error" if fallo else "fin",res["resultado"].get("motivo"))
-            res["presión"] = revisar_eventos(cl,[entrada,fin],res)
+            res["presión"] = revisar_eventos(cl,[entrada,fin],res,plan["CPU"])
         except BaseException as e:
-            msg = str(e).replace(str(raiz),"$ORIGINAL").replace(str(path),"$INTENTO")
-            fin = condiciones(cl,"error",msg)
-            linea(eventos,fin)
+            def detalle(error):
+                return str(error).replace(str(raiz),"$ORIGINAL").replace(str(path),"$INTENTO")
+            msg = detalle(e)
+            if fin is None:
+                try:
+                    fin = condiciones(cl,"error",msg)
+                except Exception as adicional:
+                    # Sin inventar contadores cuando el sistema impide la lectura.
+                    fin = dict(clave=cl, UTC=ahora(), fallo_de_lectura=detalle(adicional))
+            linea(eventos,dict(fin,momento="error",motivo=msg,clase=type(e).__name__))
             return dict(resultado=dict(estado="error de integridad", clase=type(e).__name__, motivo=msg))
         linea(eventos,fin)
     real = leer_intento(plan,cl,reloj.leer_filas(path),leer_lineas(path/"crudos.jsonl"),
@@ -191,8 +225,11 @@ def registrar(raiz,path,plan,cl):
 
 
 def validar_pausa(pausa,anterior):
-    exige(pausa["anterior"] == anterior and pausa["fin_ns"]-pausa["inicio_ns"] >= 60_000_000_000,
+    exige(pausa["anterior"] == anterior and natural(pausa.get("inicio_ns")) and
+          natural(pausa.get("fin_ns")) and pausa["fin_ns"]-pausa["inicio_ns"] >= 60_000_000_000,
           "pausa alterada")
+    fecha_utc(pausa.get("inicio"),"inicio de pausa")
+    fecha_utc(pausa.get("fin"),"fin de pausa")
 
 
 def pausar(path,anterior):

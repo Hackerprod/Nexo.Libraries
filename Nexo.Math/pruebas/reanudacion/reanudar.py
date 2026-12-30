@@ -10,7 +10,7 @@ PRUEBAS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PRUEBAS/"migracion"),str(PRUEBAS)]
 
 from ascendencia import BANCO, controladores, externo_seguro, origen, recuperar
-from cadena import POLÍTICA, auditar, medir, previo, saldo
+from cadena import ACTA_ORIGINAL, POLÍTICA, PUBLICACIONES, auditar, medir, previo, revisar_acta, saldo
 from comun import ajustar, ahora, exige, interior, inventario, leer, nuevo
 from comprobaciones import ensayar
 from evidencia import contrastar
@@ -48,10 +48,33 @@ def preparar(destino,raiz):
     print("Acta de trabajo",sello,flush=True)
 
 
+def enmendar(destino,raiz):
+    """Acreditar el nuevo controlador sin volver a ejecutar los productos de MM128."""
+    plan,ascendencia = origen()
+    anterior = BANCO.parent/"reanudacion/acta"
+    revisar_acta(anterior,plan,ascendencia,ACTA_ORIGINAL,True)
+    nuevo(destino)
+    with escritor(destino):
+        entorno = recuperar(raiz,plan)
+        shutil.copytree(anterior,destino/"acta")
+        carpeta = nuevo(destino/"enmienda")
+        nuevo(destino/"tramos")
+        temp = nuevo(destino/"temporales")
+        controles = guardar(carpeta/"controles.json",ensayar(temp,raiz,plan))
+        exige(recuperar(raiz,plan) == entorno and origen() == (plan,ascendencia), "cambió la preparación")
+        datos = dict(UTC=ahora(), autor="C", anterior=ACTA_ORIGINAL, publicaciones=PUBLICACIONES,
+                     plan=ascendencia["plan"], entorno=entorno, siguiente=clave(plan,iniciar(plan)),
+                     controladores=controladores(), controles=controles)
+        sello = guardar(carpeta/"enmienda.json",datos)
+        directorio(destino)
+        exige(previo(destino,sello) == plan, "enmienda no reproducible")
+    print("Enmienda del controlador",sello,flush=True)
+
+
 def main():
     p = ArgumentParser(description=__doc__)
     p.add_argument("destino",type=Path)
-    p.add_argument("acción",choices=("origen","preparar","comprobar","medir","auditar","matriz","planes"),
+    p.add_argument("acción",choices=("origen","preparar","enmendar","comprobar","medir","auditar","matriz","planes"),
                    default="origen",nargs="?")
     p.add_argument("--original",type=Path,help="árbol externo extraído con migrar.py")
     p.add_argument("--acta",help="huella del acta publicada")
@@ -66,12 +89,13 @@ def main():
         print(json.dumps(dict(rechazo=datos["original"],siguiente=clave(plan,iniciar(plan))),
                          ensure_ascii=False,indent=2))
         return 0
-    if args.acción in ("preparar","medir"):
+    if args.acción in ("preparar","enmendar","medir"):
         exige(args.original is not None, "falta --original")
         raiz = externo_seguro(args.original)
         exige(not destino.is_relative_to(raiz) and not raiz.is_relative_to(destino), "separar directorios")
-    if args.acción == "preparar":
-        preparar(destino,raiz)
+    if args.acción in ("preparar","enmendar"):
+        acción = preparar if args.acción == "preparar" else enmendar
+        acción(destino,raiz)
         return 0
     exige(args.acta, "falta --acta")
     if args.acción == "comprobar":

@@ -105,6 +105,7 @@ def recuperar(raiz, plan, cpu=None):
     exige(actual == requerido, "entorno distinto")
     if cpu is not None:
         exige(set(plan["CPU"]) <= set(disponibles) and cpu in disponibles, "afinidad disponible")
+    referencias = identidades(plan)
     ids = {}
     for rol in COMPILADOR:
         sufijo = rol.upper()
@@ -118,18 +119,40 @@ def recuperar(raiz, plan, cpu=None):
         proyecto = interior(raiz_rol, "fuentes/Nexo.Math")
         exige(inventario(proyecto) == leer(BANCO/"fuentes.json")["archivos"], "fuentes " + rol)
         comprobar_locks(proyecto)
-        if rol == "intermedio":
-            ref = leer(BANCO/"intermedio/compatibilidad/inicio.json")["compilador"]
-        else:
+        if rol != "intermedio":
             registro = plan["fuentes"][rol]
-            ref = registro["inicio"]["compilador"]
             exige(sha(interior(raiz_rol,"registros/banco/banco.json")) == registro["catálogo"],
                   "catálogo " + rol)
-        exige(ids[rol] == ref, "identidad del compilador cambió " + rol)
+        exige(ids[rol] == referencias[rol], "identidad del compilador cambió " + rol)
     revisar_plan(plan, raiz)
     for lados in plan["pares"].values():
         for caso in lados.values():
             for nombre in ("binario","C","rss","entrada"):
                 if nombre in caso:
                     interior(raiz/caso["rol"], caso[nombre])
-    return dict(afinidad=disponibles, entorno=actual, identidades=ids)
+    datos = dict(afinidad=disponibles, entorno=actual, identidades=ids)
+    verificar_entorno(plan,datos,cpu is not None)
+    return datos
+
+
+def identidades(plan):
+    """Referencias completas ya cubiertas por las huellas del banco y del plan."""
+    referencias = {
+        r:plan["fuentes"][r]["inicio"]["compilador"] for r in ("base","destino")
+    }
+    referencias["intermedio"] = leer(BANCO/"intermedio/compatibilidad/inicio.json")["compilador"]
+    for rol,(revision,sello) in COMPILADOR.items():
+        ref = referencias[rol]
+        exige((ref["revisión"],ref["sha256"]) == (revision,sello), "referencia de CLI " + rol)
+    return referencias
+
+
+def verificar_entorno(plan,datos,formal):
+    exige(isinstance(datos,dict) and datos.get("identidades") == identidades(plan),
+          "identidades de compiladores distintas")
+    afinidad = datos.get("afinidad")
+    exige(isinstance(afinidad,list) and afinidad and all(type(x) is int and x>=0 for x in afinidad)
+          and len(afinidad) == len(set(afinidad))
+          and (not formal or set(plan["CPU"]) <= set(afinidad)), "afinidad disponible")
+    exige(datos.get("entorno") == {k:v for k,v in plan["entorno"].items() if k!="afinidad"},
+          "entorno distinto")

@@ -1,0 +1,83 @@
+{
+  "UTC": "2026-12-30T06:20:30.633+00:00",
+  "autor": "C",
+  "anterior": "412f43337cced25c62f1a9e9b4255b06a6d566b4adc3e2270d631a6b42dc2b58",
+  "publicaciones": {
+    "acta": "6498e777afa65fd98eb387d719e841f85ab03ea5",
+    "revisión": "017ba0978e40d259b5adb181466fcb901c4e2a2a"
+  },
+  "plan": "f3eca033899f59e1117797520f2148484e892b69eaf8ae90d7dc4cd96aabc6fa",
+  "entorno": {
+    "afinidad": [
+      3
+    ],
+    "entorno": {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext cpuid_fault vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr arat npt nrip_save tsc_scale vmcb_clean flushbyasid pausefilter pfthreshold v_vmsave_vmload avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm arch_capabilities",
+      "kernel": "6.18.64",
+      "arquitectura": "x86_64",
+      "sistema": "Debian GNU/Linux 13 (trixie)",
+      "python": "3.12.14",
+      "versiones": {
+        "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+        "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+        "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)"
+      },
+      "hilos": {
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "RAYON_NUM_THREADS": "1",
+        "BLIS_NUM_THREADS": "1"
+      }
+    },
+    "identidades": {
+      "base": {
+        "revisión": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+        "sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+        "versión": "nexo 0.9.0",
+        "opciones": "f2c7bcdfcb252470fe51bcc286ef5f65367034807988b8feb47d2fc4de269966",
+        "servicio": "37e706edffd15e83533b3dc48d087c435230b01100a2f33e8470d11de4d97625",
+        "std_math": "6d1689941e99f87015e0dee1f2bb77e4fcac8d7baef369968a37d2ddb0768fa8"
+      },
+      "intermedio": {
+        "revisión": "4badaa41d921902731fe644de9a8f8d27aefe680",
+        "sha256": "42b99e4ad49159a7bf0f28cb6f775b11408a05d7eed3b063744931e225f43ea0",
+        "versión": "nexo 0.9.0",
+        "opciones": "d51dc7889ac700ed15aa74a341894aa50fc65e6554dcd0b1a951dd4001f6f97b",
+        "servicio": "d793aebee8fb1b47e3236e76ea1769495b8cea7a741a7ef8fb9cbd96a2097c65",
+        "std_math": "46028af3b51e502c2cdc1ad546ccaebc740eeb5ac11326c6670cb6a78a9f4c47"
+      },
+      "destino": {
+        "revisión": "07ac8865adada732f82f264d90a5fce9d33709a0",
+        "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d",
+        "versión": "{\"version\":\"0.9.0\",\"revision\":\"07ac8865adada732f82f264d90a5fce9d33709a0\",\"dirty\":false}",
+        "opciones": "1a1df9dd0aa6b8f9929e6640951f4f7b194ca77eedf687d48fd36e6f851690ea",
+        "servicio": "2e056bda6b4f2f0c00faffce513cd0cd1ee6d3386bf983b704441169458e81d5",
+        "std_math": "46028af3b51e502c2cdc1ad546ccaebc740eeb5ac11326c6670cb6a78a9f4c47"
+      }
+    }
+  },
+  "siguiente": {
+    "autor": "C",
+    "serie": "compilador",
+    "etapa": 0,
+    "intento": 1,
+    "objetivo_ns": 190000000.0,
+    "dispersos": 0,
+    "CPU": 3,
+    "caso": "MM-128x128x128-nueva"
+  },
+  "controladores": {
+    "ascendencia.py": "b70dca85628d7316e0f8719a85a1b31e97712603f9cfb2a0bc646752b0b29203",
+    "cadena.py": "fb152728bfbf9c19ef3f084e97ae88d37cf0814ebb7a907e904b69c0838504d8",
+    "comprobaciones.py": "b2f1f3602f60864a519d20bbdc67e959102d5512b65b97aa55a4fc461caf05db",
+    "mm128.c": "83ecafb04426e3d21b977b39687730fba46bf00106c2fdeca1ead2273ac68bd3",
+    "obligaciones.py": "9b1e669c8609e947d17239a5724888839c639be29656d03d0ba5f76ccb600254",
+    "reanudar.py": "bec8f41970d5721f732072192609d99735c745a4db637e6a83324a6a81a26e92",
+    "registro_tramo.py": "26031daf76c5e16b8d135796fe97309e93bfdb752e5400ad605c7569a39864f9",
+    "secuencia.py": "32304bc5935996aceadd34a367e1b8fd1e45d98dc135838754817f54f220c166",
+    "trabajo_mm.py": "a7eca09769f895f55a53ea49702f3d0c05802cea39fee760fda30a9941b09318"
+  },
+  "controles": "d7fcd3f434a464c398f7619f6259bae106683c4af21aeabfdf193c67995bd3d3"
+}

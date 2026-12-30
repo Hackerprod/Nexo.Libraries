@@ -1,4 +1,7 @@
 """Transiciones deterministas entre intentos, pausas, ventanas y selecciones."""
+from datetime import datetime, timezone
+from math import isfinite
+import re
 from statistics import median
 
 from ascendencia import CICLO
@@ -55,6 +58,10 @@ def objetivo(cl, caso, lado, n, fase, ronda, pos):
 
 def validar_fila(fila, meta, caso):
     exige(fila is not None, "par incompleto")
+    fecha_utc(fila.get("UTC"),"fila")
+    exige(set(fila)==set(COLUMNAS), "columnas de muestra distintas")
+    exige(all(type(fila[k]) is int for k in ("ns","control","estado","rss",*COLUMNAS[-6:])),
+          "medida no entera")
     for k in ("entrada","binario"):
         exige(fila[k] == meta[k], "entrada ajena" if k == "entrada" else "binario ajeno")
     exige(all(fila[k] == v for k,v in meta.items()), "orden o lote alterado")
@@ -121,21 +128,81 @@ def procesar(plan, cl, obtener):
                 secundarios=secundarios(filas,res.get("bloques")))
 
 
-def revisar_eventos(cl, eventos, resultado):
+def fecha_utc(texto,tipo):
+    # Las dos marcas del hijo proceden de lecturas distintas. No exigir igualdad.
+    try:
+        valor = datetime.fromisoformat(texto)
+    except (ValueError,TypeError):
+        valor = None
+    exige(valor is not None and valor.tzinfo == timezone.utc and
+          re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?(?:Z|[+]00:00)",texto),
+          "UTC inválida en " + tipo)
+    return valor
+
+
+def natural(x):
+    return type(x) is int and x >= 0
+
+
+def positivo(x):
+    return isinstance(x,str) and x.isascii() and x.isdigit() and int(x)>0
+
+
+def contadores(e):
+    dato = e.get("cpu.stat")
+    exige(isinstance(dato,str), "estado del grupo ausente")
+    resultado = {}
+    for linea in dato.splitlines():
+        partes = linea.split()
+        exige(len(partes)==2 and partes[1].isascii() and partes[1].isdigit() and
+              partes[0] not in resultado, "contador del grupo inválido")
+        resultado[partes[0]] = int(partes[1])
+    exige("nr_throttled" in resultado, "contador de limitación ausente")
+    return resultado
+
+
+def revisar_evento(cl,e,cpus):
+    fecha_utc(e.get("UTC"),"evento")
+    exige(e.get("clave") == cl and e.get("afinidad") == [cl["CPU"]] and
+          natural(e["afinidad"][0]) and natural(e.get("CPU_efectiva")) and
+          e["CPU_efectiva"] == cl["CPU"], "afinidad o clave distinta")
+    exige(natural(e.get("reloj_ns")), "reloj monotónico inválido")
+    carga = e.get("carga")
+    exige(isinstance(carga,(list,tuple)) and len(carga)==3 and
+          all(natural(v) or type(v) is float and isfinite(v) and v>=0 for v in carga),
+          "carga inválida")
+    todas = e.get("todas")
+    exige(isinstance(todas,dict) and {str(c) for c in cpus} <= set(todas), "faltan CPU del plan")
+    for lectura in todas.values():
+        exige(isinstance(lectura,dict) and set(CAMPOS) <= set(lectura) and
+              all(natural(v) for v in lectura.values()), "contadores de CPU inválidos")
+    cola = e.get("cola")
+    espera = e.get("schedstat_controlador")
+    exige(e.get("ticks") == todas[str(cl["CPU"])] and isinstance(cola,dict) and
+          all(natural(cola.get(k)) for k in ("procs_running","procs_blocked")) and
+          isinstance(espera,list) and len(espera)==3 and all(natural(v) for v in espera),
+          "contadores incompletos")
+    psi = e.get("cpu.pressure")
+    exige("cpu.pressure" in e and (psi is None or isinstance(psi,dict) and
+          all(isinstance(psi.get(k),str) and psi[k].strip() for k in ("origen","datos"))),
+          "PSI ausente sin indicar o inválida")
+    cuota = e.get("cpu.max")
+    partes = cuota.split() if isinstance(cuota,str) else []
+    exige(len(partes)==2 and (partes[0]=="max" or positivo(partes[0])) and positivo(partes[1]),
+          "cuota inválida")
+    return contadores(e)
+
+
+def revisar_eventos(cl, eventos, resultado, cpus=CICLO):
     exige(len(eventos) == 2, "evento sobrante o ausente")
     a,b = eventos
     error = resultado["resultado"]["estado"] == "crecimiento fallido"
     exige(a["momento"] == "inicio" and b["momento"] == ("error" if error else "fin"), "cierre incorrecto")
+    exige(a.get("motivo") is None and (error or b.get("motivo") is None), "motivo de evento distinto")
     if error:
         exige(b["motivo"] == resultado["resultado"]["motivo"], "error de crecimiento distinto")
-    for e in eventos:
-        exige(e["clave"] == cl and e["afinidad"] == [cl["CPU"]] and e["CPU_efectiva"] == cl["CPU"],
-              "afinidad o clave distinta")
-        exige(all(k in e for k in ("carga","UTC","cpu.pressure","cpu.max","cpu.stat","ticks",
-                                   "todas","cola","schedstat_controlador")), "estado incompleto")
-        exige(e["ticks"] == e["todas"][str(cl["CPU"])] and
-              {"procs_running","procs_blocked"} <= set(e["cola"]) and
-              len(e["schedstat_controlador"]) == 3, "contadores incompletos")
+    ca,cb = (revisar_evento(cl,e,cpus) for e in eventos)
+    exige(ca.keys() == cb.keys(), "cambio de contadores del grupo")
     exige(a["reloj_ns"] < b["reloj_ns"] and a["cpu.max"] == b["cpu.max"] and
           a["todas"].keys() == b["todas"].keys(), "retroceso de reloj o cambio de cuota")
     def fraccion(cpu):
@@ -146,9 +213,6 @@ def revisar_eventos(cl, eventos, resultado):
             return dict(steal=None, motivo="contador decreciente o intervalo nulo", delta=delta)
         return dict(steal=delta["steal"]/total, delta=delta)
     presión = {cpu:fraccion(cpu) for cpu in a["todas"]}
-    def stat(e):
-        return {k:int(v) for k,v in (ln.split() for ln in e["cpu.stat"].splitlines())}
-    ca,cb = stat(a),stat(b)
     cambios = {k:cb[k]-ca[k] for k in ca}
     dato = cambios["nr_throttled"]
     return dict(CPU=presión, grupo=cambios, segundos=(b["reloj_ns"]-a["reloj_ns"])/1e9,
