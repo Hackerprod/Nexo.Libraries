@@ -1,0 +1,242 @@
+// Límites de direcciones aplicados por el lanzador a procesos independientes.
+use std.cli;
+use std.core;
+use std.console;
+use std.fs;
+use std.test;
+use std.parse;
+use std.mem;
+use image;
+use codecs;
+use codecs.bmp;
+use codecs.qoi;
+use codecs.Kind;
+use codecs.Field;
+use codecs.Error;
+use codecs.Status;
+mod stream;
+
+// Al instrumentar una copia del C emitido se registran aquí los contadores.
+// En el ejecutable de producto la marca no hace E/S ni pide memoria.
+fn Trace(code: view I64) with no_alloc, no_io, no_block, no_suspend {
+    if code < 0 {
+        Fail("Marca negativa");
+    }
+}
+
+fn Sizes<P: image.Pixel8 and Copy and SuspendSafe>() {
+    let d = mem.SizeOf<codecs.Decoder<P>>();
+    let e = mem.SizeOf<codecs.Encoder<P>>();
+    test.Check(d <= 4096 and e <= 4096);
+    Print("{d} {e}");
+}
+
+fn TestSizes() {
+    let r = mem.SizeOf<codecs.Reader>();
+    let i = mem.SizeOf<codecs.Info>();
+    let s = mem.SizeOf<codecs.Spec>();
+    test.Check(r <= 4096 and i <= 4096 and s <= 4096);
+    Print("{r} {i} {s}");
+    Sizes<image.Gray8>();
+    Sizes<image.GrayAlpha8>();
+    Sizes<image.Rgb8>();
+    Sizes<image.Rgba8>();
+}
+
+fn Small<P: image.Pixel8 and Copy and SuspendSafe>(b: view I64) {
+    let count = 17 * b;
+    let input = core.FillList(U8(42), count);
+    let layout = test.Value(image.Tight<P>(17, 1));
+    let v = test.Value(layout.Bind(input));
+    let spec = qoi.Srgb();
+    let n = test.Value(codecs.Measure(v, spec));
+    var file = core.FillList(U8(0), n);
+    var raster = core.FillList(U8(0), count);
+    Trace(101);
+    let f = test.Value(codecs.Encode(v, spec));
+    Trace(102);
+    AssertEq(Len(f), n);
+    AssertEq(f.Capacity(), n);
+    let pixels = test.Value(codecs.DecodeAs<P>(f));
+    let raw = move pixels.IntoBytes();
+    Trace(103);
+    AssertEq(raw.Capacity(), count);
+    AssertEq(raw, input);
+    Trace(104);
+    let _a = test.Value(codecs.EncodeInto(v, spec, edit file));
+    let _b = test.Value(codecs.DecodeInto(f, layout, edit raster));
+    Trace(105);
+    AssertEq(file, f);
+    AssertEq(raster, input);
+    Print("{b} {n} {f.Capacity()} {raw.Capacity()}");
+}
+
+fn Expect<T>(result: move Result<T, Error>, expected: view Error) {
+    match move result {
+        Ok(_) => {
+            Fail("Se reservó una salida rechazada");
+        },
+        Err(e) => {
+            AssertEq(e, expected);
+        }
+    }
+}
+
+fn Decode(mode: view String, file: view String) {
+    var src = test.Value(fs.ReadBytes(file));
+    AssertEq(Len(src), 270623);
+    var limits = codecs.DefaultLimits();
+    var error = Error(Kind.AllocationFailed, Some(qoi.Format()), 270623, -1, Field.Raster, 0);
+    if mode == "limit" {
+        limits.MaxOwned = 67108863;
+        error = Error(Kind.OwnedLimit, Some(qoi.Format()), 14, -1, Field.Raster, 0);
+    } else if mode == "marker" {
+        src[270622] = 0;
+        error = Error(Kind.InvalidMarker, Some(qoi.Format()), 270623, -1, Field.Marker, 0);
+    }
+    if mode == "verify" {
+        limits.MaxOwned = 0;
+        var out = core.FillList(U8(197), 65536);
+        Trace(1);
+        let _info = test.Value(codecs.Verify<image.Rgba8>(src, limits));
+        var r = test.Value(codecs.NewReader(limits));
+        let head = test.Value(edit r.Header(src));
+        var d = test.Value(move r.Open<image.Rgba8>());
+        var p = head.Consumed;
+        var n = 0;
+        while true {
+            let step = test.Value(edit d.Feed(src[p..<Len(src)], edit out));
+            p += step.Consumed;
+            for i in 0..<step.Written {
+                if out[i] != (if i % 4 == 3 then U8(255) else U8(0)) {
+                    Fail("Píxel incorrecto");
+                }
+            }
+            n += step.Written;
+            if step.Status == Status.NeedInput {
+                break;
+            }
+        }
+        let end = test.Value(edit d.Finish(edit out));
+        Trace(2);
+        AssertEq(end.Status, Status.End);
+        AssertEq(p, Len(src));
+        AssertEq(n, 67108864);
+        return;
+    }
+    Trace(1);
+    if mode == "as" {
+        Expect(codecs.DecodeAs<image.Rgba8>(src, limits), error);
+    } else {
+        Expect(codecs.Decode(src, limits), error);
+    }
+    Trace(2);
+    Print(error);
+}
+
+fn Encode(mode: view String) {
+    let src = core.FillList(U8(42), 16777216);
+    let shape = test.Value(image.Tight<image.Gray8>(4096, 4096));
+    let v = test.Value(shape.Bind(src));
+    let spec = bmp.Bgra32();
+    let n = test.Value(codecs.Measure(v, spec));
+    AssertEq(n, 67109002);
+    var limits = codecs.DefaultLimits();
+    var error = Error(Kind.AllocationFailed, Some(bmp.Format()), 16777216, -1, Field.FileSize, 0);
+    if mode == "own" {
+        limits.MaxOwned = n - 1;
+        error = Error(Kind.OwnedLimit, Some(bmp.Format()), 0, -1, Field.FileSize, 0);
+    } else if mode == "flow" {
+        limits.MaxOwned = 0;
+        var out = core.FillList(U8(201), 65536);
+        Trace(1);
+        var e = test.Value(codecs.NewEncoder<image.Gray8>(4096, 4096, spec, limits));
+        var at = 0;
+        var total = 0;
+        while true {
+            let step = test.Value(edit e.Feed(src[at..<Len(src)], edit out));
+            at += step.Consumed;
+            for i in 0..<step.Written {
+                let k = total + i - 138;
+                if k >= 0 and out[i] != (if k % 4 == 3 then U8(255) else U8(42)) {
+                    Fail("Canal erróneo");
+                }
+            }
+            total += step.Written;
+            if step.Status == Status.NeedInput {
+                break;
+            }
+        }
+        let end = test.Value(edit e.Finish(edit out));
+        Trace(2);
+        AssertEq(at, Len(src));
+        AssertEq(total, n);
+        AssertEq(end.Status, Status.End);
+        return;
+    }
+    Trace(1);
+    Expect(codecs.Encode(v, spec, limits), error);
+    Trace(2);
+    Print(error);
+}
+
+fn Extreme() {
+    let m = 9223372036854775807;
+    let limits = codecs.Limits(image.Limits(m, m, m, m), m, m, m, m);
+    let bytes: Array<U8, length: 14> = [113, 111, 105, 102, 255, 255, 255, 255, 255, 255, 255, 255, 3, 1];
+    Trace(1);
+    Expect(codecs.Decode(bytes, limits), Error(Kind.Image(image.Error.SizeOverflow), Some(qoi.Format()), 14, -1, Field.Raster, 0));
+    let high = 2147483647;
+    Expect(codecs.NewEncoder<image.Gray8>(high, high, bmp.Bgr24(), limits), Error(Kind.Image(image.Error.SizeOverflow), Some(bmp.Format()), 0, -1, Field.FileSize, 0));
+    Expect(codecs.Plan<image.Rgba8>(high, high, bmp.Bgra32(), limits), Error(Kind.Image(image.Error.SizeOverflow), Some(bmp.Format()), 0, -1, Field.Raster, 0));
+    Trace(2);
+}
+
+fn Control(n: view I64) {
+    var data: Bytes = [1, 2, 3];
+    let c = data.Capacity();
+    Trace(1);
+    let err = edit data.TryReserve(n);
+    Trace(2);
+    AssertEq(err, Err(-9901));
+    AssertEq(data.Capacity(), c);
+    let original: Bytes = [1, 2, 3];
+    AssertEq(data, original);
+    Print("{n} {err}");
+}
+
+fn Main() {
+    let mode = cli.Get(0).Or("sizes");
+    let p = cli.Get(1).Or("");
+    if mode == "sizes" {
+        TestSizes();
+        return;
+    }
+    if mode == "pair" or mode == "input" {
+        let w = test.Value(parse.I64(cli.Get(2).Or("0")));
+        let h = test.Value(parse.I64(cli.Get(3).Or("0")));
+        let file = cli.Get(4).Or("");
+        if p == "bmp" {
+            stream.Pair<image.Rgb8>(w, h, 3, file);
+        } else {
+            stream.Pair<image.Rgba8>(w, h, 4, file);
+        }
+        return;
+    }
+    if mode == "control" {
+        Control(100687872);
+    } else if mode == "prior" {
+        Control(67108864);
+    } else if mode == "extreme" {
+        Extreme();
+    } else if mode == "write" or mode == "own" or mode == "flow" {
+        Encode(mode);
+    } else if mode != "small" {
+        Decode(mode, p);
+    }
+    Small<image.Gray8>(1);
+    Small<image.GrayAlpha8>(2);
+    Small<image.Rgb8>(3);
+    Small<image.Rgba8>(4);
+    Print("ok");
+}
