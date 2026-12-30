@@ -99,3 +99,54 @@ python3 -B "$D/techos.py" "$W/data"
 ```
 
 No identifiqué una carencia nueva del lenguaje. La recepción y la verificación de plazos corresponden al instrumental Python de confirmación. Se requiere otra revisión de D sobre el SHA corregido antes de reservar la primera ventana.
+
+## Revalidación de D tras la corrección de plazos
+
+**PASS preliminar del controlador y del verificador de trazas en `f467172dcfa817e6ab6cdc25b5288e360a6b8333`.** Los dos defectos del primer dictamen quedaron corregidos. El instrumento permite iniciar la primera ventana cuando se autorice. Al emitir este dictamen, el registro de confirmación tiene cero ventanas, cero intentos y cero series medidas. La migración sigue pendiente de la réplica completa, los controles posteriores y la revisión final. El FAIL anterior se conserva íntegro y corresponde a `f44f98e`.
+
+### Recepción, plazos y recuperación
+
+Repetí los tres reproductores del FAIL con el código corregido. [El lote de calibración sin terminar](evidencia-migracion/validacion-controlador/f467172/plazo.json) produjo `TimeoutError` a los 90,19 s de pared, incluida la apertura y el cierre. Quedó guardado `140000000 1`, sin intervención del vigilante de 94 s. El cursor siguió en cero, con un fallo y ningún trabajador abierto. En el [ensayo de preparación de C repetido en D](evidencia-migracion/validacion-controlador/f467172/controles.json), los tres fragmentos de `READY` dejaron `READ` al vencer el plazo. La espera total fue de 90,06 s. El cierre prematuro de la salida con el diagnóstico aún abierto dio `EOFError` en 0,036 s.
+
+- En [mi prueba de frontera](evidencia-migracion/validacion-controlador/f467172/frontera.py) el envío consume siete segundos simulados. Introduje un aviso de lectura sin datos y tres fragmentos. Las [esperas permitidas](evidencia-migracion/validacion-controlador/f467172/frontera.json) bajaron a 83, 72, 55 y 26 s. El último byte se admitió a 89 999 999 999 y 90 000 000 000 ns. Un nanosegundo más produjo rechazo.
+- En [una misma serie de prueba](evidencia-migracion/validacion-controlador/f467172/recepcion.py) con procesos Python provoqué un calentamiento de 99 999 999 ns. Tras descartar el intento, el lado corto pasó de una repetición a dos. En la siguiente ronda útil el primer lado terminó. El segundo envió tres fragmentos a intervalos de 32 s. El controlador agotó el plazo de esa línea a los 90,026 s, conservó `100000000 2 7 9` y la respuesta del otro lado. El registro distingue calibración, intento corto y fallo.
+- Añadí sobre el mismo cursor una preparación incorrecta del segundo proceso, un fin de salida a mitad de respuesta con el diagnóstico abierto, un byte inválido y dos respuestas en una misma lectura. Los [cinco fallos](evidencia-migracion/validacion-controlador/f467172/recepcion.json) permanecieron intactos hasta el final. Solo tras recalibrar y completar las 20 parejas de calentamiento y diez útiles avanzó el cursor a uno. El registro rechazó la eliminación conjunta de los cinco archivos de error y su índice. La reconstrucción rechazó tres alteraciones de las repeticiones y el tiempo de recepción.
+- Los topes internos de 90 s para calibración, calentamiento, medida y RSS y de 300 s para LangArena admiten el valor exacto. [La ejecución simulada](evidencia-migracion/validacion-controlador/f467172/simulador.json) y [la alteración directa de trazas válidas](evidencia-migracion/validacion-controlador/f467172/techos.json) dieron cero excesos admitidos en las cinco etapas, con relojes exteriores suficientes para el tiempo declarado.
+
+### Orden y estado inicial de la réplica
+
+El [manifiesto actualizado](evidencia-migracion/controlador-confirmacion-plazos/manifest.json) cambia únicamente las huellas de `block_run.py`, `block_trace.py`, `check_blocks.py` y `check_deadlines.py` respecto del inicial. El calendario y las fases son idénticos byte por byte. [La reconstrucción independiente](evidencia-migracion/validacion-controlador/f467172/piloto.json) reproduce los resultados del primer dictamen. Se mantienen el piloto, las extracciones, los controles de producto y los diagnósticos de dependencia ya verificados. Repetí el recorrido simulado de 344 series y 26 tramos, con 34 298 procesos lógicos. Se conservaron la equivalencia entre pausa y continuidad, los ocho fracasos, los 18 reinicios completos y el rechazo de 24 pérdidas y 31 alteraciones. La [prueba aislada de identidad](evidencia-migracion/validacion-controlador/f467172/identidad.json) volvió a detectar y registrar las 28 diferencias sin iniciar series.
+
+Preparé una sola vez el directorio privado de confirmación con las extracciones propias de D. El [control de procedencia](evidencia-migracion/validacion-controlador/f467172/preparacion.py) volvió a leer el entorno, controles, entradas, ejecutables, manifiesto y cadena vacía. La [identidad inicial](evidencia-migracion/validacion-controlador/f467172/preparacion.json) conserva la máscara de CPU 0–4 y la CPU 3 para las mediciones. Se mantiene la única diferencia conocida frente a C en `new/bin/index`, explicada arriba. Dentro de D todas las huellas coinciden con la preparación. El índice del plan tiene SHA‑256 `206742fe72c16f70c285204b0589618f2a25be01f30f0df2a80943d870e5b50a`.
+
+El tramo 0 contiene únicamente `nexo/arena.log` con 210 parejas y RSS de sus 420 procesos. Su coste previsto es 2 493,05 s. Una ventana de 45 a 50 minutos permitiría incluir las verificaciones del tramo. Si se prolonga, la pausa se hará al terminar la serie completa conforme al [protocolo de pausas](../bench/migration/BLOQUES.md#integridad-y-pausa).
+
+### Reproducción de esta revisión
+
+Usar el entorno anterior, una preparación funcional propia en `W` y el [índice de huellas de D](evidencia-migracion/validacion-controlador/f467172/huellas.sha256). [El lanzador](evidencia-migracion/validacion-controlador/f467172/repetir.py) cambia solo la ruta del manifiesto usada por los controles originales. Las tres esperas con trabajadores Python duran alrededor de 90 s cada una. En una reproducción nueva, ejecutar `prepare` una sola vez, con la máscara disponible del piloto y un destino inexistente. Las órdenes terminan antes de la primera ventana.
+
+```sh
+set -eu
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+T=bench/migration
+C=docs/evidencia-migracion/compiladores
+P=docs/evidencia-migracion/controlador-confirmacion-plazos
+V=docs/evidencia-migracion/validacion-controlador
+F="$V/f467172"
+(cd "$V/f44f98e" && sha256sum --check huellas.sha256)
+(cd "$F" && sha256sum --check huellas.sha256)
+python3 -B "$V/f44f98e/plazo.py"
+python3 -B "$F/repetir.py" techos "$W/data"
+python3 -B "$F/repetir.py" simulador "$W/data" --all
+python3 -B "$F/repetir.py" piloto
+python3 -B "$F/repetir.py" identidad "$W"
+python3 -B "$F/frontera.py"
+python3 -B "$F/recepcion.py"
+python3 -B "$T/check_deadlines.py"
+python3 -B "$T/check_deadlines.py" --ready
+python3 -B "$T/check_blocks.py" --calendar "$C" "$P"
+test ! -e "$W/confirmation"
+python3 -B "$T/blockctl.py" prepare "$C" "$P" "$W" "$W/confirmation"
+python3 -B "$T/blockctl.py" status "$W/confirmation"
+python3 -B "$F/preparacion.py" "$W"
+```

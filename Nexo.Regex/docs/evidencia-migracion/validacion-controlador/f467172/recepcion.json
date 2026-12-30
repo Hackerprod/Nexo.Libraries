@@ -1,0 +1,107 @@
+{
+  "trials": [
+    {
+      "mode": "hang",
+      "cursor": 0,
+      "failures": 1,
+      "launches": 6,
+      "phases": [
+        "calibrated",
+        "short",
+        "failed"
+      ],
+      "workers_left": 0,
+      "exception": "TimeoutError",
+      "op": "response",
+      "stage": "sample",
+      "partial": "100000000 2 7 9",
+      "elapsed_line_ns": 90026204622,
+      "requested": 2
+    },
+    {
+      "mode": "bad-ready",
+      "cursor": 0,
+      "failures": 2,
+      "launches": 2,
+      "phases": [
+        "failed"
+      ],
+      "workers_left": 0,
+      "exception": "ValueError",
+      "op": "open",
+      "stage": "calibration",
+      "partial": "READY?\n"
+    },
+    {
+      "mode": "eof",
+      "cursor": 0,
+      "failures": 3,
+      "launches": 2,
+      "phases": [
+        "failed"
+      ],
+      "workers_left": 0,
+      "exception": "EOFError",
+      "op": "response",
+      "stage": "calibration",
+      "partial": "140"
+    },
+    {
+      "mode": "invalid",
+      "cursor": 0,
+      "failures": 4,
+      "launches": 2,
+      "phases": [
+        "failed"
+      ],
+      "workers_left": 0,
+      "exception": "UnicodeDecodeError",
+      "op": "response",
+      "stage": "calibration",
+      "partial": "�\n"
+    },
+    {
+      "mode": "double",
+      "cursor": 0,
+      "failures": 5,
+      "launches": 2,
+      "phases": [
+        "failed"
+      ],
+      "workers_left": 0,
+      "exception": "ValueError",
+      "op": "response",
+      "stage": "calibration",
+      "partial": "140000000 1 7 9\n140000000 1 7 9\n"
+    },
+    {
+      "mode": "normal",
+      "cursor": 1,
+      "failures": 5,
+      "launches": 22,
+      "phases": [
+        "calibrated",
+        "ok"
+      ],
+      "workers_left": 0,
+      "samples": 10,
+      "warmups": 20
+    }
+  ],
+  "prior_failures_preserved": 5,
+  "metadata_rejected": [
+    [
+      "requested",
+      0
+    ],
+    [
+      "line_ns",
+      -1
+    ],
+    [
+      "line_ns",
+      90000000001
+    ]
+  ],
+  "joint_loss_rejected": true
+}
