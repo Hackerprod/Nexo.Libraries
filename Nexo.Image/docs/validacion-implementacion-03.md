@@ -1,5 +1,11 @@
 # Nexo.Image 0.3.0 · revisión independiente de BMP y QOI
 
+**PASS de D para Nexo.Image 0.3.0 en `9b17bcf45d35339af9b16ecd5c631606958622db` · 30 de diciembre de 2026.** Verifiqué el producto, la documentación y los consumidores de BMP y QOI, el núcleo histórico y las dos series del banco con Nexo `bc58b9b`. No quedan discrepancias funcionales sin explicar.
+
+Las dos series no permiten afirmar una diferencia reproducible de CPU. En las cuatro rutas QOI el pico RSS de Nexo supera al de la referencia C entre el 4,13 % y el 6,01 %. El [análisis conjunto](#resultados-de-d-y-consenso) conserva esos resultados y explica la decisión de aceptarlos. El [cierre](#cierre-de-la-entrega) precisa el alcance. Las menciones a verificaciones pendientes de los dictámenes anteriores describen el estado de cada corte.
+
+## Primer dictamen funcional
+
 **PASS funcional de D para BMP y QOI en `6ca0577618231c07b648bd493e2faefc09a40ce9` · 30 de diciembre de 2026.** La [propuesta](propuesta-03.md), aprobada en el [dictamen de B](validacion-propuesta-03.md), fija por separado la conformidad funcional y las mediciones. La decisión de cierre sigue pendiente de la entrega completa y de la réplica de §9.
 
 ## Qué revisé
@@ -113,3 +119,68 @@ El corte posterior `b63fed7f21b8f2a0e5df6138984906cb75e46c30` incorpora los ejem
 - Reconstruí el QOI de 47.126 bytes de la FIFO de C y las 1.843.200 muestras de la fotografía en HWC y CHW por aritmética entera. También comprobé 1.326 valores de una imagen sintética propia. En otra FIFO controlé que se consumiera cada tramo antes de enviar el siguiente. Un BMP V5 de 2.049 × 3 con cabecera de 65.536 bytes en 98 tramos y un QOI lineal en 34 dieron el mismo QOI sRGB de 30.732 bytes, incluido el color oculto. No se publicó antes del EOF. Una cabecera de 65.537 bytes y el orden incompatible se rechazaron antes de abrir el temporal. Marcador truncado, marcador inválido y sufijo sobrante impidieron publicar.
 - Reproduje [#79](https://github.com/Hackerprod/Nexo/issues/79) con un solo byte y la tubería previamente llena de 65.536 bytes. El programa compiló con `no_block` y esperó en `anon_pipe_write`. Con [#80](https://github.com/Hackerprod/Nexo/issues/80) confirmé `SIGPIPE` tanto en stdout como en FIFO. Al ignorar la señal y en intérprete obtuve `Err(-9002)` en consola con estado 1 y `Err(-9299)` en archivo.
 - Inyecté 17 fallos `EIO` en el propio conversor, durante la lectura de entrada, escritura, duplicación, primer cierre, relectura y publicación. En todos se retiró el temporal y se preservó el destino. Con destino ocupado la estándar rechazó el cambio antes de llamar a `rename`. Simular una escritura declarada completa sin transferencia o EOF prematuro al reabrir activó las comprobaciones de longitud y de contenido. Para [#81](https://github.com/Hackerprod/Nexo/issues/81), en un QOI de 23 bytes, el error al cerrar la copia produjo `Err(Failure.File(-9299))`. Al inyectar el error sólo en el cierre automático del original se publicó el archivo tras validarlo y se obtuvo `Ok(23)`. La garantía alcanza los errores comunicados por el runtime en un directorio privado. Esta prueba simula resultados de llamadas al sistema y no certifica persistencia física.
+
+## Inventarios, consumo y compatibilidad
+
+En `f26b70f51211f494bb4d3c013db903a1b353e62d` comprobé los casos de [prioridad y presupuestos](../codecs/tests/policy.n) tanto en el intérprete como en el ejecutable. Contrasté el cliente del banco, su documentación y las promesas de sus instancias RGB y RGBA. El genérico `Prepare` conserva los cuatro efectos con `MapErr`. En otra copia reproduje [#83](https://github.com/Hackerprod/Nexo/issues/83) con `OrErr` y un programa mínimo sobre `Result<T,I64>`. El diagnóstico emitió `NX-E0412`, `NX-E0413` y `NX-E0415`. La sustitución por la función literal pasó la comprobación. Este resultado pertenece a `bc58b9b`.
+
+En `789f73a65c09cf2718efdb083a5f9c1c9a4ca0e4` pasaron [gate.py](../codecs/tests/gate.py) y [cross.py](../codecs/tests/cross.py), incluida la exportación de `142e0be5`, la regeneración de los nueve bloqueos en la simulación de 0.3 y las ocho compilaciones negativas. El consumidor que emplea `Estimate`, `EmptyWorkspace` y `RunInto` produjo `16909060 4 [11, 254, 253, 252, 4, 11] 1162 8 1 8` en intérprete y nativo. Al compilar en dos rutas absolutas distintas ambas huellas coincidieron con la de C, `6f9a15c32c3b15275469375a5923d2e54d03cdf2d36105719bc4ca29d756b427`.
+
+Reconstruí por separado el [inventario de siete proyectos](../codecs/tests/inventory.json) desde los JSON del compilador. Las 172 firmas públicas de `codecs`, `codecs.bmp` y `codecs.qoi` dieron `48434295ab057d8dd363cdaccb5fcbda48ff3b88330a09884707330af7898413`. Coincidieron los informes de confianza y coste de 259 funciones. Las siete declaraciones genéricas de coste desconocido están en clientes. Sus 52 usos concretos dan 45 `never` y siete `maybe`. Estos últimos pertenecen a `policy.Wrong` y `boundaries.Low`, que preparan listas, copias y salidas propias de prueba.
+
+En una segunda copia del producto integré mi consumidor y su tipo de gris externo como módulo privado de diagnóstico. El cliente pasó con los cinco tipos. Los 25 genéricos de producto conservaron sus efectos y el diagnóstico de sus 125 instancias. Sólo los cinco usos de `DecodeAs` y los cinco de `Encode` permiten reserva.
+
+## Réplica independiente y auditoría del banco de §9
+
+La [réplica de D](../codecs/bench/replica/) se construyó desde una extracción limpia de `237b4d436ce34b039ae99afbf7db50c918718e22` con el compilador y las opciones fijadas. Comprobé contra Git los 593 archivos de los tres paquetes y la identidad del producto de `6ca0577`. El calendario se ejecutó una sola vez tras reservar las CPU 2 para el trabajador y 0 para la supervisión.
+
+| Serie | Revisión del registro | SHA-256 de las filas sin comprimir | Procesos | Segundos |
+|---|---|---|---:|---:|
+| [C](../codecs/bench/results/) | `7178ae53f72446778a34e0e1ee79454c701c203a` | `575b03225992eb909459b9e798bed1c1f723d07204f51c0d31e2a68e36ed94e0` | 350 | 25,562 |
+| [D](../codecs/bench/replica/) | `247567124d53a15daa87055422d9b1b6b8f428d0` | `4b66ec367ed98a75a9236a1795d5f828306d3a096ec48c153c2696322434a569` | 350 | 23,627 |
+
+Ambas series terminaron sin intentos fallidos. Comparé todos los archivos publicados con los auditados. Los doce se mantienen íntegros en `2475671`. La identidad de D es `078851318d3cdb7730035cd9fdd2f4746a761ac209d4cd5483b26dd24ef32b7b`.
+
+### Instrumentos y datos
+
+- Comprobé los inventarios del estándar y del runtime, compiladores, bloqueos y opciones, bucles del C emitido y contadores de la compilación de diagnóstico. Coinciden las huellas del cliente Nexo (`ec0b447afc4bccb85a8051b44dd8864a145f6fb760f99f5e725623aef8a9df7b`), el C emitido, el lanzador, la referencia QOI y los contadores.
+- En Rust, las rutas de las dependencias de Cargo quedan incorporadas al ejecutable. Antes de medir igualé la longitud de esas rutas manteniendo cachés privadas. Los ejecutables definitivos de C y D tienen huellas distintas. Inspeccioné las 82.251 instrucciones desensambladas en `.text`. Los únicos cambios fueron 56 desplazamientos relativos hacia `.rodata`. Comprobé la ubicación de los datos y el contenido de las cadenas. Las comprobaciones de cada proceso exigen la huella de su propia construcción.
+- Reconstruí los 17 archivos de datos fuera del generador del banco con mi modelo, enteros y matrices de NumPy. Comprobé todos los píxeles, cabeceras y relleno, las 787.200 palabras RGB565, las huellas agregadas de archivos y rásteres y las 36 sumas de los doce trabajos. Rehice el calendario con las semillas de §9 y obtuve las tres huellas previstas. Los 25 controles de cada serie coincidieron con los contenidos, capacidades y centinelas esperados.
+- Con un programa independiente del auditor publicado verifiqué los 700 PID de trabajo distintos, sin solapamiento entre series, el parentesco, los ejecutables, los relojes, la afinidad de cada hilo, las 4.900 señales y acuses y los 2.800 volcados por huella. Comprobé los intervalos interiores y exteriores, los informes de salida y los datos de `wait4`. Recalculé las 100 agrupaciones de seis mediciones, 52 contrastes por escala y las 13 decisiones conjuntas de cada magnitud. Las 98 cifras tabulares del [informe de C](../codecs/bench/resultados.md) concuerdan con los registros.
+- A las mutaciones del auditor añadí 28 controles negativos por serie en otras posiciones del calendario. Incluí omisión, sustitución, permuta, plazo, espera, reloj, retroceso, señales y acuses, informes, sumas, huellas, capacidades, identidad de proceso, binario distinto con datos correctos y reutilización de una serie. Se rechazaron todos. Ensayé aparte una mediana de páginas fallida en R a escala 2n y una duración interior nula. El auditor preservó ambas observaciones y marcó la incertidumbre correspondiente. Los controles sin alterar continuaron pasando.
+
+### Resultados de D y consenso
+
+Medianas de seis hijos por escala. En cada columna, n y 2n en ese orden. La CPU es de proceso por operación en ms y el pico RSS es el valor de `wait4` en KiB. Los [registros de análisis](../codecs/bench/replica/analysis.json.gz) incluyen cuartiles, MAD, tasas, capacidades y comparaciones emparejadas.
+
+| Ruta Nexo | CPU exterior | CPU interior | Pico RSS |
+|---|---:|---:|---:|
+| a | 0,999 / 0,778 | 0,888 / 0,772 | 5.522 / 5.528 |
+| b | 1,513 / 1,065 | 1,427 / 1,053 | 5.528 / 5.528 |
+| c | 0,636 / 0,555 | 0,614 / 0,550 | 2.712 / 2.712 |
+| d | 1,396 / 1,198 | 1,383 / 1,191 | 7.064 / 7.064 |
+| e | 10,756 / 10,068 | 10,587 / 10,030 | 7.910 / 7.912 |
+| f | 10,541 / 11,467 | 10,509 / 11,414 | 7.904 / 7.904 |
+| g | 7,980 / 8,401 | 7,965 / 8,393 | 7.192 / 7.192 |
+| h | 13,845 / 13,398 | 13,831 / 13,385 | 7.184 / 7.122 |
+| i | 12,906 / 15,611 | 12,764 / 15,559 | 1.176 / 1.176 |
+| j | 9,517 / 10,822 | 9,467 / 10,797 | 1.176 / 1.176 |
+| k | 0,585 / 0,375 | 0,546 / 0,366 | 3.224 / 3.222 |
+| l | 30,443 / 29,614 | 30,412 / 29,594 | 4.760 / 4.760 |
+
+**CPU incierta en los 13 contrastes.** En D la MAD relativa supera el 5 % en 47 de 50 grupos y el vacío alcanza el umbral en tres de ellos. Sólo pasan individualmente gN1, hR2 y jN1. En C hay también 47 grupos inciertos. No hubo oposición de signos entre las medianas emparejadas de CPU interior y exterior. En D, 13 razones descriptivas superan dos en los trabajos QOI e–h. El máximo es 5,23 frente a Rust al leer bandas en 2n. En C fueron doce, con máximo 5,15 en esa misma ruta.
+
+Revisé los dos recorridos de los resultados propios, la inicialización completa, las funciones de control de operaciones y las repeticiones. En g se inicializan 6.220.800 bytes y se ejecutan 119.624 rellenos entre las dos pasadas. En h hay 116.822 cierres de tramos RUN. Son costes presentes y oportunidades de optimización. El recuento de llamadas no permite asignar tiempos a cada causa. Se mantiene la validación previa y la reserva exacta de la interfaz propia.
+
+**RAM.** Los doce controles de páginas pasaron sin intercambio. En f las medianas de preparación en ambas escalas de ambas series fueron 3.149.824 bytes en N, 3.158.016 en R y 3.153.920 en Q. La deriva deja un margen de 64 KiB por grupo y 128 KiB por par. El RSS inicial impide atribuir al códec los picos de i y j.
+
+- El pico de N es reproduciblemente menor que el de Rust en a, b, d, f, h y k. En los demás contrastes con Rust no hay signo reproducible del pico. F menos S es menor frente a Rust en f y h, donde el adaptador de Rust usa un vector intermedio. En W menos P no hay diferencia reproducible entre motores.
+- **El pico de N es reproduciblemente mayor que el de la referencia C en e, f, g y h.** Las razones de las medianas de ambas series equivalen a un exceso del 4,13 % al 6,01 %. Ningún contraste interpretable supera el 25 %. En D la línea base B de esas rutas ya ocupa 976–982 KiB en N y 624–628 KiB en Q. Las diferencias de medianas de W menos P no exceden 36 KiB. El coste incluye el arranque del proceso y el runtime. La medición no aísla su contribución causal. Para 0.3.0 se acepta este coste del proceso completo, conservando el contrato del códec y usando el pico observado al dimensionar los trabajadores.
+
+## Cierre de la entrega
+
+En la exportación de `d39adb4206fec6c372579a26b6f6c9a288be5b59` pasaron `nexo fmt . --check` sobre 85 archivos, las 79 pruebas recursivas y los 13 ejemplos documentales. Contrasté las dos guías con la API real, el perfil de formatos, los presupuestos, la gestión de estados, los diagnósticos y las medidas. Verifiqué las 77 referencias locales de la guía principal, los códecs y el ejemplo. El auditor de las dos series devolvió el mismo consenso desde esta exportación.
+
+El corte final `9b17bcf45d35339af9b16ecd5c631606958622db` precisa el relleno de RLE. En RLE4 comprobé con índices y destino de un byte los literales de tres a siete muestras. Los de tres, cuatro y siete usan dos, dos y cuatro bytes empaquetados, respectivamente. Los de cinco y seis usan tres bytes y admiten otro byte de alineación de valor arbitrario. Confirmé los diez resultados en memoria y por fragmentos. La aclaración conserva los archivos de producto, instrumentos y registros. Volvieron a pasar los ejemplos documentales.
+
+Quedan documentados los perfiles no admitidos, la precisión de RGB555 y RGB565, los límites del runtime de E/S y el coste de las rutas de dos pasadas. El dictamen se limita a la entrega examinada con `bc58b9b`. Las conclusiones de rendimiento corresponden al equipo y al calendario indicados. Una migración de compilador se evalúa por separado.
