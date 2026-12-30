@@ -1,0 +1,30 @@
+// Comparación directa del validador en copias. Se invoca desde el mismo cliente de 8.192 textos.
+fn CheckNames(n: view I64) -> Result<(), Error> {
+    var fields: List<Field> = [];
+    var indices: List<I64> = [];
+    for i in 0..<n {
+        edit fields.Push(Field("texto_á_{i}", Kind.Text, false));
+        edit indices.Push(n - i - 1);
+    }
+    let duplicate = Error(Code.DuplicateColumn, "Nombre de columna repetido.", None, None, None, None, None, None);
+    for step in 0..<3 {
+        if step == 1 {
+            indices[n - 1] = indices[0];
+        }
+        if step == 2 {
+            fields[n - 1] = fields[0];
+        }
+        var seen: Array<I64, length: 8> = [0, 0, 0, 0, 0, 0, 0, 0];
+        match engine.plan.Counted(fields, indices, edit seen) {
+            Ok(_) => {
+                AssertEq(step, 0);
+            },
+            Err(e) => {
+                test.Check(step != 0);
+                AssertEq(e, duplicate);
+            }
+        }
+        Print(seen);
+    }
+    return Ok(());
+}
