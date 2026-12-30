@@ -1,0 +1,214 @@
+{
+  "checks": [
+    {
+      "command": [
+        "sha256sum",
+        "--check",
+        "--quiet",
+        "SHA256SUMS"
+      ],
+      "cwd": "migration",
+      "status": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    {
+      "command": [
+        "sha256sum",
+        "--check",
+        "--quiet",
+        "SHA256SUMS"
+      ],
+      "cwd": "diagnostico",
+      "status": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "bench/test_verify_migration.py",
+        "bench/migration/results-c",
+        "--owner",
+        "C"
+      ],
+      "status": 0,
+      "stderr": "",
+      "stdout": "27 alteraciones rechazadas y copia restaurada\nrevisión, banco, fuente, binario, entrada, salida, límite, duración mínima, semilla, control negativo, paso, huella, acumulador, ronda, tiempo, operaciones, RSS, control, aperturas, orden, ausente, duplicado, hijo, réplica, summary.tsv, ratios.tsv, growth.tsv\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "bench/verify_migration.py",
+        "bench/migration/results-c",
+        "--owner",
+        "C"
+      ],
+      "status": 1,
+      "stderr": "FAIL por exceso de tiempo repetido\n",
+      "stdout": "{\n  \"owner\": \"C\",\n  \"bank\": \"a82de5757f9f34ff0c2bda4d2373d3a22c5645d4\",\n  \"samples\": 4140,\n  \"repeated\": 936,\n  \"first_time\": 7,\n  \"first_rss\": 18,\n  \"repeats\": 21,\n  \"blocks\": [\n    [\n      \"inicio.D-create\",\n      \"classic\",\n      \"A\",\n      \"checked\",\n      \"A\"\n    ],\n    [\n      \"inicio.D-empty\",\n      \"classic\",\n      \"B\",\n      \"checked\",\n      \"B\"\n    ],\n    [\n      \"inicio.S-create\",\n      \"classic\",\n      \"A\",\n      \"checked\",\n      \"A\"\n    ],\n    [\n      \"inicio.S-create\",\n      \"classic\",\n      \"B\",\n      \"checked\",\n      \"B\"\n    ]\n  ],\n  \"persistent_rss\": [\n    [\n      \"flujo4.c.gzip.L.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ],\n    [\n      \"flujo64.c.gzip.L.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ],\n    [\n      \"flujo64.c.zlib.P.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ],\n    [\n      \"memoria.c.raw.P.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ],\n    [\n      \"memoria.c.raw.Z.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ],\n    [\n      \"mensajes.c.raw.m1.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ],\n    [\n      \"mensajes.c.raw.m32767.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ],\n    [\n      \"mensajes.c.raw.m32768.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ],\n    [\n      \"mensajes.c.raw.m32769.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ],\n    [\n      \"ram.c.gzip.Z8.-.nexo.1\",\n      \"main\",\n      \"A\",\n      \"main\",\n      \"B\"\n    ]\n  ]\n}\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "bench/diagnostico/counts.py",
+        "bench/diagnostico/results-c/counts"
+      ],
+      "status": 0,
+      "stderr": "",
+      "stdout": "24 controles de trabajadores sin reloj y cuatro ejecuciones del mínimo\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "bench/diagnostico/pages.py",
+        "bench/diagnostico/results-c/pages"
+      ],
+      "status": 0,
+      "stderr": "",
+      "stdout": "66 capturas con estado Fast vivo y contenido completo verificado\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "bench/diagnostico/pages.py",
+        "bench/diagnostico/results-c/flow"
+      ],
+      "status": 0,
+      "stderr": "",
+      "stdout": "10 avances completos de flujo sin archivo ni tiempos publicados\n"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "bench/diagnostico/layout.py",
+        "bench/diagnostico/results-c/layout.json"
+      ],
+      "status": 0,
+      "stderr": "",
+      "stdout": "Doce cuerpos idénticos, control diferente y aristas de ambos binarios\n"
+    }
+  ],
+  "commit": "eac86ce638547c506bbd1c55633185b41cb501ab",
+  "manifests": {
+    "diagnostico": "c16153cafe5dcb7ad70a9990c8d3461904ad6251e52b3168f733c7bdee3a20b1",
+    "migration": "6f3e678270fe6860e8dd876ffb66276d010e9a13d4080e79be966db820f3ae5c"
+  },
+  "verdict": {
+    "bank": "a82de5757f9f34ff0c2bda4d2373d3a22c5645d4",
+    "blocks": [
+      [
+        "inicio.D-create",
+        "classic",
+        "A",
+        "checked",
+        "A"
+      ],
+      [
+        "inicio.D-empty",
+        "classic",
+        "B",
+        "checked",
+        "B"
+      ],
+      [
+        "inicio.S-create",
+        "classic",
+        "A",
+        "checked",
+        "A"
+      ],
+      [
+        "inicio.S-create",
+        "classic",
+        "B",
+        "checked",
+        "B"
+      ]
+    ],
+    "first_rss": 18,
+    "first_time": 7,
+    "owner": "C",
+    "persistent_rss": [
+      [
+        "flujo4.c.gzip.L.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ],
+      [
+        "flujo64.c.gzip.L.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ],
+      [
+        "flujo64.c.zlib.P.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ],
+      [
+        "memoria.c.raw.P.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ],
+      [
+        "memoria.c.raw.Z.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ],
+      [
+        "mensajes.c.raw.m1.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ],
+      [
+        "mensajes.c.raw.m32767.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ],
+      [
+        "mensajes.c.raw.m32768.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ],
+      [
+        "mensajes.c.raw.m32769.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ],
+      [
+        "ram.c.gzip.Z8.-.nexo.1",
+        "main",
+        "A",
+        "main",
+        "B"
+      ]
+    ],
+    "repeated": 936,
+    "repeats": 21,
+    "samples": 4140
+  }
+}

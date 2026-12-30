@@ -1,0 +1,11 @@
+{
+  "client": "84a1dca797afd942ea712211827ec5e364c68197245010d198d53a95cbc3519f",
+  "command": [
+    "nexo",
+    "check"
+  ],
+  "rc": 1,
+  "reply": "error[NX-E0412]: se promete `no_alloc` y llama a `TryNewDecoder`, que llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que reserva memoria\n  --> main.n:2:15\n  |\n2 | fn Bad() with no_alloc {\n  |               ^^^^^^^^\n  = ayuda: quita `no_alloc`, o evita esa parte\n\n1 error\n",
+  "stderr": "038fa62dfaabe0ec76d408540ec1282513371dde4cdf8d24d96ba1b25d5b7384",
+  "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

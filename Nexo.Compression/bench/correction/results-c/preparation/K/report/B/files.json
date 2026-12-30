@@ -1,0 +1,418 @@
+{
+  "delete-failed": {
+    "engine": "native",
+    "format": "zlib",
+    "inject": [
+      "rename:error=EIO:when=1",
+      "unlink:error=EACCES:when=1"
+    ],
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+    "rc": 1,
+    "stderr": "error: falló la operación de archivo (-9299)\n",
+    "stdout": "",
+    "trace": [
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3<./out.part>",
+      "close(3<./out.part>) = 0",
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0666) = 4<./out.part>",
+      "write(4<./out.part>, \"A\", 1) = 1",
+      "close(4<./out.part>) = 0",
+      "rename(\"./out.part\", \"./out\") = -1 EIO (Input/output error) (INJECTED)",
+      "unlink(\"./out.part\") = -1 EACCES (Permission denied) (INJECTED)"
+    ]
+  },
+  "dst-exists": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": "0b5d015bcb2ae2784f29907188cab201852ac6a0b8b4b97d0a038faf80233693",
+    "part": null,
+    "rc": 1,
+    "stderr": "error: el destino o su temporal ya existen\n",
+    "stdout": ""
+  },
+  "empty": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: códec Kind.Truncated, byte 0, bit 0, miembro 0\n",
+    "stdout": ""
+  },
+  "fifo": {
+    "held": 768,
+    "output": "f3a25aa93aa2fbba28d79260535bbd6a5eb0fc1c24a8b0f04e12b484c1dfe363",
+    "stdout": "bytes=768 crc32=2965430058\n",
+    "unpublished": true
+  },
+  "gzip-extra": {
+    "engine": "native",
+    "format": "gzip",
+    "input": "2b55be0304907940180bca6a9f3760b4ea530c43bc7b2eaba69ce655f1a74b14",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: códec Kind.TrailingData, byte 21, bit 0, miembro 1\n",
+    "stdout": ""
+  },
+  "interp-after-close-1": {
+    "engine": "interp",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rc": 1,
+    "stderr": "close ok\nEIO\nerror: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": ""
+  },
+  "interp-after-close-2": {
+    "engine": "interp",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "close ok\nclose ok\nEIO\nerror: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": ""
+  },
+  "interp-after-close-3": {
+    "engine": "interp",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+    "part": null,
+    "rc": 0,
+    "stderr": "close ok\nclose ok\n",
+    "stdout": "bytes=1 crc32=3554254475\n"
+  },
+  "interp-partial": {
+    "engine": "interp",
+    "format": "zlib",
+    "input": "6236db335f65029981bd3749909dcc33a3c87159cfb10818576bcc3b58275985",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": ""
+  },
+  "interp-valid": {
+    "engine": "interp",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=1 crc32=3554254475\n"
+  },
+  "missing": {
+    "engine": "native",
+    "format": "zlib",
+    "input": null,
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: no existe el archivo o la carpeta: ./data (-9201)\n",
+    "stdout": ""
+  },
+  "multi": {
+    "engine": "native",
+    "format": "gzip",
+    "input": "caa851c932659ba60e9a6c089cf8b361f4b41b3b9128c2a46ae04376658f3498",
+    "output": "58bb119c35513a451d24dc20ef0e9031ec85b35bfc919d263e7e5d9868909cb5",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=2 crc32=2841648573\n"
+  },
+  "multi-broken": {
+    "engine": "native",
+    "format": "gzip",
+    "input": "e489a7a3d7844d7e59e56c41c2f414d5e22631929219b695b0ba2a1553c74d4e",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: códec Kind.Truncated, byte 41, bit 0, miembro 2\n",
+    "stdout": ""
+  },
+  "native-after-close-1": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rc": 1,
+    "stderr": "close ok\nEIO\nerror: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": ""
+  },
+  "native-after-close-2": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "close ok\nclose ok\nEIO\nerror: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": ""
+  },
+  "native-after-close-3": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+    "part": null,
+    "rc": 0,
+    "stderr": "close ok\nclose ok\n",
+    "stdout": "bytes=1 crc32=3554254475\n"
+  },
+  "native-partial": {
+    "engine": "native",
+    "format": "zlib",
+    "inject": [],
+    "input": "6236db335f65029981bd3749909dcc33a3c87159cfb10818576bcc3b58275985",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": "",
+    "trace": [
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3<./out.part>",
+      "close(3<./out.part>) = 0",
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0666) = 4<./out.part>",
+      "write(4<./out.part>, \"ABCD\", 4) = 1",
+      "write(4<./out.part>, \"BCD\", 3) = -1 EFBIG (File too large)",
+      "--- SIGXFSZ {si_signo=SIGXFSZ, si_code=SI_USER, si_pid=251497, si_uid=0} ---",
+      "close(4<./out.part>) = 0",
+      "unlink(\"./out.part\") = 0"
+    ]
+  },
+  "native-valid": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=1 crc32=3554254475\n"
+  },
+  "opening": {
+    "engine": "native",
+    "format": "zlib",
+    "inject": [
+      "openat:error=EACCES:when=1"
+    ],
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: no hay permiso: ./out.part (-9202)\n",
+    "stdout": "",
+    "trace": [
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = -1 EACCES (Permission denied) (INJECTED)"
+    ]
+  },
+  "part-exists": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": "0b5d015bcb2ae2784f29907188cab201852ac6a0b8b4b97d0a038faf80233693",
+    "rc": 1,
+    "stderr": "error: el destino o su temporal ya existen\n",
+    "stdout": ""
+  },
+  "reading": {
+    "engine": "native",
+    "format": "zlib",
+    "inject": [
+      "read:error=EIO:when=1"
+    ],
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: falló la operación de archivo: ./data (-9299)\n",
+    "stdout": "",
+    "trace": [
+      "openat(AT_FDCWD<.>, \"./data\", O_RDONLY|O_CLOEXEC) = 3<./data>",
+      "read(3<./data>, 0x7f4ee001b4d0, 65536) = -1 EIO (Input/output error) (INJECTED)",
+      "close(3<./data>) = 0"
+    ]
+  },
+  "renaming": {
+    "engine": "native",
+    "format": "zlib",
+    "inject": [
+      "rename:error=EIO:when=1"
+    ],
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": "",
+    "trace": [
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3<./out.part>",
+      "close(3<./out.part>) = 0",
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0666) = 4<./out.part>",
+      "write(4<./out.part>, \"A\", 1) = 1",
+      "close(4<./out.part>) = 0",
+      "rename(\"./out.part\", \"./out\") = -1 EIO (Input/output error) (INJECTED)",
+      "unlink(\"./out.part\") = 0"
+    ]
+  },
+  "strace-close-1": {
+    "engine": "native",
+    "format": "zlib",
+    "inject": [
+      "close:error=EIO:when=1"
+    ],
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rc": 1,
+    "stderr": "error: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": "",
+    "trace": [
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3<./out.part>",
+      "close(3<./out.part>) = -1 EIO (Input/output error) (INJECTED)"
+    ]
+  },
+  "strace-close-2": {
+    "engine": "native",
+    "format": "zlib",
+    "inject": [
+      "close:error=EIO:when=2"
+    ],
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": "",
+    "trace": [
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3<./out.part>",
+      "close(3<./out.part>) = 0",
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0666) = 4<./out.part>",
+      "write(4<./out.part>, \"A\", 1) = 1",
+      "close(4<./out.part>) = -1 EIO (Input/output error) (INJECTED)",
+      "unlink(\"./out.part\") = 0"
+    ]
+  },
+  "strace-close-3": {
+    "engine": "native",
+    "format": "zlib",
+    "inject": [
+      "close:error=EIO:when=3"
+    ],
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=1 crc32=3554254475\n",
+    "trace": [
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3<./out.part>",
+      "close(3<./out.part>) = 0",
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0666) = 4<./out.part>",
+      "write(4<./out.part>, \"A\", 1) = 1",
+      "close(4<./out.part>) = 0",
+      "rename(\"./out.part\", \"./out\") = 0"
+    ]
+  },
+  "trailing": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "bd1e1f6a7445356fe0d2a6ac48697da811ca54f579774fff601064b2b07814c6",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: códec Kind.TrailingData, byte 9, bit 0, miembro 0\n",
+    "stdout": ""
+  },
+  "valid-0": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "aca503def43dc086a5aaa5c3d6f86bcbbc2aa6a80007ddea4a81bce2b376fceb",
+    "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=0 crc32=0\n"
+  },
+  "valid-1": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "bfd38e0d4937d7dcdabca6cd1bd39052f1ec3de43a06922920053d44e6234cef",
+    "output": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=1 crc32=3523407757\n"
+  },
+  "valid-202041": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "95d71352d8505394fa48396f1d702ef8126c249ebd7ef95df5c3c00a94e59c84",
+    "output": "2dcc87c5ff25823c7031d8cf483fd3645f102c73bfe7fdf910f0cb7e6b9ae1f2",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=202041 crc32=1231767859\n"
+  },
+  "valid-65535": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "d835e3f59ec3513d897abde71f520ed2f5cbdbeab18a19b22dcd5093425a51fc",
+    "output": "7a6c874ec791429f4ca58d05d1ff23f1bd1e17c299e0f4b58924ddb11a2e157b",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=65535 crc32=404765019\n"
+  },
+  "valid-65536": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "42b0b67c3f5bf97de29a70a7c3873fe522030bcd2b0fcd057d97a5b141067802",
+    "output": "56cfc3ac2f2b3c5a924b0cba753139c6e617156f8ac0cc88fda4bc1893f53cae",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=65536 crc32=3944316022\n"
+  },
+  "valid-65537": {
+    "engine": "native",
+    "format": "zlib",
+    "input": "d3eeade582c3e22b77c5763ec46f1e9f810e937c7b1bf913967162a02bca8fb8",
+    "output": "68c158511fb3f0e7da7f878c4b9c6c19c7d01cfc46beaf83ac70ecdb9745a236",
+    "part": null,
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bytes=65537 crc32=1804542712\n"
+  },
+  "writing": {
+    "engine": "native",
+    "format": "zlib",
+    "inject": [
+      "write:error=EIO:when=1"
+    ],
+    "input": "8a06b797143d8ba6645c06db362c5b2f9213437c262ad27b62d0bad18fe63d71",
+    "output": null,
+    "part": null,
+    "rc": 1,
+    "stderr": "error: falló la operación de archivo: ./out.part (-9299)\n",
+    "stdout": "",
+    "trace": [
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3<./out.part>",
+      "close(3<./out.part>) = 0",
+      "openat(AT_FDCWD<.>, \"./out.part\", O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0666) = 4<./out.part>",
+      "write(4<./out.part>, \"A\", 1) = -1 EIO (Input/output error) (INJECTED)",
+      "close(4<./out.part>) = 0",
+      "unlink(\"./out.part\") = 0"
+    ]
+  }
+}

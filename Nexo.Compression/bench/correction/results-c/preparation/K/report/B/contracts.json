@@ -1,0 +1,6397 @@
+{
+  "Adler32": {
+    "new": "pub fn Adler32(input: view Slice<U8>, previous: view U32 = 1) -> U32 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Adler32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Adler32(input: view Slice<U8>, previous: view U32 = 1) -> U32 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Adler32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "Crc32": {
+    "new": "pub fn Crc32(input: view Slice<U8>, previous: view U32 = 0) -> U32 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Crc32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Crc32(input: view Slice<U8>, previous: view U32 = 0) -> U32 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Crc32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "Decode": {
+    "new": "pub fn Decode(format: view Format, input: view Slice<U8>, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewDecoder",
+            "NewReader",
+            "NewRaw",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewDecoder`, que llama a `NewReader`, que llama a `NewRaw`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "List<U8>.Append"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "Decode",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Decode(format: view Format, input: view Slice<U8>, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewDecoder",
+            "NewReader",
+            "NewRaw",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewDecoder`, que llama a `NewReader`, que llama a `NewRaw`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "List<U8>.Append"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "Decode",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "Decoder.Advance": {
+    "new": "fn Advance(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Decoder.Advance",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Advance(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Decoder.Advance",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "Decoder.Feed": {
+    "new": "pub fn Feed(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Decoder.Feed",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Feed(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Decoder.Feed",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "Decoder.Finish": {
+    "new": "pub fn Finish(self: edit, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Decoder.Finish",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Finish(self: edit, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Decoder.Finish",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "DefaultLimits": {
+    "new": "pub fn DefaultLimits() -> Limits with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "DefaultLimits",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn DefaultLimits() -> Limits with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "DefaultLimits",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "Encode": {
+    "new": "pub fn Encode(format: view Format, input: view Slice<U8>, strategy: view Strategy, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewEncoder",
+            "NewWriter",
+            "NewBlock",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewEncoder`, que llama a `NewWriter`, que llama a `NewBlock`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "List<U8>.Append"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "Encode",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Encode(format: view Format, input: view Slice<U8>, strategy: view Strategy, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewEncoder",
+            "NewWriter",
+            "NewBlock",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewEncoder`, que llama a `NewWriter`, que llama a `NewBlock`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "List<U8>.Append"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "Encode",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "EncodedBound": {
+    "new": "pub fn EncodedBound(format: view Format, n: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "EncodedBound",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn EncodedBound(format: view Format, n: view I64) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "EncodedBound",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "Encoder.Advance": {
+    "new": "fn Advance(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Encoder.Advance",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Advance(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Encoder.Advance",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "Encoder.Feed": {
+    "new": "pub fn Feed(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Encoder.Feed",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Feed(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Encoder.Feed",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "Encoder.Finish": {
+    "new": "pub fn Finish(self: edit, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Encoder.Finish",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Finish(self: edit, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "Encoder.Finish",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "NewDecoder": {
+    "new": "pub fn NewDecoder(format: view Format, mode: view Mode, limits: view Limits) -> Result<Decoder, Error> with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewReader",
+            "NewRaw",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewReader`, que llama a `NewRaw`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "NewDecoder",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn NewDecoder(format: view Format, mode: view Mode, limits: view Limits) -> Result<Decoder, Error> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewReader",
+            "NewRaw",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewReader`, que llama a `NewRaw`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "NewDecoder",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "NewEncoder": {
+    "new": "pub fn NewEncoder(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Encoder, Error> with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewWriter",
+            "NewBlock",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewWriter`, que llama a `NewBlock`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "NewEncoder",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn NewEncoder(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Encoder, Error> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewWriter",
+            "NewBlock",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewWriter`, que llama a `NewBlock`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "NewEncoder",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "TestReaderStorage": {
+    "new": "fn TestReaderStorage() -> Result<(), Error>",
+    "new_cost": {
+      "allocates": "always",
+      "allocations": [
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [
+            "NewDecoder",
+            "NewReader",
+            "NewRaw",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewDecoder`, que llama a `NewReader`, que llama a `NewRaw`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "TestReaderStorage",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn TestReaderStorage() -> Result<(), Error>",
+    "old_cost": {
+      "allocates": "always",
+      "allocations": [
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [
+            "NewDecoder",
+            "NewReader",
+            "NewRaw",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewDecoder`, que llama a `NewReader`, que llama a `NewRaw`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "TestReaderStorage",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "TestWriterStorage": {
+    "new": "fn TestWriterStorage() -> Result<(), Error>",
+    "new_cost": {
+      "allocates": "always",
+      "allocations": [
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [
+            "NewEncoder",
+            "NewWriter",
+            "NewBlock",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewEncoder`, que llama a `NewWriter`, que llama a `NewBlock`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "TestWriterStorage",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn TestWriterStorage() -> Result<(), Error>",
+    "old_cost": {
+      "allocates": "always",
+      "allocations": [
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [
+            "NewEncoder",
+            "NewWriter",
+            "NewBlock",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `NewEncoder`, que llama a `NewWriter`, que llama a `NewBlock`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "compression.n",
+          "kind": "new_list",
+          "message": "crea una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "verified",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "TestWriterStorage",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "TryNewDecoder": {
+    "new": "pub fn TryNewDecoder(format: view Format, mode: view Mode, limits: view Limits) -> Result<Decoder, InitError> with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<I64>",
+            "List<I64>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<I64>`, que llama a `List<I64>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<I64>",
+            "List<I64>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<I64>`, que llama a `List<I64>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<I64>",
+            "List<I64>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<I64>`, que llama a `List<I64>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "TryNewDecoder",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn TryNewDecoder(format: view Format, mode: view Mode, limits: view Limits) -> Result<Decoder, InitError> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryNewReader",
+            "TryNewRaw",
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryNewReader`, que llama a `TryNewRaw`, que llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "TryNewDecoder",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "direct-reserves"
+  },
+  "TryNewEncoder": {
+    "new": "pub fn TryNewEncoder(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Encoder, InitError> with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<U32>",
+            "List<U32>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U32>`, que llama a `List<U32>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<I64>",
+            "List<I64>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<I64>`, que llama a `List<I64>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "TryNewEncoder",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn TryNewEncoder(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Encoder, InitError> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryNewWriter",
+            "TryNewBlock",
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "compression.n",
+          "kind": "grow_list",
+          "message": "llama a `TryNewWriter`, que llama a `TryNewBlock`, que llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "compression.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "TryNewEncoder",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "direct-reserves"
+  },
+  "binary.Check": {
+    "new": "fn Check(length: view I64, at: view I64, width: view I64) -> Result<(), Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.Check",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Check(length: view I64, at: view I64, width: view I64) -> Result<(), Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.Check",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "binary.ReadBigU16": {
+    "new": "pub fn ReadBigU16(src: view Slice<U8>, at: view I64) -> Result<U16, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.ReadBigU16",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn ReadBigU16(src: view Slice<U8>, at: view I64) -> Result<U16, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.ReadBigU16",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "binary.ReadBigU32": {
+    "new": "pub fn ReadBigU32(src: view Slice<U8>, at: view I64) -> Result<U32, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.ReadBigU32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn ReadBigU32(src: view Slice<U8>, at: view I64) -> Result<U32, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.ReadBigU32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "binary.ReadLittleU16": {
+    "new": "pub fn ReadLittleU16(src: view Slice<U8>, at: view I64) -> Result<U16, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.ReadLittleU16",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn ReadLittleU16(src: view Slice<U8>, at: view I64) -> Result<U16, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.ReadLittleU16",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "binary.ReadLittleU32": {
+    "new": "pub fn ReadLittleU32(src: view Slice<U8>, at: view I64) -> Result<U32, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.ReadLittleU32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn ReadLittleU32(src: view Slice<U8>, at: view I64) -> Result<U32, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.ReadLittleU32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "binary.WriteBigU16": {
+    "new": "pub fn WriteBigU16(dst: edit Slice<U8>, at: view I64, value: view U16) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.WriteBigU16",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn WriteBigU16(dst: edit Slice<U8>, at: view I64, value: view U16) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.WriteBigU16",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "binary.WriteBigU32": {
+    "new": "pub fn WriteBigU32(dst: edit Slice<U8>, at: view I64, value: view U32) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.WriteBigU32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn WriteBigU32(dst: edit Slice<U8>, at: view I64, value: view U32) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.WriteBigU32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "binary.WriteLittleU16": {
+    "new": "pub fn WriteLittleU16(dst: edit Slice<U8>, at: view I64, value: view U16) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.WriteLittleU16",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn WriteLittleU16(dst: edit Slice<U8>, at: view I64, value: view U16) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.WriteLittleU16",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "binary.WriteLittleU32": {
+    "new": "pub fn WriteLittleU32(dst: edit Slice<U8>, at: view I64, value: view U32) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.WriteLittleU32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn WriteLittleU32(dst: edit Slice<U8>, at: view I64, value: view U32) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "binary.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "binary.WriteLittleU32",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.AdvanceSize": {
+    "new": "pub fn AdvanceSize(size: view U32, count: view I64) -> U32 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.AdvanceSize",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn AdvanceSize(size: view U32, count: view I64) -> U32 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.AdvanceSize",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.CopyBytes": {
+    "new": "pub fn CopyBytes(src: view Slice<U8>, dst: edit Slice<U8>) with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.CopyBytes",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn CopyBytes(src: view Slice<U8>, dst: edit Slice<U8>) with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.CopyBytes",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.Crc": {
+    "new": "pub fn Crc(input: view Slice<U8>, previous: view U32) -> U32 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.Crc",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Crc(input: view Slice<U8>, previous: view U32) -> U32 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.Crc",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.MakeCrc": {
+    "new": "fn MakeCrc() -> List<U32>",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<U32>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "List<U32>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.MakeCrc",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn MakeCrc() -> List<U32>",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<U32>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "List<U32>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.MakeCrc",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.Min": {
+    "new": "pub fn Min(a: view I64, b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.Min",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Min(a: view I64, b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.Min",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.Problem": {
+    "new": "pub fn Problem(kind: view Kind) -> Error with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.Problem",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Problem(kind: view Kind) -> Error with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.Problem",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.TestIsize": {
+    "new": "fn TestIsize()",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.TestIsize",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn TestIsize()",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.TestIsize",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.TryFill": {
+    "new": "pub fn TryFill<T: Copy>(value: view T, count: view I64) -> Result<List<T>, InitError> from(value) with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<T>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine.n",
+          "kind": "grow_list",
+          "message": "llama a `List<T>.TryReserve`, que puede ampliar una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [
+            "List<T>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine.n",
+          "kind": "grow_list",
+          "message": "llama a `List<T>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [],
+          "certainty": "unknown",
+          "file": "engine.n",
+          "kind": "depends_on_type",
+          "message": "copia un `T`, que puede reservar memoria; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "unknown",
+      "file": "engine.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.TryFill",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": [
+        {
+          "allocates": "maybe",
+          "types": "I64"
+        },
+        {
+          "allocates": "maybe",
+          "types": "U32"
+        },
+        {
+          "allocates": "maybe",
+          "types": "U8"
+        }
+      ]
+    },
+    "old": "pub fn TryFill<T: Copy>(value: view T, count: view I64) -> Result<List<T>, InitError> from(value) with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<T>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine.n",
+          "kind": "grow_list",
+          "message": "llama a `List<T>.TryReserve`, que puede ampliar una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [
+            "List<T>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine.n",
+          "kind": "grow_list",
+          "message": "llama a `List<T>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [],
+          "certainty": "unknown",
+          "file": "engine.n",
+          "kind": "depends_on_type",
+          "message": "copia un `T`, que puede reservar memoria; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "unknown",
+      "file": "engine.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.TryFill",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": [
+        {
+          "allocates": "maybe",
+          "types": "I64"
+        },
+        {
+          "allocates": "maybe",
+          "types": "U32"
+        },
+        {
+          "allocates": "maybe",
+          "types": "U8"
+        }
+      ]
+    },
+    "status": "unchanged"
+  },
+  "engine.Validate": {
+    "new": "pub fn Validate(limits: view Limits) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.Validate",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Validate(limits: view Limits) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.Validate",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.bits.Cursor.Align": {
+    "new": "pub fn Align(self: edit) with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.Align",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Align(self: edit) with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.Align",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.bits.Cursor.Failure": {
+    "new": "pub fn Failure(self: view, kind: view Kind) -> Error with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.Failure",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Failure(self: view, kind: view Kind) -> Error with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.Failure",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.bits.Cursor.More": {
+    "new": "pub fn More(self: edit, src: view Slice<U8>, at: edit I64) -> Bool with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.More",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn More(self: edit, src: view Slice<U8>, at: edit I64) -> Bool with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.More",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.bits.Cursor.Read": {
+    "new": "pub fn Read(self: edit, src: view Slice<U8>, at: edit I64, width: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.Read",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Read(self: edit, src: view Slice<U8>, at: edit I64, width: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.Read",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.bits.Cursor.Skip": {
+    "new": "pub fn Skip(self: edit, width: view I64) with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.Skip",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Skip(self: edit, width: view I64) with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Cursor.Skip",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.bits.Reverse": {
+    "new": "pub fn Reverse(value: view I64, width: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Reverse",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Reverse(value: view I64, width: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/bits.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.bits.Reverse",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.Distance": {
+    "new": "pub fn Distance(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.Distance",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Distance(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.Distance",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.DistanceBits": {
+    "new": "pub fn DistanceBits(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.DistanceBits",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn DistanceBits(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.DistanceBits",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.DistanceCode": {
+    "new": "pub fn DistanceCode(distance: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.DistanceCode",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn DistanceCode(distance: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.DistanceCode",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.FixedBits": {
+    "new": "pub fn FixedBits(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.FixedBits",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn FixedBits(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.FixedBits",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.FixedCode": {
+    "new": "pub fn FixedCode(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.FixedCode",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn FixedCode(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.FixedCode",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.Length": {
+    "new": "pub fn Length(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.Length",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Length(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.Length",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.LengthBits": {
+    "new": "pub fn LengthBits(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.LengthBits",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn LengthBits(code: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.LengthBits",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.LengthCode": {
+    "new": "pub fn LengthCode(size: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.LengthCode",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn LengthCode(size: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.LengthCode",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.LengthTable": {
+    "new": "fn LengthTable() -> List<I64>",
+    "new_cost": {
+      "allocates": "always",
+      "allocations": [
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "engine/codes.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [
+            "List<I64>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine/codes.n",
+          "kind": "grow_list",
+          "message": "llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.codes.LengthTable",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn LengthTable() -> List<I64>",
+    "old_cost": {
+      "allocates": "always",
+      "allocations": [
+        {
+          "calls": [],
+          "certainty": "verified",
+          "file": "engine/codes.n",
+          "kind": "new_list",
+          "message": "crea una lista",
+          "origin": null,
+          "repeats": false
+        },
+        {
+          "calls": [
+            "List<I64>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine/codes.n",
+          "kind": "grow_list",
+          "message": "llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.codes.LengthTable",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.codes.TestInverseCodes": {
+    "new": "fn TestInverseCodes()",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.TestInverseCodes",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn TestInverseCodes()",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/codes.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.codes.TestInverseCodes",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.dynamic.InitTables": {
+    "new": "pub fn InitTables(literals: move huffman.Tree, distances: move huffman.Tree, auxiliary: move huffman.Tree, lengths: move Bytes) -> Tables with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/dynamic.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.dynamic.InitTables",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "fn InitTables(literals: move huffman.Tree, distances: move huffman.Tree, auxiliary: move huffman.Tree, lengths: move Bytes) -> Tables with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/dynamic.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.dynamic.InitTables",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "visible-in-engine"
+  },
+  "engine.dynamic.NewTables": {
+    "new": "pub fn NewTables() -> Tables with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewTree",
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `NewTree`, que llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "NewTree",
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `NewTree`, que llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "NewTree",
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `NewTree`, que llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/dynamic.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.dynamic.NewTables",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn NewTables() -> Tables with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewTree",
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `NewTree`, que llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "NewTree",
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `NewTree`, que llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "NewTree",
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `NewTree`, que llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/dynamic.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.dynamic.NewTables",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.dynamic.Tables.Build": {
+    "new": "pub fn Build(self: edit, cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> Result<Bool, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/dynamic.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.dynamic.Tables.Build",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Build(self: edit, cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> Result<Bool, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/dynamic.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.dynamic.Tables.Build",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.dynamic.Tables.Payload": {
+    "new": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/dynamic.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.dynamic.Tables.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/dynamic.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.dynamic.Tables.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.dynamic.TryNewTables": {
+    "new": null,
+    "new_cost": null,
+    "old": "pub fn TryNewTables() -> Result<Tables, InitError> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryNewTree",
+            "TryFill<I64>",
+            "List<I64>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `TryNewTree`, que llama a `TryFill<I64>`, que llama a `List<I64>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryNewTree",
+            "TryFill<I64>",
+            "List<I64>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `TryNewTree`, que llama a `TryFill<I64>`, que llama a `List<I64>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryNewTree",
+            "TryFill<I64>",
+            "List<I64>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `TryNewTree`, que llama a `TryFill<I64>`, que llama a `List<I64>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/dynamic.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/dynamic.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.dynamic.TryNewTables",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "removed"
+  },
+  "engine.emit.DistanceWords": {
+    "new": "fn DistanceWords() -> List<U32>",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<U32>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine/emit.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.emit.DistanceWords",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn DistanceWords() -> List<U32>",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<U32>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine/emit.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.emit.DistanceWords",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.FixedWords": {
+    "new": "fn FixedWords() -> List<U32>",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<U32>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine/emit.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.emit.FixedWords",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn FixedWords() -> List<U32>",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<U32>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine/emit.n",
+          "kind": "grow_list",
+          "message": "llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.emit.FixedWords",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.InitQueue": {
+    "new": "pub fn InitQueue(data: move Bytes) -> Queue with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.InitQueue",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "fn InitQueue(data: move Bytes) -> Queue with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.InitQueue",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "visible-in-engine"
+  },
+  "engine.emit.NewQueue": {
+    "new": "pub fn NewQueue() -> Queue with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/emit.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.emit.NewQueue",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn NewQueue() -> Queue with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/emit.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.emit.NewQueue",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Align": {
+    "new": "fn Align(self: edit)",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Align",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Align(self: edit)",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Align",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Block": {
+    "new": "pub fn Block(self: edit, block: edit search.Block, strategy: view Strategy, base: view I64, last: view Bool) with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Block",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Block(self: edit, block: edit search.Block, strategy: view Strategy, base: view I64, last: view Bool) with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Block",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Byte": {
+    "new": "fn Byte(self: edit, byte: view U8)",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Byte",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Byte(self: edit, byte: view U8)",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Byte",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Drain": {
+    "new": "pub fn Drain(self: edit, dst: edit Slice<U8>, put: edit I64) with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Drain",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Drain(self: edit, dst: edit Slice<U8>, put: edit I64) with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Drain",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Header": {
+    "new": "pub fn Header(self: edit, format: view Format) with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Header",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Header(self: edit, format: view Format) with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Header",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Pair": {
+    "new": "fn Pair(self: edit, length: view I64, distance: view I64)",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Pair",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Pair(self: edit, length: view I64, distance: view I64)",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Pair",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Payload": {
+    "new": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Put": {
+    "new": "fn Put(self: edit, value: view U32, width: view I64)",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Put",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Put(self: edit, value: view U32, width: view I64)",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Put",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Symbol": {
+    "new": "fn Symbol(self: edit, symbol: view I64)",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Symbol",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Symbol(self: edit, symbol: view I64)",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Symbol",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.Queue.Trailer": {
+    "new": "pub fn Trailer(self: edit, format: view Format, checksum: view U32, size: view U32) with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Trailer",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Trailer(self: edit, format: view Format, checksum: view U32, size: view U32) with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.emit.Queue.Trailer",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.emit.TryNewQueue": {
+    "new": null,
+    "new_cost": null,
+    "old": "pub fn TryNewQueue() -> Result<Queue, InitError> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/emit.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/emit.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.emit.TryNewQueue",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "removed"
+  },
+  "engine.huffman.Distance": {
+    "new": "pub fn Distance(cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Distance",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Distance(cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Distance",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.huffman.FixedDistances": {
+    "new": "fn FixedDistances() -> List<I64>",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<I64>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine/huffman.n",
+          "kind": "grow_list",
+          "message": "llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.huffman.FixedDistances",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn FixedDistances() -> List<I64>",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "List<I64>.Push"
+          ],
+          "certainty": "estimated",
+          "file": "engine/huffman.n",
+          "kind": "grow_list",
+          "message": "llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.huffman.FixedDistances",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.huffman.FixedLiterals": {
+    "new": "fn FixedLiterals() -> List<I64>",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/huffman.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.huffman.FixedLiterals",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn FixedLiterals() -> List<I64>",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/huffman.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.huffman.FixedLiterals",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.huffman.InitTree": {
+    "new": "pub fn InitTree(width: view I64, roots: view I64, entries: move List<I64>) -> Tree with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.InitTree",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "fn InitTree(width: view I64, roots: view I64, entries: move List<I64>) -> Tree with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.InitTree",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "visible-in-engine"
+  },
+  "engine.huffman.Literal": {
+    "new": "pub fn Literal(cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Literal",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Literal(cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Literal",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.huffman.Lookup": {
+    "new": "fn Lookup(table: view Slice<I64>, width: view I64, roots: view I64, cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Lookup",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Lookup(table: view Slice<I64>, width: view I64, roots: view I64, cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Lookup",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.huffman.NewTree": {
+    "new": "pub fn NewTree(width: view I64, symbols: view I64) -> Tree with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/huffman.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.huffman.NewTree",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn NewTree(width: view I64, symbols: view I64) -> Tree with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/huffman.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.huffman.NewTree",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.huffman.Tree.Build": {
+    "new": "pub fn Build(self: edit, lengths: view Slice<U8>, auxiliary: view Bool) -> Bool with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Tree.Build",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Build(self: edit, lengths: view Slice<U8>, auxiliary: view Bool) -> Bool with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Tree.Build",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.huffman.Tree.Capacity": {
+    "new": "pub fn Capacity(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Tree.Capacity",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Capacity(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Tree.Capacity",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.huffman.Tree.Read": {
+    "new": "pub fn Read(self: view, cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Tree.Read",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Read(self: view, cursor: edit bits.Cursor, src: view Slice<U8>, at: edit I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.huffman.Tree.Read",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.huffman.TryNewTree": {
+    "new": null,
+    "new_cost": null,
+    "old": "pub fn TryNewTree(width: view I64, symbols: view I64) -> Result<Tree, InitError> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryFill<I64>",
+            "List<I64>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/huffman.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<I64>`, que llama a `List<I64>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/huffman.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.huffman.TryNewTree",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "removed"
+  },
+  "engine.inflate.InitRaw": {
+    "new": "pub fn InitRaw(limits: view Limits, ring: move Bytes, tables: move dynamic.Tables) -> Raw with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.InitRaw",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "fn InitRaw(limits: view Limits, ring: move Bytes, tables: move dynamic.Tables) -> Raw with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.InitRaw",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "visible-in-engine"
+  },
+  "engine.inflate.NewRaw": {
+    "new": "pub fn NewRaw(limits: view Limits) -> Raw with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/inflate.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "NewTables",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/inflate.n",
+          "kind": "grow_list",
+          "message": "llama a `NewTables`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.inflate.NewRaw",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn NewRaw(limits: view Limits) -> Raw with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/inflate.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "NewTables",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/inflate.n",
+          "kind": "grow_list",
+          "message": "llama a `NewTables`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.inflate.NewRaw",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.inflate.Raw.Advance": {
+    "new": "fn Advance(self: edit, count: view I64)",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Advance",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Advance(self: edit, count: view I64)",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Advance",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.inflate.Raw.Copy": {
+    "new": "fn Copy(self: edit, dst: edit Slice<U8>, put: edit I64)",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Copy",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Copy(self: edit, dst: edit Slice<U8>, put: edit I64)",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Copy",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.inflate.Raw.Payload": {
+    "new": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.inflate.Raw.Read": {
+    "new": "pub fn Read(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Read",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Read(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Read",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.inflate.Raw.Start": {
+    "new": "pub fn Start(self: edit, window: view I64) with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Start",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Start(self: edit, window: view I64) with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Start",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.inflate.Raw.Wait": {
+    "new": "fn Wait(self: view, at: view I64, put: view I64, size: view I64) -> Result<Step, Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Wait",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Wait(self: view, at: view I64, put: view I64, size: view I64) -> Result<Step, Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Raw.Wait",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.inflate.Repeat": {
+    "new": "fn Repeat(byte: view U8, dst: edit Slice<U8>, history: edit Slice<U8>)",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Repeat",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Repeat(byte: view U8, dst: edit Slice<U8>, history: edit Slice<U8>)",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.inflate.Repeat",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.inflate.TryNewRaw": {
+    "new": null,
+    "new_cost": null,
+    "old": "pub fn TryNewRaw(limits: view Limits) -> Result<Raw, InitError> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/inflate.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryNewTables",
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/inflate.n",
+          "kind": "grow_list",
+          "message": "llama a `TryNewTables`, que llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/inflate.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.inflate.TryNewRaw",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "removed"
+  },
+  "engine.reader.InitReader": {
+    "new": "pub fn InitReader(format: view Format, mode: view Mode, limits: view Limits, body: move inflate.Raw) -> Reader with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.InitReader",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "fn InitReader(format: view Format, mode: view Mode, limits: view Limits, body: move inflate.Raw) -> Reader with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.InitReader",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "visible-in-engine"
+  },
+  "engine.reader.NewReader": {
+    "new": "pub fn NewReader(format: view Format, mode: view Mode, limits: view Limits) -> Result<Reader, Error> with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewRaw",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/reader.n",
+          "kind": "grow_list",
+          "message": "llama a `NewRaw`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.reader.NewReader",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn NewReader(format: view Format, mode: view Mode, limits: view Limits) -> Result<Reader, Error> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewRaw",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/reader.n",
+          "kind": "grow_list",
+          "message": "llama a `NewRaw`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.reader.NewReader",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.reader.Reader.Field": {
+    "new": "fn Field(self: edit, byte: view U8) -> Result<(), Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.Field",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Field(self: edit, byte: view U8) -> Result<(), Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.Field",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.reader.Reader.GzipHeader": {
+    "new": "fn GzipHeader(self: edit, input: view Slice<U8>, at: view I64) -> Result<(), Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.GzipHeader",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn GzipHeader(self: edit, input: view Slice<U8>, at: view I64) -> Result<(), Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.GzipHeader",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.reader.Reader.Optional": {
+    "new": "fn Optional(self: edit)",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.Optional",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Optional(self: edit)",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.Optional",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.reader.Reader.Read": {
+    "new": "pub fn Read(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.Read",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Read(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.Read",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.reader.Reader.Wait": {
+    "new": "fn Wait(self: view, at: view I64, put: view I64, eof: view Bool) -> Result<Step, Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.Wait",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Wait(self: view, at: view I64, put: view I64, eof: view Bool) -> Result<Step, Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.Wait",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.reader.Reader.ZlibHeader": {
+    "new": "fn ZlibHeader(self: edit, byte: view U8) -> Result<(), Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.ZlibHeader",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn ZlibHeader(self: edit, byte: view U8) -> Result<(), Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.reader.Reader.ZlibHeader",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.reader.TryNewReader": {
+    "new": null,
+    "new_cost": null,
+    "old": "pub fn TryNewReader(format: view Format, mode: view Mode, limits: view Limits) -> Result<Reader, InitError> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryNewRaw",
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/reader.n",
+          "kind": "grow_list",
+          "message": "llama a `TryNewRaw`, que llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/reader.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.reader.TryNewReader",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "removed"
+  },
+  "engine.search.Block.Analyze": {
+    "new": "pub fn Analyze(self: edit, base: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Block.Analyze",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Analyze(self: edit, base: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Block.Analyze",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.search.Block.Find": {
+    "new": "fn Find(self: view, base: view I64, pos: view I64, head: view I64, distance: edit I64) -> I64",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Block.Find",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Find(self: view, base: view I64, pos: view I64, head: view I64, distance: edit I64) -> I64",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Block.Find",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.search.Block.Next": {
+    "new": "pub fn Next(self: edit) with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Block.Next",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Next(self: edit) with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Block.Next",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.search.Block.Payload": {
+    "new": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Block.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Block.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.search.Index": {
+    "new": "fn Index(data: view Slice<U8>, at: view I64) -> I64",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Index",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Index(data: view Slice<U8>, at: view I64) -> I64",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.Index",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.search.InitBlock": {
+    "new": "pub fn InitBlock(data: move Bytes, tokens: move List<U32>, index: move List<I64>) -> Block with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.InitBlock",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "fn InitBlock(data: move Bytes, tokens: move List<U32>, index: move List<I64>) -> Block with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.InitBlock",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "visible-in-engine"
+  },
+  "engine.search.NewBlock": {
+    "new": "pub fn NewBlock(strategy: view Strategy) -> Block with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U32>",
+            "List<U32>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U32>`, que llama a `List<U32>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.search.NewBlock",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn NewBlock(strategy: view Strategy) -> Block with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<U32>",
+            "List<U32>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<U32>`, que llama a `List<U32>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "FillList<I64>",
+            "List<I64>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `FillList<I64>`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.search.NewBlock",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.search.PairCost": {
+    "new": "fn PairCost(length: view I64, distance: view I64) -> I64",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.PairCost",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn PairCost(length: view I64, distance: view I64) -> I64",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.search.PairCost",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.search.TryNewBlock": {
+    "new": null,
+    "new_cost": null,
+    "old": "pub fn TryNewBlock(strategy: view Strategy) -> Result<Block, InitError> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<U32>",
+            "List<U32>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<U32>`, que llama a `List<U32>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryFill<I64>",
+            "List<I64>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/search.n",
+          "kind": "grow_list",
+          "message": "llama a `TryFill<I64>`, que llama a `List<I64>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/search.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.search.TryNewBlock",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "removed"
+  },
+  "engine.writer.InitWriter": {
+    "new": "pub fn InitWriter(format: view Format, strategy: view Strategy, limits: view Limits, block: move search.Block, queue: move emit.Queue) -> Writer with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.InitWriter",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "fn InitWriter(format: view Format, strategy: view Strategy, limits: view Limits, block: move search.Block, queue: move emit.Queue) -> Writer with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.InitWriter",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "visible-in-engine"
+  },
+  "engine.writer.NewWriter": {
+    "new": "pub fn NewWriter(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Writer, Error> with no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewBlock",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/writer.n",
+          "kind": "grow_list",
+          "message": "llama a `NewBlock`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "NewQueue",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/writer.n",
+          "kind": "grow_list",
+          "message": "llama a `NewQueue`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.writer.NewWriter",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn NewWriter(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Writer, Error> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "NewBlock",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/writer.n",
+          "kind": "grow_list",
+          "message": "llama a `NewBlock`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "NewQueue",
+            "FillList<U8>",
+            "List<U8>.Reserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/writer.n",
+          "kind": "grow_list",
+          "message": "llama a `NewQueue`, que llama a `FillList<U8>`, que llama a `List<U8>.Reserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.writer.NewWriter",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.writer.TryNewWriter": {
+    "new": null,
+    "new_cost": null,
+    "old": "pub fn TryNewWriter(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Writer, InitError> with no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "maybe",
+      "allocations": [
+        {
+          "calls": [
+            "TryNewBlock",
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/writer.n",
+          "kind": "grow_list",
+          "message": "llama a `TryNewBlock`, que llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        },
+        {
+          "calls": [
+            "TryNewQueue",
+            "TryFill<U8>",
+            "List<U8>.TryReserve"
+          ],
+          "certainty": "estimated",
+          "file": "engine/writer.n",
+          "kind": "grow_list",
+          "message": "llama a `TryNewQueue`, que llama a `TryFill<U8>`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse",
+          "origin": null,
+          "repeats": true
+        }
+      ],
+      "certainty": "estimated",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": null,
+      "name": "engine.writer.TryNewWriter",
+      "promises": [
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "removed"
+  },
+  "engine.writer.Writer.Charge": {
+    "new": "fn Charge(self: edit) -> Result<(), Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Charge",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Charge(self: edit) -> Result<(), Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Charge",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.writer.Writer.Failure": {
+    "new": "fn Failure(self: view, kind: view Kind) -> Error",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Failure",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Failure(self: view, kind: view Kind) -> Error",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Failure",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.writer.Writer.Payload": {
+    "new": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Payload(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Payload",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.writer.Writer.Seal": {
+    "new": "fn Seal(self: edit, last: view Bool) -> Result<(), Error>",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Seal",
+      "promises": [],
+      "uses": []
+    },
+    "old": "fn Seal(self: edit, last: view Bool) -> Result<(), Error>",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Seal",
+      "promises": [],
+      "uses": []
+    },
+    "status": "unchanged"
+  },
+  "engine.writer.Writer.Write": {
+    "new": "pub fn Write(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "new_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Write",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "old": "pub fn Write(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<Step, Error> with no_alloc, no_io, no_block, no_suspend",
+    "old_cost": {
+      "allocates": "never",
+      "allocations": [],
+      "certainty": "verified",
+      "file": "engine/writer.n",
+      "keeps": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "max_allocations": 0,
+      "name": "engine.writer.Writer.Write",
+      "promises": [
+        "no_alloc",
+        "no_io",
+        "no_block",
+        "no_suspend"
+      ],
+      "uses": []
+    },
+    "status": "unchanged"
+  }
+}
