@@ -1,0 +1,155 @@
+// Casos breves reproducibles de uso desde otro paquete, incluidas las conversiones.
+use std.core;
+use std.test;
+use std.fs;
+use image.Pixel8;
+use image.Gray8;
+use image.Rgb8;
+use image.Rgba8;
+use codecs;
+use codecs.bmp;
+use codecs.qoi;
+
+fn TestIcon() {
+    let bytes: Bytes = [231, 77, 9, 0, 0, 0, 255, 128];
+    let shape = test.Value(image.Tight<Rgba8>(2, 1));
+    let view = test.Value(shape.Bind(bytes));
+    for spec in [bmp.Bgra32(), qoi.Srgb()] {
+        let wire = test.Value(codecs.Encode(view, spec));
+        let icon = test.Value(codecs.Decode(wire));
+        let p = test.Value(icon.AsView().Get(0, 0));
+        let uiColor = ui.RgbaFromBytes(p.R, p.G, p.B, p.A);
+        AssertEq(uiColor.R, F32(231) / F32(255));
+        AssertEq(uiColor.G, F32(77) / F32(255));
+        AssertEq(uiColor.B, F32(9) / F32(255));
+        AssertEq(uiColor.A, F32(0));
+        for level in [0, 255] {
+            let v = U8(level);
+            var canvas = test.Value(image.New<Rgba8>(2, 1));
+            edit canvas.Fill(Rgba8(v, v, v, 255));
+            let shown = test.Value(canvas.AsView().Over(icon.AsView(), 0, 0));
+            AssertEq(test.Value(shown.AsView().Get(0, 0)), Rgba8(v, v, v, 255));
+            let c = if level == 0 then U8(0) else U8(127);
+            let b = if level == 0 then U8(128) else U8(255);
+            AssertEq(test.Value(shown.AsView().Get(1, 0)), Rgba8(c, c, b, 255));
+        }
+    }
+}
+
+fn TestAtlas() {
+    let atlas: Bytes = [93, 93, 93, 93, 1, 2, 3, 0, 4, 5, 6, 12, 93, 93, 93, 93, 93, 7, 8, 9, 255, 10, 11, 12, 128, 93];
+    let layout = test.Value(image.Strided<Rgba8>(3, 2, 13, 0));
+    let all = test.Value(layout.Bind(atlas));
+    let tile = test.Value(all.Sub(image.Rect(1, 0, 2, 2)));
+    let raw: Bytes = [1, 2, 3, 0, 4, 5, 6, 12, 7, 8, 9, 255, 10, 11, 12, 128];
+    let packed = test.Value(image.Tight<Rgba8>(2, 2));
+    for spec in [bmp.Bgra32(), qoi.Srgb()] {
+        let wire = test.Value(codecs.Encode(tile, spec));
+        AssertEq(wire, test.Value(codecs.Encode(test.Value(packed.Bind(raw)), spec)));
+        let decoded = test.Value(codecs.Decode(wire));
+        AssertEq(move decoded.IntoBytes(), raw);
+    }
+}
+
+// El formato externo declara su disposición mediante el contrato de Pixel8.
+struct Label {
+    id: U8;
+}
+
+impl Pixel8 for Label {
+    fn Kind() -> image.Format with no_alloc, no_io, no_block, no_suspend {
+        return image.Format.Gray8;
+    }
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+        return [self.id, 0, 0, 0];
+    }
+    fn Unpack(raw: view Array<U8, length: 4>) -> Label with no_alloc, no_io, no_block, no_suspend {
+        return Label(raw[0]);
+    }
+}
+
+fn TestLabels() {
+    let table: Array<Rgb8, length: 3> = [Rgb8(99, 77, 55), Rgb8(99, 77, 55), Rgb8(19, 51, 243)];
+    let original = test.Value(image.Adopt<Label>(3, 2, [0, 1, 2, 2, 1, 0]));
+    let spec = test.Value(bmp.Indexed(4, table));
+    let wire = test.Value(codecs.Encode(original.AsView(), spec));
+    let classes = test.Value(codecs.DecodeAs<Label>(wire, intent: codecs.Intent.Indices));
+    let mask = test.Value(classes.AsView().Resize(6, 4, image.Sampler.Nearest));
+    for y in 0..<4 {
+        for x in 0..<6 {
+            let v = test.Value(original.AsView().Get(x / 2, y / 2));
+            AssertEq(test.Value(mask.AsView().Get(x, y)).id, v.id);
+        }
+    }
+    let gray = test.Value(codecs.DecodeAs<Gray8>(wire, intent: codecs.Intent.Indices));
+    let expected: Bytes = [0, 1, 2, 2, 1, 0];
+    AssertEq(move gray.IntoBytes(), expected);
+}
+
+fn TestEditor() {
+    let rgb = test.Value(image.Adopt<Rgb8>(3, 2, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]));
+    let doc = test.Value(codecs.Encode(rgb.AsView(), bmp.Bgr24()));
+    let info = test.Value(codecs.Inspect(doc));
+    AssertEq(info.Width(), 3);
+    AssertEq(info.Height(), 2);
+    let loaded = test.Value(codecs.DecodeAs<Rgb8>(doc));
+    let rotated = test.Value(loaded.AsView().Orient(image.Orientation.Right));
+    let spec = qoi.Srgb();
+    let n = test.Value(codecs.Measure(rotated.AsView(), spec));
+    var dst = core.FillList(U8(201), n);
+    let before = dst;
+    let err = codecs.Error(codecs.Kind.Image(image.Error.BufferTooShort), Some(qoi.Format()), 18, -1, codecs.Field.FileSize, 0);
+    AssertEq(codecs.EncodeInto(rotated.AsView(), spec, edit dst[0..<n - 1]), Err(err));
+    AssertEq(dst, before);
+    AssertEq(test.Value(codecs.EncodeInto(rotated.AsView(), spec, edit dst)), n);
+    let again = test.Value(codecs.DecodeAs<Rgb8>(dst));
+    let expected: Bytes = [10, 11, 12, 1, 2, 3, 13, 14, 15, 4, 5, 6, 16, 17, 18, 7, 8, 9];
+    AssertEq(move again.IntoBytes(), expected);
+    AssertEq(doc, test.Value(codecs.Encode(rgb.AsView(), bmp.Bgr24())));
+}
+
+fn Tensor(source: view image.View<Rgb8>, order: view image.ChannelOrder) -> List<F32> {
+    let means: Array<F32, length: 3> = [F32(1), F32(2), F32(3)];
+    let scales: Array<F32, length: 3> = [F32(0.25), F32(-0.5), F32(1)];
+    var data = core.FillList(F32(0), 3 * source.Width() * source.Height());
+    test.Value(image.ChannelsInto(source, edit data, order, means, scales));
+    return move data;
+}
+
+fn TestTensor() {
+    let picture = test.Value(image.Adopt<Rgb8>(2, 1, [1, 4, 6, 5, 2, 4]));
+    let wire = test.Value(codecs.Encode(picture.AsView(), qoi.Srgb()));
+    let colors = test.Value(codecs.DecodeAs<Rgb8>(wire));
+    let hwc: List<F32> = [F32(0), F32(-1), F32(3), F32(1), F32(0), F32(1)];
+    let chw: List<F32> = [F32(0), F32(1), F32(-1), F32(0), F32(3), F32(1)];
+    AssertEq(Tensor(colors.AsView(), image.ChannelOrder.Hwc), hwc);
+    AssertEq(Tensor(colors.AsView(), image.ChannelOrder.Chw), chw);
+}
+
+// Oráculo externo de NumPy. Como la escala mínima es 1/4, 1024 + 4*v
+// es entero no negativo y cabe en dos bytes sin perder información.
+pub fn Photo(source: view String, reference: view String) with unrestricted {
+    let wire = test.Value(fs.ReadBytes(source));
+    let colors = test.Value(codecs.DecodeAs<Rgb8>(wire));
+    let expected = test.Value(fs.ReadBytes(reference));
+    var p = 0;
+    for order in [image.ChannelOrder.Hwc, image.ChannelOrder.Chw] {
+        let tensor = Tensor(colors.AsView(), order);
+        for value in tensor {
+            let v = I64(expected[p]) + 256 * I64(expected[p + 1]) - 1024;
+            AssertEq(value, F32(v) * F32(0.25));
+            p += 2;
+        }
+    }
+    AssertEq(p, Len(expected));
+    Print("Valores verificados {p/2}");
+}
+
+pub fn Examples() with unrestricted {
+    TestIcon();
+    TestAtlas();
+    TestLabels();
+    TestEditor();
+    TestTensor();
+    Print("Icono, atlas, índices, editor y tensor verificados");
+}

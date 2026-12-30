@@ -1,0 +1,84 @@
+// Sondas de std.fs y std.console. La entrada y la salida binaria se aíslan en hijos.
+use std.cli;
+use std.console;
+use std.fs;
+use std.core;
+
+fn Copy(source: view String, target: view String) -> Result<(), I64> {
+    var src = fs.OpenRead(source)?;
+    var dst = fs.OpenWrite(target)?;
+    var block = core.FillList(U8(33), 513);
+    while edit src.Read(edit block, 513)? > 0 {
+        let n = Len(block);
+        edit dst.Write(block[0..<n])?;
+    }
+    return move dst.Finish();
+}
+
+fn Write(target: view String, bytes: view Slice<U8>, early: view Bool) -> Result<(), I64> {
+    var file = fs.OpenWrite(target)?;
+    edit file.Write(bytes[0..<0])?;
+    if early {
+        return Err(-1);
+    }
+    edit file.Write(bytes)?;
+    return move file.Finish();
+}
+
+fn Parts(target: view String, bytes: view Slice<U8>) -> Result<(), I64> {
+    fs.WriteBytes(target, bytes[0..<2])?;
+    fs.AppendBytes(target, bytes[2..<Len(bytes)])?;
+    fs.AppendBytes(target, bytes[0..<0])?;
+    let p = fs.Path.New(target)?;
+    let check = p.ReadBytes()?;
+    AssertEq(Len(check), Len(bytes));
+    for i in 0..<Len(bytes) {
+        AssertEq(check[i], bytes[i]);
+    }
+    p.WriteBytes(bytes[0..<3])?;
+    p.AppendBytes(bytes[3..<Len(bytes)])?;
+    return p.AppendBytes(bytes[0..<0]);
+}
+
+fn Binary(src: view Slice<U8>) -> Result<(), I64> with no_suspend {
+    console.WriteBytes(src[0..<0])?;
+    console.WriteBytes(src)?;
+    return console.Flush();
+}
+
+fn Pipe(target: view String, bytes: view Slice<U8>) -> Result<(), I64> {
+    var sink = fs.OpenWrite(target)?;
+    console.Println("P")?;
+    console.Flush()?;
+    AssertEq(console.ReadLine()?, Some("GO"));
+    edit sink.Write(bytes)?;
+    return move sink.Finish();
+}
+
+fn Main() {
+    let mode = cli.Get(0).Or("");
+    let p = cli.Get(1).Or("");
+    let x: Bytes = [19, 0, 255, 10, 13, 65, 41];
+    if mode == "pipe" {
+        Print(Pipe(p, x[1..<6]));
+    } else if mode == "copy" {
+        Print(Copy(p, cli.Get(2).Or("")));
+    } else if mode == "parts" {
+        Print(Parts(p, x[1..<6]));
+    } else if mode == "stdout" or mode == "full" {
+        let bytes = if mode == "full" then core.FillList(U8(77), 1048576) else x;
+        let a = if mode == "full" then 0 else 1;
+        let b = if mode == "full" then Len(bytes) else 6;
+        let result = Binary(bytes[a..<b]);
+        let _e = console.PrintError("{result}");
+    } else {
+        Print(Write(p, x[1..<6], mode == "early"));
+    }
+}
+
+fn TestEmpty() -> Result<(), I64> {
+    let sentinels: Array<U8, length: 2> = [19, 41];
+    Binary(sentinels[1..<1])?;
+    AssertEq(sentinels[1], U8(41));
+    return Ok(());
+}
