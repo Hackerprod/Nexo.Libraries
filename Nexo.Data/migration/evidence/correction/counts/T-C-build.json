@@ -1,0 +1,127 @@
+{
+  "start": "2026-12-30T11:55:47.402019+00:00",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "label": "T",
+  "kind": "C",
+  "commands": [
+    {
+      "cmd": [
+        "gcc",
+        "-std=gnu11",
+        "-w",
+        "-fno-strict-aliasing",
+        "-ffp-contract=off",
+        "-O3",
+        "-DNDEBUG",
+        "-pthread",
+        "trace.c",
+        "-o",
+        "trace",
+        "-lm",
+        "-ldl"
+      ],
+      "cwd": "$WORK/counts/T/C",
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "tools": {
+    "repair_counts.h.in": {
+      "bytes": 2429,
+      "sha256": "49a79e0995985623de8bf2643200cfc71b0d8adcfacec52b59530f12617e7d68"
+    },
+    "repair_counts.py": {
+      "bytes": 25810,
+      "sha256": "d40bd4d757237a6588e95b6d45382b526f73d37696641a0f6ae6eeba0c7d83da"
+    },
+    "repair_mixed.h.in": {
+      "bytes": 3759,
+      "sha256": "a1922250ceec6bbb3b5ec0bafbb61915f8abf93e8eb6989c3c288814ad1c5f2f"
+    },
+    "repair_ownership.n.in": {
+      "bytes": 1929,
+      "sha256": "c1f9febef2994474bf4d647324e06c39214e18fe015c2fed82a75620a7825158"
+    },
+    "repair_slice_code.py": {
+      "bytes": 2818,
+      "sha256": "4e540763638b79b17ea336213e5d1c24266d827d46599fdbb3b67c50eb98b5a5"
+    },
+    "repair_slice_counts.py": {
+      "bytes": 19756,
+      "sha256": "8d0eb450e6b2fffc603312b6baef79f50565a7189dbefdfe8b9e0d27805a75ca"
+    },
+    "repair_slices.py": {
+      "bytes": 11293,
+      "sha256": "a450149726cad149b29e41cfd8fcccf5e55bb3666c68fc4827b8e52f9074b070"
+    }
+  },
+  "binary": {
+    "bytes": 376544,
+    "sha256": "e2c96ec5d374251504e747c9db96a61def8bed4209089fefbc92b782670ae525"
+  },
+  "source": {
+    "bytes": 1524879,
+    "sha256": "ec336886db70016a679d70650fd0f6960d7a87b53fea7b5c487e66c6a3501547"
+  },
+  "points": [
+    "Append",
+    "Batch_Int",
+    "Batch_Text",
+    "Column_EndText",
+    "Combine",
+    "CopyCandidate",
+    "Decode",
+    "List_Candidate_Push",
+    "List_U8_AppendText",
+    "List_U8_TryReserve",
+    "Map_I64_I64_Set",
+    "Map_I64_Totals_Add",
+    "Map_I64_Totals_EditOr_fn_edit_Totals",
+    "Map_I64_Totals_Find",
+    "Map_List_Key_I64_Set",
+    "Problem",
+    "Ranker_Add",
+    "Ranker_Consider",
+    "Ranker_Seal",
+    "Reduce",
+    "Reducer_Add",
+    "Reducer_Create",
+    "Reducer_Position",
+    "Sink",
+    "Slice_U8_ToText",
+    "Span_Text",
+    "Worker_Read",
+    "Write",
+    "extra_Append",
+    "extra_String_IndexOfByte",
+    "extra_String_Replace",
+    "extra_String_SliceBytes"
+  ],
+  "hooks": {
+    "bytes": 3901,
+    "sha256": "a0c455432289c9aab8b007957b213b86b588423e1dbcfe82660d97046f81de70"
+  },
+  "generated": {
+    "bytes": 1536157,
+    "sha256": "52a2514f9020ee4381dd0a912f766bf3095b6ec6ab54af67a1c4b22956ba9956"
+  },
+  "trace": {
+    "bytes": 385480,
+    "sha256": "7ee4abf74fead33c874238608f198dcedfeb00c0368726f09cc722b6b75bb2d1"
+  },
+  "end": "2026-12-30T11:56:16.815303+00:00"
+}

@@ -1,0 +1,210 @@
+{
+  "start": "2026-12-30T11:58:04.496616+00:00",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "label": "T",
+  "kind": "own",
+  "commands": [
+    {
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "$WORK/counts/T/own/internal",
+        "-o",
+        "$WORK/counts/T/own/internal-probe"
+      ],
+      "cwd": "$WORK/counts/T/own",
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "--emit-c",
+        "$WORK/counts/T/own/internal",
+        "-o",
+        "$WORK/counts/T/own/original.c"
+      ],
+      "cwd": "$WORK/counts/T/own",
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        "$WORK/counts/T/own/internal"
+      ],
+      "cwd": "$WORK/counts/T/own",
+      "status": 0,
+      "stdout": "Texto retenido después del bloque.\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "$WORK/counts/T/own/internal-probe"
+      ],
+      "cwd": "$WORK/counts/T/own",
+      "status": 0,
+      "stdout": "Texto retenido después del bloque.\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "gcc",
+        "-std=gnu11",
+        "-w",
+        "-fno-strict-aliasing",
+        "-ffp-contract=off",
+        "-O3",
+        "-DNDEBUG",
+        "-pthread",
+        "trace.c",
+        "-o",
+        "trace",
+        "-lm",
+        "-ldl"
+      ],
+      "cwd": "$WORK/counts/T/own",
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "tools": {
+    "repair_counts.h.in": {
+      "bytes": 2429,
+      "sha256": "49a79e0995985623de8bf2643200cfc71b0d8adcfacec52b59530f12617e7d68"
+    },
+    "repair_counts.py": {
+      "bytes": 25810,
+      "sha256": "d40bd4d757237a6588e95b6d45382b526f73d37696641a0f6ae6eeba0c7d83da"
+    },
+    "repair_mixed.h.in": {
+      "bytes": 3759,
+      "sha256": "a1922250ceec6bbb3b5ec0bafbb61915f8abf93e8eb6989c3c288814ad1c5f2f"
+    },
+    "repair_ownership.n.in": {
+      "bytes": 1929,
+      "sha256": "c1f9febef2994474bf4d647324e06c39214e18fe015c2fed82a75620a7825158"
+    },
+    "repair_slice_code.py": {
+      "bytes": 2818,
+      "sha256": "4e540763638b79b17ea336213e5d1c24266d827d46599fdbb3b67c50eb98b5a5"
+    },
+    "repair_slice_counts.py": {
+      "bytes": 19756,
+      "sha256": "8d0eb450e6b2fffc603312b6baef79f50565a7189dbefdfe8b9e0d27805a75ca"
+    },
+    "repair_slices.py": {
+      "bytes": 11293,
+      "sha256": "a450149726cad149b29e41cfd8fcccf5e55bb3666c68fc4827b8e52f9074b070"
+    }
+  },
+  "binary": {
+    "bytes": 48960,
+    "sha256": "e13e23dc6df326c7236faf5e9bd7effe51678b4a041e42e29c5d9f11bdd2328d"
+  },
+  "product": {
+    "bench/main.n": {
+      "bytes": 14061,
+      "sha256": "69ddd04229718e96e827b4a33548b6a95f708ac1f25a3de27bbfcacdb901864b"
+    },
+    "bench/nexo.lock": {
+      "bytes": 251,
+      "sha256": "9c508ac82114597b4daaefffccd6e7bf87af1f2bf3c40d497e99bc9aed1d0515"
+    },
+    "bench/nexo.toml": {
+      "bytes": 102,
+      "sha256": "8eaf645e4b9e74589819c67b6de6e99c38281ce541d6b31005a58d7f10cfa97a"
+    },
+    "data.n": {
+      "bytes": 10636,
+      "sha256": "1e37549c8b51957f528ca8fc26fe9194c570bb7ae338c9e8e323d86e4afaa802"
+    },
+    "engine.n": {
+      "bytes": 840,
+      "sha256": "1f89fba905b2d89036a1aaf6de889be737569ec767dc861c08b4e22aaf65dc28"
+    },
+    "engine/csv.n": {
+      "bytes": 21647,
+      "sha256": "178472d05b05207bea524012d550cd4515259fbb219595b887ba040bb5c84649"
+    },
+    "engine/groups.n": {
+      "bytes": 7305,
+      "sha256": "338bededbb018b0663ea8c2c5a1b3f2aed0ff20e8b70c0c2aa7e001d1fffce2c"
+    },
+    "engine/plan.n": {
+      "bytes": 10954,
+      "sha256": "1583fda3a542f07cdcf0f2ba1c0bbe1fc09816d0587046ab19f306e19efbae58"
+    },
+    "engine/sort.n": {
+      "bytes": 14748,
+      "sha256": "a6baaca29fc178de633846b5da622ca7421b99c2124575f22736b8cf6b090a6b"
+    },
+    "engine/table.n": {
+      "bytes": 6209,
+      "sha256": "1d59a846baa55fc127c2d82fc35e35c936cedffb5fdc8bbfa8a5e9b27bcda00d"
+    },
+    "engine/writer.n": {
+      "bytes": 5851,
+      "sha256": "e2d792a0cef8fb34a42a0424b158f9a0240091f24c763a8cff4ead7ae1348e48"
+    },
+    "examples/consumer/main.n": {
+      "bytes": 4387,
+      "sha256": "2dc9bab56d3f1dac168bced4b3dc35eddade5823444e38c79778524451c655aa"
+    },
+    "examples/consumer/nexo.lock": {
+      "bytes": 254,
+      "sha256": "eb37ccbfeb2adc2a338a9941d96f9ca345135caa6b323ef133428177708f6902"
+    },
+    "examples/consumer/nexo.toml": {
+      "bytes": 108,
+      "sha256": "a23b2672d98c4555a08d736fb0efeac820a822e37911922ffc205be7a2816255"
+    },
+    "nexo.toml": {
+      "bytes": 58,
+      "sha256": "c9868c26274daa98e859a1c3c6c39c8d84df380cdac8b07446b9f84dee0b8e78"
+    }
+  },
+  "source": {
+    "bytes": 1171234,
+    "sha256": "866e534db3919c12fab12f00c153599fae5b37b34918c36f32bcaa11b6971192"
+  },
+  "points": [
+    "Batch_Text",
+    "Problem",
+    "Slice_U8_ToText"
+  ],
+  "hooks": {
+    "bytes": 236,
+    "sha256": "7348600913370d9be20041f132b7ec4dbe278c899cafd248ef77d6e40b4f9127"
+  },
+  "generated": {
+    "bytes": 1174703,
+    "sha256": "c60de3d59a1637defda8f6b14625eafa3ca610b92b58af6a5045e0be193e714b"
+  },
+  "trace": {
+    "bytes": 53288,
+    "sha256": "0fca99373b8851515a53937538618a606652dcb95c7a51cbc545243c83f731f6"
+  },
+  "end": "2026-12-30T11:58:12.393131+00:00"
+}

@@ -1,0 +1,195 @@
+{
+  "start": "2026-12-30T11:57:07.379029+00:00",
+  "label": "T",
+  "sources": {
+    "data.n": {
+      "bytes": 10636,
+      "sha256": "1e37549c8b51957f528ca8fc26fe9194c570bb7ae338c9e8e323d86e4afaa802"
+    },
+    "engine.n": {
+      "bytes": 840,
+      "sha256": "1f89fba905b2d89036a1aaf6de889be737569ec767dc861c08b4e22aaf65dc28"
+    },
+    "engine/csv.n": {
+      "bytes": 21647,
+      "sha256": "178472d05b05207bea524012d550cd4515259fbb219595b887ba040bb5c84649"
+    },
+    "engine/groups.n": {
+      "bytes": 7305,
+      "sha256": "338bededbb018b0663ea8c2c5a1b3f2aed0ff20e8b70c0c2aa7e001d1fffce2c"
+    },
+    "engine/plan.n": {
+      "bytes": 10954,
+      "sha256": "1583fda3a542f07cdcf0f2ba1c0bbe1fc09816d0587046ab19f306e19efbae58"
+    },
+    "engine/sort.n": {
+      "bytes": 14748,
+      "sha256": "a6baaca29fc178de633846b5da622ca7421b99c2124575f22736b8cf6b090a6b"
+    },
+    "engine/table.n": {
+      "bytes": 6209,
+      "sha256": "1d59a846baa55fc127c2d82fc35e35c936cedffb5fdc8bbfa8a5e9b27bcda00d"
+    },
+    "engine/writer.n": {
+      "bytes": 5851,
+      "sha256": "e2d792a0cef8fb34a42a0424b158f9a0240091f24c763a8cff4ead7ae1348e48"
+    },
+    "nexo.toml": {
+      "bytes": 58,
+      "sha256": "c9868c26274daa98e859a1c3c6c39c8d84df380cdac8b07446b9f84dee0b8e78"
+    }
+  },
+  "tools": {
+    "../tests/differential.py": {
+      "bytes": 13372,
+      "sha256": "f8d1fe0f528a06d5b148c60ed219b060d162e06461f9ddd8151b18599b862e1a"
+    },
+    "repair_text.n.in": {
+      "bytes": 5472,
+      "sha256": "824894934535a2b5ab0c32e3869490f447ee042701fa83deae6acadb72ce0591"
+    },
+    "repair_text.py": {
+      "bytes": 7815,
+      "sha256": "db168c6d994873c05ba30f842401da9cf7b6d95120a5170b555ddd01445ab128"
+    },
+    "vectors.py": {
+      "bytes": 11363,
+      "sha256": "5daee0568fc95a2b95ad7810a4e97787c12c4fee524ff36e5cbd9b0abdf6e01a"
+    }
+  },
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "commands": [
+    {
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "probe",
+        "-o",
+        "cases"
+      ],
+      "cwd": "$WORK/text/T",
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "./cases"
+      ],
+      "cwd": "$WORK/text/T",
+      "status": 0,
+      "stdout": "6668 4340\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        "probe"
+      ],
+      "cwd": "$WORK/text/T",
+      "status": 0,
+      "stdout": "268 112\n",
+      "stderr": ""
+    }
+  ],
+  "cases": {
+    "compiled": {
+      "total": 6668,
+      "families": {
+        "exact": 2132,
+        "field": 1984,
+        "record": 1984,
+        "null": 24,
+        "quoted-null": 28,
+        "invalid": 304,
+        "edge": 180,
+        "open": 32
+      },
+      "errors": {
+        "FieldLimit": 1984,
+        "RecordLimit": 1984,
+        "UnclosedQuote": 92,
+        "TrailingText": 40,
+        "UnexpectedQuote": 24,
+        "InvalidUtf8": 216
+      },
+      "cuts": {
+        "unit": 492,
+        "short": 5964,
+        "65535": 72,
+        "65536": 72,
+        "65537": 68
+      },
+      "modes": {
+        "0": 1667,
+        "1": 1667,
+        "2": 1667,
+        "3": 1667
+      },
+      "frames": {
+        "bytes": 28496890,
+        "sha256": "10b81023c5dccaacf106c53fcfc4499b5c79d084d3c900d4e09c92a07662cafc"
+      },
+      "expected": "6668 4340\n"
+    },
+    "interpreted": {
+      "total": 268,
+      "families": {
+        "exact": 148,
+        "field": 16,
+        "record": 16,
+        "null": 4,
+        "quoted-null": 4,
+        "invalid": 80
+      },
+      "errors": {
+        "FieldLimit": 16,
+        "RecordLimit": 16,
+        "UnclosedQuote": 24,
+        "TrailingText": 8,
+        "UnexpectedQuote": 8,
+        "InvalidUtf8": 40
+      },
+      "cuts": {
+        "short": 228,
+        "unit": 40
+      },
+      "modes": {
+        "0": 67,
+        "1": 67,
+        "2": 67,
+        "3": 67
+      },
+      "frames": {
+        "bytes": 16332,
+        "sha256": "c49d568ca35248ae89a4b6d2b3507f9382467ae0908684941e66e6cf65431494"
+      },
+      "expected": "268 112\n"
+    }
+  },
+  "internal": {
+    "bytes": 16109,
+    "sha256": "80a8601b20ca83c65e5126a25889ea8f58f1ab6adf28533f267dfce992500d8c"
+  },
+  "executable": {
+    "bytes": 200848,
+    "sha256": "bde6ef15a2544f5764045c588a765599626f7fc945f45d0fb72500099381055e"
+  },
+  "end": "2026-12-30T11:57:40.945236+00:00"
+}

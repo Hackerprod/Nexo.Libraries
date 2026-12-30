@@ -1,0 +1,11 @@
+                    // El lector ya validó cada par interior. Conservamos solo la primera comilla.
+                    var at = span.begin;
+                    while at < span.end {
+                        let q = record.IndexOfByte(34, at, span.end).Or(span.end);
+                        if q == span.end {
+                            break;
+                        }
+                        edit column.Bytes.AppendText(record, at, q + 1);
+                        at = q + 2;
+                    }
+                    edit column.Bytes.AppendText(record, at, span.end);
