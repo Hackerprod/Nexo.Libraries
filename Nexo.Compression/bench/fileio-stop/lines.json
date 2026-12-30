@@ -1,0 +1,210 @@
+{
+  "K": {
+    "functions": {
+      "Encode": {
+        "lines": {
+          "10752": " l4=f93_NewEncoder(&(*l0),&(*l2),&(*l3));",
+          "10762": " nx_caller=UINT64_C(562950280577039);l10=f469_FillList_U8((uint8_t)0,INT64_C(8192));",
+          "10763": " l11.p=0;l11.n=l11.c=0;",
+          "10778": " nx_drop_8(&l11);l11.p=0;l11.n=l11.c=0;",
+          "10780": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;",
+          "10823": " nx_drop_8(&l11);l11.p=0;l11.n=l11.c=0;",
+          "10825": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;",
+          "10861": " l62=f473_List_U8_Append(&l11,l61);",
+          "10866": " l65=l11;l11.p=0;l11.n=l11.c=0;",
+          "10869": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;"
+        },
+        "sha256": "76aac5ad2c6ed5e5f6b7bfb6df5bcee520b64027d8d30da7ec26feb88b5bbae7"
+      },
+      "List_U8_Append": {
+        "lines": {
+          "29378": " if(l3.n){if(l3.n>(*l0).c-(*l0).n)(*l0).p=(uint8_t*)nx_array_room((*l0).p,&(*l0).c,(*l0).n,l3.n,sizeof(uint8_t));memcpy((*l0).p+(*l0).n,l3.p,(size_t)l3.n*sizeof(uint8_t));(*l0).n+=l3.n;}"
+        },
+        "sha256": "64a4cd24d666781eeefbb13b75606f636e6ead4b7c8191450c974821bce0aa86"
+      },
+      "Own": {
+        "lines": {
+          "9525": " l6=f95_Encode(&(*l0).f2,l5,&(*l0).f3,&l2);"
+        },
+        "sha256": "496c2db756ca00c604410bf3caddc1eaad1791df4b4ff785d2de062339f1f30e"
+      },
+      "Run": {
+        "lines": {
+          "9628": " l44=f81_Own(&(*l0),&l1);",
+          "9654": " l61=f78_Digest(l59,l60);",
+          "9666": " nx_drop_8(&l44);l44.p=0;l44.n=l44.c=0;",
+          "9722": " l100=f78_Digest(l98,l99);"
+        },
+        "sha256": "7e58ae4d8b5e39464ca925b96486b397be258cc7a1bf97f194cd1cba5d3c213e"
+      }
+    },
+    "runtime": {
+      "5997": "static void nx_drop_78(nx_t_Encoder* a){nx_drop_34(&a->f0);}",
+      "5998": "static void nx_drop_34(nx_t_Writer* a){nx_drop_38(&a->f9);nx_drop_37(&a->f8);}",
+      "5999": "static void nx_drop_37(nx_t_Block* a){nx_drop_40(&a->f5);nx_drop_39(&a->f3);nx_drop_8(&a->f0);}",
+      "655": "  if (!NX_OURS(&nx_heap, old)) return realloc(old, n ? n : 1);",
+      "664": "#define nx_get_more(p, n) realloc((p), (n) != 0 ? (n) : 1)",
+      "669": "static NX_APARTE void* nx_realloc(void* q, size_t n) { void* p = nx_get_more(q, n); NX_COUNT(); if (!p) nx_oom(); return p; }",
+      "826": "  *c = *c < 4 ? each < 8 ? 32 / (nx_i64)each : 4 : *c * 2; return nx_realloc(p, nx_bytes(*c, each));",
+      "831": "  *c = n + extra > *c * 2 ? n + extra : *c * 2; return nx_realloc(p, nx_bytes(*c, each));"
+    },
+    "source": "7a75bed1920980216c527fc3bbf12aebe172743d7dad485af0559284b561d50e",
+    "worker": "883e644362f2f5516c0232bee851baa7024fe4af3f46da7d7ffaf38e185a1c6d"
+  },
+  "O": {
+    "functions": {
+      "Encode": {
+        "lines": {
+          "10587": " l4=f93_NewEncoder(&(*l0),&(*l2),&(*l3));",
+          "10597": " nx_caller=UINT64_C(562950252265487);l10=f476_FillList_U8((uint8_t)0,INT64_C(8192));",
+          "10598": " l11.p=0;l11.n=l11.c=0;",
+          "10613": " nx_drop_8(&l11);l11.p=0;l11.n=l11.c=0;",
+          "10615": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;",
+          "10658": " nx_drop_8(&l11);l11.p=0;l11.n=l11.c=0;",
+          "10660": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;",
+          "10696": " l62=f478_List_U8_Append(&l11,l61);",
+          "10701": " l65=l11;l11.p=0;l11.n=l11.c=0;",
+          "10704": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;"
+        },
+        "sha256": "52728fb9d1b841c4a56e614624ce2767eac4fb66b4383b5e4ffc5aae4e30c792"
+      },
+      "List_U8_Append": {
+        "lines": {
+          "29387": " if(l3.n){if(l3.n>(*l0).c-(*l0).n)(*l0).p=(uint8_t*)nx_array_room((*l0).p,&(*l0).c,(*l0).n,l3.n,sizeof(uint8_t));memcpy((*l0).p+(*l0).n,l3.p,(size_t)l3.n*sizeof(uint8_t));(*l0).n+=l3.n;}"
+        },
+        "sha256": "c0876ba8aa3281979c18c5cfcef1b610932d7df9ad0abc31ae9c065e78acb0d5"
+      },
+      "Own": {
+        "lines": {
+          "9546": " l6=f95_Encode(&(*l0).f2,l5,&(*l0).f3,&l2);"
+        },
+        "sha256": "0259d6502f75fe89006d473b6aaa75c3b4505df4e1fdcb21648219227f167c5b"
+      },
+      "Run": {
+        "lines": {
+          "9649": " l44=f81_Own(&(*l0),&l1);",
+          "9675": " l61=f78_Digest(l59,l60);",
+          "9687": " nx_drop_8(&l44);l44.p=0;l44.n=l44.c=0;",
+          "9743": " l100=f78_Digest(l98,l99);"
+        },
+        "sha256": "c2cac9e64df6c03ce0735a8096155770b5db71f4675941ec1b5e0f25f904297d"
+      }
+    },
+    "runtime": {
+      "6007": "static void nx_drop_37(nx_t_Block* a){nx_drop_40(&a->f5);nx_drop_39(&a->f3);nx_drop_8(&a->f0);}",
+      "6019": "static void nx_drop_78(nx_t_Encoder* a){nx_drop_34(&a->f0);}",
+      "6020": "static void nx_drop_34(nx_t_Writer* a){nx_drop_38(&a->f9);nx_drop_37(&a->f8);}",
+      "655": "  if (!NX_OURS(&nx_heap, old)) return realloc(old, n ? n : 1);",
+      "664": "#define nx_get_more(p, n) realloc((p), (n) != 0 ? (n) : 1)",
+      "669": "static NX_APARTE void* nx_realloc(void* q, size_t n) { void* p = nx_get_more(q, n); NX_COUNT(); if (!p) nx_oom(); return p; }",
+      "826": "  *c = *c < 4 ? each < 8 ? 32 / (nx_i64)each : 4 : *c * 2; return nx_realloc(p, nx_bytes(*c, each));",
+      "831": "  *c = n + extra > *c * 2 ? n + extra : *c * 2; return nx_realloc(p, nx_bytes(*c, each));"
+    },
+    "source": "e66ffffdc8968ad5d57ce8cf7defbdfc21c39de986f727949c1e5ee5a0d4f4c7",
+    "worker": "a506a11a8feb443ee5325853bea5981a2c4bf6e0706dcbd048ffdb03e7030dc9"
+  },
+  "V": {
+    "functions": {
+      "Encode": {
+        "lines": {
+          "10729": " l4=f93_NewEncoder(&(*l0),&(*l2),&(*l3));",
+          "10739": " nx_caller=UINT64_C(562950280577039);l10=f469_FillList_U8((uint8_t)0,INT64_C(8192));",
+          "10740": " l11.p=0;l11.n=l11.c=0;",
+          "10755": " nx_drop_8(&l11);l11.p=0;l11.n=l11.c=0;",
+          "10757": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;",
+          "10800": " nx_drop_8(&l11);l11.p=0;l11.n=l11.c=0;",
+          "10802": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;",
+          "10838": " l62=f473_List_U8_Append(&l11,l61);",
+          "10843": " l65=l11;l11.p=0;l11.n=l11.c=0;",
+          "10846": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;"
+        },
+        "sha256": "76aac5ad2c6ed5e5f6b7bfb6df5bcee520b64027d8d30da7ec26feb88b5bbae7"
+      },
+      "List_U8_Append": {
+        "lines": {
+          "29355": " if(l3.n){if(l3.n>(*l0).c-(*l0).n)(*l0).p=(uint8_t*)nx_array_room((*l0).p,&(*l0).c,(*l0).n,l3.n,sizeof(uint8_t));memcpy((*l0).p+(*l0).n,l3.p,(size_t)l3.n*sizeof(uint8_t));(*l0).n+=l3.n;}"
+        },
+        "sha256": "64a4cd24d666781eeefbb13b75606f636e6ead4b7c8191450c974821bce0aa86"
+      },
+      "Own": {
+        "lines": {
+          "9502": " l6=f95_Encode(&(*l0).f2,l5,&(*l0).f3,&l2);"
+        },
+        "sha256": "a8eb733229ccc07fbc97b41f135592457e942b6d51bd584029fb0f4889c3867c"
+      },
+      "Run": {
+        "lines": {
+          "9605": " l44=f81_Own(&(*l0),&l1);",
+          "9631": " l61=f78_Digest(l59,l60);",
+          "9643": " nx_drop_8(&l44);l44.p=0;l44.n=l44.c=0;",
+          "9699": " l100=f78_Digest(l98,l99);"
+        },
+        "sha256": "2db4cab3aadf806681fe55a0ad09d1da16d9cc5561f958084873c332d954b083"
+      }
+    },
+    "runtime": {
+      "5997": "static void nx_drop_78(nx_t_Encoder* a){nx_drop_34(&a->f0);}",
+      "5998": "static void nx_drop_34(nx_t_Writer* a){nx_drop_38(&a->f9);nx_drop_37(&a->f8);}",
+      "5999": "static void nx_drop_37(nx_t_Block* a){nx_drop_40(&a->f5);nx_drop_39(&a->f3);nx_drop_8(&a->f0);}",
+      "655": "  if (!NX_OURS(&nx_heap, old)) return realloc(old, n ? n : 1);",
+      "664": "#define nx_get_more(p, n) realloc((p), (n) != 0 ? (n) : 1)",
+      "669": "static NX_APARTE void* nx_realloc(void* q, size_t n) { void* p = nx_get_more(q, n); NX_COUNT(); if (!p) nx_oom(); return p; }",
+      "826": "  *c = *c < 4 ? each < 8 ? 32 / (nx_i64)each : 4 : *c * 2; return nx_realloc(p, nx_bytes(*c, each));",
+      "831": "  *c = n + extra > *c * 2 ? n + extra : *c * 2; return nx_realloc(p, nx_bytes(*c, each));"
+    },
+    "source": "a250ede818a835938c4a73dd1c7f19e62aa7b59a173cc17652fba802d94849b6",
+    "worker": "6872bf037c1593d834c45cdffdb29e60d6d6b1010cbbe59fcc02b25fdc13bd5c"
+  },
+  "W": {
+    "functions": {
+      "Encode": {
+        "lines": {
+          "10691": " l4=f92_NewEncoder(&(*l0),&(*l2),&(*l3));",
+          "10701": " nx_caller=UINT64_C(562950280577039);l10=f469_FillList_U8((uint8_t)0,INT64_C(8192));",
+          "10702": " l11.p=0;l11.n=l11.c=0;",
+          "10717": " nx_drop_8(&l11);l11.p=0;l11.n=l11.c=0;",
+          "10719": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;",
+          "10762": " nx_drop_8(&l11);l11.p=0;l11.n=l11.c=0;",
+          "10764": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;",
+          "10800": " l62=f473_List_U8_Append(&l11,l61);",
+          "10805": " l65=l11;l11.p=0;l11.n=l11.c=0;",
+          "10808": " nx_drop_78(&l9);l9.f0.f8.f0.p=0;l9.f0.f8.f0.n=l9.f0.f8.f0.c=0;l9.f0.f8.f3.p=0;l9.f0.f8.f3.n=l9.f0.f8.f3.c=0;l9.f0.f8.f5.p=0;l9.f0.f8.f5.n=l9.f0.f8.f5.c=0;l9.f0.f9.f0.p=0;l9.f0.f9.f0.n=l9.f0.f9.f0.c=0;"
+        },
+        "sha256": "284a5385693b46ccc8adc7c61f4141b73b4e2db4f52ba4fa1f3edc6871e55582"
+      },
+      "List_U8_Append": {
+        "lines": {
+          "29380": " if(l3.n){if(l3.n>(*l0).c-(*l0).n)(*l0).p=(uint8_t*)nx_array_room((*l0).p,&(*l0).c,(*l0).n,l3.n,sizeof(uint8_t));memcpy((*l0).p+(*l0).n,l3.p,(size_t)l3.n*sizeof(uint8_t));(*l0).n+=l3.n;}"
+        },
+        "sha256": "64a4cd24d666781eeefbb13b75606f636e6ead4b7c8191450c974821bce0aa86"
+      },
+      "Own": {
+        "lines": {
+          "9464": " l6=f94_Encode(&(*l0).f2,l5,&(*l0).f3,&l2);"
+        },
+        "sha256": "353a228a79a4dcf25455a69199496514616476e3738fc54306e93c947b2b4bfa"
+      },
+      "Run": {
+        "lines": {
+          "9567": " l44=f80_Own(&(*l0),&l1);",
+          "9593": " l61=f78_Digest(l59,l60);",
+          "9605": " nx_drop_8(&l44);l44.p=0;l44.n=l44.c=0;",
+          "9661": " l100=f78_Digest(l98,l99);"
+        },
+        "sha256": "9a82abd5753f2f87ac3aeebe437fa8d1cb216c3b459a48922502e477e9907172"
+      }
+    },
+    "runtime": {
+      "6002": "static void nx_drop_78(nx_t_Encoder* a){nx_drop_34(&a->f0);}",
+      "6003": "static void nx_drop_34(nx_t_Writer* a){nx_drop_38(&a->f9);nx_drop_37(&a->f8);}",
+      "6004": "static void nx_drop_37(nx_t_Block* a){nx_drop_40(&a->f5);nx_drop_39(&a->f3);nx_drop_8(&a->f0);}",
+      "655": "  if (!NX_OURS(&nx_heap, old)) return realloc(old, n ? n : 1);",
+      "664": "#define nx_get_more(p, n) realloc((p), (n) != 0 ? (n) : 1)",
+      "669": "static NX_APARTE void* nx_realloc(void* q, size_t n) { void* p = nx_get_more(q, n); NX_COUNT(); if (!p) nx_oom(); return p; }",
+      "826": "  *c = *c < 4 ? each < 8 ? 32 / (nx_i64)each : 4 : *c * 2; return nx_realloc(p, nx_bytes(*c, each));",
+      "831": "  *c = n + extra > *c * 2 ? n + extra : *c * 2; return nx_realloc(p, nx_bytes(*c, each));"
+    },
+    "source": "429c1a5439722a8a6d417166e71acf36415989598ade2124672c4645ad8301fa",
+    "worker": "b4e2310b8032d571b798769c99cc664fb755c7bd72970a17525192b26383e2a3"
+  }
+}
