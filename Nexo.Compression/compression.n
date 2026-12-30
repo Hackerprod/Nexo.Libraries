@@ -139,7 +139,22 @@ pub fn NewDecoder(format: view Format, mode: view Mode, limits: view Limits) -> 
 // El avance usa el mismo Decoder y conserva los errores de flujo.
 pub fn TryNewDecoder(format: view Format, mode: view Mode, limits: view Limits) -> Result<Decoder, InitError> with no_io, no_block, no_suspend {
     engine.Validate(limits).OrErr(InitError.InvalidArgument)?;
-    let reader = engine.reader.TryNewReader(format, mode, limits)?;
+    // Primero adquirir las cinco listas. Ante rechazo se libera el prefijo en orden inverso.
+    let ring = engine.TryFill(U8(0), 32768)?;
+    let literalWidth = 9;
+    let literalRoots = I64(U32(1).ShiftLeft(literalWidth));
+    let literals = engine.TryFill(0, literalRoots + 2 * 286)?;
+    let distanceWidth = 6;
+    let distanceRoots = I64(U32(1).ShiftLeft(distanceWidth));
+    let distances = engine.TryFill(0, distanceRoots + 2 * 32)?;
+    let auxiliaryWidth = 7;
+    let auxiliaryRoots = I64(U32(1).ShiftLeft(auxiliaryWidth));
+    let auxiliary = engine.TryFill(0, auxiliaryRoots + 2 * 19)?;
+    let lengths = engine.TryFill(U8(0), 318)?;
+
+    let tables = engine.dynamic.InitTables(engine.huffman.InitTree(literalWidth, literalRoots, move literals), engine.huffman.InitTree(distanceWidth, distanceRoots, move distances), engine.huffman.InitTree(auxiliaryWidth, auxiliaryRoots, move auxiliary), move lengths);
+    let body = engine.inflate.InitRaw(limits, move ring, move tables);
+    let reader = engine.reader.InitReader(format, mode, limits, move body);
     return Ok(Decoder(move reader, false, false));
 }
 
@@ -248,7 +263,19 @@ pub fn NewEncoder(format: view Format, strategy: view Strategy, limits: view Lim
 // Nunca cambia la estrategia para reducir el consumo de memoria.
 pub fn TryNewEncoder(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Encoder, InitError> with no_io, no_block, no_suspend {
     engine.Validate(limits).OrErr(InitError.InvalidArgument)?;
-    let writer = engine.writer.TryNewWriter(format, strategy, limits)?;
+    let size = if strategy == Strategy.Store then 32768 else 65536;
+    let data = engine.TryFill(U8(0), size)?;
+    var tokens: List<U32> = [];
+    var index: List<I64> = [];
+    if strategy == Strategy.Fast {
+        tokens = engine.TryFill(U32(0), 32768)?;
+        index = engine.TryFill(-1, 65536)?;
+    }
+    let pending = engine.TryFill(U8(0), 32774)?;
+
+    let block = engine.search.InitBlock(move data, move tokens, move index);
+    let queue = engine.emit.InitQueue(move pending);
+    let writer = engine.writer.InitWriter(format, strategy, limits, move block, move queue);
     return Ok(Encoder(move writer, false, false));
 }
 

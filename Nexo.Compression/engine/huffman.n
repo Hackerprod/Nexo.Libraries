@@ -3,8 +3,6 @@
 // al primer hijo y cero es una rama sin asignar.
 
 use std.core;
-use package.InitError;
-use package.engine.TryFill;
 use package.engine.bits;
 use package.engine.codes;
 
@@ -20,13 +18,7 @@ pub fn NewTree(width: view I64, symbols: view I64) -> Tree with no_io, no_block,
     return InitTree(width, roots, core.FillList(0, roots + 2 * symbols));
 }
 
-pub fn TryNewTree(width: view I64, symbols: view I64) -> Result<Tree, InitError> with no_io, no_block, no_suspend {
-    let roots = I64(U32(1).ShiftLeft(width));
-    let entries = TryFill(0, roots + 2 * symbols)?;
-    return Ok(InitTree(width, roots, move entries));
-}
-
-fn InitTree(width: view I64, roots: view I64, entries: move List<I64>) -> Tree with no_alloc, no_io, no_block, no_suspend {
+pub fn InitTree(width: view I64, roots: view I64, entries: move List<I64>) -> Tree with no_alloc, no_io, no_block, no_suspend {
     return Tree(move entries, width, roots, true);
 }
 

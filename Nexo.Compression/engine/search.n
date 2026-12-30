@@ -3,8 +3,6 @@
 // el corte e incluso incluir el tramo solapado de la propia pareja.
 
 use std.core;
-use package.InitError;
-use package.engine.TryFill;
 use package.Strategy;
 use package.engine.Min;
 use package.engine.codes;
@@ -27,18 +25,7 @@ pub fn NewBlock(strategy: view Strategy) -> Block with no_io, no_block, no_suspe
     return InitBlock(core.FillList(U8(0), 65536), core.FillList(U32(0), 32768), core.FillList(-1, 65536));
 }
 
-pub fn TryNewBlock(strategy: view Strategy) -> Result<Block, InitError> with no_io, no_block, no_suspend {
-    if strategy == Strategy.Store {
-        let data = TryFill(U8(0), 32768)?;
-        return Ok(InitBlock(move data, [], []));
-    }
-    let data = TryFill(U8(0), 65536)?;
-    let tokens = TryFill(U32(0), 32768)?;
-    let index = TryFill(-1, 65536)?;
-    return Ok(InitBlock(move data, move tokens, move index));
-}
-
-fn InitBlock(data: move Bytes, tokens: move List<U32>, index: move List<I64>) -> Block with no_alloc, no_io, no_block, no_suspend {
+pub fn InitBlock(data: move Bytes, tokens: move List<U32>, index: move List<I64>) -> Block with no_alloc, no_io, no_block, no_suspend {
     let start = Len(data) - 32768;
     return Block(move data, start, 0, move tokens, 0, move index);
 }

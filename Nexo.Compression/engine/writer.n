@@ -8,7 +8,6 @@ use package.Status;
 use package.Step;
 use package.Kind;
 use package.Error;
-use package.InitError;
 use package.Crc32;
 use package.Adler32;
 use package.engine;
@@ -40,13 +39,7 @@ pub fn NewWriter(format: view Format, strategy: view Strategy, limits: view Limi
     return Ok(InitWriter(format, strategy, limits, search.NewBlock(strategy), emit.NewQueue()));
 }
 
-pub fn TryNewWriter(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Writer, InitError> with no_io, no_block, no_suspend {
-    let block = search.TryNewBlock(strategy)?;
-    let queue = emit.TryNewQueue()?;
-    return Ok(InitWriter(format, strategy, limits, move block, move queue));
-}
-
-fn InitWriter(format: view Format, strategy: view Strategy, limits: view Limits, block: move search.Block, queue: move emit.Queue) -> Writer with no_alloc, no_io, no_block, no_suspend {
+pub fn InitWriter(format: view Format, strategy: view Strategy, limits: view Limits, block: move search.Block, queue: move emit.Queue) -> Writer with no_alloc, no_io, no_block, no_suspend {
     let checksum = if format == Format.Zlib then U32(1) else U32(0);
     return Writer(format, strategy, limits, Phase.Header, 0, 0, 0, checksum, move block, move queue);
 }

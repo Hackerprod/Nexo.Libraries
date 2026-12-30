@@ -2,8 +2,6 @@
 // de cero a siete bits en word, nunca se añade relleno entre dos fijos.
 
 use std.core;
-use package.InitError;
-use package.engine.TryFill;
 use package.Format;
 use package.Strategy;
 use package.engine.Min;
@@ -24,12 +22,7 @@ pub fn NewQueue() -> Queue with no_io, no_block, no_suspend {
     return InitQueue(core.FillList(U8(0), 32774));
 }
 
-pub fn TryNewQueue() -> Result<Queue, InitError> with no_io, no_block, no_suspend {
-    let data = TryFill(U8(0), 32774)?;
-    return Ok(InitQueue(move data));
-}
-
-fn InitQueue(data: move Bytes) -> Queue with no_alloc, no_io, no_block, no_suspend {
+pub fn InitQueue(data: move Bytes) -> Queue with no_alloc, no_io, no_block, no_suspend {
     return Queue(move data, 0, 0, 0, 0);
 }
 

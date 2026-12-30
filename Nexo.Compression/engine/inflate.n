@@ -2,8 +2,6 @@
 // de dos bloques distintos, comparten el mismo acumulador de bits.
 
 use std.core;
-use package.InitError;
-use package.engine.TryFill;
 use package.Limits;
 use package.Step;
 use package.Status;
@@ -52,13 +50,7 @@ pub fn NewRaw(limits: view Limits) -> Raw with no_io, no_block, no_suspend {
     return InitRaw(limits, core.FillList(U8(0), 32768), dynamic.NewTables());
 }
 
-pub fn TryNewRaw(limits: view Limits) -> Result<Raw, InitError> with no_io, no_block, no_suspend {
-    let ring = TryFill(U8(0), 32768)?;
-    let tables = dynamic.TryNewTables()?;
-    return Ok(InitRaw(limits, move ring, move tables));
-}
-
-fn InitRaw(limits: view Limits, ring: move Bytes, tables: move dynamic.Tables) -> Raw with no_alloc, no_io, no_block, no_suspend {
+pub fn InitRaw(limits: view Limits, ring: move Bytes, tables: move dynamic.Tables) -> Raw with no_alloc, no_io, no_block, no_suspend {
     let cursor = bits.Cursor(0, 0, 0, limits.MaxInput, 0);
     return Raw(cursor, 0, limits, 0, 0, 32768, move ring, 0, move tables, Stage.Header, false, false, 0, 0, 0);
 }
