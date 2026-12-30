@@ -7,6 +7,7 @@ from pathlib import Path
 import time
 
 from inventory import read
+from journal import failure, failures
 from pairs import Worker, batch, command, metadata, order, records, seal
 from sources import write
 from tables import check_batch, comparison
@@ -67,6 +68,7 @@ def memory_only(root, names, dest, cpu, jobs, tasks):
         assert json.loads(config.read_text()) == info
     else:
         write(config, info)
+    failures(dest, tasks)
     prior = list(records(dest))
     cwd = root / names[0] / "Nexo.Regex"
     for i, spec in enumerate(tasks):
@@ -80,6 +82,7 @@ def memory_only(root, names, dest, cpu, jobs, tasks):
         try:
             for k in range(spec["n"]):
                 row = {}
+                entry["memory"].append(row)
                 for side in order(spec["sides"], i, k):
                     worker = Worker(job, command(root, names, cpu, spec, side), cwd)
                     try:
@@ -88,10 +91,8 @@ def memory_only(root, names, dest, cpu, jobs, tasks):
                         worker.close()
                     assert not worker.error
                     row[side] = value + [worker.rss]
-                entry["memory"].append(row)
         except BaseException as exc:
-            entry.update(status="failed", error=str(exc).replace(str(root), "$ROOT"))
-            write(dest / ("error-" + str(entry["start_ns"]) + ".json"), entry)
+            failure(dest, root, entry, exc)
             raise
         entry["end_ns"] = time.time_ns()
         with (dest / "raw.jsonl").open("a") as f:

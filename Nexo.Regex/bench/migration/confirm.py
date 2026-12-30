@@ -8,65 +8,99 @@ import time
 
 from inventory import read
 import pairs
+from journal import failure, failures
 from pairs import FLOOR, TARGET, Worker, batch, count_after, order
 from sources import sha, write
 
 
-def independent(job, cwd, spec, index, launch):
-    """Parejas nuevas de procesos. Dos calentamientos y un lote útil por trabajador."""
+def independent(job, cwd, spec, index, launch, data=None):
+    """Curva de intentos completa, también si el último proceso falla."""
     sides = spec["sides"]
-    assert len(sides) == 2 and spec["fresh"] and not spec["rss"]
-    data = dict(calibration=[], attempts=[], pair_rss=[], worker_rss={}, memory=[])
+    fresh = spec["fresh"]
+    assert len(sides) == 2 and not spec["rss"]
+    if data is None:
+        data = {}
+    data.update(calibration=[], attempts=[], worker_rss={}, memory=[])
+    if fresh:
+        data["pair_rss"] = []
     counts = dict.fromkeys(sides, 1)
     workers = {}
-    try:
-        for side in sides:
+
+    def open_pair(keys):
+        for side in keys:
             workers[side] = Worker(job, launch(side), cwd)
+
+    def close_pair(peaks):
+        for side, worker in workers.items():
+            worker.close()
+            peaks[side] = worker.rss
+        errors = {side: w.error for side, w in workers.items() if w.error}
+        workers.clear()
+        assert not errors, errors
+
+    try:
+        open_pair(sides)
         pending = set(sides)
         while pending:
             row = {}
-            for side in order(sides, index, len(data["calibration"])):
+            keys = order(sides, index, len(data["calibration"]))
+            data["calibration"].append(row)
+            for side in keys:
                 if side in pending:
                     row[side] = batch(workers[side], counts[side])
                     reps, ns = row[side][:2]
                     counts[side] = count_after(reps, ns)
                     if ns >= 10_000_000:
                         pending.remove(side)
-            data["calibration"].append(row)
+        if fresh:
+            close_pair(data["worker_rss"])
+        for epoch in range(9):
+            attempt = []
+            data["attempts"].append(attempt)
+            if fresh:
+                peaks = []
+                data["pair_rss"].append(peaks)
+            for k in range(spec["n"] if fresh else spec["n"] + 2):
+                short = []
+                try:
+                    if fresh:
+                        rss = {}
+                        peaks.append(rss)
+                        open_pair(order(sides, index + epoch, k))
+                    for j in range(3 if fresh else 1):
+                        row = {}
+                        attempt.append(row)
+                        for s in order(sides, index + epoch + k, j):
+                            row[s] = batch(workers[s], counts[s])
+                        short = [s for s in sides if row[s][1] < FLOOR]
+                        if short:
+                            for s in short:
+                                counts[s] = max(counts[s]+1, math.ceil(counts[s]*TARGET/row[s][1]))
+                            break
+                finally:
+                    if fresh:
+                        close_pair(rss)
+                if short:
+                    break
+            else:
+                return data
+        raise RuntimeError("No se estabilizó la serie de confirmación")
     finally:
-        for side, worker in workers.items():
-            worker.close()
-            data["worker_rss"][side] = worker.rss
-        assert not any(w.error for w in workers.values())
-    for epoch in range(9):
-        attempt, peaks = [], []
-        data["attempts"].append(attempt)
-        data["pair_rss"].append(peaks)
-        for k in range(spec["n"]):
-            workers, rss = {}, {}
-            short = []
-            try:
-                for side in order(sides, index + epoch, k):
-                    workers[side] = Worker(job, launch(side), cwd)
-                for j in range(3):
-                    row = {s: batch(workers[s], counts[s]) for s in order(sides, index + epoch + k, j)}
-                    attempt.append(row)
-                    short = [s for s in sides if row[s][1] < FLOOR]
-                    if short:
-                        for side in short:
-                            counts[side] = max(counts[side]+1, math.ceil(counts[side]*TARGET/row[side][1]))
-                        break
-            finally:
-                for side, worker in workers.items():
-                    worker.close()
-                    rss[side] = worker.rss
-                peaks.append(rss)
-                assert not any(w.error for w in workers.values())
-            if short:
-                break
-        else:
-            return data
-    raise RuntimeError("No se estabilizó la serie con procesos independientes")
+        if workers:
+            close_pair(data["worker_rss"])
+
+
+def complete_arena(row, data, cwd, dest, spec, index, launch):
+    # Cada llamada conserva íntegra la preparación y las vueltas del programa original.
+    row["arena"] = []
+    for k in range(spec["n"]):
+        trial = {}
+        row["arena"].append(trial)
+        for side in order(spec["sides"], index, k):
+            single = dict(spec, n=1, sides=[side])
+            result = pairs.arena(data, cwd, dest, single, index, launch)
+            trial.update(result["arena"][0])
+        print(f"  {spec['case']} {k+1}/{spec['n']}", flush=True)
 
 
 def run(root, dest, names, cpu, jobs, tasks):
@@ -79,6 +113,7 @@ def run(root, dest, names, cpu, jobs, tasks):
         assert json.loads(config.read_text()) == meta
     else:
         write(config, meta)
+    failures(dest, tasks)
     done = list(pairs.records(dest))
     for i, row in enumerate(done):
         assert row["spec"] == tasks[i] and row["status"] == "ok"
@@ -97,13 +132,11 @@ def run(root, dest, names, cpu, jobs, tasks):
         row = dict(index=index, spec=spec, status="ok", start_ns=time.time_ns())
         try:
             if spec["case"].startswith("arena."):
-                row.update(pairs.arena(data, cwd, dest, spec, index, launch))
+                complete_arena(row, data, cwd, dest, spec, index, launch)
             else:
-                execute = independent if spec["fresh"] else pairs.operations
-                row.update(execute(jobs[spec["case"]], cwd, spec, index, launch))
+                independent(jobs[spec["case"]], cwd, spec, index, launch, row)
         except BaseException as exc:
-            row.update(status="failed", error=str(exc).replace(str(root), "$ROOT"))
-            write(dest / ("error-" + str(row["start_ns"]) + ".json"), row)
+            failure(dest, root, row, exc)
             raise
         row["end_ns"] = time.time_ns()
         with (dest / "raw.jsonl").open("a") as f:

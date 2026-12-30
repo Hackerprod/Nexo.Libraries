@@ -1,5 +1,6 @@
 """Recalcula controles, órdenes, intentos, cocientes e intervalos a partir de las rondas."""
 from collections import Counter
+from fractions import Fraction
 import json
 import math
 
@@ -129,23 +130,26 @@ def base_values(entry, jobs):
     if "arena" in entry:
         first = next(iter(entry["arena"][0].values()))
         return (first["input_bytes"], first["runs"], entry["arena"],
-                [{s: d["ns"] / d["runs"] for s, d in r.items()} for r in entry["arena"]],
+                [{s: Fraction(d["ns"], d["runs"]) for s, d in r.items()} for r in entry["arena"]],
                 [{s: d["rss_kib"] for s, d in r.items()} for r in entry["arena"]])
     job = jobs[spec["case"]]
     size = len(job.pattern.encode()) if job.op == "compile" else (cases.DATA / job.source).stat().st_size
     rows = entry["attempts"][-1][2::3] if spec.get("fresh") else entry["attempts"][-1][2:]
-    times = [{s: d[1] / d[0] for s, d in r.items()} for r in rows]
+    times = [{s: Fraction(d[1], d[0]) for s, d in r.items()} for r in rows]
     memory = [{s: d[-1] for s, d in r.items()} for r in entry["memory"]]
     return size, None, rows, times, memory
 
 
 def comparison(spec, metric, rounds, side_a, side_b, power):
-    ratios = [r[side_b] / r[side_a] for r in rounds]
+    ratios = [Fraction(r[side_b], r[side_a]) for r in rounds]
     turns = [list(r).index(side_a) < list(r).index(side_b) for r in rounds]
     row = dict(group=spec["group"], case=spec["case"], metric=metric, A=side_a, B=side_b,
                first="AB" if turns[0] else "BA",
-               ratios=json.dumps(ratios, separators=(",", ":")))
-    return dict(**row, **diagnose(ratios, turns, power=power))
+               ratios=json.dumps(list(map(float, ratios)), separators=(",", ":")))
+    result = diagnose(ratios, turns, power=power)
+    fractions = {k: str(v) for k, v in result.items() if isinstance(v, Fraction)}
+    row["exact"] = json.dumps(fractions, separators=(",", ":"))
+    return dict(**row, **{k: float(v) if isinstance(v, Fraction) else v for k, v in result.items()})
 
 
 def summary(entry, size, runs, rows, times, memory):
@@ -158,7 +162,8 @@ def summary(entry, size, runs, rows, times, memory):
         center, mad = stats(rss) if rss else ("", "")
         yield dict(group=spec["group"], case=spec["case"], side=side,
                    attempts=len(entry.get("attempts", [None])), bytes=size,
-                   n=len(rows), reps=runs or rows[0][side][0], ns_per_op=elapsed, mad_ns=spread,
+                   n=len(rows), reps=runs or rows[0][side][0], ns_per_op=float(elapsed), mad_ns=float(spread),
+                   exact_ns=str(elapsed),
                    mib_s=throughput, mib_s_13=throughput * 13 if spec["case"] == "arena.log" else "",
                    worker_peak_kib=entry.get("worker_rss", {}).get(side, ""), rss_n=len(rss),
                    fresh_workers=len(peaks), fresh_worker_max_kib=max(peaks) if peaks else "",
@@ -167,7 +172,7 @@ def summary(entry, size, runs, rows, times, memory):
 
 def relative(rows, names):
     # Las variantes se intercalan por separado. Esta tabla solo divide las medianas.
-    lookup = {(r["group"], r["case"], r["side"]): r["ns_per_op"] for r in rows}
+    lookup = {(r["group"], r["case"], r["side"]): Fraction(r["exact_ns"]) for r in rows}
     for r in rows:
         group, label, side = r["group"], r["case"], r["side"]
         if group != "nexo" or side not in names:
@@ -175,10 +180,12 @@ def relative(rows, names):
         general = lookup.get(("general", label, side))
         if not general:
             continue
-        result = dict(case=label, side=side, bytes=r["bytes"], nexo_over_general=r["ns_per_op"] / general)
+        elapsed = lookup[group, label, side]
+        result = dict(case=label, side=side, bytes=r["bytes"], nexo_over_general=float(elapsed / general))
         for ref in NATIVE:
             value = lookup.get((group, label, ref))
-            result["nexo_over_" + ref] = r["ns_per_op"] / value if value else ""
+            result["nexo_over_" + ref] = float(elapsed / value) if value else ""
+            result["exact_over_" + ref] = str(elapsed / value) if value else ""
         yield result
 
 
@@ -189,7 +196,8 @@ def investigations(rows):
             continue
         for engine in NATIVE:
             factor = row["nexo_over_" + engine]
-            if factor and (factor > 5 or factor < .2):
+            value = Fraction(row["exact_over_" + engine]) if factor else None
+            if value and (value > 5 or value < Fraction(1, 5)):
                 yield dict(case=label, side=row["side"], engine=engine, ratio=factor,
                            family=reports.reason(label), bytes=row["bytes"])
 

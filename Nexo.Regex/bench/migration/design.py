@@ -6,10 +6,7 @@ import power
 
 
 def reasons(r):
-    items = r["reasons"].split()
-    if r["median"] <= .95 and r["hi"] < 1:
-        items.append("gain")
-    return items
+    return r["reasons"].split()
 
 
 def scenario(row, label):

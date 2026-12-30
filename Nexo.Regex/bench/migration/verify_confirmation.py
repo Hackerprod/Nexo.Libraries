@@ -1,6 +1,7 @@
 """Reconstrucción de la campaña independiente a partir de su propio registro."""
 import argparse
 from collections import Counter
+from fractions import Fraction
 import json
 from pathlib import Path
 import shutil
@@ -10,6 +11,7 @@ import confirm
 from contracts import load
 import followups
 import inventory
+import journal
 import memory_report
 import pairs
 import power
@@ -83,7 +85,7 @@ def dependence(b, gain):
                 problems.append(key)
     details.setdefault("post_gain_2", "")
     details.setdefault("post_gain_4", "")
-    if b["order_factor"] >= 1.05:
+    if "order" in b["reasons"].split():
         problems.append("order")
     details["post_doubt"] = " ".join(problems)
     return details
@@ -103,21 +105,23 @@ def contrast(pilot, observed):
         for prefix, fields in (("pilot_", a), ("confirmation_", b)):
             out.update({prefix + field: fields[field] for field in columns})
         # Indicadores para investigación. La interpretación y la atribución requieren revisión.
-        out.update(dependence(b, float(a["median"]) <= .95 and float(a["hi"]) < 1))
-        out.update(slower=float(a["lo"]) > 1 and b["lo"] > 1,
-                   above_threshold=float(a["lo"]) > 1.05 and b["lo"] > 1.05,
-                   unresolved_threshold=b["hi"] >= 1.05,
-                   order=b["order_factor"] >= 1.05,
-                   opposite_direction=(float(a["median"]) - 1) * (b["median"] - 1) < 0,
+        out.update(dependence(b, "gain" in a["reasons"].split()))
+        x, y = [{k: Fraction(v) for k, v in json.loads(r["exact"]).items()} for r in (a, b)]
+        out.update(slower=x["lo"] > 1 and y["lo"] > 1,
+                   above_threshold=x["lo"] > Fraction(21, 20) and y["lo"] > Fraction(21, 20),
+                   unresolved_threshold=y["hi"] >= Fraction(21, 20),
+                   order=y["order_factor"] >= Fraction(21, 20),
+                   opposite_direction=(x["median"] - 1) * (y["median"] - 1) < 0,
                    gain=(not a["unresolved"] and not out["post_doubt"] and
-                         max(float(a["median"]), b["median"]) <= .95 and
-                         max(float(a["hi"]), b["hi"], float(a["ab"]), float(a["ba"]), b["ab"], b["ba"]) < 1))
+                         max(x["median"], y["median"]) <= Fraction(19, 20) and
+                         max(x["hi"], y["hi"], x["ab"], x["ba"], y["ab"], y["ba"]) < 1))
         comparisons.append(out)
     return comparisons
 
 
 def derive(pilot, folder, jobs, dest):
     plans = [load(pilot / "derived" / (cat + "-plan.json")) for cat in ("time", "memory", "storage")]
+    failures = {part: len(journal.failures(folder / part, tasks)) for part, tasks in zip(PARTS, plans, strict=True)}
     diffs = identity(pilot, folder, jobs, plans)
     counts, data = tables.reduce(folder / PARTS[0], jobs, plans[0], NAMES, power=False)
     tables.save(dest, {k: data[k] for k in ("summary", "ratios")})
@@ -130,6 +134,7 @@ def derive(pilot, folder, jobs, dest):
     reports.save(dest / "storage.csv", storage)
     reports.save(dest / "both.csv", comparisons)
     write(dest / "counts.json", dict(series=counts, pilot=sha(pilot / "sha256.json"),
+                                    failed_series=failures,
                                     checks=len(comparisons), changed_binaries=len(diffs),
                                     outcomes=Counter(k for r in comparisons for k in
                                                      ("slower", "above_threshold", "unresolved_threshold",

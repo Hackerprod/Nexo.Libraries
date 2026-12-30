@@ -1,5 +1,6 @@
 """Prueba de los signos y remuestreo empírico, por parejas o bloques AB/BA."""
 from collections import Counter, defaultdict
+from fractions import Fraction
 from functools import cache
 import math
 import random
@@ -233,13 +234,15 @@ def diagnose(ratios, first, *, power=True):
     lo, hi, coverage = interval(ratios)
     mid, mad = stats(ratios)
     reasons = []
-    if lo <= 1.05 <= hi:
+    if lo <= Fraction(21, 20) <= hi:
         reasons.append("threshold")
     if lo > 1:
         reasons.append("slower")
     order_factor = max(ab, ba) / min(ab, ba)
-    if order_factor >= 1.05:
+    if order_factor >= Fraction(21, 20):
         reasons.append("order")
+    if mid <= Fraction(19, 20) and hi < 1:
+        reasons.append("gain")
     n = len(ratios)
     if n - ratios.count(1) < 6:
         reasons.append("ties")

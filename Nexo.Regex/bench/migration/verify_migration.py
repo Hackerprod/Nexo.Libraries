@@ -14,6 +14,7 @@ from contracts import load
 import design
 import followups
 import inventory
+import journal
 import memory_report
 import pairs
 import power
@@ -115,8 +116,10 @@ def derive(folder, jobs, dest):
     reports.save(dest / "sensitivity.csv", sensitivity)
     extra = memory_report.schedule(observed)
     assert [r["case"] for r in extra] == [r["case"] for r in memory_report.tasks()]
+    failures = journal.failures(folder / "storage", memory_report.tasks())
     write(dest / "storage-plan.json", extra)
     write(dest / "counts.json", dict(series=counts, seed=power.SEED, simulations=power.SIMULATIONS,
+                                    storage_failures=len(failures),
                                     grid=power.GRID, tools=BANK, old=OLD, new=NEW, revision=BASE,
                                     storage_processes=sum(2 * s["n"] for s in memory_report.tasks()),
                                     time_cases=len(timed), time_pairs=sum(s["n"] for s in timed),
@@ -192,6 +195,9 @@ def collect(root, folder, parts=("paired", "storage")):
             shutil.copyfile(root / part / title, folder / part / title)
         for failure in (root / part).glob("error-*.json"):
             shutil.copyfile(failure, folder / part / failure.name)
+        ledger = root / part / "failures.jsonl"
+        if ledger.exists():
+            shutil.copyfile(ledger, folder / part / ledger.name)
     for f in folder.rglob("*"):
         if f.is_file():
             text = f.read_text()
