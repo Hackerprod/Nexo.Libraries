@@ -2,7 +2,7 @@
 
 Lee CSV desde fragmentos binarios, convierte con un esquema explícito y entrega bloques de columnas propios. Puedes filtrar al leer, volver a consultar un bloque, agrupar ventas por producto y ordenar todos los resultados o solo los primeros `k`. El producto está escrito en Nexo puro y solo usa su biblioteca estándar.
 
-Usa Nexo 0.9.0 en [4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador). Esta revisión ofrece lectura por bloques de archivos y de entrada estándar. En el `nexo.toml` de un proyecto hermano agrega la dependencia local y fija la versión con `nexo lock`.
+Usa Nexo 0.9.0 en [07ac8865](https://github.com/Hackerprod/Nexo/tree/07ac8865adada732f82f264d90a5fce9d33709a0/compilador). Comprueba la revisión con `nexo version --json`. Si ya usabas el paquete, consulta la [guía de migración](docs/migracion.md) antes de renovar el bloqueo de dependencias. En el `nexo.toml` de un proyecto hermano agrega la dependencia local y fija la versión con `nexo lock`.
 
 ```toml
 [dependencies]
@@ -56,6 +56,8 @@ printf 'product,amount,state,note\ncafé,250,paid,"dos\nlíneas"\n' | nexo run e
 
 Para leer desde disco usa `fs.OpenRead(path)?` y un único `var part: Bytes = []`. Llama a `edit file.Read(edit part, most: 65536)?` hasta que devuelva cero. Con entrada estándar usa `console.ReadBytes(edit part, most: 65536)?`. Agota cada fragmento, aunque sea corto, antes de reutilizar el búfer. Un error de E/S se propaga enseguida. Al salir del ámbito el archivo se cierra, también si se detiene el procesamiento.
 
+El [consumidor de ventas](examples/consumer/main.n) conserva el informe completo antes de escribirlo. `MaxOutputBytes` limita cada llamada a `EncodeCsv`. Si agregas resultados de varias llamadas, controla el total en la aplicación. La escritura en consola y el vaciado del búfer pueden fallar por separado. Comprueba los resultados de `console.WriteBytes` y `console.Flush`.
+
 ## Cómo elegir una operación
 
 | Objetivo | Llamadas | Datos que conserva |
@@ -65,7 +67,7 @@ Para leer desde disco usa `fs.OpenRead(path)?` y un único `var part: Bytes = []
 | Volver a consultar un bloque | `batch.Select(projection, predicates, limits)` | Un nuevo bloque con los campos y las filas seleccionados en orden. |
 | Agrupar varios bloques | `NewGroups(fields, keys, measure, limits)`, `Add(batch)`, `Finish()` | Un estado por combinación de claves, en orden de primera aparición. La medida es I64. |
 | Ordenar | `NewSort(fields, order, take, limits)`, `Add(move batch)`, `Seal()`, `Next()` | Con `None` conserva valores activos y una permutación. Con `Some(k)` conserva hasta `k` candidatos con texto propio. `Some(0)` valida los esquemas. |
-| Serializar | `EncodeCsv(batch, options, includeHeader, limits)` | Los bytes de un bloque. Para un archivo, usa `fs.WriteBytes` al principio y `fs.AppendBytes` en los siguientes bloques. |
+| Serializar | `EncodeCsv(batch, options, includeHeader, limits)` | Los bytes de un bloque. Para varios bloques puedes conservar un escritor de `fs.OpenWrite`, llamar a `edit writer.Write` por bloque y comprobar `move writer.Finish()` al terminar. |
 
 Las listas de proyección y filtros vacías seleccionan todas las columnas y filas. Una proyección conserva el orden solicitado. Los filtros se combinan con conjunción. `Predicate("state", Op.Eq, Value.Text("paid"))` exige texto. Para nulos usa `Op.IsNull` o `Op.IsNotNull` con `Value.Null`. Toda comparación ordinaria con nulo da falso, incluido `Ne`. Se validan todas las celdas, incluso las omitidas y las descartadas por el filtro.
 
@@ -84,13 +86,17 @@ Usa entre una y ocho claves `SortKey(Name, Descending, NullsFirst)`. El orden de
 ## Verificación
 
 ```sh
+nexo version --json
 nexo check
 nexo check --costs
 nexo check --trust
 nexo test
 nexo test --doc
 nexo fmt . --check
+(cd examples/consumer && nexo lock --check)
+(cd bench && nexo lock --check)
 nexo check examples/consumer
+nexo check bench
 nexo run examples/consumer
 python3 tests/sources.py
 python3 tests/parallel_errors.py
@@ -98,10 +104,14 @@ python3 tests/differential.py --seed 6400000
 python3 tests/resources.py
 ```
 
-Python y los motores externos solo intervienen en las pruebas y el banco. Para inyectar errores de lectura, `tests/parallel_errors.py` requiere `strace` en Linux. Consulta la [guía de reproducción](docs/pruebas.md) y las [muestras](bench/results/). Las cargas, la metodología y los criterios de aceptación están en la [propuesta aprobada](docs/propuesta.md).
+Python y los motores externos solo intervienen en las pruebas y el banco. Para inyectar errores de lectura, `tests/parallel_errors.py` requiere `strace` en Linux. Consulta el [banco de migración](docs/banco-migracion.md) antes de reproducir las medidas o validar las [muestras históricas](bench/results/). Las cargas, la metodología y los criterios de aceptación están en la [propuesta aprobada](docs/propuesta.md).
 
-## Rendimiento medido
+## Rendimiento y evidencia
 
-En la [comparación sintética](docs/rendimiento.md) de 6.400.000 registros CSV, filtrar y agrupar por producto tardó 1,413 s de mediana con un trabajador y 0,785 s con cuatro. Ordenar los 6,4 millones de pares por importe e identificador y escribir la permutación completa tardó 5,002 s con un trabajador y alcanzó 344,71 MiB de RSS. Conservar solo los primeros 100 tardó 1,942 s. Los cinco motores produjeron los mismos resultados byte por byte.
+La [comparación de compiladores](docs/comparacion-compiladores.md) mantiene las fuentes originales. El [estudio de alternativas](docs/alternativas-migracion.md) cambia una sola parte cada vez con el compilador nuevo. Las [decisiones de implementación](docs/decisiones-migracion.md) documentan las ganancias, pérdidas y límites observados.
 
-El informe separa esos casos de la aplicación mixta de transacciones. Esta última mantiene sus índices y consultas y sustituye solo la carga CSV. Los [resultados completos](bench/results/summary.json) registran tiempo de operación, proceso, CPU, dispersión y memoria. Para verificar las muestras publicadas desde este directorio, ejecuta `python3 bench/verify_results.py`.
+### Referencia anterior
+
+Con Data `142e0be` y Nexo `4badaa41`, en la [comparación sintética](docs/rendimiento.md) de 6.400.000 registros CSV, filtrar y agrupar por producto tardó 1,413 s de mediana con un trabajador y 0,785 s con cuatro. Ordenar los 6,4 millones de pares por importe e identificador y escribir la permutación completa tardó 5,002 s con un trabajador y alcanzó 344,71 MiB de RSS. Conservar solo los primeros 100 tardó 1,942 s. Los cinco motores produjeron los mismos resultados byte por byte.
+
+El informe separa esos casos de la aplicación mixta de transacciones. Esta última mantiene sus índices y consultas y sustituye solo la carga CSV. Los [resultados completos](bench/results/summary.json) registran tiempo de operación, proceso, CPU, dispersión y memoria. Para verificar esas muestras con la revisión que las produjo, ejecuta `python3 -B migration/history.py` desde este directorio en el [entorno documentado](docs/banco-migracion.md#entorno-y-datos). Conserva las entradas originales en solo lectura.
