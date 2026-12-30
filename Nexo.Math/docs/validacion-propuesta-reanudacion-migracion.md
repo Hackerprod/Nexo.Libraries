@@ -1,0 +1,64 @@
+# Nexo.Math 0.1.0 · validación de la reanudación
+
+**Dictamen de B · PASS de diseño sobre `1ebc0ea44a982ec8a4f7f1ddef1ea0c96cd14e3e`, 30 de diciembre de 2026.** El [apéndice](propuesta-reanudacion-migracion.md) permite preparar la continuación sin rebajar la [propuesta original](propuesta-migracion.md#nuevos-ensayos-de-tiempo-y-memoria) ni [su validación](validacion-propuesta-migracion.md#evidencia-de-memoria-y-rendimiento). **Siguen aceptados 0 de 36 casos.** Para abrir la siguiente ventana hacen falta el diagnóstico de trabajo de MM128, su revisión y acta favorable, y la comprobación del nuevo controlador. La migración y las sustituciones siguen pendientes.
+
+Revisión estática independiente del [corte de C](interrupcion-migracion.md), los registros, las fuentes y el [banco](banco-migracion.md). Contrasté las huellas declaradas entre documentos y registros. La revisión se limitó a la lectura y al cálculo manual, sin ejecutar el lector, recalcular el inventario, compilar ni repetir campañas. Las comprobaciones de ejecución que siguen corresponden a C y a la auditoría independiente de D.
+
+## Reconstrucción del corte
+
+El [plan](../pruebas/resultados/migracion/series/compilador/plan.json) conserva las [253 archivos](../pruebas/resultados/migracion/fuentes.json) de `142e0be56c4ead06e9ec0c28fc455f3c37dfa58b`. Los 35 casos de compilador comparan b87b8031 con 07ac8865. Axpy contrasta ISA base y v3 en 07ac8865 por separado. Se mantienen el control de 4badaa41 y las evidencias funcionales, históricas, de QR y de memoria por huella.
+
+Para revisar el orden de las [muestras](../pruebas/resultados/interrupcion-migracion/registros/muestras.csv) y las [condiciones](../pruebas/resultados/interrupcion-migracion/registros/condiciones.jsonl) desde `Nexo.Math/` usé los campos del CSV sin reagrupar por tiempo ni ordenar por nombre.
+
+```sh
+D=pruebas/resultados/interrupcion-migracion/registros
+wc -l "$D/muestras.csv" "$D/condiciones.jsonl"
+cut -d, -f1-5 "$D/muestras.csv" | uniq -c
+tail -18 "$D/muestras.csv" | cut -d, -f5-12,14-19
+```
+
+- Los 14 intentos completos en CPU 3 suman 56 calentamientos, 28 calibraciones, 72 procesos de crecimiento y 672 de serie. Cuatro intentos necesitaron ocho procesos de crecimiento cada uno y los otros diez necesitaron cuatro por intento. Son 828 filas. El [análisis](../pruebas/resultados/interrupcion-migracion/análisis.json) y la [salida](../pruebas/resultados/interrupcion-migracion/diagnostico/salida.txt) concuerdan en dos rechazos por dispersión por caso. El mínimo de 100 ms se cumplió en la serie. En el segundo V3-cross, 4,70 % en X y 5,81 % en Y invalidan el intento completo. También queda fuera el segundo MM32 con reuso, con 6,40 % y 8,57 %. Los cocientes 0,5409 y 1,3819 de esos descartes ilustran que la exclusión opera en ambos sentidos.
+- Las filas 829–846, sin cabecera, corresponden a MM128 con reuso. Hay cuatro calentamientos, dos calibraciones y doce procesos de crecimiento. El evento 29 es el único inicio sin cierre. Son siete casos inconclusos para esa CPU, un crecimiento fallido y 28 casos sin ejecutar. Conservar íntegro el corte `e66ce620690933de26cf6b4b7f13a56986e20192`, sin inventar el fin ni reiniciar la serie.
+
+## Comprobación del trabajo antes de continuar
+
+En la segunda ronda de calentamiento, el lado más rápido empleó 793.857 ns en dos repeticiones. La regla de [intento](../pruebas/migracion/cronometro.py) da un piloto común de 50. Su mínimo, 54.568.843 ns entre 50, lleva a 175 al truncar el cociente de 190 ms por el coste unitario y sumar uno. Redondear al par da 176. Al duplicar a 352, la mediana de X ronda 2,404. En Y, dividir 413.838.959 entre 337.166.062, 313.664.577 entre 168.595.219 y 306.227.277 entre 268.536.552 da **1,2274, 1,8605 y 1,1404**. La mediana 1,2274039579938505 incumple el mínimo de 1,35. El segundo par aislado carece de valor para rescatar el intento.
+
+En [Products](../benchmarks/nexo/main.n#L171) la salida se prepara antes de `Ticks`. La operación 6 alterna bancos por paridad. En [Gemm](../dense.n#L259), con paso de columna 1, alfa 1 y beta 0, [RowsProduct](../dense.n#L240) inicializa cada fila y actualiza en orden i, k, j. El consumidor [Matrix](../benchmarks/nexo/main.n#L83) recorre la matriz completa antes de la segunda lectura. Derivé estos totales por hijo de `n × 128³` y `n × 128²`.
+
+| Productos | Por banco | Actualizaciones escalares | Componentes consumidas | Control registrado en X e Y |
+|---:|---:|---:|---:|---:|
+| 176 | 88 | 369.098.752 | 2.883.584 | `13894567573799829504` |
+| 352 | 176 | 738.197.504 | 5.767.168 | `13899071173427200000` |
+
+Las huellas de la entrada `4b22cd0e2366…` y de los binarios `e587a83bcae4…` y `7da484ea2d88…` concuerdan con el plan. El [oráculo de 32.768 palabras](../pruebas/resultados/migracion/base/resultados/banco/validación.json) y las [sumas alternas](../pruebas/migracion/banco.py) comprueban el resultado. Reutilizar resultados precalculados también podría dar esas sumas y cero reservas. Exigir el flujo entre relojes en el C y el desensamblado de ambos originales, incluidas las funciones integradas. En copias instrumentadas comprobar las cuatro combinaciones de lado y carga, contando por banco llamadas, actualizaciones interiores y componentes realmente visitadas. Publicar cambios, órdenes, huellas y salidas. Excluir sus tiempos.
+
+Ante cualquier nuevo fallo, parar y sellar el error. Solo cabe perder esa condición completa y pasar a la siguiente prevista si se reproduce exactamente el fallo de crecimiento con tres parejas del lado afectado, prefijo íntegro, sin filas sobrantes y con trabajo acreditado en ambos lados. Si X falló antes de Y, conservar ese orden sin rellenar Y. Adaptar el recuento a la unidad real, por ejemplo las 16 soluciones propietarias por lote de LU-16 o la factorización, solución, consumo y liberación de QR con su ruta de desempate. Repetir el diagnóstico salvo identidad de huellas y carga. Toda duda sobre ejecución, integridad o trabajo bloquea la continuación.
+
+## Orden, presupuesto y pausas
+
+1. Tras cumplir las condiciones anteriores, la próxima clave de C es `compilador`, etapa 0, CPU 3, `MM-128x128x128-nueva`, intento 1, objetivo 190 ms y cero excesos de dispersión. Completar 9–36 en orden de inserción. En CPU 2 empezar por V3-dot, incluir los ocho pendientes conocidos y los nuevos. Pasar solo pendientes a 1, 4 y 0. Usar factor 1 en la primera etapa y multiplicar los objetivos iniciales sucesivamente por `3,5`, `7`, `14` y `28` respecto a la etapa 0. Fijar siempre la primera serie válida.
+2. En cada intento mantener dos calentamientos X,Y de dos repeticiones, piloto común, carga par y crecimiento de X y luego Y. El primer cociente entre 1,5 y 2,7 inclusive basta. Fuera, completar tres y exigir mediana entre 1,35 y 2,8 inclusive. Alternar bloques completos XYYX e YXXY. Validar por hijo identidad, entrada, lote, orden, estado, control exacto, duración y recursos. Exigir estado cero, ns y RSS positivos y recursos no negativos. Conservar incluso los descartes.
+3. Con mínimo de serie inferior a 100 ms, recalibrar todo según la fórmula de `intento`, conservando los excesos anteriores. Si se cumple el mínimo y alguna MAD relativa supera el 5 %, investigar y repetir desde el calentamiento con el mayor de 320 ms por el factor y 1,25 veces el objetivo. El segundo exceso agota esa etapa para el caso. Máximo de cinco intentos por caso y etapa. Ninguna pausa restablece la calibración, habilita un sexto intento ni permite juntar series.
+
+Para un objetivo `t` y `b` bloques, las series cuestan aproximadamente `4bt` y el primer crecimiento de ambos lados `6t`. Añadir `6t` por lado que necesite completar tres pares. Así, 28 × 10,26 + 8 × 35,91 = 574,56 s para el primer intento de los pendientes conocidos. Dos intentos nominales en etapa 4 sumarían 771,12 s **por caso**. Con 24 bloques y factor inicial, 36 intentos de D sumarían 697,68 s. Reservar además arranques, pilotos, calentamientos, diferencias entre extremos, diagnósticos, repeticiones y pausas. Ninguna previsión permite truncar un intento.
+
+En los 14 intentos cerrados, el contador `steal` acumuló 7.283 de 26.709 ticks (27,27 %). Los 14 superan el 20 %. Falta la lectura final de CPU del octavo caso, por lo que atribuirle una causa con esas cifras sería especulativo. Conservar `Ticks` sin corrección. La CPU de [wait4](../benchmarks/rss.c) incluye el proceso entero. Informar por separado tiempos de CPU, cambios de contexto, faltas de página, cola, cuota, presión, afinidad y contadores antes y después. Sumar solo los ocho primeros campos de CPU. Documentar cualquier dato opcional ausente o intervalo incalculable.
+
+Aplicar la nueva política solo hacia adelante en ventanas exclusivas. Sellar primero el resultado aunque sea válido. Dos intentos completos consecutivos con al menos 20 % de `steal` en la ventana o un aumento de `nr_throttled` activan 60 s de pausa una vez por etapa y ventana. Reiniciar solo la cuenta de presión. Otra activación cierra la ventana. Tras dos cierres consecutivos por presión, publicar el estado inconcluso y esperar condiciones más estables. Conservar la clave exacta también al terminar la reserva. Prohibido elegir por signo, dispersión o aparente disponibilidad de otra CPU.
+
+## Controles del lector y de D
+
+Antes de medir y al publicar cada tramo exigir las dos comprobaciones del [punto de partida](propuesta-reanudacion-migracion.md#punto-de-partida-inmutable), incluido el [lector del corte](../pruebas/interrupcion.py). El resultado esperado es `interrumpido`, 0 aceptados, 846 filas y 29 eventos. Conservar el banco de `3ac7537a116d929ac55fd82b6638d75e4e65d4ed` y el inventario originales. Publicar aparte código, órdenes, SHA y manifiesto de continuación. Comprobar los artefactos recuperados por huella, aplicar [ajustar](../pruebas/migracion/comun.py), verificar un hilo por biblioteca, entorno, ISA y afinidad efectiva. Escribir en destino externo con la [protección de D6](validacion-implementacion.md), con un escritor, sin enlaces ni sobrescrituras. Sincronizar datos y directorio, encadenar cada cierre al anterior y detenerse ante un nuevo inicio sin cierre.
+
+Identifiqué tres límites del código congelado que C debe cubrir al implementar el apéndice.
+
+- En `medir` una conversión numérica puede fallar antes de devolver una fila. Conservar las salidas crudas y el error aun en esa ruta. Una excepción genérica jamás equivale a un crecimiento fallido.
+- En `reconstruir` la excepción puede preceder a la comprobación de sobrantes. Verificar también en esa salida el consumo exacto de filas y eventos. Probar los diez rechazos del [plan de auditoría](propuesta-reanudacion-migracion.md#cómo-reproducir-y-auditar-cada-tramo) por su motivo específico y la parada normal entre intentos. Reconstruir sin ejecutar hijos el mismo historial, selección y próxima clave, incluidos objetivo y contador.
+- [revisar_plan](../pruebas/migracion/parejas.py) detecta CPU repetidas dentro de un plan. La cobertura y la exclusión de la CPU principal en todas las etapas de confirmación requieren cotejar planes. Prefijar por caso autor, función, SHA, orden y CPU. Si la principal fue en CPU 2, la confirmación recorre 1, 4, 0 y 3 con los primeros cuatro factores. Agotarlas deja la confirmación inconclusa.
+
+C debe cubrir los 36 casos con 12 bloques y 24 pares cada uno. D reconstruye los extremos, audita C y aporta sus propias series de los 36. Todo efecto decisivo, incluso un perjuicio o una ausencia de retraso, exige 24 bloques y 48 pares en otra CPU. Si se encomienda previamente a D, su serie independiente válida de 24 bloques con idénticos artefactos puede cumplir ambos fines y cuenta una vez. Para decidir antes de D, C debe confirmar por separado. Publicar la matriz completa de obligaciones y resultados.
+
+La media geométrica de dos razones Y/X contiguas aporta **una observación por bloque**. Los índices 3 y 10 de 12 dan cobertura binomial `1 − 2 × 79 / 4096`. Los índices 7 y 18 de 24 dan `1 − 2 × 190051 / 16777216`. Son 96,14 % y 97,73 % por caso bajo independencia, continuidad y mediana común. Advertir de reintentos, dependencia y falta de garantía simultánea. Que el intervalo contenga 1 no demuestra igualdad. Publicar cronología, mitades, órdenes, empates, mediana, MAD, p90, costes por operación, GFLOP/s de MM y LU-16 por lote y solución. Separar RSS mediano, p90, máximo y diferencias por bloque de reservas y pila.
+
+Para excluir un retraso del 5 % exigir límite superior **menor que 1,05** en C, D y las confirmaciones pertinentes. Investigar aumentos de memoria, deriva, discrepancias, razones superiores a 2 y cualquier degradación. Explicar y corregir incluso regresiones menores reproducibles. Prefijar toda ampliación independiente sin sustituir evidencia válida. Una obligación fallida, inconclusa o sin ejecutar impide cerrar. Las sustituciones requieren publicar la comparación y recibir confirmación del coordinador.
