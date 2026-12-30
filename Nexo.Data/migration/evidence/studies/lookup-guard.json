@@ -1,0 +1,73 @@
+{
+  "start": "2026-12-30T08:17:09.078089+00:00",
+  "label": "lookup",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "source": {
+    "bytes": 2158,
+    "sha256": "abc853e9547c8ac0a583850dd66f1eab28d229dec2d07659aa5c3dd7059dcfa3"
+  },
+  "commands": [
+    {
+      "cmd": [
+        "nexo",
+        "lock"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: fijado\n"
+    },
+    {
+      "cmd": [
+        "nexo",
+        "check"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n"
+    },
+    {
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot"
+      ],
+      "status": 0,
+      "stdout": "OK\n"
+    },
+    {
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "-o",
+        "guard"
+      ],
+      "status": 0,
+      "stdout": ""
+    },
+    {
+      "cmd": [
+        "./guard",
+        "wide"
+      ],
+      "status": 0,
+      "stdout": "1024\nOK\n"
+    }
+  ],
+  "executable": {
+    "bytes": 99504,
+    "sha256": "930f467d53eecc409983e153a0984af33513f4eb6110bf584a40ef43ec4a7b3e"
+  },
+  "end": "2026-12-30T08:17:15.417432+00:00"
+}

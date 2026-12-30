@@ -1,0 +1,303 @@
+{
+  "start": "2026-12-30T08:11:54.793497+00:00",
+  "label": "types",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "tree": "cb92ce787561a6ccf45d95bda7c4d96c670fcbd1",
+  "commands": [
+    {
+      "cwd": "reserve",
+      "cmd": [
+        "nexo",
+        "check",
+        "main.n"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "reserve",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "main.n",
+        "-o",
+        "reserve"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "reserve",
+      "cmd": [
+        "./reserve"
+      ],
+      "status": 0,
+      "stdout": "65539\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "reserve",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        "main.n"
+      ],
+      "status": 0,
+      "stdout": "65539\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "nexo",
+        "check",
+        "main.n"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "main.n",
+        "-o",
+        "compact"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "./compact",
+        "compact",
+        "23",
+        "2"
+      ],
+      "status": 0,
+      "stdout": "2 46\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        "main.n",
+        "compact",
+        "23",
+        "2"
+      ],
+      "status": 0,
+      "stdout": "2 46\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "./compact",
+        "raw",
+        "23",
+        "2"
+      ],
+      "status": 0,
+      "stdout": "2 46\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        "main.n",
+        "raw",
+        "23",
+        "2"
+      ],
+      "status": 0,
+      "stdout": "2 46\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "./compact",
+        "compact",
+        "24",
+        "2"
+      ],
+      "status": 0,
+      "stdout": "2 48\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        "main.n",
+        "compact",
+        "24",
+        "2"
+      ],
+      "status": 0,
+      "stdout": "2 48\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "./compact",
+        "raw",
+        "24",
+        "2"
+      ],
+      "status": 0,
+      "stdout": "2 48\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "compact",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        "main.n",
+        "raw",
+        "24",
+        "2"
+      ],
+      "status": 0,
+      "stdout": "2 48\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "layout",
+      "cmd": [
+        "nexo",
+        "check",
+        "main.n"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "layout",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "main.n",
+        "-o",
+        "layout"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "layout",
+      "cmd": [
+        "./layout",
+        "list",
+        "1",
+        "8192",
+        "7697"
+      ],
+      "status": 0,
+      "stdout": "1 7697 233354 121590\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "layout",
+      "cmd": [
+        "./layout",
+        "aos",
+        "1",
+        "8192",
+        "7697"
+      ],
+      "status": 0,
+      "stdout": "1 7697 125855 129392\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "layout",
+      "cmd": [
+        "./layout",
+        "soa",
+        "1",
+        "8192",
+        "7697"
+      ],
+      "status": 0,
+      "stdout": "1 7697 156180 160338\n",
+      "stderr": ""
+    }
+  ],
+  "templates": {
+    "reserve": {
+      "bytes": 544,
+      "sha256": "64324815212d92b0e911c720b50cf9d0a1395eeeb93c382bf021585ddfa8fa0a"
+    },
+    "compact": {
+      "bytes": 734,
+      "sha256": "3d79580ac8ce94beb2d96afed3e03eacb67b27287a500d517fa779c91f23c05c"
+    },
+    "layout": {
+      "bytes": 1676,
+      "sha256": "b4c9ab65657f4b05dbb763fbbadcf95d496c6e047ab1ad4b5ff24ebf56cb5ac5"
+    }
+  },
+  "executables": {
+    "reserve": {
+      "path": "reserve/reserve",
+      "bytes": 36080,
+      "sha256": "619e51c30f72b1c73cc9414e43638b81d6637a2b7bb170655b24703c5c57956d"
+    },
+    "compact": {
+      "path": "compact/compact",
+      "bytes": 65376,
+      "sha256": "1c92fe4bb38a763558c00f14f5ac327d0ecccbcbb4668e2b7b3e9a012e18c57f"
+    },
+    "layout": {
+      "path": "layout/layout",
+      "bytes": 57208,
+      "sha256": "3dbd6a55491ec3b24f641c065aa4be6b082ccac62e3c7c32471ff1247e3f2f8c"
+    }
+  },
+  "before": {},
+  "after": {},
+  "capacity": {
+    "exe": 65539,
+    "run": 65539
+  },
+  "end": "2026-12-30T08:12:03.377292+00:00"
+}

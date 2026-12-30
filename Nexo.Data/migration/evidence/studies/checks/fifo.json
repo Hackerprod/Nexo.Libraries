@@ -1,0 +1,187 @@
+{
+  "start": "2026-12-30T08:13:59.451431+00:00",
+  "label": "fifo",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "tree": "cb92ce787561a6ccf45d95bda7c4d96c670fcbd1",
+  "commands": [
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$PY",
+        "-B",
+        "bench/adapt.py",
+        "--nexo-ref",
+        "$NEXO_SRC_BASE"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: fijado\n$WORK/studies/fifo/out/mixed-build/adapter/main.n\n  bien   TestDataOffsets\n\n1 prueba: 1 bien (0.72 s)\n{'reference': '4badaa41d921902731fe644de9a8f8d27aefe680', 'control': '29a14acbb0d636b0318acf90d5220fc3160227ccc6f915c21857676f11f45040', 'meter': '354253c57c7c02b2af91e21bd31b72f62916d765e61223e68795136d89aad407', 'license': 'Apache-2.0', 'origin': 'https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador/medidas/velocidad/transacciones', 'adapter': {'bytes': 53226, 'sha256': '24966aa2a07a6d80005a281262cfda452282123cf2046a05833ec50fe3ef90d6'}, 'patch': {'bytes': 4440, 'sha256': '7d8a745f98eec4e1ace8da999b46a5412732927bdda85c76a2864f9965a17887'}, 'change': 'Insertar adapter.n.in y desviar solo CSV al entrar en ReadPart, antes de ReadBytes.'}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "$WORK/studies/fifo/out/mixed-build/adapter",
+        "-o",
+        "$WORK/studies/fifo/out/mixed-build/integrated-flush"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "$WORK/studies/fifo/out/mixed-build/control/otra.n",
+        "-o",
+        "$WORK/studies/fifo/out/mixed-build/original-flush"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "templates": {},
+  "executables": {
+    "integrated": {
+      "path": "out/mixed-build/integrated",
+      "bytes": 418000,
+      "sha256": "c7e73aae517a8b0762c4858a509823510640ff28b8a6b39673aafdcf541dc3bf"
+    },
+    "integrated-flush": {
+      "path": "out/mixed-build/integrated-flush",
+      "bytes": 422096,
+      "sha256": "f47aedfef657096f5866ceb610fe4fd35b51e375d44331eaa507dbb1834b5320"
+    },
+    "original": {
+      "path": "out/mixed-build/original",
+      "bytes": 346616,
+      "sha256": "9780b7dd1ad4a84a51d1fc9da6dc07c3f4b6b1117e2a3c651b52787529b4cc21"
+    },
+    "original-flush": {
+      "path": "out/mixed-build/original-flush",
+      "bytes": 346616,
+      "sha256": "0a1423ce7cbd3dab5cd6911f3b206f6b58156668d5d1ddb21b8b585d56189b1f"
+    }
+  },
+  "before": {},
+  "after": {},
+  "fifo": {
+    "integrated": {
+      "source": {
+        "bytes": 53226,
+        "sha256": "24966aa2a07a6d80005a281262cfda452282123cf2046a05833ec50fe3ef90d6"
+      },
+      "patched": {
+        "bytes": 53270,
+        "sha256": "a9aa4a2b1597476034e5fce28eb11ef9e7c4f73ea33ca0f16446b60a6e5b49e5"
+      },
+      "cases": [
+        {
+          "workers": 1,
+          "flush": false,
+          "before_query": false,
+          "output": {
+            "bytes": 76,
+            "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+          }
+        },
+        {
+          "workers": 1,
+          "flush": true,
+          "before_query": true,
+          "output": {
+            "bytes": 76,
+            "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+          }
+        },
+        {
+          "workers": 4,
+          "flush": false,
+          "before_query": false,
+          "output": {
+            "bytes": 76,
+            "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+          }
+        },
+        {
+          "workers": 4,
+          "flush": true,
+          "before_query": true,
+          "output": {
+            "bytes": 76,
+            "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+          }
+        }
+      ]
+    },
+    "original": {
+      "source": {
+        "bytes": 49312,
+        "sha256": "29a14acbb0d636b0318acf90d5220fc3160227ccc6f915c21857676f11f45040"
+      },
+      "patched": {
+        "bytes": 49356,
+        "sha256": "d1339802dfcae685c2116c702a787be56bf5723cdc70f205e64ce479d57e82f7"
+      },
+      "cases": [
+        {
+          "workers": 1,
+          "flush": false,
+          "before_query": false,
+          "output": {
+            "bytes": 76,
+            "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+          }
+        },
+        {
+          "workers": 1,
+          "flush": true,
+          "before_query": true,
+          "output": {
+            "bytes": 76,
+            "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+          }
+        },
+        {
+          "workers": 4,
+          "flush": false,
+          "before_query": false,
+          "output": {
+            "bytes": 76,
+            "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+          }
+        },
+        {
+          "workers": 4,
+          "flush": true,
+          "before_query": true,
+          "output": {
+            "bytes": 76,
+            "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+          }
+        }
+      ]
+    }
+  },
+  "end": "2026-12-30T08:15:17.832830+00:00"
+}

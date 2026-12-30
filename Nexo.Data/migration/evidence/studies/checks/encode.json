@@ -1,0 +1,459 @@
+{
+  "start": "2026-12-30T08:14:08.291786+00:00",
+  "label": "encode",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "tree": "cb92ce787561a6ccf45d95bda7c4d96c670fcbd1",
+  "commands": [
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "patch",
+        "-p1",
+        "--batch",
+        "--forward",
+        "--fuzz=0"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 4660,
+        "sha256": "75113b723c228c97c8eeada845ed7540bbb3fe7c4f397ce1fcb3781eeb23a74f"
+      },
+      "stdout": "patching file engine/plan.n\npatching file engine/writer.n\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "fmt",
+        ".",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "13 archivos, 0 sin formato\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 1,
+      "name": "old-lock",
+      "stdout": "data 0.1.0: su código ha cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "lock"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: su código ha cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 1,
+      "name": "old-lock",
+      "stdout": "data 0.1.0: su código ha cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "lock"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: su código ha cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "test",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\"passed\":21,\"failed\":0,\"ms\":4732,\"tests\":[{\"name\":\"TestDefaults\",\"file\":\"data.n\",\"line\":137,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":287},{\"name\":\"TestFileError\",\"file\":\"examples/consumer/main.n\",\"line\":115,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":141},{\"name\":\"TestBasic\",\"file\":\"tests/csv.n\",\"line\":15,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":111},{\"name\":\"TestOwnershipAndState\",\"file\":\"tests/csv.n\",\"line\":59,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":122},{\"name\":\"TestBlockBoundaries\",\"file\":\"tests/csv.n\",\"line\":86,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":123},{\"name\":\"TestValidityAndPredicates\",\"file\":\"tests/csv.n\",\"line\":122,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":119},{\"name\":\"TestNumbersAndRoundTrip\",\"file\":\"tests/csv.n\",\"line\":144,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":226},{\"name\":\"TestPlanErrors\",\"file\":\"tests/csv.n\",\"line\":160,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":353},{\"name\":\"TestWriterLimits\",\"file\":\"tests/csv.n\",\"line\":186,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":225},{\"name\":\"TestMetadataAndPlanLimits\",\"file\":\"tests/csv.n\",\"line\":221,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":132},{\"name\":\"TestGrouping\",\"file\":\"tests/csv.n\",\"line\":249,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":136},{\"name\":\"TestGroupOverflowAndPlans\",\"file\":\"tests/csv.n\",\"line\":277,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":198},{\"name\":\"TestGroupCapacity\",\"file\":\"tests/csv.n\",\"line\":314,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":226},{\"name\":\"TestSortedPrefixes\",\"file\":\"tests/csv.n\",\"line\":365,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":363},{\"name\":\"TestSorterStateAndLimits\",\"file\":\"tests/csv.n\",\"line\":403,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":196},{\"name\":\"TestAllLimits\",\"file\":\"tests/csv.n\",\"line\":494,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":192},{\"name\":\"TestHeapByteAccounting\",\"file\":\"tests/csv.n\",\"line\":511,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":233},{\"name\":\"TestOrderedOutputTarget\",\"file\":\"tests/csv.n\",\"line\":538,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":264},{\"name\":\"TestIntegerRuns\",\"file\":\"tests/csv.n\",\"line\":563,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":268},{\"name\":\"TestIntegerRunErrors\",\"file\":\"tests/csv.n\",\"line\":593,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":192},{\"name\":\"TestIntegerSortBlocks\",\"file\":\"tests/csv.n\",\"line\":627,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":210}],\"errors\":[],\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "test",
+        "--doc",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\"passed\":1,\"failed\":0,\"ms\":521,\"tests\":[{\"name\":\"README.md:16\",\"file\":\"README.md\",\"line\":16,\"column\":1,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"Té, negro cuesta 250 céntimos\\n\",\"stderr\":\"\",\"ms\":328}],\"errors\":[],\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "doc",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 23007,
+        "sha256": "f6f051aafcc0d85db6ed5fa23b63f35763b476bdd6ad959e2dc5cc556e19ad25"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "operations",
+      "cmd": [
+        "nexo",
+        "lock"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: fijado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "operations",
+      "cmd": [
+        "nexo",
+        "check"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "operations",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "-o",
+        "operations"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "lock"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: fijado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "fmt",
+        "."
+      ],
+      "status": 0,
+      "stdout": "formateado: ./main.n\n1 archivo, 1 cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "check",
+        "--costs",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 37320,
+        "sha256": "f37e0f9fc55db3d29fb92e453458fd7cb4cb61b927e732b7a47333e52433b946"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "-o",
+        "contracts"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "./contracts",
+        "bounds",
+        "bounds.csv"
+      ],
+      "status": 0,
+      "stdout": "OK\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        ".",
+        "bounds",
+        "bounds.csv"
+      ],
+      "status": 0,
+      "stdout": "OK\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "./contracts",
+        "f64",
+        "f64.csv"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 21040,
+        "sha256": "2a0489cc89e0a78d823c05a6f17202e8f8933e0318a8f400d5308104ad522efe"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        ".",
+        "f64",
+        "f64.csv"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 21040,
+        "sha256": "2a0489cc89e0a78d823c05a6f17202e8f8933e0318a8f400d5308104ad522efe"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "./contracts",
+        "mixed",
+        "mixed.csv"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 1572374,
+        "sha256": "adb083d23b571f228ea8b255af6db5813fda0c655be5f0e05dd7dc2a5ac0d06b"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        ".",
+        "mixed",
+        "mixed.csv"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 1572374,
+        "sha256": "adb083d23b571f228ea8b255af6db5813fda0c655be5f0e05dd7dc2a5ac0d06b"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "./contracts",
+        "integers",
+        "integers.csv"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 1084446,
+        "sha256": "887d4879c8f0bba5fa1b62d914760b8e87f270d9fa2242fc9a94b7f0b28112b8"
+      },
+      "stderr": ""
+    }
+  ],
+  "templates": {
+    "operations": {
+      "bytes": 3175,
+      "sha256": "c6538cd2cbbaa90c7ac07b4a9a9afd3d0a66c7699c3af1aaf956ebb2c74bf64c"
+    }
+  },
+  "executables": {
+    "operations": {
+      "path": "operations/operations",
+      "bytes": 196448,
+      "sha256": "b7dbebe9343956916d51b83e70fcbf917d6b4277cdf85ab01d8dc78ed3499ceb"
+    },
+    "contracts": {
+      "path": "client/contracts",
+      "bytes": 352456,
+      "sha256": "78ccbe4fe97fe5b1703571863f6b35b8fcbea66f15b9a86976f54d686b410f14"
+    }
+  },
+  "before": {
+    "engine/plan.n": {
+      "bytes": 9585,
+      "sha256": "8037238e6572aaf6b76f38d028331cc739e3e5819eeb61567819159a11c74a4c"
+    },
+    "engine/writer.n": {
+      "bytes": 4134,
+      "sha256": "b883d5b3939ce075c67ba932ebf8f981b0db692e829adbc6d8373e9581346562"
+    }
+  },
+  "patch": {
+    "bytes": 4660,
+    "sha256": "75113b723c228c97c8eeada845ed7540bbb3fe7c4f397ce1fcb3781eeb23a74f"
+  },
+  "after": {
+    "engine/plan.n": {
+      "bytes": 10057,
+      "sha256": "f7dc49c2bdb201864f3476e0710b64f3c65146bff86f2f59a1c310c61860fa70"
+    },
+    "engine/writer.n": {
+      "bytes": 5851,
+      "sha256": "e2d792a0cef8fb34a42a0424b158f9a0240091f24c763a8cff4ead7ae1348e48"
+    }
+  },
+  "locks": {
+    "bench": {
+      "before": {
+        "bytes": 251,
+        "sha256": "0e9b5e281436cf8bc823fcdc8e0a8780c2310a0ca99fc1ab591b9999a6a17f75"
+      },
+      "after": {
+        "bytes": 251,
+        "sha256": "134335b3b0b2fedcb07d754e9a234df6de468ef513666c680f11fca49d92165a"
+      }
+    },
+    "examples/consumer": {
+      "before": {
+        "bytes": 254,
+        "sha256": "576ef580fc503c51b0c6b0b08fed163086a9e9f237b47ce54c0a83d8a427102b"
+      },
+      "after": {
+        "bytes": 254,
+        "sha256": "4073d0a1f0ef117c49ee9f9919649abdc8a62964b6ef3c53de5b40e1bf84053c"
+      }
+    }
+  },
+  "client": {
+    "bounds": {
+      "modes": [
+        "compiled",
+        "interpreted"
+      ],
+      "input": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "output": {
+        "bytes": 3,
+        "sha256": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87"
+      }
+    },
+    "f64": {
+      "modes": [
+        "compiled",
+        "interpreted"
+      ],
+      "input": {
+        "bytes": 24597,
+        "sha256": "03773cff9d7a7a54dc4f57b848cbd4909a6361345d9aba838ee2af9abf41da76"
+      },
+      "output": {
+        "bytes": 21040,
+        "sha256": "2a0489cc89e0a78d823c05a6f17202e8f8933e0318a8f400d5308104ad522efe"
+      }
+    },
+    "mixed": {
+      "modes": [
+        "compiled",
+        "interpreted"
+      ],
+      "input": {
+        "bytes": 13028,
+        "sha256": "c8fcd1c6693cbcf56acf8dfcfab7be34fb7a119074d1b7ea9ab521dc37fac894"
+      },
+      "output": {
+        "bytes": 1572374,
+        "sha256": "adb083d23b571f228ea8b255af6db5813fda0c655be5f0e05dd7dc2a5ac0d06b"
+      }
+    },
+    "integers": {
+      "modes": [
+        "compiled"
+      ],
+      "input": {
+        "bytes": 9520,
+        "sha256": "e3baa09d99b97f0e37fc7a6fe035f17db5e50ad5d8194427612f3f6e2dd51f0b"
+      },
+      "output": {
+        "bytes": 1084446,
+        "sha256": "887d4879c8f0bba5fa1b62d914760b8e87f270d9fa2242fc9a94b7f0b28112b8"
+      }
+    }
+  },
+  "end": "2026-12-30T08:14:57.038987+00:00"
+}

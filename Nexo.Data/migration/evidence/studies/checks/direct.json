@@ -1,0 +1,659 @@
+{
+  "start": "2026-12-30T08:12:28.613452+00:00",
+  "label": "direct",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "tree": "cb92ce787561a6ccf45d95bda7c4d96c670fcbd1",
+  "commands": [
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "patch",
+        "-p1",
+        "--batch",
+        "--forward",
+        "--fuzz=0"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 3380,
+        "sha256": "8c8cd0dd27d9c120e159fc7a77e315b5bf3dcaab30749f9846bc62ee2693b8e8"
+      },
+      "stdout": "patching file engine/csv.n\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "fmt",
+        ".",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "13 archivos, 0 sin formato\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 1,
+      "name": "old-lock",
+      "stdout": "data 0.1.0: su código ha cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "lock"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: su código ha cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 1,
+      "name": "old-lock",
+      "stdout": "data 0.1.0: su código ha cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "lock"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: su código ha cambiado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/examples/consumer",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "test",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\"passed\":21,\"failed\":0,\"ms\":3972,\"tests\":[{\"name\":\"TestDefaults\",\"file\":\"data.n\",\"line\":137,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":139},{\"name\":\"TestFileError\",\"file\":\"examples/consumer/main.n\",\"line\":115,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":140},{\"name\":\"TestBasic\",\"file\":\"tests/csv.n\",\"line\":15,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":111},{\"name\":\"TestOwnershipAndState\",\"file\":\"tests/csv.n\",\"line\":59,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":121},{\"name\":\"TestBlockBoundaries\",\"file\":\"tests/csv.n\",\"line\":86,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":142},{\"name\":\"TestValidityAndPredicates\",\"file\":\"tests/csv.n\",\"line\":122,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":122},{\"name\":\"TestNumbersAndRoundTrip\",\"file\":\"tests/csv.n\",\"line\":144,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":180},{\"name\":\"TestPlanErrors\",\"file\":\"tests/csv.n\",\"line\":160,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":242},{\"name\":\"TestWriterLimits\",\"file\":\"tests/csv.n\",\"line\":186,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":165},{\"name\":\"TestMetadataAndPlanLimits\",\"file\":\"tests/csv.n\",\"line\":221,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":190},{\"name\":\"TestGrouping\",\"file\":\"tests/csv.n\",\"line\":249,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":121},{\"name\":\"TestGroupOverflowAndPlans\",\"file\":\"tests/csv.n\",\"line\":277,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":153},{\"name\":\"TestGroupCapacity\",\"file\":\"tests/csv.n\",\"line\":314,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":119},{\"name\":\"TestSortedPrefixes\",\"file\":\"tests/csv.n\",\"line\":365,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":174},{\"name\":\"TestSorterStateAndLimits\",\"file\":\"tests/csv.n\",\"line\":403,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":351},{\"name\":\"TestAllLimits\",\"file\":\"tests/csv.n\",\"line\":494,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":121},{\"name\":\"TestHeapByteAccounting\",\"file\":\"tests/csv.n\",\"line\":511,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":131},{\"name\":\"TestOrderedOutputTarget\",\"file\":\"tests/csv.n\",\"line\":538,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":143},{\"name\":\"TestIntegerRuns\",\"file\":\"tests/csv.n\",\"line\":563,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":497},{\"name\":\"TestIntegerRunErrors\",\"file\":\"tests/csv.n\",\"line\":593,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":139},{\"name\":\"TestIntegerSortBlocks\",\"file\":\"tests/csv.n\",\"line\":627,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":118}],\"errors\":[],\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "test",
+        "--doc",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\"passed\":1,\"failed\":0,\"ms\":190,\"tests\":[{\"name\":\"README.md:16\",\"file\":\"README.md\",\"line\":16,\"column\":1,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"Té, negro cuesta 250 céntimos\\n\",\"stderr\":\"\",\"ms\":103}],\"errors\":[],\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "doc",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": {
+        "bytes": 23007,
+        "sha256": "f6f051aafcc0d85db6ed5fa23b63f35763b476bdd6ad959e2dc5cc556e19ad25"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "check",
+        "bench"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench",
+        "-o",
+        "../out/data-bench"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/direct/out/data-bench",
+        "C1",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/direct/out/output",
+        "1",
+        "8192"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":18832009,\"capacity\":65536,\"workers\":1,\"batch_rows\":8192}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/direct/out/data-bench",
+        "C2",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/direct/out/output",
+        "1",
+        "8192"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":11493350,\"capacity\":65536,\"workers\":1,\"batch_rows\":8192}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/direct/out/data-bench",
+        "C2",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/direct/out/output",
+        "1",
+        "37"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":7082611,\"capacity\":65536,\"workers\":1,\"batch_rows\":37}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/direct/out/data-bench",
+        "C2",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/direct/out/output",
+        "4",
+        "37"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":12203245,\"capacity\":65536,\"workers\":4,\"batch_rows\":37}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/direct/out/data-bench",
+        "C3",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/direct/out/output",
+        "1",
+        "8192"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":9863087,\"capacity\":65536,\"workers\":1,\"batch_rows\":8192}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/direct/out/data-bench",
+        "C4",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/direct/out/output",
+        "1",
+        "8192"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":2062765,\"capacity\":65536,\"workers\":1,\"batch_rows\":8192}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "lock"
+      ],
+      "status": 0,
+      "stdout": "data 0.1.0: fijado\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "-o",
+        "extended"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "./extended",
+        "all"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 3504789,
+        "sha256": "9118272c4142e590a0b353c956c6bf70444e01fc09e1f9cc6ce8e80efbb849ed"
+      },
+      "stdout": {
+        "bytes": 1603852,
+        "sha256": "286d583028e34827fd6a904756eb08530cdde6dd28cbb36c17f126e617213c5c"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 36174,
+        "sha256": "1894a74a20f96bc5793e9cca0acbf9c87d58dc8f4b1182499188cb04ac8a11db"
+      },
+      "stdout": {
+        "bytes": 16544,
+        "sha256": "b1f62b2cf94775ee3b314be1199051b65ee84b80ac1ac799ee5e827ef3a3268c"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "./extended",
+        "all"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 2052565,
+        "sha256": "c69511954ed8e2413e8f01d0317a3fbc95646d84a59e45cacdc46d2a99ba1d32"
+      },
+      "stdout": {
+        "bytes": 873861,
+        "sha256": "f9f784619e8aaddad80a7b05525397d4eee454f076e841536a584dc900546646"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 21030,
+        "sha256": "d8b48daae78a16442842ec049490f38c92a1618a319a168ebbc69307bb1e3d7d"
+      },
+      "stdout": {
+        "bytes": 9120,
+        "sha256": "aba23d58597284b4d35f445709eca3a06a71c6889a23c14c9e51403f4016d48b"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "./extended",
+        "all"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 3447886,
+        "sha256": "979275c43e07d2053a66bccf3c2a2b8819798051924b7606042067cece5279d7"
+      },
+      "stdout": {
+        "bytes": 1564768,
+        "sha256": "615d7d8d15c1d80eefadc7a1141bcd38ab0d2650926c0fa7c26f1337b82403d6"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 35217,
+        "sha256": "cae8e452c9ef4b39e370c5f39a2257ea6c02868024a26c76b590509b3908a424"
+      },
+      "stdout": {
+        "bytes": 15847,
+        "sha256": "4e4bb1665b8b3a2b6e2ffcc1cdf5925890d8bb451da5c09604b733b85666757e"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "./extended",
+        "all"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 1771232,
+        "sha256": "38e3c194d9ba75ef51fa407083416a7aa26e83497dd9b66722b70d8836b26a0e"
+      },
+      "stdout": {
+        "bytes": 857196,
+        "sha256": "375c3961075c0b48266617f52a3aac55d9dfbf2c5350766a584938c4858a2661"
+      },
+      "stderr": ""
+    },
+    {
+      "cwd": "client",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 18292,
+        "sha256": "28d4436af5bed74bb5f49f43ff0988b95f8ecde26ed4df4ad5f499b83806b135"
+      },
+      "stdout": {
+        "bytes": 9344,
+        "sha256": "6300b485810b391ea8f1d8547fb42c37d9d27fb3db6d38f8c18256519bdd1e20"
+      },
+      "stderr": ""
+    }
+  ],
+  "templates": {},
+  "executables": {
+    "bench": {
+      "path": "out/data-bench",
+      "bytes": 383232,
+      "sha256": "2fd84be1fd473c7ec7358062a78e4166be5dd5fe6df3d91c2accecd867623fd4"
+    },
+    "extended": {
+      "path": "client/extended",
+      "bytes": 305864,
+      "sha256": "f05184b7873525ee8e7caa35441240de40184f3fad5c904f973dc9056c87237f"
+    }
+  },
+  "before": {
+    "engine/csv.n": {
+      "bytes": 21143,
+      "sha256": "9813b70301b4a32cfd574ad51b715baeb93cab344cde22d3fe181ba72072f004"
+    }
+  },
+  "patch": {
+    "bytes": 3380,
+    "sha256": "8c8cd0dd27d9c120e159fc7a77e315b5bf3dcaab30749f9846bc62ee2693b8e8"
+  },
+  "after": {
+    "engine/csv.n": {
+      "bytes": 22663,
+      "sha256": "e5a77e4502d44059acbcd0f0121db0c96c132a42f306789068ec91fa15fe1249"
+    }
+  },
+  "locks": {
+    "bench": {
+      "before": {
+        "bytes": 251,
+        "sha256": "0e9b5e281436cf8bc823fcdc8e0a8780c2310a0ca99fc1ab591b9999a6a17f75"
+      },
+      "after": {
+        "bytes": 251,
+        "sha256": "2b3db89a82012f92d205e29a6aa201eca2101b7cef8fe3e528da7ad439d4e8e2"
+      }
+    },
+    "examples/consumer": {
+      "before": {
+        "bytes": 254,
+        "sha256": "576ef580fc503c51b0c6b0b08fed163086a9e9f237b47ce54c0a83d8a427102b"
+      },
+      "after": {
+        "bytes": 254,
+        "sha256": "2d8244dbc64f9f3f03c0cc34bfb909142d4cd8879b268a7ab93bb7a598f2f327"
+      }
+    }
+  },
+  "checks": [
+    {
+      "case": "C1",
+      "workers": 1,
+      "rows": 8192,
+      "output": {
+        "bytes": 90,
+        "sha256": "fbdea51096a1b8967dfb8474c574aaeb33ac294c15da754651100263159eda96"
+      }
+    },
+    {
+      "case": "C2",
+      "workers": 1,
+      "rows": 8192,
+      "output": {
+        "bytes": 28093,
+        "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+      }
+    },
+    {
+      "case": "C2",
+      "workers": 1,
+      "rows": 37,
+      "output": {
+        "bytes": 28093,
+        "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+      }
+    },
+    {
+      "case": "C2",
+      "workers": 4,
+      "rows": 37,
+      "output": {
+        "bytes": 28093,
+        "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+      }
+    },
+    {
+      "case": "C3",
+      "workers": 1,
+      "rows": 8192,
+      "output": {
+        "bytes": 51200,
+        "sha256": "8dc8951fbf005d9072f82ce329f3f9f3eacb594b707d01fddefc155bcae58a7f"
+      }
+    },
+    {
+      "case": "C4",
+      "workers": 1,
+      "rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "8d298b37f5ed2ddadfc29dee593efde5b91d3c9e6c11a0652c5730216aeb6ae1"
+      }
+    }
+  ],
+  "vectors": {
+    "alphabet": {
+      "compiled": {
+        "count": 55987,
+        "unit": 55987,
+        "errors": 54788,
+        "input": {
+          "bytes": 3504789,
+          "sha256": "9118272c4142e590a0b353c956c6bf70444e01fc09e1f9cc6ce8e80efbb849ed"
+        },
+        "output": {
+          "bytes": 1603852,
+          "sha256": "286d583028e34827fd6a904756eb08530cdde6dd28cbb36c17f126e617213c5c"
+        }
+      },
+      "interpreted": {
+        "count": 578,
+        "unit": 0,
+        "errors": 566,
+        "input": {
+          "bytes": 36174,
+          "sha256": "1894a74a20f96bc5793e9cca0acbf9c87d58dc8f4b1182499188cb04ac8a11db"
+        },
+        "output": {
+          "bytes": 16544,
+          "sha256": "b1f62b2cf94775ee3b314be1199051b65ee84b80ac1ac799ee5e827ef3a3268c"
+        }
+      }
+    },
+    "lexical": {
+      "compiled": {
+        "count": 29952,
+        "unit": 29952,
+        "errors": 28856,
+        "input": {
+          "bytes": 2052565,
+          "sha256": "c69511954ed8e2413e8f01d0317a3fbc95646d84a59e45cacdc46d2a99ba1d32"
+        },
+        "output": {
+          "bytes": 873861,
+          "sha256": "f9f784619e8aaddad80a7b05525397d4eee454f076e841536a584dc900546646"
+        }
+      },
+      "interpreted": {
+        "count": 309,
+        "unit": 0,
+        "errors": 303,
+        "input": {
+          "bytes": 21030,
+          "sha256": "d8b48daae78a16442842ec049490f38c92a1618a319a168ebbc69307bb1e3d7d"
+        },
+        "output": {
+          "bytes": 9120,
+          "sha256": "aba23d58597284b4d35f445709eca3a06a71c6889a23c14c9e51403f4016d48b"
+        }
+      }
+    },
+    "numbers": {
+      "compiled": {
+        "count": 36350,
+        "unit": 36347,
+        "errors": 6710,
+        "input": {
+          "bytes": 3447886,
+          "sha256": "979275c43e07d2053a66bccf3c2a2b8819798051924b7606042067cece5279d7"
+        },
+        "output": {
+          "bytes": 1564768,
+          "sha256": "615d7d8d15c1d80eefadc7a1141bcd38ab0d2650926c0fa7c26f1337b82403d6"
+        }
+      },
+      "interpreted": {
+        "count": 375,
+        "unit": 0,
+        "errors": 69,
+        "input": {
+          "bytes": 35217,
+          "sha256": "cae8e452c9ef4b39e370c5f39a2257ea6c02868024a26c76b590509b3908a424"
+        },
+        "output": {
+          "bytes": 15847,
+          "sha256": "4e4bb1665b8b3a2b6e2ffcc1cdf5925890d8bb451da5c09604b733b85666757e"
+        }
+      }
+    },
+    "integers": {
+      "compiled": {
+        "count": 5100,
+        "unit": 5096,
+        "errors": 1759,
+        "input": {
+          "bytes": 1771232,
+          "sha256": "38e3c194d9ba75ef51fa407083416a7aa26e83497dd9b66722b70d8836b26a0e"
+        },
+        "output": {
+          "bytes": 857196,
+          "sha256": "375c3961075c0b48266617f52a3aac55d9dfbf2c5350766a584938c4858a2661"
+        }
+      },
+      "interpreted": {
+        "count": 53,
+        "unit": 0,
+        "errors": 18,
+        "input": {
+          "bytes": 18292,
+          "sha256": "28d4436af5bed74bb5f49f43ff0988b95f8ecde26ed4df4ad5f499b83806b135"
+        },
+        "output": {
+          "bytes": 9344,
+          "sha256": "6300b485810b391ea8f1d8547fb42c37d9d27fb3db6d38f8c18256519bdd1e20"
+        }
+      }
+    }
+  },
+  "end": "2026-12-30T08:13:27.654126+00:00"
+}

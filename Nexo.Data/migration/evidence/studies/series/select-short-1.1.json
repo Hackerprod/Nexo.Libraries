@@ -1,0 +1,818 @@
+{
+  "state": "valid",
+  "variant": "select",
+  "case": "short",
+  "workers": 1,
+  "attempt": 1,
+  "reverse": false,
+  "affinity": [
+    0
+  ],
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "NUMEXPR_MAX_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "POLARS_MAX_THREADS": "1"
+  },
+  "start": {
+    "at": "2026-12-30T08:48:14.808008+00:00",
+    "available": 6503567360,
+    "load": [
+      2.01708984375,
+      1.384765625,
+      1.37060546875
+    ],
+    "memory": 2694885376,
+    "cpu_stat": {
+      "usage_usec": 30510362771,
+      "user_usec": 27571201627,
+      "system_usec": 2939161143,
+      "nice_usec": 249982854,
+      "nr_periods": 206613,
+      "nr_throttled": 5912,
+      "throttled_usec": 140744004,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    }
+  },
+  "calibration": [
+    {
+      "side": "A",
+      "started": "2026-12-30T08:48:14.810073+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "1",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:14.856383+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 4675867,
+      "cpu_s": 0.004032,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        1,
+        4096
+      ],
+      "ns": 491643,
+      "cpu_ticks": 500240
+    },
+    {
+      "side": "B",
+      "started": "2026-12-30T08:48:14.857767+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "1",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:14.904601+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 5096056,
+      "cpu_s": 0.004442,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        1,
+        4096
+      ],
+      "ns": 101309,
+      "cpu_ticks": 110143
+    },
+    {
+      "side": "A",
+      "started": "2026-12-30T08:48:14.906486+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "32",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:14.972678+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 18757509,
+      "cpu_s": 0.018108,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        32,
+        131072
+      ],
+      "ns": 12047708,
+      "cpu_ticks": 12076373
+    },
+    {
+      "side": "B",
+      "started": "2026-12-30T08:48:14.976971+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "32",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:15.172806+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 13801019,
+      "cpu_s": 0.012488999999999998,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        32,
+        131072
+      ],
+      "ns": 3501469,
+      "cpu_ticks": 3518703
+    },
+    {
+      "side": "A",
+      "started": "2026-12-30T08:48:15.180710+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "1024",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:15.647962+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 405375383,
+      "cpu_s": 0.404321,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        1024,
+        4194304
+      ],
+      "ns": 397322336,
+      "cpu_ticks": 399509283
+    },
+    {
+      "side": "B",
+      "started": "2026-12-30T08:48:15.649181+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "1024",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:15.918817+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 142086797,
+      "cpu_s": 0.141541,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        1024,
+        4194304
+      ],
+      "ns": 134932052,
+      "cpu_ticks": 135652123
+    },
+    {
+      "side": "A",
+      "started": "2026-12-30T08:48:15.919868+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:16.644423+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 683307835,
+      "cpu_s": 0.681833,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 674623129,
+      "cpu_ticks": 676084551
+    },
+    {
+      "side": "B",
+      "started": "2026-12-30T08:48:16.647395+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:17.045020+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 339243857,
+      "cpu_s": 0.337357,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 328108699,
+      "cpu_ticks": 330157857
+    }
+  ],
+  "samples": [
+    {
+      "turn": 0,
+      "side": "B",
+      "started": "2026-12-30T08:48:17.219405+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:17.557760+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 258032148,
+      "cpu_s": 0.256892,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 249743127,
+      "cpu_ticks": 250808695,
+      "launch_dominated": true
+    },
+    {
+      "turn": 0,
+      "side": "A",
+      "started": "2026-12-30T08:48:17.560929+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:18.360663+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 746451304,
+      "cpu_s": 0.745161,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 701163015,
+      "cpu_ticks": 703570474,
+      "launch_dominated": true
+    },
+    {
+      "turn": 1,
+      "side": "A",
+      "started": "2026-12-30T08:48:18.363320+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:19.139851+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 721842237,
+      "cpu_s": 0.7212219999999999,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 695501353,
+      "cpu_ticks": 696915076,
+      "launch_dominated": true
+    },
+    {
+      "turn": 1,
+      "side": "B",
+      "started": "2026-12-30T08:48:19.141189+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:19.498987+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 285674731,
+      "cpu_s": 0.24942499999999998,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 253234748,
+      "cpu_ticks": 239541111,
+      "launch_dominated": true
+    },
+    {
+      "turn": 2,
+      "side": "B",
+      "started": "2026-12-30T08:48:19.507377+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:19.885021+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 313454632,
+      "cpu_s": 0.311451,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 303762947,
+      "cpu_ticks": 304649521,
+      "launch_dominated": true
+    },
+    {
+      "turn": 2,
+      "side": "A",
+      "started": "2026-12-30T08:48:19.888417+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:20.696932+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 731163397,
+      "cpu_s": 0.7289789999999999,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 716251149,
+      "cpu_ticks": 717639174,
+      "launch_dominated": true
+    },
+    {
+      "turn": 3,
+      "side": "A",
+      "started": "2026-12-30T08:48:20.700165+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:21.570903+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 795554679,
+      "cpu_s": 0.772566,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 779704100,
+      "cpu_ticks": 763956333,
+      "launch_dominated": true
+    },
+    {
+      "turn": 3,
+      "side": "B",
+      "started": "2026-12-30T08:48:21.572727+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:21.876897+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 256579314,
+      "cpu_s": 0.25588099999999997,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 249452941,
+      "cpu_ticks": 250200732,
+      "launch_dominated": true
+    },
+    {
+      "turn": 4,
+      "side": "B",
+      "started": "2026-12-30T08:48:21.880410+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:22.222682+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 287630878,
+      "cpu_s": 0.286699,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 279240654,
+      "cpu_ticks": 280390543,
+      "launch_dominated": true
+    },
+    {
+      "turn": 4,
+      "side": "A",
+      "started": "2026-12-30T08:48:22.224465+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:22.887717+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 612344044,
+      "cpu_s": 0.6104679999999999,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 603331605,
+      "cpu_ticks": 604717700,
+      "launch_dominated": true
+    },
+    {
+      "turn": 5,
+      "side": "A",
+      "started": "2026-12-30T08:48:22.889696+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:23.659800+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 714036332,
+      "cpu_s": 0.6990489999999999,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 702642361,
+      "cpu_ticks": 693540585,
+      "launch_dominated": true
+    },
+    {
+      "turn": 5,
+      "side": "B",
+      "started": "2026-12-30T08:48:23.661002+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:23.991810+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 270598158,
+      "cpu_s": 0.26980099999999996,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 262937533,
+      "cpu_ticks": 264133563,
+      "launch_dominated": true
+    },
+    {
+      "turn": 6,
+      "side": "B",
+      "started": "2026-12-30T08:48:23.993194+00:00",
+      "cmd": [
+        "$WORK/studies/select/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192368,
+        "sha256": "c82f16203323e04ade483e7909bda0080a19892eb389a71b224a15d82f5408cc"
+      },
+      "end": "2026-12-30T08:48:24.312874+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 268423329,
+      "cpu_s": 0.267779,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 259692491,
+      "cpu_ticks": 260706434,
+      "launch_dominated": true
+    },
+    {
+      "turn": 6,
+      "side": "A",
+      "started": "2026-12-30T08:48:24.314472+00:00",
+      "cmd": [
+        "$WORK/studies/base/operations/operations",
+        "select",
+        "2048",
+        "$WORK/studies/fixtures/short.csv",
+        "$WORK/studies/fixtures/short.out",
+        "á,\n\"1"
+      ],
+      "executable": {
+        "bytes": 192304,
+        "sha256": "c245b7112509df2731ad1ffb4d76864404cbd420d22526d47a2f0602304585e0"
+      },
+      "end": "2026-12-30T08:48:25.056125+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 700416538,
+      "cpu_s": 0.699257,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "result": [
+        2048,
+        8388608
+      ],
+      "ns": 691282531,
+      "cpu_ticks": 693882448,
+      "launch_dominated": true
+    }
+  ],
+  "count": 2048,
+  "before": {
+    "side": "control",
+    "started": "2026-12-30T08:48:17.045922+00:00",
+    "cmd": [
+      "/bin/true"
+    ],
+    "executable": {
+      "bytes": 43432,
+      "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+    },
+    "end": "2026-12-30T08:48:17.211713+00:00",
+    "status": 0,
+    "rss_kib": 9088,
+    "elapsed_ns": 47479082,
+    "cpu_s": 0.010603999999999999,
+    "lines": 0,
+    "eof_ns": null,
+    "ready_ns": null,
+    "answers_ns": null
+  },
+  "after": {
+    "side": "control",
+    "started": "2026-12-30T08:48:25.057164+00:00",
+    "cmd": [
+      "/bin/true"
+    ],
+    "executable": {
+      "bytes": 43432,
+      "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+    },
+    "end": "2026-12-30T08:48:25.091984+00:00",
+    "status": 0,
+    "rss_kib": 9088,
+    "elapsed_ns": 1085777,
+    "cpu_s": 0.000781,
+    "lines": 0,
+    "eof_ns": null,
+    "ready_ns": null,
+    "answers_ns": null
+  },
+  "workspace_bytes": 3179893123,
+  "end": {
+    "at": "2026-12-30T08:48:25.136871+00:00",
+    "available": 6503546880,
+    "load": [
+      1.8603515625,
+      1.37158203125,
+      1.36572265625
+    ],
+    "memory": 2665283584,
+    "cpu_stat": {
+      "usage_usec": 30520626038,
+      "user_usec": 27580952832,
+      "system_usec": 2939673206,
+      "nice_usec": 249982854,
+      "nr_periods": 206716,
+      "nr_throttled": 5912,
+      "throttled_usec": 140744004,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "start": "2026-12-30T08:12:03.368879+00:00",
+  "label": "consumer",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "tree": "cb92ce787561a6ccf45d95bda7c4d96c670fcbd1",
+  "commands": [
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "patch",
+        "-p1",
+        "--batch",
+        "--forward",
+        "--fuzz=0"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 188,
+        "sha256": "ea269a46ace8cba12f057a482e4c62cf8d372eddd87407f1c51491d52236b6e7"
+      },
+      "stdout": "patching file examples/consumer/main.n\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "fmt",
+        ".",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "13 archivos, 0 sin formato\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$PY",
+        "-B",
+        "tests/sources.py"
+      ],
+      "status": 0,
+      "stdout": "examples/consumer/main.n\n  bien   TestFileError\n\n1 prueba: 1 bien (0.32 s)\nMemoria, archivo, tubería, lectura corta, EOF, errores de apertura, lectura y sintaxis verificados.\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/consumer/out/sources/consumer"
+      ],
+      "status": 0,
+      "stdout": "product,count,valid_count,sum,min,max\ncafé,2,2,150,50,100\nagua,1,1,120,120,120\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "run",
+        "--no-hot",
+        "examples/consumer"
+      ],
+      "status": 0,
+      "stdout": "product,count,valid_count,sum,min,max\ncafé,2,2,150,50,100\nagua,1,1,120,120,120\n",
+      "stderr": ""
+    }
+  ],
+  "templates": {},
+  "executables": {
+    "consumer": {
+      "path": "out/sources/consumer",
+      "bytes": 276728,
+      "sha256": "4aac528a53b0d623e0a00a9a7b8b406db2e2ca17c65b77e32a4291bda141e07a"
+    }
+  },
+  "before": {
+    "examples/consumer/main.n": {
+      "bytes": 4370,
+      "sha256": "1c5dbbf4a6e2553853956c51574faeafdf6935ded264e36d82718f3cfbba2cc1"
+    }
+  },
+  "patch": {
+    "bytes": 188,
+    "sha256": "ea269a46ace8cba12f057a482e4c62cf8d372eddd87407f1c51491d52236b6e7"
+  },
+  "after": {
+    "examples/consumer/main.n": {
+      "bytes": 4387,
+      "sha256": "2dc9bab56d3f1dac168bced4b3dc35eddade5823444e38c79778524451c655aa"
+    }
+  },
+  "example": {
+    "exe": {
+      "report": {
+        "bytes": 80,
+        "sha256": "d4e3cbfb3dca6b348aa3375b8722249d8016a7d844db93033cf6eb390e0c79bb"
+      },
+      "closed": {
+        "status": 1,
+        "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+      }
+    },
+    "run": {
+      "report": {
+        "bytes": 80,
+        "sha256": "d4e3cbfb3dca6b348aa3375b8722249d8016a7d844db93033cf6eb390e0c79bb"
+      },
+      "closed": {
+        "status": 1,
+        "stderr": "error: no se pudo escribir en la consola (-9002)\n"
+      }
+    }
+  },
+  "end": "2026-12-30T08:12:16.741441+00:00"
+}

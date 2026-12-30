@@ -1,0 +1,308 @@
+{
+  "start": "2026-12-30T08:13:17.458925+00:00",
+  "label": "cli",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "tree": "cb92ce787561a6ccf45d95bda7c4d96c670fcbd1",
+  "commands": [
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "patch",
+        "-p1",
+        "--batch",
+        "--forward",
+        "--fuzz=0"
+      ],
+      "status": 0,
+      "input": {
+        "bytes": 6482,
+        "sha256": "fdba6d08917cc29dcb2a1f59f71756daed9c4e0415eec2ef3003f87ba3691900"
+      },
+      "stdout": "patching file bench/main.n\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "fmt",
+        ".",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "13 archivos, 0 sin formato\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data/bench",
+      "cmd": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "check",
+        "bench"
+      ],
+      "status": 0,
+      "stdout": "sin errores\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench",
+        "-o",
+        "../out/data-bench"
+      ],
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/cli/out/data-bench",
+        "C1",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/cli/out/output",
+        "1",
+        "8192"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":5087993,\"capacity\":65536,\"workers\":1,\"batch_rows\":8192}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/cli/out/data-bench",
+        "C2",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/cli/out/output",
+        "1",
+        "8192"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":8573961,\"capacity\":65536,\"workers\":1,\"batch_rows\":8192}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/cli/out/data-bench",
+        "C2",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/cli/out/output",
+        "1",
+        "37"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":3948157,\"capacity\":65536,\"workers\":1,\"batch_rows\":37}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/cli/out/data-bench",
+        "C2",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/cli/out/output",
+        "4",
+        "37"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":5968909,\"capacity\":65536,\"workers\":4,\"batch_rows\":37}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/cli/out/data-bench",
+        "C3",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/cli/out/output",
+        "1",
+        "8192"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":3776354,\"capacity\":65536,\"workers\":1,\"batch_rows\":8192}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$WORK/studies/cli/out/data-bench",
+        "C4",
+        "$INPUT/csv-6400/shards",
+        "$WORK/studies/cli/out/output",
+        "1",
+        "8192"
+      ],
+      "status": 0,
+      "stdout": "{\"ns\":2918409,\"capacity\":65536,\"workers\":1,\"batch_rows\":8192}\n",
+      "stderr": ""
+    },
+    {
+      "cwd": "Nexo.Data",
+      "cmd": [
+        "$PY",
+        "-B",
+        "tests/parallel_errors.py",
+        "--binary",
+        "$WORK/studies/cli/out/data-bench"
+      ],
+      "status": 0,
+      "stdout": "{1: {'data_race': 100, 'missing_race': 20, 'stop_after_first_read': 1, 'io_after_prefix': 1, 'late_data': 2, 'late_eof': 2, 'both_missing': 2}, 4: {'data_race': 100, 'missing_race': 20, 'stop_after_first_read': 1, 'io_after_prefix': 1, 'late_data': 2, 'late_eof': 2, 'both_missing': 2}}\n",
+      "stderr": ""
+    }
+  ],
+  "templates": {},
+  "executables": {
+    "bench": {
+      "path": "out/data-bench",
+      "bytes": 354848,
+      "sha256": "a0e29ea6fd763e2903950690b83b887da958fab086b42397b3c40fe2921d6931"
+    }
+  },
+  "before": {
+    "bench/main.n": {
+      "bytes": 14113,
+      "sha256": "eef84e3bb31345089cc23c3523dff13c6b4cf503baf00eaf640161e1f3087098"
+    }
+  },
+  "patch": {
+    "bytes": 6482,
+    "sha256": "fdba6d08917cc29dcb2a1f59f71756daed9c4e0415eec2ef3003f87ba3691900"
+  },
+  "after": {
+    "bench/main.n": {
+      "bytes": 13548,
+      "sha256": "25921b580ed2a5504184f60101287fc43f937c23d0227fe35021c81f75a733e7"
+    }
+  },
+  "checks": [
+    {
+      "case": "C1",
+      "workers": 1,
+      "rows": 8192,
+      "output": {
+        "bytes": 90,
+        "sha256": "fbdea51096a1b8967dfb8474c574aaeb33ac294c15da754651100263159eda96"
+      }
+    },
+    {
+      "case": "C2",
+      "workers": 1,
+      "rows": 8192,
+      "output": {
+        "bytes": 28093,
+        "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+      }
+    },
+    {
+      "case": "C2",
+      "workers": 1,
+      "rows": 37,
+      "output": {
+        "bytes": 28093,
+        "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+      }
+    },
+    {
+      "case": "C2",
+      "workers": 4,
+      "rows": 37,
+      "output": {
+        "bytes": 28093,
+        "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+      }
+    },
+    {
+      "case": "C3",
+      "workers": 1,
+      "rows": 8192,
+      "output": {
+        "bytes": 51200,
+        "sha256": "8dc8951fbf005d9072f82ce329f3f9f3eacb594b707d01fddefc155bcae58a7f"
+      }
+    },
+    {
+      "case": "C4",
+      "workers": 1,
+      "rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "8d298b37f5ed2ddadfc29dee593efde5b91d3c9e6c11a0652c5730216aeb6ae1"
+      }
+    }
+  ],
+  "cli": {
+    "previous": {
+      "1": {
+        "data_race": 100,
+        "missing_race": 20,
+        "stop_after_first_read": 1,
+        "io_after_prefix": 1,
+        "late_data": 2,
+        "late_eof": 2,
+        "both_missing": 2
+      },
+      "4": {
+        "data_race": 100,
+        "missing_race": 20,
+        "stop_after_first_read": 1,
+        "io_after_prefix": 1,
+        "late_data": 2,
+        "late_eof": 2,
+        "both_missing": 2
+      }
+    },
+    "races": {
+      "counts": {
+        "1-original-data": 100,
+        "1-original-missing": 20,
+        "4-original-data": 100,
+        "4-original-missing": 20,
+        "1-InvalidValue": 14,
+        "4-InvalidValue": 42,
+        "1-UnclosedQuote": 14,
+        "4-UnclosedQuote": 42,
+        "1-BareCr": 14,
+        "4-BareCr": 42,
+        "1-InvalidUtf8": 14,
+        "4-InvalidUtf8": 42,
+        "1-missing": 14,
+        "4-missing": 42,
+        "1-open": 1,
+        "4-open": 1
+      },
+      "transcript": "c8fc970c87b12ac69df40b5196d498f7802549626c336a92e3813848eb30711c"
+    }
+  },
+  "end": "2026-12-30T08:13:43.679582+00:00"
+}
