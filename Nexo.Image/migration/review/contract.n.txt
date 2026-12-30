@@ -1,0 +1,157 @@
+// Consumidor adicional de D. Se compila en una carpeta temporal propia.
+use std.core;
+use std.math;
+use std.test;
+use image;
+use image.Gray8;
+use image.GrayAlpha8;
+use image.Rgb8;
+use image.Rgba8;
+use codecs;
+use codecs.bmp;
+use codecs.qoi;
+
+fn Expand(src: view image.View<GrayAlpha8>, dst: view image.Layout<Rgba8>, pixels: edit Slice<U8>) -> Result<(), image.Error> with no_alloc, no_io, no_block, no_suspend {
+    return image.ExpandInto(src, dst, edit pixels);
+}
+
+fn Margins() {
+    let m = 9223372036854775807;
+    let last = test.Value(image.Strided<Gray8>(1, 1, m, m - 1));
+    AssertEq(last.End(), m);
+    match image.Strided<Gray8>(1, 1, m, m) {
+        Err(e) => {
+            AssertEq(e, image.Error.SizeOverflow);
+        },
+        Ok(_) => {
+            Fail("Final fuera de I64");
+        }
+    }
+    for w in [1, 15, 16, 17, 127, 128, 129, 255, 256, 257] {
+        let input = test.Value(image.Strided<GrayAlpha8>(w, 3, w * 2 + 3, 5));
+        let output = test.Value(image.Strided<Rgba8>(w, 3, w * 4 + 7, 7));
+        var src = core.FillList(U8(151), input.End() + 11);
+        for y in 0..<3 {
+            for x in 0..<w {
+                let i = input.Offset() + y * input.Stride() + 2 * x;
+                src[i] = (37 * y + 11 * x).WrappingU8();
+                src[i + 1] = (255 - 17 * y - x).WrappingU8();
+            }
+        }
+        let viewOf = test.Value(input.Bind(src));
+        var dst = core.FillList(U8(189), output.End() + 13);
+        let before = dst;
+        let capacity = dst.Capacity();
+        AssertEq(Expand(viewOf, output, edit dst[0..<output.End() - 1]), Err(image.Error.BufferTooShort));
+        AssertEq(dst, before);
+        test.Value(Expand(viewOf, output, edit dst));
+        AssertEq(dst.Capacity(), capacity);
+        for i in 0..<Len(dst) {
+            let q = i - output.Offset();
+            let y = q / output.Stride();
+            let x = q % output.Stride() / 4;
+            if q < 0 or y >= 3 or x >= w {
+                AssertEq(dst[i], U8(189));
+            } else if q % output.Stride() % 4 == 3 {
+                AssertEq(dst[i], (255 - 17 * y - x).WrappingU8());
+            } else {
+                AssertEq(dst[i], (37 * y + 11 * x).WrappingU8());
+            }
+        }
+    }
+}
+
+fn Signals() {
+    let shape = test.Value(image.Tight<GrayAlpha8>(2, 1));
+    let gray = test.Value(image.Tight<GrayAlpha8>(1, 1));
+    let impulse: Bytes = [255, 3];
+    let source = test.Value(gray.Bind(impulse));
+    let step = image.Step.Convolve3([0.0, 0.0, 0.0, 0.0, 1.0 / 6.0, 0.0, 0.0, 0.0, 0.0], image.Edge.Clamp);
+    let filtered = test.Value(source.Apply(step));
+    let expected: Bytes = [255, 1];
+    AssertEq(move filtered.IntoBytes(), expected);
+    for a in 0..<256 {
+        let raw: Bytes = [255, a.WrappingU8(), 0, 0];
+        let src = test.Value(shape.Bind(raw));
+        let enlarged = test.Value(src.Resize(5, 1, image.Sampler.Bilinear));
+        let pixels = move enlarged.IntoBytes();
+        Print("{pixels[6]} {pixels[7]}");
+    }
+    let colors = test.Value(image.Tight<Rgb8>(32, 8));
+    var values = core.FillList(U8(0), 768);
+    for i in 0..<768 {
+        values[i] = (19 * i + 7).WrappingU8();
+    }
+    let rgb = test.Value(colors.Bind(values));
+    let means: Array<F32, length: 3> = [F32(0.125), F32(127.5), F32(-11.25)];
+    let scales: Array<F32, length: 3> = [F32(1) / F32(255), F32(-1) / F32(3), F32(1) / F32(7)];
+    for order in [image.ChannelOrder.Hwc, image.ChannelOrder.Chw] {
+        var tensor = core.FillList(F32(0), 768);
+        test.Value(image.ChannelsInto(rgb, edit tensor, order, means, scales));
+        for value in tensor {
+            Print(math.Bits32(value));
+        }
+    }
+}
+
+fn Formats() {
+    let raw: Bytes = [255, 0, 0, 0, 0, 0, 255, 255];
+    let shape = test.Value(image.Tight<Rgba8>(2, 1));
+    let dst = test.Value(image.Strided<Rgba8>(2, 1, 11, 1));
+    let viewOf = test.Value(shape.Bind(raw));
+    for space in [image.Space.Encoded, image.Space.LinearSrgb] {
+        var policy = image.DefaultPolicy();
+        policy.Space = space;
+        let reduced = test.Value(viewOf.Resize(1, 1, image.Sampler.Area, policy));
+        let blue: Bytes = [0, 0, 255, 128];
+        AssertEq(move reduced.IntoBytes(), blue);
+    }
+    for q in [false, true] {
+        let option = if q then qoi.Srgb() else bmp.Bgra32();
+        let file = test.Value(codecs.Encode(viewOf, option));
+        var cap = codecs.DefaultLimits();
+        cap.MaxOwned = 0;
+        cap.MaxWork = 2 * (Len(file) + 2) - 1;
+        var buffer: Bytes = [99, 77, 77, 77, 77, 77, 77, 77, 77, 99];
+        let saved = buffer;
+        let count = buffer.Capacity();
+        match codecs.DecodeInto(file, dst, edit buffer, cap) {
+            Err(e) => {
+                let fmt = if q then qoi.Format() else bmp.Format();
+                let at = if q then 31 else 138;
+                let field = if q then codecs.Field.Marker else codecs.Field.FileSize;
+                AssertEq(e, codecs.Error(codecs.Kind.WorkLimit, Some(fmt), at, -1, field, 0));
+            },
+            Ok(_) => {
+                Fail("Trabajo excedido");
+            }
+        }
+        AssertEq(buffer, saved);
+        cap.MaxWork += 1;
+        let _ok = test.Value(codecs.DecodeInto(file, dst, edit buffer, cap));
+        let expected: Bytes = [99, 255, 0, 0, 0, 0, 0, 255, 255, 99];
+        AssertEq(buffer, expected);
+        AssertEq(buffer.Capacity(), count);
+        match codecs.DecodeAs<Rgba8>(file, cap) {
+            Err(e) => {
+                AssertEq(e.Kind, codecs.Kind.OwnedLimit);
+            },
+            Ok(_) => {
+                Fail("No se autorizó reserva");
+            }
+        }
+    }
+    for first in [U8(192), U8(106)] {
+        let file: Bytes = [113, 111, 105, 102, 0, 0, 0, 3, 0, 0, 0, 1, 3, 0, first, 127, 53, 0, 0, 0, 0, 0, 0, 0, 1];
+        let decoded = test.Value(codecs.Decode(file));
+        let expected: Bytes = [0, 0, 0, 255, 1, 1, 1, 255, 0, 0, 0, 255];
+        AssertEq(move decoded.IntoBytes(), expected);
+    }
+}
+
+fn Main() {
+    Margins();
+    Signals();
+    Formats();
+    Print("ok");
+}
