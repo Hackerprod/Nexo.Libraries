@@ -11,6 +11,7 @@ use package.Op;
 use package.Predicate;
 use package.Value;
 use std.math;
+use std.map;
 
 const budget: I64 = comptime 1048576;
 
@@ -108,17 +109,40 @@ pub fn Duplicate() -> Error with no_io, no_block, no_suspend {
 }
 
 pub fn Distinct(fields: view List<Field>, indices: view List<I64>) -> Result<(), Error> with no_io, no_block, no_suspend {
-    for i in 0..<fields.Len() {
-        for j in 0..<i {
-            if fields[j].Name == fields[i].Name {
+    // Para planes anchos, identificar repetidos sin buscar cada prefijo.
+    if fields.Len() > 64 {
+        var names = map.New<String, Bool>();
+        edit names.Reserve(fields.Len());
+        for f in fields {
+            if names.Get(f.Name).IsSome() {
                 return Err(Duplicate());
+            }
+            edit names.Set(f.Name, true);
+        }
+    } else {
+        for i in 0..<fields.Len() {
+            for j in 0..<i {
+                if fields[j].Name == fields[i].Name {
+                    return Err(Duplicate());
+                }
             }
         }
     }
-    for i in 0..<indices.Len() {
-        for j in 0..<i {
-            if indices[i] == indices[j] {
+    if indices.Len() > 64 {
+        var seen = map.New<I64, Bool>();
+        edit seen.Reserve(indices.Len());
+        for index in indices {
+            if seen.Get(index).IsSome() {
                 return Err(Duplicate());
+            }
+            edit seen.Set(index, true);
+        }
+    } else {
+        for i in 0..<indices.Len() {
+            for j in 0..<i {
+                if indices[i] == indices[j] {
+                    return Err(Duplicate());
+                }
             }
         }
     }
@@ -266,6 +290,21 @@ pub fn CompareBytes(a: view Slice<U8>, b: view Slice<U8>) -> I64 with no_alloc, 
     return Compare(Len(a), Len(b));
 }
 
+// Comparación binaria de UTF-8 ya validado. El literal pertenece al plan.
+pub fn CompareText(bytes: view Slice<U8>, literal: view String) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let n = literal.ByteLen();
+    for i in 0..<Len(bytes) {
+        if i >= n {
+            return 1;
+        }
+        let b = literal.ByteAt(i);
+        if bytes[i] != b {
+            return if bytes[i] < b then -1 else 1;
+        }
+    }
+    return Compare(Len(bytes), n);
+}
+
 pub fn Satisfies(test: view TestAt, valid: view Bool, integer: view I64, real: view F64, s: view String) -> Bool with no_io, no_block, no_suspend {
     if test.Op == Op.IsNull {
         return not valid;
@@ -290,7 +329,11 @@ pub fn Satisfies(test: view TestAt, valid: view Bool, integer: view I64, real: v
             value: if s < t then -1 else if s == t then 0 else 1;
         }
     };
-    match test.Op {
+    return Accept(test.Op, relation);
+}
+
+pub fn Accept(op: view Op, relation: view I64) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    match op {
         Op.Eq => {
             return relation == 0;
         },

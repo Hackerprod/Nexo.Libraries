@@ -109,7 +109,8 @@ fn Main() -> Result<(), I64> {
         File(path, edit report, false)?;
     }
     let result = Checked(edit report.Finish(), path)?;
-    return console.Print(result.ToText()?);
+    console.WriteBytes(result)?;
+    return console.Flush();
 }
 
 fn TestFileError() -> Result<(), I64> {
