@@ -1,0 +1,276 @@
+{
+  "start": "2026-12-30T08:55:06.888306+00:00",
+  "compiler": {
+    "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+    "executable": {
+      "bytes": 58351008,
+      "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d"
+    },
+    "version": "nexo 0.9.0",
+    "tree": "277ce747020eb8dd6b41c3371a364bc7b2c38415",
+    "details": {
+      "version": "0.9.0",
+      "revision": "07ac8865adada732f82f264d90a5fce9d33709a0",
+      "dirty": false
+    }
+  },
+  "source": {
+    "engine/csv.n": {
+      "bytes": 22663,
+      "sha256": "e5a77e4502d44059acbcd0f0121db0c96c132a42f306789068ec91fa15fe1249"
+    },
+    "tests/internal.n.in": {
+      "bytes": 7303,
+      "sha256": "034f3ad5696e42c26083968fd9c5e38c0d08081fce7b502e554ddc737dfcfd6f"
+    },
+    "tests/resources.py": {
+      "bytes": 8370,
+      "sha256": "3727403a5d6fe65fc1bba2b7895c73c4198e3bc84c6749987c1ef6239387935f"
+    }
+  },
+  "tools": {
+    "studies/direct.diff": {
+      "bytes": 3380,
+      "sha256": "8c8cd0dd27d9c120e159fc7a77e315b5bf3dcaab30749f9846bc62ee2693b8e8"
+    },
+    "study_routes.diff": {
+      "bytes": 5166,
+      "sha256": "465f42c9d9e2d16445781da3f2ea933fad30928005dea008914a12f8675545fe"
+    },
+    "study_routes.py": {
+      "bytes": 5264,
+      "sha256": "b578ce931a5565ef6b7f088e53e751b93eb4f3b6243314e817fdb907ff345166"
+    }
+  },
+  "samples": {
+    "exe": {
+      "normal": [
+        "plain",
+        "escaped",
+        "invalid",
+        "escaped-invalid"
+      ],
+      "traced": {
+        "plain": [
+          3,
+          0,
+          1,
+          0,
+          0
+        ],
+        "escaped": [
+          6,
+          1,
+          0,
+          0,
+          1
+        ],
+        "invalid": [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        "escaped-invalid": [
+          6,
+          1,
+          0,
+          6,
+          0
+        ]
+      }
+    },
+    "run": {
+      "normal": [
+        "plain",
+        "escaped",
+        "invalid",
+        "escaped-invalid"
+      ],
+      "traced": {
+        "plain": [
+          3,
+          0,
+          1,
+          0,
+          0
+        ],
+        "escaped": [
+          6,
+          1,
+          0,
+          0,
+          1
+        ],
+        "invalid": [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        "escaped-invalid": [
+          6,
+          1,
+          0,
+          6,
+          0
+        ]
+      }
+    }
+  },
+  "executables": {
+    "probe-normal": {
+      "bytes": 242976,
+      "sha256": "db88bc54bdcc6cca5d19e0943addfaaf9e35d08e3302d708cdbccdc19f9966cc"
+    },
+    "probe-traced": {
+      "bytes": 243008,
+      "sha256": "5bee6d461c107ee73c333e71a0a3758c7cbb942f6e72746630c53b6f09710502"
+    }
+  },
+  "routes": {
+    "plain": {
+      "validation": 3,
+      "to_text": 0,
+      "direct": 1,
+      "revalidation": 0,
+      "materialized": 0
+    },
+    "escaped": {
+      "validation": 6,
+      "to_text": 1,
+      "direct": 0,
+      "revalidation": 0,
+      "materialized": 1
+    },
+    "invalid": {
+      "validation": 1,
+      "to_text": 0,
+      "direct": 1,
+      "revalidation": 0,
+      "materialized": 0
+    },
+    "escaped-invalid": {
+      "validation": 6,
+      "to_text": 1,
+      "direct": 0,
+      "revalidation": 6,
+      "materialized": 0
+    }
+  },
+  "fields": [
+    {
+      "size": 65536,
+      "meter": [
+        65537,
+        65536,
+        65536,
+        65536,
+        17,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        8,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "size": 131072,
+      "meter": [
+        131073,
+        131072,
+        131072,
+        131072,
+        18,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        8,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "size": 262144,
+      "meter": [
+        262145,
+        262144,
+        262144,
+        262144,
+        19,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        8,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "size": 524288,
+      "meter": [
+        524289,
+        524288,
+        524288,
+        524288,
+        20,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        8,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "size": 1048576,
+      "meter": [
+        1048579,
+        1048578,
+        1048578,
+        1,
+        22,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        8,
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "end": "2026-12-30T08:55:39.374875+00:00"
+}

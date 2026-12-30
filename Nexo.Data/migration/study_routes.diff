@@ -1,0 +1,112 @@
+--- a/tests/internal.n.in
++++ b/tests/internal.n.in
+@@ -146,0 +147,43 @@
++// Los cuatro casos distinguen una conversión, una vista válida, un rechazo
++// de la vista y una segunda comprobación para localizar el error de ToText.
++fn Route(label: view String, source: view Bytes, expected: view Option<String>) -> Result<(), Error> {
++    let fields = [Field("x", Kind.Text, false)];
++    var reader = NewCsv(fields, [], [], Options(false, 44, None, true), DefaultLimits())?;
++    let output = edit reader.Feed(source);
++    match expected {
++        Some(text) => {
++            let step = output?;
++            AssertEq(step.Consumed, source.Len());
++            test.Check(step.Block.IsNone());
++            let tail = edit reader.Finish()?;
++            match tail {
++                Some(block) => {
++                    AssertEq(block.Len(), 1);
++                    AssertEq(block.Text(0, 0)?, Some(text));
++                },
++                None => { Fail("Registro ausente."); }
++            }
++        },
++        None => {
++            match output {
++                Err(e) => {
++                    AssertEq(e, Error(Code.InvalidUtf8, "Registro CSV inválido.", Some(0), Some(1), Some(1), Some(1), Some("x"), None));
++                },
++                Ok(_) => { Fail("Se aceptó un escalar incompleto."); }
++            }
++            test.Check((edit reader.Finish()).IsErr());
++        }
++    }
++    Print(label);
++    // AUDIT
++    return Ok(());
++}
++
++fn Routes() -> Result<(), Error> {
++    Route("plain", "abc\n".ToBytes(), Some("abc"))?;
++    Route("escaped", "\"a\"\"b\"\n".ToBytes(), Some("a\"b"))?;
++    Route("invalid", [195, 10], None)?;
++    Route("escaped-invalid", [34, 97, 34, 34, 195, 34, 10], None)?;
++    return Ok(());
++}
++
+@@ -148,0 +192 @@
++    if mode == "routes" { return Routes(); }
+--- a/tests/resources.py
++++ b/tests/resources.py
+@@ -23,2 +23,2 @@
+-    pub Counters: Array<I64,length:14>;""")
+-    change("return Machine(move scan,", "return Machine([0,0,0,0,0,0,0,0,0,0,0,0,0,0],move scan,")
++    pub Counters: Array<I64,length:17>;""")
++    change("return Machine(move scan,", "return Machine([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],move scan,")
+@@ -35 +35 @@
+-    change("fn Decode(bytes:", "fn Decode(meter: edit Array<I64,length:14>, bytes:")
++    change("fn Decode(bytes:", "fn Decode(meter: edit Array<I64,length:17>, bytes:")
+@@ -38,4 +38,14 @@
+-    change("let record = match bytes.ToText()", """meter[2] += Len(bytes);
+-    meter[9] += 1;
+-    let record = match bytes.ToText()""")
+-    col = "Append(edit block.Columns[j], cursor.spans[scan.Indices[j]], record, row)?;"
++    # Se cuentan los bytes que recibe cada llamada. En un error puede
++    # detenerse en el primer escalar inválido.
++    change("    if direct {\n        match text.CheckUtf8(bytes) {", """    if direct {
++        meter[2] += Len(bytes);
++        meter[14] += 1;
++        match text.CheckUtf8(bytes) {""")
++    change("        match bytes.ToText() {", """        meter[2] += Len(bytes);
++        meter[9] += 1;
++        match bytes.ToText() {""")
++    change("                record = move value;", """                meter[16] += 1;
++                record = move value;""")
++    change("                match text.CheckUtf8(bytes) {", """                meter[15] += Len(bytes);
++                match text.CheckUtf8(bytes) {""")
++    col = "Append(edit block.Columns[j], cursor.spans[scan.Indices[j]], bytes, record, row)?;"
+@@ -74,0 +85 @@
++        assert root.count("// AUDIT") == 2
+@@ -91,0 +103,23 @@
++def routes(binary, traced):
++    """Mismas aserciones en ambos binarios y comprobación independiente de los desvíos."""
++    expected = {
++        # Entrada validada, llamadas a ToText, llamadas directas, bytes revalidados, éxitos de ToText.
++        "plain": [3, 0, 1, 0, 0],
++        "escaped": [6, 1, 0, 0, 1],
++        "invalid": [1, 0, 1, 0, 0],
++        "escaped-invalid": [6, 1, 0, 6, 0],
++    }
++    normal = subprocess.check_output([binary, "routes"], text=True).splitlines()
++    observed = subprocess.check_output([traced, "routes"], text=True).splitlines()
++    assert normal == list(expected) == observed[::2] and len(observed) == 8
++    report = {}
++    for key, raw in zip(normal, observed[1::2], strict=True):
++        meter = json.loads(raw)
++        assert len(meter) == 17
++        counts = [meter[i] for i in (2, 9, 14, 15, 16)]
++        assert counts == expected[key]
++        report[key] = dict(validation=meter[2], to_text=meter[9], direct=meter[14],
++                           revalidation=meter[15], materialized=meter[16])
++    return report
++
++
+@@ -98 +132 @@
+-    results = {"costs_sha256": hashlib.sha256(costs).hexdigest()}
++    results = {"costs_sha256": hashlib.sha256(costs).hexdigest(), "routes": routes(binary, traced)}
+@@ -117,0 +152 @@
++        assert len(c) == 17 and c[9] == c[15] == c[16] == 0 and c[14] == 1
+@@ -127 +162,2 @@
+-                                     to_text=c[9], lists_including_copies=c[13]))
++                                     to_text=c[9], lists_including_copies=c[13], direct=c[14],
++                                     revalidation=c[15], materialized=c[16]))

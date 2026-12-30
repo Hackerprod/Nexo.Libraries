@@ -1,0 +1,40 @@
+// Solo en copias instrumentadas. Los dos contadores por vía distinguen
+// llamadas de bytes ofrecidos y excluyen la preparación y la verificación.
+use std.cli;
+use std.fs;
+use std.test;
+
+fn Main() -> Result<(), Error> {
+    let operation = test.Value(cli.Require(0));
+    let input = test.Value(fs.ReadBytes(test.Value(cli.Require(1))));
+    let expected = test.Value(fs.ReadBytes(test.Value(cli.Require(2))));
+    let literal = test.Value(cli.Require(3));
+    let fields = [Field("k", Kind.Text, false), Field("v", Kind.Int, false)];
+    let options = Options(false, 44, None, true);
+    let limits = DefaultLimits();
+    var reader = NewCsv(fields, [], [], options, limits)?;
+    let step = edit reader.Feed(input)?;
+    AssertEq(step.Consumed, input.Len());
+    test.Check((edit reader.Finish()?).IsNone());
+    var meter: Array<I64, length: 4> = [0, 0, 0, 0];
+    match move step.Block {
+        Some(move b) => {
+            AssertEq(b.Len(), 8192);
+            if operation == "select" {
+                let predicates = [Predicate("k", Op.Eq, Value.Text(literal))];
+                let scan = engine.plan.Build(b.block.Fields, ["v"], predicates, limits, 0)?;
+                let chosen = Batch(b.block.Select(scan, edit meter)?);
+                AssertEq(chosen.Len(), 4096);
+                AssertEq(EncodeCsv(chosen, options, false, limits)?, expected);
+            } else {
+                let bytes = engine.writer.Encode(b.block, options, false, limits, edit meter)?;
+                AssertEq(bytes, expected);
+            }
+        },
+        None => {
+            Fail("Falta el bloque de entrada.");
+        }
+    }
+    Print(meter);
+    return Ok(());
+}
