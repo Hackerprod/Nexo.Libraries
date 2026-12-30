@@ -1,0 +1,55 @@
+// La comprobación de columnas únicas debe fallar en el mismo orden en los
+// dos tamaños vecinos del cambio de estrategia y en el máximo admitido.
+use std.cli;
+use std.test;
+
+fn Failed<T>(result: move Result<T, data.Error>) -> data.Error {
+    match move result {
+        Err(move e) => {
+            return move e;
+        },
+        Ok(_) => {
+            Fail("Se esperaba un error.");
+        }
+    }
+}
+
+fn Wide(n: view I64) -> Result<(), data.Error> {
+    var fields: List<data.Field> = [];
+    var projection: List<String> = [];
+    for i in 0..<n {
+        edit fields.Push(data.Field("texto_á_{i}", data.Kind.Text, false));
+        edit projection.Push("texto_á_{n-i-1}");
+    }
+    let options = data.DefaultOptions();
+    var limits = data.DefaultLimits();
+    let reader = data.NewCsv(fields, projection, [], options, limits)?;
+    let produced = reader.Fields();
+    for i in 0..<n {
+        AssertEq(produced[i].Name, projection[i]);
+    }
+    let unknown = data.Error(data.Code.UnknownColumn, "No existe la columna solicitada.", None, None, None, None, None, None);
+    let duplicate = data.Error(data.Code.DuplicateColumn, "Nombre de columna repetido.", None, None, None, None, None, None);
+    projection[n - 1] = projection[0];
+    AssertEq(Failed(data.NewCsv(fields, projection, [], options, limits)), duplicate);
+    let predicate = data.Predicate("ausente", data.Op.Eq, data.Value.Text("x"));
+    AssertEq(Failed(data.NewCsv(fields, projection, [predicate], options, limits)), unknown);
+    fields[n - 1] = fields[0];
+    AssertEq(Failed(data.NewCsv(fields, [], [], options, limits)), duplicate);
+    AssertEq(Failed(data.NewCsv(fields, projection, [], options, limits)), unknown);
+    limits.MaxColumns = n - 1;
+    let quota = data.Error(data.Code.BadSchema, "Se excedió el límite.", None, None, None, None, None, Some(n - 1));
+    AssertEq(Failed(data.NewCsv(fields, projection, [predicate], options, limits)), quota);
+    return Ok(());
+}
+
+fn Main() -> Result<(), data.Error> {
+    Wide(64)?;
+    Wide(65)?;
+    if cli.Get(0).IsSome() {
+        Wide(1024)?;
+        Print("1024");
+    }
+    Print("OK");
+    return Ok(());
+}
