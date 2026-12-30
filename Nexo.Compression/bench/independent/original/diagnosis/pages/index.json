@@ -1,0 +1,159 @@
+{
+  "frames": {
+    "A": {
+      "f348_Encoder_Advance": {
+        "instruction": "sub    rsp,0x208",
+        "sub_rsp": 520
+      },
+      "f354_Writer_Seal": {
+        "instruction": "sub    rsp,0x1d8",
+        "sub_rsp": 472
+      },
+      "f517_Part_Encoder.isra.0": {
+        "instruction": "sub    rsp,0x1e8",
+        "sub_rsp": 488
+      },
+      "f80_Work": {
+        "instruction": "sub    rsp,0xfe8",
+        "sub_rsp": 4072
+      },
+      "f83_Main": {
+        "instruction": "sub    rsp,0x658",
+        "sub_rsp": 1624
+      },
+      "f93_NewEncoder.constprop.0": {
+        "instruction": "sub    rsp,0x538",
+        "sub_rsp": 1336
+      },
+      "f95_Encode.constprop.0": {
+        "instruction": "sub    rsp,0x448",
+        "sub_rsp": 1096
+      }
+    },
+    "B": {
+      "f348_Encoder_Advance": {
+        "instruction": "sub    rsp,0x208",
+        "sub_rsp": 520
+      },
+      "f354_Writer_Seal": {
+        "instruction": "sub    rsp,0x1d8",
+        "sub_rsp": 472
+      },
+      "f517_Part_Encoder.isra.0": {
+        "instruction": "sub    rsp,0x1e8",
+        "sub_rsp": 488
+      },
+      "f80_Work": {
+        "instruction": "sub    rsp,0xeb8",
+        "sub_rsp": 3768
+      },
+      "f82_Run.isra.0": {
+        "instruction": "sub    rsp,0xc48",
+        "sub_rsp": 3144
+      },
+      "f83_Main": {
+        "instruction": "sub    rsp,0x138",
+        "sub_rsp": 312
+      },
+      "f93_NewEncoder.constprop.0": {
+        "instruction": "sub    rsp,0x538",
+        "sub_rsp": 1336
+      }
+    }
+  },
+  "keys": [
+    "flujo4.c.gzip.L.-.nexo.1",
+    "flujo64.c.gzip.L.-.nexo.1",
+    "flujo64.c.zlib.P.-.nexo.1",
+    "memoria.c.raw.P.-.nexo.1",
+    "memoria.c.raw.Z.-.nexo.1",
+    "mensajes.c.raw.m1.-.nexo.1",
+    "mensajes.c.raw.m32767.-.nexo.1",
+    "mensajes.c.raw.m32768.-.nexo.1",
+    "mensajes.c.raw.m32769.-.nexo.1",
+    "ram.c.gzip.Z128.-.nexo.1",
+    "ram.c.gzip.Z8.-.nexo.1"
+  ],
+  "repeats": 3,
+  "report": "c854ba048b404a8f2837e6f547b60618c49c25a3737a8130df71fd88ad21ba61",
+  "selected": [
+    [
+      "flujo4.c.gzip.L.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ],
+    [
+      "flujo64.c.gzip.L.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ],
+    [
+      "flujo64.c.zlib.P.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ],
+    [
+      "memoria.c.raw.P.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ],
+    [
+      "memoria.c.raw.Z.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ],
+    [
+      "mensajes.c.raw.m1.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ],
+    [
+      "mensajes.c.raw.m32767.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ],
+    [
+      "mensajes.c.raw.m32768.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ],
+    [
+      "mensajes.c.raw.m32769.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ],
+    [
+      "ram.c.gzip.Z8.-.nexo.1",
+      "main",
+      "A",
+      "main",
+      "B"
+    ]
+  ],
+  "trace": [
+    "-f",
+    "-qq",
+    "-e",
+    "trace=brk,mmap,munmap,mprotect,mremap",
+    "-e",
+    "inject=munmap:delay_enter=60ms:when=1+"
+  ]
+}

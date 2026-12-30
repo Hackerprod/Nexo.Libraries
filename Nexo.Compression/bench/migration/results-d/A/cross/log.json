@@ -1,0 +1,81 @@
+[
+  {
+    "command": [
+      "python3",
+      "-B",
+      "tests/matrix.py"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "Raw · 23953 ejecuciones\nLímites raw · 617 ejecuciones\nZlib · 2240 ejecuciones\nGzip · 9547 ejecuciones\nLímites de envolturas · 175 ejecuciones\n",
+    "stdout_sha": "483240f0c30be6ce60de8184d311896a60b7e0cdcb50e724c7d3344ec7e1ab7a"
+  },
+  {
+    "command": [
+      "python3",
+      "-B",
+      "tests/writer.py"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "Escritura · 4026 ejecuciones\nZ original=1048576 Fast=6708 Store=1048736 parejas=4064 almacenados=0\nR original=1048576 Fast=1048736 Store=1048736 parejas=0 almacenados=32\nL original=1081344 Fast=329048 Store=1081509 parejas=122349 almacenados=0\nP original=1049600 Fast=11897 Store=1049765 parejas=4123 almacenados=0\n",
+    "stdout_sha": "62c24c5bfba14f16731186e96e803ce26c188f5960a5e19e539148dcc7279dfc"
+  },
+  {
+    "command": [
+      "python3",
+      "-B",
+      "tests/readers.py"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "zlib de Python 1.3.2\nPNG · 15 cortes válidos y dos fallos de integridad en image/png\nLecturas · 250 coincidencias con Go y Python/zlib, 4 rechazos de nombres largos en Go\nArchivos · 4 recuperados y 4 truncados sin publicar\n",
+    "stdout_sha": "f55c1dfb318cda38d87ea24a112a338ee2b8f24051347e6d517d943634fafd8f"
+  },
+  {
+    "command": [
+      "python3",
+      "-B",
+      "tests/init/paired.py",
+      "$archives"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "   Compiling crc32fast v1.5.6\n   Compiling simd-adler32 v0.3.10\n   Compiling cfg-if v1.0.5\n   Compiling adler2 v2.0.1\n   Compiling miniz_oxide v0.9.1\n   Compiling flate2 v1.2.0\n   Compiling compression-oracle v0.1.0 ($package/tests/rust)\n    Finished `release` profile [optimized] target(s) in 7.02s\n    Finished `release` profile [optimized] target(s) in 0.03s\n",
+    "stdout": "1 archivo, 0 sin formato\ntodo está como en nexo.lock\nmain.n\n  bien   TestFirstBatch\n\n1 prueba: 1 bien (0.19 s)\nIDAT · 90 casos en First y Whole\ntests/idat.n\n  bien   TestIdat\n\n1 prueba: 1 bien (0.51 s)\nRaw · 23953 ejecuciones\nLímites raw · 617 ejecuciones\nZlib · 2240 ejecuciones\nGzip · 9547 ejecuciones\nLímites de envolturas · 175 ejecuciones\nzlib de Python 1.3.2\nPNG · 15 cortes válidos y dos fallos de integridad en image/png\nLecturas · 250 coincidencias con Go y Python/zlib, 4 rechazos de nombres largos en Go\nArchivos · 4 recuperados y 4 truncados sin publicar\nEscritura · 4026 ejecuciones\nZ original=1048576 Fast=6708 Store=1048736 parejas=4064 almacenados=0\nR original=1048576 Fast=1048736 Store=1048736 parejas=0 almacenados=32\nL original=1081344 Fast=329048 Store=1081509 parejas=122349 almacenados=0\nP original=1049600 Fast=11897 Store=1049765 parejas=4123 almacenados=0\n1024 entradas · 4 familias en ambos sentidos, tipos [0, 1, 2], GNU gzip\n10000 mutaciones · {'Truncated': 2293, 'ReservedBlock': 139, 'AdlerMismatch': 1284, 'StoredLength': 284, 'CrcMismatch': 1315, 'ok': 1821, 'TrailingData': 1909, 'InvalidRepeat': 86, 'InvalidDistance': 363, 'InvalidHeader': 125, 'InvalidTree': 215, 'SizeMismatch': 121, 'MissingEndCode': 3, 'InvalidCode': 42}\nDivergencias clasificadas {'Rust/distancia': 62, 'Go/flags': 1, 'libdeflate/286-287': 1}\n1024 entradas · 4 familias en ambos sentidos, tipos [0, 1, 2], GNU gzip\n10000 mutaciones · {'Truncated': 2315, 'AdlerMismatch': 1285, 'ReservedBlock': 133, 'ok': 1715, 'TrailingData': 2011, 'InvalidTree': 196, 'InvalidDistance': 342, 'CrcMismatch': 1342, 'StoredLength': 286, 'SizeMismatch': 106, 'InvalidHeader': 115, 'InvalidCode': 55, 'InvalidRepeat': 92, 'MissingEndCode': 6, 'DictionaryRequired': 1}\nDivergencias clasificadas {'Rust/distancia': 75, 'libdeflate/286-287': 4, 'Go/flags': 1, 'libdeflate/rama': 1}\n",
+    "stdout_sha": "b83d42eba16e369f6491a74d066e62f46de93fb4db956dc00d8c636227e5b62c"
+  },
+  {
+    "command": [
+      "python3",
+      "-B",
+      "tests/differential.py",
+      "$archives",
+      "--seed",
+      "0x19501952"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "    Finished `release` profile [optimized] target(s) in 0.02s\n",
+    "stdout": "1024 entradas · 4 familias en ambos sentidos, tipos [0, 1, 2], GNU gzip\n10000 mutaciones · {'Truncated': 2293, 'ReservedBlock': 139, 'AdlerMismatch': 1284, 'StoredLength': 284, 'CrcMismatch': 1315, 'ok': 1821, 'TrailingData': 1909, 'InvalidRepeat': 86, 'InvalidDistance': 363, 'InvalidHeader': 125, 'InvalidTree': 215, 'SizeMismatch': 121, 'MissingEndCode': 3, 'InvalidCode': 42}\nDivergencias clasificadas {'Rust/distancia': 62, 'Go/flags': 1, 'libdeflate/286-287': 1}\n",
+    "stdout_sha": "96eabb16d1a6b24b44138df741d6c8a6b47b94b28b8b5d0cb70594d9024b09ae"
+  },
+  {
+    "command": [
+      "python3",
+      "-B",
+      "tests/differential.py",
+      "$archives",
+      "--seed",
+      "0xd1950202"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "    Finished `release` profile [optimized] target(s) in 0.01s\n",
+    "stdout": "1024 entradas · 4 familias en ambos sentidos, tipos [0, 1, 2], GNU gzip\n10000 mutaciones · {'Truncated': 2315, 'AdlerMismatch': 1285, 'ReservedBlock': 133, 'ok': 1715, 'TrailingData': 2011, 'InvalidTree': 196, 'InvalidDistance': 342, 'CrcMismatch': 1342, 'StoredLength': 286, 'SizeMismatch': 106, 'InvalidHeader': 115, 'InvalidCode': 55, 'InvalidRepeat': 92, 'MissingEndCode': 6, 'DictionaryRequired': 1}\nDivergencias clasificadas {'Rust/distancia': 75, 'libdeflate/286-287': 4, 'Go/flags': 1, 'libdeflate/rama': 1}\n",
+    "stdout_sha": "bf16b57f2e81db47b89c9937abbbf192039aa8ad6492ca7927945280afd462d6"
+  }
+]

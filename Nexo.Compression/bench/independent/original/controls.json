@@ -1,0 +1,765 @@
+{
+  "A": {
+    "api": {
+      "api": "84b449e1f3ea4319e90d8511400a06a2a9f7ae0a74e9aaa2b6249dbef7ca493e",
+      "api_count": 29,
+      "clients": {
+        "consumer": {
+          "costs": "2d984493426c459d7b88513af4734b800c181a19c4a535a126461e01bb98a8cb",
+          "functions": 6,
+          "symbols": [
+            "app_note",
+            "cli_arg",
+            "file_open",
+            "file_read",
+            "file_write",
+            "fs_kind",
+            "fs_lock",
+            "fs_move",
+            "fs_remove",
+            "list_append",
+            "list_room",
+            "mem_capacity",
+            "mem_try_room",
+            "system_windows",
+            "test_dir",
+            "text_add_bytes",
+            "text_append",
+            "text_byte_at",
+            "text_byte_len",
+            "text_find_byte",
+            "text_slice",
+            "text_to_bytes"
+          ],
+          "trust": "5a7b3b6eb882bf36b71b8b6477626906471e4a21d2e8fbd81ebc05e34e21443d"
+        },
+        "nexo": {
+          "costs": "709d6a93b1b44335206be1d12e7bf1d1a58cd2b1a3d71341f09156c55108e20c",
+          "functions": 12,
+          "symbols": [
+            "app_note",
+            "cli_arg",
+            "file_open",
+            "file_read",
+            "file_write",
+            "fs_kind",
+            "list_append",
+            "list_room",
+            "mem_capacity",
+            "mem_try_room",
+            "system_windows",
+            "text_add_bytes",
+            "text_append",
+            "text_byte_at",
+            "text_byte_len",
+            "text_find_byte",
+            "text_slice",
+            "text_to_bytes",
+            "text_word_at",
+            "time_ticks",
+            "u64_trailing"
+          ],
+          "trust": "f5cb8114bcfff8a0c97790bd0dc66755774e170dd3332be314dd4504d9735dc4"
+        },
+        "package": {
+          "costs": "722002ddc6ff868442bf959e45c83c7402f32348dfe706118a1b9f0ddeda10b6",
+          "functions": 119,
+          "symbols": [
+            "list_append",
+            "list_room",
+            "mem_capacity",
+            "mem_try_room"
+          ],
+          "trust": "752d2505c9236f52edf2533d7b68dd038b11dc4a0d302dabab7e23e4405eb85c"
+        },
+        "stream": {
+          "costs": "ed49cbb538d8c8eef94c8e5dbd96aef6b87d1bbc9b06b2cb1e8be2b95f41304e",
+          "functions": 10,
+          "symbols": [
+            "app_note",
+            "file_open",
+            "file_read",
+            "file_write",
+            "fs_kind",
+            "list_append",
+            "list_room",
+            "mem_capacity",
+            "mem_try_room",
+            "system_windows",
+            "text_byte_at",
+            "text_byte_len",
+            "text_find_byte",
+            "text_to_bytes"
+          ],
+          "trust": "2426aeacbd24bfdac5f6760d9af4f651bdd9d3c694c1f7b198c80cb5a3484723"
+        }
+      },
+      "kinds": {
+        "Format": [
+          "Raw",
+          "Zlib",
+          "Gzip"
+        ],
+        "InitError": [
+          "InvalidArgument",
+          "ReserveFailed"
+        ],
+        "Kind": [
+          "InvalidArgument",
+          "InvalidState",
+          "OutOfRange",
+          "SizeOverflow",
+          "InputLimit",
+          "OutputLimit",
+          "BlockLimit",
+          "MemberLimit",
+          "HeaderLimit",
+          "Truncated",
+          "TrailingData",
+          "InvalidHeader",
+          "DictionaryRequired",
+          "ReservedBlock",
+          "StoredLength",
+          "InvalidTree",
+          "InvalidRepeat",
+          "MissingEndCode",
+          "InvalidCode",
+          "InvalidDistance",
+          "HeaderCrc",
+          "AdlerMismatch",
+          "CrcMismatch",
+          "SizeMismatch"
+        ],
+        "Mode": [
+          "First",
+          "Whole"
+        ],
+        "Status": [
+          "NeedInput",
+          "NeedOutput",
+          "End"
+        ],
+        "Strategy": [
+          "Fast",
+          "Store"
+        ]
+      }
+    },
+    "checked": {
+      "comparisons": {
+        "captures": 425,
+        "equivalent": [
+          "compiler.json",
+          "sources.json",
+          "cases.json",
+          "init.json",
+          "io.json",
+          "addresses.tsv",
+          "capacity.tsv",
+          "stdio.json",
+          "limits.json",
+          "probes/idat.json",
+          "compat/adapter.json",
+          "routine/package/doc.json",
+          "routine/package/trust.json",
+          "routine/package/costs.json"
+        ],
+        "files": 33
+      },
+      "consumers": {
+        "adapter": {
+          "actual": "f645af2ec1b46088ded7e0186bca6d93315e55339d1bea39ab158fade420787f",
+          "compiler": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+          "original": "f645af2ec1b46088ded7e0186bca6d93315e55339d1bea39ab158fade420787f"
+        },
+        "compatibility": 12,
+        "extra_package_run": false,
+        "locks": 3,
+        "roots": 4,
+        "tests": 32
+      },
+      "files": {
+        "cases": 33,
+        "closures": {
+          "interp-after-close-1": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "interp-after-close-2": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "interp-after-close-3": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "native-after-close-1": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "native-after-close-2": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "native-after-close-3": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "strace-close-1": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "strace-close-2": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "strace-close-3": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          }
+        }
+      },
+      "inputs": {
+        "extra_step": [
+          [
+            "511",
+            "98332",
+            "98337"
+          ]
+        ],
+        "level_zero_inputs_changed": 84
+      },
+      "math": "10000 80000 80000 20000 10000 30000 0 fe2b1077",
+      "stdio": {
+        "mismatches": {
+          "official": 12,
+          "read": 8
+        },
+        "native_closed": -13,
+        "tests": 12
+      }
+    },
+    "oracles": {
+      "accepted": 1778,
+      "differences": {
+        "0x19501952": {
+          "distance": 62,
+          "flags": 1,
+          "reserved": 1
+        },
+        "0xd1950202": {
+          "distance": 75,
+          "flags": 1,
+          "reserved": 4,
+          "singleton": 1
+        },
+        "0xd1951207": {
+          "distance": 78,
+          "flags": 7,
+          "reserved": 3
+        }
+      },
+      "new_seed": "0xd1951207",
+      "proof": "2b7c70da9146576f15e8ec906a18c3b734b53f1d317e16c0764c378483176eae"
+    },
+    "pressure": {
+      "checked": 44,
+      "classic": 22,
+      "client": 44,
+      "client_freed": 88,
+      "extra": 144,
+      "extra_freed": 243,
+      "extra_rebuilt": 48,
+      "freed": 136,
+      "rebuilt": 22
+    },
+    "probes": {
+      "actual": "d0df1580632f74ab7172b8982bf8d2c8df5c26e3ef60b5f7cf3fe8da3629853d",
+      "arithmetic": "89da9ded417740d1df8614b1c5f35ca9a3bfd700e300dd39d32cf01465510588",
+      "jobs": "d2211c902d6015c6b126b228aa5d95162b3da7e0a13394f9c6fdbdb87513c53d",
+      "negative": {
+        "OrErr-I64": [
+          "NX-E0412",
+          "NX-E0415",
+          "NX-E0413"
+        ],
+        "OrErr-compression.InitError": [
+          "NX-E0412",
+          "NX-E0415",
+          "NX-E0413"
+        ],
+        "private-engine": [
+          "NX-E1308"
+        ],
+        "private-field": [
+          "NX-E1308"
+        ],
+        "reserve-Decoder": [
+          "NX-E0412"
+        ],
+        "reserve-Encoder": [
+          "NX-E0412"
+        ],
+        "reserve-assert": [
+          "NX-E0412"
+        ]
+      },
+      "steps": "8c19aa0492ed32f762d1259ef1a5d82161351c55eb01313fd3dadd433212f181"
+    },
+    "states": {
+      "ceilings": {
+        "digest": "5e9ae0dbb6b874c564f2dc81d07159a06148d14859dafe9dc3b004ef6e1b38c9",
+        "length": 23591520,
+        "summary": {
+          "allocs": 30,
+          "calls": 245745,
+          "closed": 24,
+          "draining": 0,
+          "empty": 6,
+          "flows": 6,
+          "negative": 0,
+          "successes": 4
+        },
+        "tsv": "86b344baba8bda8b29d3d6d09c54fd63e0eeb7a1e068b865f0fd0d479187e6ce"
+      },
+      "long": {
+        "digest": "122cf6d7724e6aa9404f0834c2568320b85898d28d60c7d8f1bc4512547ebe42",
+        "length": 780619147,
+        "summary": {
+          "allocs": 564,
+          "calls": 842023,
+          "closed": 528,
+          "draining": 60,
+          "empty": 294,
+          "flows": 132,
+          "negative": 0,
+          "successes": 60
+        },
+        "tsv": "c783cefdbfda841c5475ca2766c50fb54e13d88f72387bde2f0a427ec686a4d2"
+      },
+      "python": {
+        "digest": "37f8735177022b75062b3854b449e05882b90c5164e6d93f3a22d2caa41fa14b",
+        "input_sha": "b1ae867fad508dc924e0bb84797ac43c7667df2f41493c9d564478c093a3232d",
+        "length": 74604953,
+        "summary": {
+          "allocs": 5748,
+          "calls": 574542,
+          "closed": 3600,
+          "draining": 88,
+          "empty": 1844,
+          "flows": 900,
+          "negative": 372,
+          "successes": 258
+        },
+        "tsv": "3889f9918af36a267e7e858787e7edcb0cbbf88e964ac928613763b4461406cf"
+      },
+      "short": {
+        "digest": "141abdf8cc73c52c651dd3d5e104cffd942fd6f591200d129e3addc4e89a034d",
+        "length": 74604850,
+        "summary": {
+          "allocs": 5748,
+          "calls": 574541,
+          "closed": 3600,
+          "draining": 88,
+          "empty": 1844,
+          "flows": 900,
+          "negative": 372,
+          "successes": 258
+        },
+        "tsv": "adf6ec5bec4034b713f8bbe259e2b98370f80212cee7a05cb5e4b4a98555d2a7"
+      }
+    }
+  },
+  "B": {
+    "api": {
+      "api": "84b449e1f3ea4319e90d8511400a06a2a9f7ae0a74e9aaa2b6249dbef7ca493e",
+      "api_count": 29,
+      "clients": {
+        "consumer": {
+          "costs": "c5789b68170b1ccbfa10986946f7240b7135697cb9897c327442a109a98785eb",
+          "functions": 6,
+          "symbols": [
+            "app_note",
+            "cli_arg",
+            "file_finish",
+            "file_open",
+            "file_read",
+            "file_write",
+            "fs_kind",
+            "fs_lock",
+            "fs_move",
+            "fs_remove",
+            "list_append",
+            "list_room",
+            "mem_capacity",
+            "mem_try_room",
+            "system_windows",
+            "test_dir",
+            "text_add_bytes",
+            "text_append",
+            "text_byte_at",
+            "text_byte_len",
+            "text_find_byte",
+            "text_slice",
+            "text_to_bytes"
+          ],
+          "trust": "8e8122bca93016479e2471e8ec085abe1fa51978d22fc54c2848b35492089179"
+        },
+        "nexo": {
+          "costs": "8a8122bef00aadd02be02a5029d94b152dc84cea2ca1f5f6c356f49b1969c67b",
+          "functions": 12,
+          "symbols": [
+            "app_note",
+            "cli_arg",
+            "file_finish",
+            "file_open",
+            "file_read",
+            "file_write",
+            "fs_kind",
+            "list_append",
+            "list_room",
+            "mem_capacity",
+            "mem_try_room",
+            "system_windows",
+            "text_add_bytes",
+            "text_append",
+            "text_byte_at",
+            "text_byte_len",
+            "text_find_byte",
+            "text_slice",
+            "text_to_bytes",
+            "text_word_at",
+            "time_ticks",
+            "u64_trailing"
+          ],
+          "trust": "3139e33d8cf3777c8841a85636069b792d59ec429f3ebfc9f4522c5b780751d0"
+        },
+        "package": {
+          "costs": "722002ddc6ff868442bf959e45c83c7402f32348dfe706118a1b9f0ddeda10b6",
+          "functions": 119,
+          "symbols": [
+            "list_append",
+            "list_room",
+            "mem_capacity",
+            "mem_try_room"
+          ],
+          "trust": "752d2505c9236f52edf2533d7b68dd038b11dc4a0d302dabab7e23e4405eb85c"
+        },
+        "stream": {
+          "costs": "56fab060fd879e51e67bae063fb0a5ec2e6426ef6b631b05006383a534891aeb",
+          "functions": 10,
+          "symbols": [
+            "app_note",
+            "file_finish",
+            "file_open",
+            "file_read",
+            "file_write",
+            "fs_kind",
+            "list_append",
+            "list_room",
+            "mem_capacity",
+            "mem_try_room",
+            "system_windows",
+            "text_byte_at",
+            "text_byte_len",
+            "text_find_byte",
+            "text_to_bytes"
+          ],
+          "trust": "3c2cddec3b933a5b5eb5bbe56bcc89e7725ee32aefef5abb09ca89c65f096a01"
+        }
+      },
+      "kinds": {
+        "Format": [
+          "Raw",
+          "Zlib",
+          "Gzip"
+        ],
+        "InitError": [
+          "InvalidArgument",
+          "ReserveFailed"
+        ],
+        "Kind": [
+          "InvalidArgument",
+          "InvalidState",
+          "OutOfRange",
+          "SizeOverflow",
+          "InputLimit",
+          "OutputLimit",
+          "BlockLimit",
+          "MemberLimit",
+          "HeaderLimit",
+          "Truncated",
+          "TrailingData",
+          "InvalidHeader",
+          "DictionaryRequired",
+          "ReservedBlock",
+          "StoredLength",
+          "InvalidTree",
+          "InvalidRepeat",
+          "MissingEndCode",
+          "InvalidCode",
+          "InvalidDistance",
+          "HeaderCrc",
+          "AdlerMismatch",
+          "CrcMismatch",
+          "SizeMismatch"
+        ],
+        "Mode": [
+          "First",
+          "Whole"
+        ],
+        "Status": [
+          "NeedInput",
+          "NeedOutput",
+          "End"
+        ],
+        "Strategy": [
+          "Fast",
+          "Store"
+        ]
+      }
+    },
+    "checked": {
+      "comparisons": {
+        "captures": 425,
+        "equivalent": [
+          "compiler.json",
+          "sources.json",
+          "cases.json",
+          "init.json",
+          "io.json",
+          "addresses.tsv",
+          "capacity.tsv",
+          "stdio.json",
+          "limits.json",
+          "probes/idat.json",
+          "compat/adapter.json",
+          "routine/package/doc.json",
+          "routine/package/trust.json",
+          "routine/package/costs.json"
+        ],
+        "files": 33
+      },
+      "consumers": {
+        "adapter": {
+          "actual": "a5865c4f01efb8dab9a6af55019d8a24533f343460051f0f1957c1757d44c539",
+          "compiler": "07ac8865adada732f82f264d90a5fce9d33709a0",
+          "original": "f645af2ec1b46088ded7e0186bca6d93315e55339d1bea39ab158fade420787f"
+        },
+        "compatibility": 12,
+        "extra_package_run": false,
+        "locks": 3,
+        "roots": 4,
+        "tests": 32
+      },
+      "files": {
+        "cases": 33,
+        "closures": {
+          "interp-after-close-1": {
+            "published": null,
+            "rc": 1,
+            "remaining": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "interp-after-close-2": {
+            "published": null,
+            "rc": 1,
+            "remaining": null
+          },
+          "interp-after-close-3": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "native-after-close-1": {
+            "published": null,
+            "rc": 1,
+            "remaining": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "native-after-close-2": {
+            "published": null,
+            "rc": 1,
+            "remaining": null
+          },
+          "native-after-close-3": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          },
+          "strace-close-1": {
+            "published": null,
+            "rc": 1,
+            "remaining": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "strace-close-2": {
+            "published": null,
+            "rc": 1,
+            "remaining": null
+          },
+          "strace-close-3": {
+            "published": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "rc": 0,
+            "remaining": null
+          }
+        }
+      },
+      "inputs": {
+        "extra_step": [
+          [
+            "511",
+            "98332",
+            "98337"
+          ]
+        ],
+        "level_zero_inputs_changed": 84
+      },
+      "math": "10000 80000 80000 20000 10000 30000 0 fe2b1077",
+      "stdio": {
+        "mismatches": {
+          "official": 0,
+          "read": 0
+        },
+        "native_closed": 1,
+        "tests": 12
+      }
+    },
+    "oracles": {
+      "accepted": 1778,
+      "differences": {
+        "0x19501952": {
+          "distance": 62,
+          "flags": 1,
+          "reserved": 1
+        },
+        "0xd1950202": {
+          "distance": 75,
+          "flags": 1,
+          "reserved": 4,
+          "singleton": 1
+        },
+        "0xd1951207": {
+          "distance": 78,
+          "flags": 7,
+          "reserved": 3
+        }
+      },
+      "new_seed": "0xd1951207",
+      "proof": "2b7c70da9146576f15e8ec906a18c3b734b53f1d317e16c0764c378483176eae"
+    },
+    "pressure": {
+      "checked": 44,
+      "classic": 22,
+      "client": 44,
+      "client_freed": 88,
+      "extra": 144,
+      "extra_freed": 243,
+      "extra_rebuilt": 48,
+      "freed": 136,
+      "rebuilt": 22
+    },
+    "probes": {
+      "actual": "d0df1580632f74ab7172b8982bf8d2c8df5c26e3ef60b5f7cf3fe8da3629853d",
+      "arithmetic": "89da9ded417740d1df8614b1c5f35ca9a3bfd700e300dd39d32cf01465510588",
+      "jobs": "d2211c902d6015c6b126b228aa5d95162b3da7e0a13394f9c6fdbdb87513c53d",
+      "negative": {
+        "OrErr-I64": [
+          "NX-E0412",
+          "NX-E0415",
+          "NX-E0413"
+        ],
+        "OrErr-compression.InitError": [
+          "NX-E0412",
+          "NX-E0415",
+          "NX-E0413"
+        ],
+        "private-engine": [
+          "NX-E1308"
+        ],
+        "private-field": [
+          "NX-E1308"
+        ],
+        "reserve-Decoder": [
+          "NX-E0412"
+        ],
+        "reserve-Encoder": [
+          "NX-E0412"
+        ],
+        "reserve-assert": [
+          "NX-E0412"
+        ]
+      },
+      "steps": "8c19aa0492ed32f762d1259ef1a5d82161351c55eb01313fd3dadd433212f181"
+    },
+    "states": {
+      "ceilings": {
+        "digest": "5e9ae0dbb6b874c564f2dc81d07159a06148d14859dafe9dc3b004ef6e1b38c9",
+        "length": 23591520,
+        "summary": {
+          "allocs": 30,
+          "calls": 245745,
+          "closed": 24,
+          "draining": 0,
+          "empty": 6,
+          "flows": 6,
+          "negative": 0,
+          "successes": 4
+        },
+        "tsv": "86b344baba8bda8b29d3d6d09c54fd63e0eeb7a1e068b865f0fd0d479187e6ce"
+      },
+      "long": {
+        "digest": "122cf6d7724e6aa9404f0834c2568320b85898d28d60c7d8f1bc4512547ebe42",
+        "length": 780619147,
+        "summary": {
+          "allocs": 564,
+          "calls": 842023,
+          "closed": 528,
+          "draining": 60,
+          "empty": 294,
+          "flows": 132,
+          "negative": 0,
+          "successes": 60
+        },
+        "tsv": "c783cefdbfda841c5475ca2766c50fb54e13d88f72387bde2f0a427ec686a4d2"
+      },
+      "python": {
+        "digest": "37f8735177022b75062b3854b449e05882b90c5164e6d93f3a22d2caa41fa14b",
+        "input_sha": "b1ae867fad508dc924e0bb84797ac43c7667df2f41493c9d564478c093a3232d",
+        "length": 74604953,
+        "summary": {
+          "allocs": 5748,
+          "calls": 574542,
+          "closed": 3600,
+          "draining": 88,
+          "empty": 1844,
+          "flows": 900,
+          "negative": 372,
+          "successes": 258
+        },
+        "tsv": "3889f9918af36a267e7e858787e7edcb0cbbf88e964ac928613763b4461406cf"
+      },
+      "short": {
+        "digest": "141abdf8cc73c52c651dd3d5e104cffd942fd6f591200d129e3addc4e89a034d",
+        "length": 74604850,
+        "summary": {
+          "allocs": 5748,
+          "calls": 574541,
+          "closed": 3600,
+          "draining": 88,
+          "empty": 1844,
+          "flows": 900,
+          "negative": 372,
+          "successes": 258
+        },
+        "tsv": "adf6ec5bec4034b713f8bbe259e2b98370f80212cee7a05cb5e4b4a98555d2a7"
+      }
+    }
+  }
+}

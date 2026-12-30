@@ -1,0 +1,90 @@
+[
+  {
+    "command": [
+      "python3",
+      "-B",
+      "bench/verify.py"
+    ],
+    "cwd": "$work/history/old/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "2180 casos, 19620 muestras y 2664 controles de sumidero\n341 flujos comprobados con otros motores\nPiloto, capacidades y perfil correctos\n9 tablas e informes recalculados, huellas correctas\n",
+    "stdout_sha": "6936de456c8ef280fb7701bbe22b7a87dfecfda4e797a4f0439b76cae78ed1cc"
+  },
+  {
+    "command": [
+      "python3",
+      "-B",
+      "bench/init/test_verify.py"
+    ],
+    "cwd": "$work/history/recent/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "7 alteraciones detectadas\n",
+    "stdout_sha": "cb712cfd0885195bc74eb95b272e639fc1b1ba76120bb24bb9ecfe5f1346860c"
+  },
+  {
+    "command": [
+      "sha256sum",
+      "--check",
+      "SHA256SUMS"
+    ],
+    "cwd": "$work/history/old/Nexo.Compression/bench/results",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "README.md: OK\ncases.json: OK\ncercanos.tsv: OK\ncorpus.json: OK\ncrecimiento.tsv: OK\ncross.tsv: OK\nherramientas.tsv: OK\nmedidas.tsv: OK\nmejores.tsv: OK\nperfil.tsv: OK\npilot.json: OK\npilot.tsv: OK\npiloto.tsv: OK\nprofile/capacity.tsv: OK\nprofile/components.tsv: OK\nprofile/profile.json: OK\nreplica.tsv: OK\nsamples/archivos.tsv: OK\nsamples/conocido.tsv: OK\nsamples/events.jsonl: OK\nsamples/flujo4.tsv: OK\nsamples/flujo64.tsv: OK\nsamples/identity.json: OK\nsamples/memoria.tsv: OK\nsamples/mensajes.tsv: OK\nsamples/ram.tsv: OK\nsamples/replica.tsv: OK\nsystem.json: OK\n",
+    "stdout_sha": "1d3de2b58082302c80b3c0abe986957e09aba80574735f0694bdb5df1f10d315"
+  },
+  {
+    "command": [
+      "python3",
+      "-B",
+      "bench/init/verify.py",
+      "bench/init/results",
+      "--git"
+    ],
+    "cwd": "$work/history/recent/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "27 configuraciones, 243 lotes, 189 medidas, 18 cocientes y 36 controles de capacidad\nTernas repetidas y perfiladas 5\nBytes, sumas, orden, tiempos, RSS, tablas y huellas comprobados\n",
+    "stdout_sha": "b0127da8a1c6d2f9979cd70703862175f0b9575a0fa38266ce87f3cf09f15b0d"
+  },
+  {
+    "command": [
+      "sha256sum",
+      "--check",
+      "SHA256SUMS"
+    ],
+    "cwd": "$work/history/recent/Nexo.Compression/bench/init/results",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "F-P.zlib: OK\nF-empty.zlib: OK\nS-P.zlib: OK\nS-empty.zlib: OK\nbuild.json: OK\ncapacity.tsv: OK\ncases.json: OK\nprofile/D-P-base.txt: OK\nprofile/D-P-checked.txt: OK\nprofile/D-P-classic.txt: OK\nprofile/F-P-base.txt: OK\nprofile/F-P-checked.txt: OK\nprofile/F-P-classic.txt: OK\nprofile/F-empty-base.txt: OK\nprofile/F-empty-checked.txt: OK\nprofile/F-empty-classic.txt: OK\nprofile/S-P-base.txt: OK\nprofile/S-P-checked.txt: OK\nprofile/S-P-classic.txt: OK\nprofile/S-empty-base.txt: OK\nprofile/S-empty-checked.txt: OK\nprofile/S-empty-classic.txt: OK\nprofile/extended-F-empty-checked.txt: OK\nratios.tsv: OK\nreplica.tsv: OK\nsamples.tsv: OK\nsummary.tsv: OK\nsystem.json: OK\n",
+    "stdout_sha": "36f3aa40c95007667ff1ec15ef194742eb6b35267adb38c5910b9e189ac5bffc"
+  },
+  {
+    "command": [
+      "python3",
+      "-B",
+      "bench/init/verify.py",
+      "bench/init/replica",
+      "--git"
+    ],
+    "cwd": "$work/history/recent/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "27 configuraciones, 243 lotes, 189 medidas, 18 cocientes y 36 controles de capacidad\nTernas repetidas y perfiladas 6\nBytes, sumas, orden, tiempos, RSS, tablas y huellas comprobados\n",
+    "stdout_sha": "1d3450eeb6db94364cd14964dcad670b0b97b45f50b523efb3105102ee73aa73"
+  },
+  {
+    "command": [
+      "sha256sum",
+      "--check",
+      "SHA256SUMS"
+    ],
+    "cwd": "$work/history/recent/Nexo.Compression/bench/init/replica",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "F-P.zlib: OK\nF-empty.zlib: OK\nS-P.zlib: OK\nS-empty.zlib: OK\nbuild.json: OK\ncapacity.tsv: OK\ncases.json: OK\nprofile/D-P-base.txt: OK\nprofile/D-P-checked.txt: OK\nprofile/D-P-classic.txt: OK\nprofile/D-create-base.txt: OK\nprofile/D-create-checked.txt: OK\nprofile/D-create-classic.txt: OK\nprofile/D-empty-base.txt: OK\nprofile/D-empty-checked.txt: OK\nprofile/D-empty-classic.txt: OK\nprofile/F-P-base.txt: OK\nprofile/F-P-checked.txt: OK\nprofile/F-P-classic.txt: OK\nprofile/F-create-base.txt: OK\nprofile/F-create-checked.txt: OK\nprofile/F-create-classic.txt: OK\nprofile/S-P-base.txt: OK\nprofile/S-P-checked.txt: OK\nprofile/S-P-classic.txt: OK\nprofile/extended-F-create-classic.txt: OK\nratios.tsv: OK\nreplica.tsv: OK\nsamples.tsv: OK\nsummary.tsv: OK\nsystem.json: OK\n",
+    "stdout_sha": "d6a53ab042a1baf7539bb43be9f22adadb598ed9e11eb6197d6eb15f65298be4"
+  }
+]

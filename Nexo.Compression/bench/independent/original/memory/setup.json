@@ -1,0 +1,103 @@
+{
+  "count": 464,
+  "env": {
+    "LC_ALL": "C",
+    "PATH": "/usr/bin:/bin",
+    "TZ": "UTC"
+  },
+  "options": [
+    [
+      "-f",
+      "-qq",
+      "-v",
+      "-e",
+      "signal=none",
+      "-e",
+      "trace=mmap,munmap,mremap,mprotect,brk,madvise,exit_group,wait4",
+      "-e",
+      "inject=exit_group:delay_enter=100ms:when=1+"
+    ],
+    [
+      "-e",
+      "inject=madvise:delay_enter=120ms:when=1+"
+    ],
+    [
+      "-e",
+      "inject=munmap:delay_enter=110ms:when=1+"
+    ],
+    [
+      "-f",
+      "-qq",
+      "-e",
+      "signal=none",
+      "-e",
+      "trace=mmap,munmap,mprotect,madvise,mremap,write,wait4",
+      "-e",
+      "inject=madvise:delay_enter=50ms:when=1+"
+    ],
+    [
+      "-e",
+      "inject=munmap:delay_enter=50ms:when=1+",
+      "-e",
+      "inject=write:delay_enter=50ms:when=1+"
+    ]
+  ],
+  "report": "c854ba048b404a8f2837e6f547b60618c49c25a3737a8130df71fd88ad21ba61",
+  "specs": [
+    "conocido.c.raw.R.-.nexo.0",
+    "conocido.d.raw.R.stored.nexo.-",
+    "flujo4.c.gzip.L.-.nexo.1",
+    "flujo4.c.raw.R.-.nexo.0",
+    "flujo4.c.zlib.P.-.nexo.1",
+    "flujo64.c.gzip.L.-.nexo.1",
+    "flujo64.c.raw.R.-.nexo.0",
+    "flujo64.c.zlib.P.-.nexo.0",
+    "flujo64.c.zlib.P.-.nexo.1",
+    "flujo64.d.raw.R.stored.nexo.-",
+    "inicio.D-P",
+    "inicio.D-create",
+    "inicio.D-empty",
+    "inicio.F-P",
+    "inicio.F-create",
+    "inicio.F-empty",
+    "inicio.S-P",
+    "inicio.S-create",
+    "inicio.S-empty",
+    "memoria.c.raw.P.-.nexo.0",
+    "memoria.c.raw.P.-.nexo.1",
+    "memoria.c.raw.R.-.nexo.1",
+    "memoria.c.raw.Z.-.nexo.0",
+    "memoria.c.raw.Z.-.nexo.1",
+    "mensajes.c.raw.m1.-.nexo.1",
+    "mensajes.c.raw.m32767.-.nexo.1",
+    "mensajes.c.raw.m32768.-.nexo.1",
+    "mensajes.c.raw.m32769.-.nexo.1",
+    "ram.c.gzip.R128.-.nexo.0",
+    "ram.c.gzip.R128.-.nexo.1",
+    "ram.c.gzip.R8.-.nexo.0",
+    "ram.c.gzip.R8.-.nexo.1",
+    "ram.c.gzip.Z128.-.nexo.0",
+    "ram.c.gzip.Z128.-.nexo.1",
+    "ram.c.gzip.Z8.-.nexo.0",
+    "ram.c.gzip.Z8.-.nexo.1",
+    "ram.d.gzip.R128.member.nexo.-",
+    "ram.d.gzip.R8.member.nexo.-",
+    "ram.d.gzip.Z128.member.nexo.-",
+    "ram.d.gzip.Z8.member.nexo.-",
+    "sumidero.4096.299f4172b7a543f8f777725a3a8c5e92d2c5949860367557d5c754e9873217a6",
+    "sumidero.4096.30e14955ebf1352266dc2ff8067e68104607e750abb9d3b36582b8af909fcb58",
+    "sumidero.4096.5ffbf2901023f77b0ff6a20c20d351884d6086e89c0756de33eba8eb0f4af117",
+    "sumidero.4096.8af2bc349f2270701e7e883674adc9dd3028e0302a714dedcd9c8576e7abfdff",
+    "sumidero.4096.b301463090289e84644d731de8e7eef1da66cab2df1b5c08e65eb19e629f8832",
+    "sumidero.65536.30e14955ebf1352266dc2ff8067e68104607e750abb9d3b36582b8af909fcb58",
+    "sumidero.65536.8af2bc349f2270701e7e883674adc9dd3028e0302a714dedcd9c8576e7abfdff",
+    "sumidero.65536.b301463090289e84644d731de8e7eef1da66cab2df1b5c08e65eb19e629f8832"
+  ],
+  "tools": {
+    "check_correction_memory.py": "dde83a4e814ccd3accf6a00d4ca858514e238334b8dff3d5550aa7bbb01afec1",
+    "footprint.py": "91a48dea367f9f80a489287b1a83ed21d17e8f3e3afba5e9ae8eb72e8fa4c3d4",
+    "measure.py": "58922bcd6c8d33da3a41634b103b7bea230fe2398f7c309c85df0d2ddb410e4f",
+    "pages.py": "adcc5b4ca56ecdcebe389e17e186c5999bfeb3cb7c938f3fd2a2167d4c3d7750",
+    "resident_io.py": "9451512db61332d1288cc2e5471b09b02c85a1097fe34183688c6a8d45692d8f"
+  }
+}

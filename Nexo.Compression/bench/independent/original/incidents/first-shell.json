@@ -1,0 +1,132 @@
+{
+  "before_reconstructed": true,
+  "extra": "    python_d \"$tools/exercise.py\" \"$work\" \"$side\" \"$out\" states cross proof\n    python_d \"$tools/arithmetic.py\" \"$work\" \"$side\" \"$out\"\n    ;;",
+  "final": {
+    "branch": "preseal)\n    python_d \"$tools/original.py\" finalize_checks \"$work\"\n    archive_read_d bench/migration/observations.py \"$work/report\"\n    python_d \"$m/test_measure.py\" \"$work\"\n    ;;\nseal)\n    python_d \"$tools/controls.py\" \"$work/report\" \"$out\" O\n    python_d \"$tools/original.py\" measure \"$work\" --owner D --cpu \"$cpu\"\n    ;;",
+    "bytes": 4578,
+    "sha256": "1280cfe59f61a01f078edda2340b79cff3237ab32d1905965fe9b22077973b26"
+  },
+  "initial": {
+    "branch": "seal)\n    python_d \"$tools/original.py\" finalize_checks \"$work\"\n    archive_read_d bench/migration/observations.py \"$work/report\"\n    python_d \"$m/test_measure.py\" \"$work\"\n    python_d \"$tools/controls.py\" \"$work/report\" \"$out\" O\n    python_d \"$tools/original.py\" measure \"$work\" --owner D --cpu \"$cpu\"\n    ;;",
+    "bytes": 4562,
+    "sha256": "1e269b3744ac1934f82994f648f06aac48c5cf25c81301fdc77e3994a62e89bb"
+  },
+  "inputs": {
+    "arithmetic.c": {
+      "last_modified_utc": "2026-12-30T11:45:22+00:00",
+      "sha256": "4c63121c30773f852186da17c52e962f47543043b488dd939ea8401b5f24d179"
+    },
+    "arithmetic.py": {
+      "last_modified_utc": "2026-12-30T10:55:22+00:00",
+      "sha256": "988b4483f6d24859b96972e25cdb66a3681992328e42e9457cadaf0789f09c98"
+    },
+    "decisions.py": {
+      "last_modified_utc": "2026-12-30T10:29:18+00:00",
+      "sha256": "c4f03e615bb4531e911fec81b287305d6119800de5b340a160a058e25531af26"
+    },
+    "exercise.py": {
+      "last_modified_utc": "2026-12-30T11:48:50+00:00",
+      "sha256": "8a40e85f2b2d1d8fcee24a5fd89f409f03f3b81982b63f0d2b2ecbb89e8159a3"
+    },
+    "states.c": {
+      "last_modified_utc": "2026-12-30T10:56:08+00:00",
+      "sha256": "358bfa7c422db8b0134fbba9c0a8501e1baa1436f18d5ad8e9d1dd0518878d9c"
+    }
+  },
+  "next": {
+    "preseal": {
+      "between": {
+        "exit": 0,
+        "program": "bench/migration/observations.py"
+      },
+      "private_log": "4075de920514a6c2a62c9cbb6719bc50a908e40ab1ce45f31f61225f3c838080",
+      "subprocesses": [
+        {
+          "elapsed_seconds": 2,
+          "end": "2026-12-30T12:01:18Z",
+          "exit": 0,
+          "program": "python3 -B $private/tools/original.py finalize_checks $private/first",
+          "start": "2026-12-30T12:01:16Z"
+        },
+        {
+          "elapsed_seconds": 4,
+          "end": "2026-12-30T12:01:23Z",
+          "exit": 0,
+          "program": "python3 -B bench/migration/test_measure.py $private/first",
+          "start": "2026-12-30T12:01:19Z"
+        }
+      ],
+      "wrapper_exit": 0
+    },
+    "seal": {
+      "private_log": "1fc5f9afeb5149830352e8d663bca25c7dbd156dc0e36e774b42cbeb5a3b5e56",
+      "subprocesses": [
+        {
+          "elapsed_seconds": 1,
+          "end": "2026-12-30T12:01:46Z",
+          "exit": 0,
+          "program": "python3 -B $private/tools/controls.py $private/first/report $private/support-o O",
+          "start": "2026-12-30T12:01:45Z"
+        },
+        {
+          "elapsed_seconds": 4,
+          "end": "2026-12-30T12:01:50Z",
+          "exit": 0,
+          "program": "python3 -B $private/tools/original.py measure $private/first --owner D --cpu 0",
+          "start": "2026-12-30T12:01:46Z"
+        }
+      ],
+      "wrapper_exit": 0
+    }
+  },
+  "owner": "D",
+  "sha256_private_manifest": "000e0ff2a6ced357b5171480a1f1d15244561442f21d97ba2d1acf765fd10a73",
+  "sides": {
+    "A": {
+      "private_log": "5d4def43a541fd3e79a0f3934942c273caa4266e5febb32d4fd5c302504a5ef6",
+      "subprocesses": [
+        {
+          "elapsed_seconds": 408,
+          "end": "2026-12-30T12:00:46Z",
+          "exit": 0,
+          "program": "python3 -B $private/tools/exercise.py $private/first A $private/support-o states cross proof",
+          "start": "2026-12-30T11:53:58Z"
+        },
+        {
+          "elapsed_seconds": 26,
+          "end": "2026-12-30T12:01:12Z",
+          "exit": 0,
+          "program": "python3 -B $private/tools/arithmetic.py $private/first A $private/support-o",
+          "start": "2026-12-30T12:00:46Z"
+        }
+      ],
+      "tail_error": "first.sh: line 113: syntax error near unexpected token `;'",
+      "wrapper_exit": 2
+    },
+    "B": {
+      "private_log": "84e8954362aeb33c83eb43694465552b60e6bd3290fc40ebf8e20ad92806f6de",
+      "subprocesses": [
+        {
+          "elapsed_seconds": 397,
+          "end": "2026-12-30T12:01:12Z",
+          "exit": 0,
+          "program": "python3 -B $private/tools/exercise.py $private/first B $private/support-o states cross proof",
+          "start": "2026-12-30T11:54:35Z"
+        },
+        {
+          "elapsed_seconds": 30,
+          "end": "2026-12-30T12:01:42Z",
+          "exit": 0,
+          "program": "python3 -B $private/tools/arithmetic.py $private/first B $private/support-o",
+          "start": "2026-12-30T12:01:12Z"
+        }
+      ],
+      "tail_error": "first.sh: line 113: syntax error near unexpected token `;'",
+      "wrapper_exit": 2
+    }
+  },
+  "stage": "extra",
+  "tail": "; exit 2;;\nesac\n",
+  "unchanged_from_measure": "7b2c3ab003260e681ff3346e091c0debab66f3a76acc7a35ebb4b71d5d5f1432",
+  "unchanged_until_extra_end": "09278f9c1cece06f9ce017f1683ff3fdaf71ef17f29ec8ce12a0910c0badd4a6"
+}

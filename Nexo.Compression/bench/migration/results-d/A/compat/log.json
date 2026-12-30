@@ -1,0 +1,150 @@
+[
+  {
+    "command": [
+      "python3",
+      "-B",
+      "tests/init/compat.py"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "26 elementos idénticos, 3 añadidos, 4 avances sin reservas, 3 especializaciones de TryFill\nexamples/consumer 0.1.0 → NX-E1311 → 0.2.0 verificada\ntests/stream 0.1.0 → NX-E1311 → 0.2.0 verificada\nbench/nexo 0.1.0 → NX-E1311 → 0.2.0 verificada\n",
+    "stdout_sha": "ac794db255d933930b9ed2bb45f67fb6e9248c9aff5569e8e90f5e96ca2df168"
+  },
+  {
+    "command": [
+      "python3",
+      "-B",
+      "tests/init/pressure.py",
+      "$work/A/pressure"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "base 720bc1d4a4e462b52f48ad3130352f2fd681cd9d6180c2336aae2853c6c28dcd mínimo 49124 KiB\nclassic 3fdd6745a9fd74d3d2b775f4fca9d7169d560287feec8ca9e264db9bfd2ed676 mínimo 49124 KiB\nchecked 06118a2b93ea7365334264105ae62d8e22ea0187dcd1f735e830f8237e11d3e6 mínimo 49204 KiB\n22 rechazos clásicos, 15 límites negativos, 88 ReserveFailed, 22 flujos reconstruidos\n",
+    "stdout_sha": "60ad37fa9b16e7e4680a94310e3620313fb44699129caff3c839fa7184ffd67b"
+  },
+  {
+    "command": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression/tests/stream",
+    "rc": 1,
+    "stderr": "",
+    "stdout": "compression 0.2.0: su código ha cambiado\n",
+    "stdout_sha": "52e49b072774c0236c0c02d67be6b2c2548bcbe3ff135fb5d29e5ac8824d5aa7"
+  },
+  {
+    "command": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression/examples/consumer",
+    "rc": 1,
+    "stderr": "",
+    "stdout": "compression 0.2.0: su código ha cambiado\n",
+    "stdout_sha": "52e49b072774c0236c0c02d67be6b2c2548bcbe3ff135fb5d29e5ac8824d5aa7"
+  },
+  {
+    "command": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression/bench/nexo",
+    "rc": 1,
+    "stderr": "",
+    "stdout": "compression 0.2.0: su código ha cambiado\n",
+    "stdout_sha": "52e49b072774c0236c0c02d67be6b2c2548bcbe3ff135fb5d29e5ac8824d5aa7"
+  },
+  {
+    "command": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression/tests/stream",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "todo está como en nexo.lock\n",
+    "stdout_sha": "d91019bc7732968b979865e9ed94f55aa24f78a643680eaedb1bb86d71410cb6"
+  },
+  {
+    "command": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "todo está como en nexo.lock\n",
+    "stdout_sha": "d91019bc7732968b979865e9ed94f55aa24f78a643680eaedb1bb86d71410cb6"
+  },
+  {
+    "command": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression/bench/nexo",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "todo está como en nexo.lock\n",
+    "stdout_sha": "d91019bc7732968b979865e9ed94f55aa24f78a643680eaedb1bb86d71410cb6"
+  },
+  {
+    "command": [
+      "nexo",
+      "check"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression/examples/consumer",
+    "rc": 1,
+    "stderr": "error[NX-E1311]: se pide `compression` 0.1.0 y en ../.. está la 0.2.0\n  --> nexo.toml:7:43\n  |\n7 | compression = { path = \"../..\", version = \"0.1.0\" }\n  |                                           ^^^^^^^\n  = ayuda: cambia la que pides o usa una carpeta que la tenga\n\n1 error\n",
+    "stdout": "",
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "command": [
+      "nexo",
+      "check"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sin errores\n",
+    "stdout_sha": "49fcb40622f222c86878e6cc9a7e454ac607e838433858f3b10dc42120468084"
+  },
+  {
+    "command": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "-o",
+      "$work/A/exact"
+    ],
+    "cwd": "$work/A/compat/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "",
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "command": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "tests/init/classic.n",
+      "-o",
+      "$work/A/classic-client"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "",
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

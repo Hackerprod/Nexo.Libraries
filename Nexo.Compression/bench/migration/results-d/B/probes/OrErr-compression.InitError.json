@@ -1,0 +1,11 @@
+{
+  "client": "1ed2df7f4f7cae74480d9e3675dd614bedfc1487cf94b493fb7a388ff7100aed",
+  "command": [
+    "nexo",
+    "check"
+  ],
+  "rc": 1,
+  "reply": "error[NX-E0412]: se promete `no_alloc` y llama a `Result<T, E>.OrErr`, que cierra un `F`, y no se sabe qué hace al cerrarse: pide `Copy` en su cota, o recíbelo con `view`\n  --> main.n:3:104\n  |\n3 | fn Translate<T: Copy and SuspendSafe>(r: move Result<T, I64>) -> Result<T, compression.InitError> with no_alloc, no_io, no_block, no_suspend {\n  |                                                                                                        ^^^^^^^^\n  = ayuda: quita `no_alloc`, o evita esa parte\n\nerror[NX-E0415]: se promete `no_io` y llama a `Result<T, E>.OrErr`, que cierra un `F`, y no se sabe qué hace al cerrarse: pide `Copy` en su cota, o recíbelo con `view`\n  --> main.n:3:114\n  |\n3 | fn Translate<T: Copy and SuspendSafe>(r: move Result<T, I64>) -> Result<T, compression.InitError> with no_alloc, no_io, no_block, no_suspend {\n  |                                                                                                                  ^^^^^\n  = ayuda: quita `no_io`, o evita esa parte\n\nerror[NX-E0413]: se promete `no_block` y llama a `Result<T, E>.OrErr`, que cierra un `F`, y no se sabe qué hace al cerrarse: pide `Copy` en su cota, o recíbelo con `view`\n  --> main.n:3:121\n  |\n3 | fn Translate<T: Copy and SuspendSafe>(r: move Result<T, I64>) -> Result<T, compression.InitError> with no_alloc, no_io, no_block, no_suspend {\n  |                                                                                                                         ^^^^^^^^\n  = ayuda: quita `no_block`, o evita esa parte\n\n3 errores\n",
+  "stderr": "1a0a266932e5459cb538e7e764c108043e04a7d75682f7aaa6d7a54a32dcf715",
+  "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

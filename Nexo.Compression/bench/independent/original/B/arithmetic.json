@@ -1,0 +1,25 @@
+{
+  "bin-opt": {
+    "aliases": "#define AdvanceSize f88_AdvanceSize\n#define Bound f70_EncodedBound\n#define CheckCrc f64_Crc32\n#define CheckAdler f65_Adler32\n#define ReadBigU16 f77_ReadBigU16\n#define ReadBigU32 f79_ReadBigU32\n#define ReadLittleU16 f76_ReadLittleU16\n#define ReadLittleU32 f78_ReadLittleU32\n#define WriteBigU16 f81_WriteBigU16\n#define WriteBigU32 f83_WriteBigU32\n#define WriteLittleU16 f80_WriteLittleU16\n#define WriteLittleU32 f82_WriteLittleU32\n",
+    "flags": [
+      "-O2"
+    ],
+    "harness": "4c63121c30773f852186da17c52e962f47543043b488dd939ea8401b5f24d179",
+    "program": "a150330497fa861fbb819928750fbc3ff438f8b713811ad02a38b57df71872ca",
+    "result": "10000 80000 80000 20000 10000 30000 0 fe2b1077\n",
+    "stream_c": "3641d332f7e02cf9271a5945c5cfca112dd5cdacb32ffa4b9c835e7616b577a5"
+  },
+  "bin-san": {
+    "aliases": "#define AdvanceSize f88_AdvanceSize\n#define Bound f70_EncodedBound\n#define CheckCrc f64_Crc32\n#define CheckAdler f65_Adler32\n#define ReadBigU16 f77_ReadBigU16\n#define ReadBigU32 f79_ReadBigU32\n#define ReadLittleU16 f76_ReadLittleU16\n#define ReadLittleU32 f78_ReadLittleU32\n#define WriteBigU16 f81_WriteBigU16\n#define WriteBigU32 f83_WriteBigU32\n#define WriteLittleU16 f80_WriteLittleU16\n#define WriteLittleU32 f82_WriteLittleU32\n",
+    "flags": [
+      "-O1",
+      "-fsanitize=address,undefined",
+      "-fno-sanitize-recover=all",
+      "-fno-omit-frame-pointer"
+    ],
+    "harness": "4c63121c30773f852186da17c52e962f47543043b488dd939ea8401b5f24d179",
+    "program": "4c2711e53643af398aa2f43e50eb74d72cf0f3c26c729ff869f62e88ef09e20e",
+    "result": "10000 80000 80000 20000 10000 30000 0 fe2b1077\n",
+    "stream_c": "3641d332f7e02cf9271a5945c5cfca112dd5cdacb32ffa4b9c835e7616b577a5"
+  }
+}
