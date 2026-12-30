@@ -1,0 +1,66 @@
+{
+  "additional": [
+    "-e",
+    "inject=munmap:delay_enter=50ms:when=1+",
+    "-e",
+    "inject=write:delay_enter=50ms:when=1+"
+  ],
+  "binaries": {
+    "LKA": {
+      "launcher": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "worker": "9e3843f393302ec8492a72ab9e77d9a0c2c8e97c84d983cd9e67201ddc98d784"
+    },
+    "LKB": {
+      "launcher": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "worker": "1e40ec8a72912e242bc351b29c44fecb5f37a297ac8da8fb4b6ea0e5dba3efef"
+    },
+    "LOA": {
+      "launcher": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "worker": "28f0576ba57d9e69fab62f99599cca55ea320af259fcb7e7707e843f3437f648"
+    },
+    "LOB": {
+      "launcher": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "worker": "268069fbf549b7c9d8f0d777e949c4008bdae4b32589ed38057733d4ace63a73"
+    },
+    "RKA": {
+      "launcher": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "worker": "3d711951c1ee64b69e84b8ba0a67bd049d13cad9de2320b8ebc397a9f9c2cb51"
+    },
+    "RKB": {
+      "launcher": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "worker": "3552abc5709c032558af372ae91532378dc88b2493c506e809a0f6c9d9a84597"
+    },
+    "ROA": {
+      "launcher": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "worker": "f65e59e7126e001dddc1377fa488a64ea6a6345fc464ab1b5d31ace3c137e41b"
+    },
+    "ROB": {
+      "launcher": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+      "worker": "4932d4a7d329c053fb7e268a207b7ba081243c196d54fc1ef6602c5ef2c09e7e"
+    }
+  },
+  "comparison_c": "4af735098bca0db39669ff558ea7cc8e780eb672",
+  "cpu": 4,
+  "environment": {
+    "LC_ALL": "C",
+    "PATH": "/usr/bin:/bin",
+    "TZ": "UTC"
+  },
+  "measured": "0ee345a954abadf176f7283597e27c10b4776e1f",
+  "owner": "C",
+  "repeated": [
+    "-f",
+    "-qq",
+    "-e",
+    "signal=none",
+    "-e",
+    "trace=mmap,munmap,mprotect,madvise,mremap,write,wait4",
+    "-e",
+    "inject=madvise:delay_enter=50ms:when=1+"
+  ],
+  "samples": 8,
+  "script": "8c47cb45326989366024e437cd50689b167eec980878d8ef06c0b3c5c4f46c55",
+  "seed": 424788999,
+  "sha256": "ed8bb344d5e3b1200787144ffc14cd00d3af41201c6cc80ff9495423c949f2f6",
+  "strace": "strace -- version 6.13"
+}
