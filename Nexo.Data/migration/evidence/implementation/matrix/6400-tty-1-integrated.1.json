@@ -1,0 +1,495 @@
+{
+  "state": "valid",
+  "rows": 6400,
+  "case": "tty",
+  "workers": 1,
+  "engine": "integrated",
+  "attempt": 1,
+  "affinity": [
+    0
+  ],
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "NUMEXPR_MAX_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "POLARS_MAX_THREADS": "1"
+  },
+  "start": {
+    "at": "2026-12-30T09:26:35.408225+00:00",
+    "available": 5414346752,
+    "load": [
+      1.0673828125,
+      1.3095703125,
+      1.91015625
+    ],
+    "memory": 5703806976,
+    "cpu_stat": {
+      "usage_usec": 35491387458,
+      "user_usec": 32014598825,
+      "system_usec": 3476788633,
+      "nice_usec": 249982854,
+      "nr_periods": 229031,
+      "nr_throttled": 7381,
+      "throttled_usec": 211350827,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    }
+  },
+  "samples": [
+    {
+      "turn": 0,
+      "side": "B",
+      "started": "2026-12-30T09:26:36.763170+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "tty",
+        "300",
+        "",
+        "$B/mixed-build/integrated",
+        "batch",
+        "--data",
+        "$INPUT/mixed-6400/shards",
+        "--queries",
+        "$INPUT/mixed-6400/queries.jsonl",
+        "--threads",
+        "1"
+      ],
+      "executable": {
+        "bytes": 439312,
+        "sha256": "d10ec9c9605987dfd8133f90d50d096b74d72afaf3f0da06604c2a189ef1c73f"
+      },
+      "end": "2026-12-30T09:26:36.926569+00:00",
+      "status": 0,
+      "rss_kib": 24932,
+      "elapsed_ns": 57358751,
+      "cpu_s": 0.046116000000000004,
+      "lines": 1201,
+      "eof_ns": 57137025,
+      "ready_ns": 31073110,
+      "answers_ns": 24399217,
+      "output": {
+        "bytes": 414815,
+        "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 0,
+      "side": "A",
+      "started": "2026-12-30T09:26:36.929658+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "tty",
+        "300",
+        "",
+        "$A/mixed-build/integrated",
+        "batch",
+        "--data",
+        "$INPUT/mixed-6400/shards",
+        "--queries",
+        "$INPUT/mixed-6400/queries.jsonl",
+        "--threads",
+        "1"
+      ],
+      "executable": {
+        "bytes": 418000,
+        "sha256": "0f2583c4d1b67ee7cc4157055d239a22fbed4bac396d6c9104e30bd56812b5c2"
+      },
+      "end": "2026-12-30T09:26:37.014560+00:00",
+      "status": 0,
+      "rss_kib": 25004,
+      "elapsed_ns": 44746806,
+      "cpu_s": 0.03777,
+      "lines": 1201,
+      "eof_ns": 44557117,
+      "ready_ns": 28378068,
+      "answers_ns": 16102276,
+      "output": {
+        "bytes": 414815,
+        "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 0,
+      "side": "O",
+      "started": "2026-12-30T09:26:37.016234+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "tty",
+        "300",
+        "",
+        "$A/mixed-build/original",
+        "batch",
+        "--data",
+        "$INPUT/mixed-6400/shards",
+        "--queries",
+        "$INPUT/mixed-6400/queries.jsonl",
+        "--threads",
+        "1"
+      ],
+      "executable": {
+        "bytes": 346616,
+        "sha256": "6b1288c5b2977d28d13b8136b6c11590c7444ada6604a927f65f54bc0ea34564"
+      },
+      "end": "2026-12-30T09:26:37.109033+00:00",
+      "status": 0,
+      "rss_kib": 24716,
+      "elapsed_ns": 55012452,
+      "cpu_s": 0.039564999999999996,
+      "lines": 1201,
+      "eof_ns": 54824485,
+      "ready_ns": 23144913,
+      "answers_ns": 31630300,
+      "output": {
+        "bytes": 414815,
+        "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 1,
+      "side": "O",
+      "started": "2026-12-30T09:26:37.110415+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "tty",
+        "300",
+        "",
+        "$A/mixed-build/original",
+        "batch",
+        "--data",
+        "$INPUT/mixed-6400/shards",
+        "--queries",
+        "$INPUT/mixed-6400/queries.jsonl",
+        "--threads",
+        "1"
+      ],
+      "executable": {
+        "bytes": 346616,
+        "sha256": "6b1288c5b2977d28d13b8136b6c11590c7444ada6604a927f65f54bc0ea34564"
+      },
+      "end": "2026-12-30T09:26:37.217197+00:00",
+      "status": 0,
+      "rss_kib": 24692,
+      "elapsed_ns": 53436164,
+      "cpu_s": 0.042089,
+      "lines": 1201,
+      "eof_ns": 53238002,
+      "ready_ns": 29846547,
+      "answers_ns": 23180074,
+      "output": {
+        "bytes": 414815,
+        "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 1,
+      "side": "A",
+      "started": "2026-12-30T09:26:37.219356+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "tty",
+        "300",
+        "",
+        "$A/mixed-build/integrated",
+        "batch",
+        "--data",
+        "$INPUT/mixed-6400/shards",
+        "--queries",
+        "$INPUT/mixed-6400/queries.jsonl",
+        "--threads",
+        "1"
+      ],
+      "executable": {
+        "bytes": 418000,
+        "sha256": "0f2583c4d1b67ee7cc4157055d239a22fbed4bac396d6c9104e30bd56812b5c2"
+      },
+      "end": "2026-12-30T09:26:37.351065+00:00",
+      "status": 0,
+      "rss_kib": 25004,
+      "elapsed_ns": 68653078,
+      "cpu_s": 0.05678999999999999,
+      "lines": 1201,
+      "eof_ns": 68442649,
+      "ready_ns": 40414406,
+      "answers_ns": 25858222,
+      "output": {
+        "bytes": 414815,
+        "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 1,
+      "side": "B",
+      "started": "2026-12-30T09:26:37.352902+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "tty",
+        "300",
+        "",
+        "$B/mixed-build/integrated",
+        "batch",
+        "--data",
+        "$INPUT/mixed-6400/shards",
+        "--queries",
+        "$INPUT/mixed-6400/queries.jsonl",
+        "--threads",
+        "1"
+      ],
+      "executable": {
+        "bytes": 439312,
+        "sha256": "d10ec9c9605987dfd8133f90d50d096b74d72afaf3f0da06604c2a189ef1c73f"
+      },
+      "end": "2026-12-30T09:26:37.507606+00:00",
+      "status": 0,
+      "rss_kib": 24920,
+      "elapsed_ns": 61893500,
+      "cpu_s": 0.05527,
+      "lines": 1201,
+      "eof_ns": 61705374,
+      "ready_ns": 44744364,
+      "answers_ns": 16920640,
+      "output": {
+        "bytes": 414815,
+        "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+      },
+      "launch_dominated": false
+    }
+  ],
+  "preflight": {
+    "O": {
+      "edges": [
+        "missing",
+        "empty",
+        "boundaries",
+        "extrema",
+        "duplicate",
+        "domain",
+        "note"
+      ],
+      "fifo": {
+        "output": {
+          "bytes": 76,
+          "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+        },
+        "bytes": 76,
+        "ready_before_query": true,
+        "status": 0,
+        "rss_kib": 20868,
+        "elapsed_ns": 20444046,
+        "cpu_s": 0.018205,
+        "lines": 2,
+        "eof_ns": 20240877,
+        "ready_ns": 15410230,
+        "answers_ns": 2193330
+      },
+      "cmd": [
+        "$A/mixed-build/original",
+        "batch",
+        "--data",
+        "$INPUT/mixed-6400/shards",
+        "--queries",
+        "$INPUT/mixed-6400/queries.jsonl",
+        "--threads",
+        "1"
+      ],
+      "status": 0,
+      "output": {
+        "bytes": 414815,
+        "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+      }
+    },
+    "A": {
+      "edges": [
+        "missing",
+        "empty",
+        "boundaries",
+        "extrema",
+        "duplicate",
+        "domain",
+        "note"
+      ],
+      "fifo": {
+        "output": {
+          "bytes": 76,
+          "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+        },
+        "bytes": 76,
+        "ready_before_query": true,
+        "status": 0,
+        "rss_kib": 21152,
+        "elapsed_ns": 25036954,
+        "cpu_s": 0.02301,
+        "lines": 2,
+        "eof_ns": 24848808,
+        "ready_ns": 22702412,
+        "answers_ns": 1978940
+      },
+      "cmd": [
+        "$A/mixed-build/integrated",
+        "batch",
+        "--data",
+        "$INPUT/mixed-6400/shards",
+        "--queries",
+        "$INPUT/mixed-6400/queries.jsonl",
+        "--threads",
+        "1"
+      ],
+      "status": 0,
+      "output": {
+        "bytes": 414815,
+        "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+      }
+    },
+    "B": {
+      "edges": [
+        "missing",
+        "empty",
+        "boundaries",
+        "extrema",
+        "duplicate",
+        "domain",
+        "note"
+      ],
+      "fifo": {
+        "output": {
+          "bytes": 76,
+          "sha256": "bf7f8f575b4088329930ab51e8fe1442c5a53a7c7ecae909dcbf6fdaf4348754"
+        },
+        "bytes": 76,
+        "ready_before_query": true,
+        "status": 0,
+        "rss_kib": 21088,
+        "elapsed_ns": 21209046,
+        "cpu_s": 0.018311,
+        "lines": 2,
+        "eof_ns": 20337364,
+        "ready_ns": 16588011,
+        "answers_ns": 3557521
+      },
+      "cmd": [
+        "$B/mixed-build/integrated",
+        "batch",
+        "--data",
+        "$INPUT/mixed-6400/shards",
+        "--queries",
+        "$INPUT/mixed-6400/queries.jsonl",
+        "--threads",
+        "1"
+      ],
+      "status": 0,
+      "output": {
+        "bytes": 414815,
+        "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+      }
+    }
+  },
+  "before": {
+    "side": "control",
+    "started": "2026-12-30T09:26:36.706475+00:00",
+    "cmd": [
+      "$PY",
+      "-I",
+      "-S",
+      "$DATA/bench/launch.py",
+      "$WORK/stdout",
+      "tty",
+      "300",
+      "",
+      "/bin/true"
+    ],
+    "executable": {
+      "bytes": 43432,
+      "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+    },
+    "end": "2026-12-30T09:26:36.760969+00:00",
+    "status": 0,
+    "rss_kib": 9088,
+    "elapsed_ns": 2332610,
+    "cpu_s": 0.001601,
+    "lines": 0,
+    "eof_ns": 2157883,
+    "ready_ns": null,
+    "answers_ns": null
+  },
+  "after": {
+    "side": "control",
+    "started": "2026-12-30T09:26:37.509546+00:00",
+    "cmd": [
+      "$PY",
+      "-I",
+      "-S",
+      "$DATA/bench/launch.py",
+      "$WORK/stdout",
+      "tty",
+      "300",
+      "",
+      "/bin/true"
+    ],
+    "executable": {
+      "bytes": 43432,
+      "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+    },
+    "end": "2026-12-30T09:26:37.551408+00:00",
+    "status": 0,
+    "rss_kib": 9088,
+    "elapsed_ns": 1203860,
+    "cpu_s": 0.000719,
+    "lines": 0,
+    "eof_ns": 1002955,
+    "ready_ns": null,
+    "answers_ns": null
+  },
+  "workspace_bytes": 3236757247,
+  "end": {
+    "at": "2026-12-30T09:26:37.755001+00:00",
+    "available": 5414330368,
+    "load": [
+      1.0673828125,
+      1.3095703125,
+      1.91015625
+    ],
+    "memory": 5705084928,
+    "cpu_stat": {
+      "usage_usec": 35493657106,
+      "user_usec": 32015987758,
+      "system_usec": 3477669347,
+      "nice_usec": 249982854,
+      "nr_periods": 229054,
+      "nr_throttled": 7381,
+      "throttled_usec": 211350827,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    }
+  }
+}
