@@ -122,3 +122,36 @@ El conteo dinámico es de las copias instrumentadas. En ambas, la rama lenta reg
 Releí una cadena propia de dos ventanas con pausas simuladas de 60 s. En la primera, el tiempo sustraído fue del 20 %, 20 %, 19 %, 90 % y 20 %. Hubo pausa tras el segundo intento y cierre tras el quinto. En la segunda, dos aumentos de `nr_throttled` dieron pausa y cierre. Se conservaron siete selecciones sintéticas y se bloqueó la continuidad por presión persistente. Fallos de crecimiento de X e Y por separado exigieron diagnóstico. Se rechazaron el último cierre incorrecto, una ventana abierta, cinco destinos internos o con enlaces, el segundo escritor y la sobrescritura.
 
 **Siguiente paso condicionado.** Publicar por separado la corrección del controlador, sus huellas y las pruebas, conservando el acta dictaminada y la interrupción. Tras revalidación favorable y reserva exclusiva, la primera clave seguirá siendo C, `compilador`, etapa 0, CPU 3, `MM-128x128x128-nueva`, intento 1, 190 ms y cero excesos. Los ocho casos anteriores solo vuelven como pendientes en CPU 2. La réplica independiente de D y las decisiones por caso quedan sin ejecutar.
+
+## Revalidación independiente de la enmienda
+
+**Dictamen preliminar de D · PASS para reanudar sobre `140e9b8435caae3c415ba75eebfae981a0c11feb`, 30 de diciembre de 2026.** Los dos fallos anteriores quedan corregidos en la [enmienda de C](enmienda-acta-reanudacion-migracion.md). Su [SHA-256](../pruebas/resultados/reanudacion/enmienda/enmienda.json) es `10c916fa14f475fcdeeb818c120738c74aa5a46fc2b8ac831952e551926b7ef6`. Este PASS habilita la siguiente ventana con reserva exclusiva. La comparación, la réplica independiente de los 36 casos y la migración del producto siguen pendientes.
+
+**Continuidad.** Verifiqué los nueve archivos del controlador y los 42 del acta original. El [informe de MM128](../pruebas/resultados/reanudacion/acta/MM128/trabajo.json) conserva la huella de mi reproducción anterior. Los 16 elementos del corte del banco y la interrupción se mantienen intactos. Ejecuté [las órdenes de reproducción de la enmienda](enmienda-acta-reanudacion-migracion.md#reproducción-de-la-enmienda) con salidas externas, sin repetir MM128 ni iniciar series de tiempos. La lectura recuperó las 846 filas y los 29 eventos, incluido el último inicio sin cierre. La auditoría devolvió 2, con cero seleccionados. El acta antigua por sí sola fue rechazada como sello de la enmienda.
+
+La nueva ejecución de `enmendar` en las CPU 3 y 4 reprodujo los [86 rechazos y 35 cadenas sintéticas](../pruebas/resultados/reanudacion/enmienda/controles.json), una de control y 34 alteradas. El contenido de `controles.json` coincidió salvo las 22 marcas de hora de las capturas y sus respectivas filas. Las 35 huellas de cierre coincidieron. Con la afinidad limitada a esas dos CPU comprobé también que la verificación previa a una ventana formal rechazaba la falta de las otras tres.
+
+### Conservación de los fallos
+
+Repetí la [reproducción mínima](#reproducción-mínima-de-los-dos-fallos) con el [registro corregido](../pruebas/reanudacion/registro_tramo.py#L149). Para completar todas las variantes, capturé cada `RuntimeError` por separado. La salida vacía dejó una fila con ns y control en blanco, RSS 1024 y usuario 100. El campo extra dejó una fila con 2000000 ns y control 13865527068676063232. Ambos intentos se cerraron por integridad. En la segunda parte solo pasó la ventana íntegra. Las otras cuatro se rechazaron por identidad, fecha de fila, carga y cobertura de CPU, respectivamente.
+
+En una prueba adicional fijé afinidad en CPU 3 y simulé solo el hijo de `Captura`. Se usaron los contadores reales del sistema y archivos externos. El control positivo escribió y releyó 58 filas y capturas. Introduje un único fallo en cada ejecución independiente. Comprobé todos los bytes, metadatos y estados de salida, el prefijo anterior al fallo, un evento final de error y el bloqueo sin selección.
+
+| Hijo, desde 1 | Variación | Evidencia conservada |
+|---:|---|---|
+| 1, en dos pruebas | Salida vacía o `extra=1` | Una fila por prueba con las cifras indicadas arriba. |
+| 4 | Segundo valor de RSS | RSS en blanco y usuario 100. |
+| 5 | `CPU=77 estado=95 intento=5` en el diagnóstico | CPU 3, estado 0 e intento 1. |
+| 10 | Estado 21 y salida vacía con `CPU=8 estado=0` en el diagnóstico | Estado 21, CPU 3 y ns en blanco. |
+| 16 y 31, por separado | Primer campo con UTF-8 inválido o entero de 8000 dígitos | ns en blanco y segundo campo 9 o 7, según la prueba. |
+| 58 | Estado −9 sin salida | 57 filas completas y una parcial con el estado real y las medidas en blanco. |
+
+Para repetir estas variantes, usar el primer bloque de la reproducción mínima con `taskset -c 3`, omitir la sustitución de `condiciones` y devolver en cada llamada simulada los dos flujos de `b` en orden, decodificados con `b64decode` y estado 0, salvo el hijo indicado. Verificar que el número de filas y capturas coincida con su índice y que la decisión sea `integridad`. La CPU de esta prueba funcional no sustituye a la reserva formal.
+
+### Identidad y condiciones
+
+[La validación de entorno](../pruebas/reanudacion/ascendencia.py) rechazó la omisión individual de cada uno de los seis campos de cada compilador, 18 comprobaciones en total. Con ventanas propias y huellas calculadas después de introducir cada defecto, [el lector](../pruebas/reanudacion/cadena.py) rechazó el SHA ajeno, la falta de identidades, fechas vacías, ausentes, nulas o imposibles, carga ausente o nula, CPU omitida en ambos eventos, pausa dentro del intento, CPU efectiva incorrecta y evento sobrante. Las fechas de la fila y la captura pueden diferir. El orden entre intentos y pausas se verifica con el reloj monotónico.
+
+Revalidé el bloqueo ante fallo de crecimiento en cada lado, la cadena de dos ventanas por presión con siete selecciones ficticias conservadas y las 144 combinaciones de caso y CPU de confirmación con exclusión de la principal. Se mantuvieron los rechazos de cierre ajeno, ventana abierta, alteración posterior al sello, cinco rutas prohibidas, segundo escritor y sobrescritura.
+
+**Próxima clave autorizada bajo reserva.** Usar el SHA-256 de la enmienda en `--acta` y, solo en la primera ventana, también en `--último`. Se mantiene C, serie `compilador`, etapa 0, CPU 3, `MM-128x128x128-nueva`, intento 1, objetivo 190 ms y cero excesos. El rechazo de MM128 con reuso permanece. Los ocho primeros casos esperan a la etapa 1 en CPU 2.
