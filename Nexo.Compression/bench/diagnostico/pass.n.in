@@ -1,0 +1,26 @@
+use std.cli;
+use std.core;
+
+struct State {
+    data: Bytes;
+    meta: Array<I64, length: 48>;
+}
+
+fn Make(n: view I64) -> Result<State, I64> {
+    var data: Bytes = [];
+    edit data.TryReserve(n)?;
+    let meta: Array<I64, length: 48> = core.FillArray(n);
+    return Ok(State(move data, meta));
+}
+
+fn Pass(n: view I64) -> Result<State, I64> {
+    let state = Make(n)?;
+    return Ok(move state);
+}
+
+fn Main() -> Result<(), I64> {
+    let n = Len(cli.Args());
+    let state = Pass(n)?;
+    Print("{state.data.Capacity()} {state.meta[47]}");
+    return Ok(());
+}

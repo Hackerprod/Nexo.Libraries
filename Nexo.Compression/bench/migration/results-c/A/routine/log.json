@@ -1,0 +1,397 @@
+[
+  {
+    "command": [
+      "nexo",
+      "check"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sin errores\n",
+    "stdout_sha": "49fcb40622f222c86878e6cc9a7e454ac607e838433858f3b10dc42120468084"
+  },
+  {
+    "command": [
+      "nexo",
+      "doc",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "package/doc.json",
+    "stdout_sha": "84b449e1f3ea4319e90d8511400a06a2a9f7ae0a74e9aaa2b6249dbef7ca493e"
+  },
+  {
+    "command": [
+      "nexo",
+      "doc",
+      "--all",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "package/internal.json",
+    "stdout_sha": "97ff9b71d7b41b3362cb95119b5ef33adeb1bd6e02b19a5dc6384d47369a5820"
+  },
+  {
+    "command": [
+      "nexo",
+      "check",
+      "--costs",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "package/costs.json",
+    "stdout_sha": "722002ddc6ff868442bf959e45c83c7402f32348dfe706118a1b9f0ddeda10b6"
+  },
+  {
+    "command": [
+      "nexo",
+      "check",
+      "--trust",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "package/trust.json",
+    "stdout_sha": "752d2505c9236f52edf2533d7b68dd038b11dc4a0d302dabab7e23e4405eb85c"
+  },
+  {
+    "command": [
+      "nexo",
+      "test"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "bench/nexo/main.n\n  bien   TestSink\ncompression.n\n  bien   TestReaderStorage\n  bien   TestWriterStorage\nengine.n\n  bien   engine.TestIsize\nengine/codes.n\n  bien   engine.codes.TestInverseCodes\nexamples/consumer/main.n\n  bien   TestPublish\ntests/idat.n\n  bien   TestIdat\ntests/init/classic.n\n  bien   TestClassicErrors\ntests/init/pressure.n\n  bien   TestInitLimits\n  bien   TestInitZlib\ntests/stream/main.n\n  bien   TestFirstBatch\ntests/vectors.n\n  bien   TestSums\n  bien   TestBinary\n  bien   TestRawFirst\n  bien   TestRawWhole\n  bien   TestRawErrors\n  bien   TestWhole\n  bien   TestLimits\n  bien   TestBounds\n  bien   TestEncoding\n\n20 pruebas: 20 bien (3.21 s)\n",
+    "stdout_sha": "ac5f5e0099f77ffac7b936f09e0a063badaf7ae3068ebde9dc0b321ae4b14c0a"
+  },
+  {
+    "command": [
+      "nexo",
+      "test",
+      "--doc"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "README.md\n  bien   línea 14\n  bien   línea 52\n  bien   línea 95\n  bien   línea 156\nbench/nexo/README.md\n  bien   línea 7\nexamples/consumer/README.md\n  bien   línea 11\ntests/stream/README.md\n  bien   línea 9\n\n7 pruebas: 7 bien (1.30 s)\n",
+    "stdout_sha": "64c48a6d2335f2103dae42108656877cba4da92f46d979aea0c855d23d675ac1"
+  },
+  {
+    "command": [
+      "nexo",
+      "fmt",
+      ".",
+      "--check"
+    ],
+    "cwd": "$work/A/Nexo.Compression",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "19 archivos, 0 sin formato\n",
+    "stdout_sha": "7a31a77e5aaaa386d2006770e947eb632f26c5c24bfcbf639a224dc89ea7b876"
+  },
+  {
+    "command": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "cwd": "$work/A/Nexo.Compression/tests/stream",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "todo está como en nexo.lock\n",
+    "stdout_sha": "d91019bc7732968b979865e9ed94f55aa24f78a643680eaedb1bb86d71410cb6"
+  },
+  {
+    "command": [
+      "nexo",
+      "check"
+    ],
+    "cwd": "$work/A/Nexo.Compression/tests/stream",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sin errores\n",
+    "stdout_sha": "49fcb40622f222c86878e6cc9a7e454ac607e838433858f3b10dc42120468084"
+  },
+  {
+    "command": [
+      "nexo",
+      "check",
+      "--costs",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression/tests/stream",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "stream/costs.json",
+    "stdout_sha": "ed49cbb538d8c8eef94c8e5dbd96aef6b87d1bbc9b06b2cb1e8be2b95f41304e"
+  },
+  {
+    "command": [
+      "nexo",
+      "check",
+      "--trust",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression/tests/stream",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "stream/trust.json",
+    "stdout_sha": "2426aeacbd24bfdac5f6760d9af4f651bdd9d3c694c1f7b198c80cb5a3484723"
+  },
+  {
+    "command": [
+      "nexo",
+      "test"
+    ],
+    "cwd": "$work/A/Nexo.Compression/tests/stream",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "main.n\n  bien   TestFirstBatch\n\n1 prueba: 1 bien (0.17 s)\n",
+    "stdout_sha": "672660acab7f45226782aca38abe184dc321a59866a318b637b57a99b5936e0c"
+  },
+  {
+    "command": [
+      "nexo",
+      "test",
+      "--doc"
+    ],
+    "cwd": "$work/A/Nexo.Compression/tests/stream",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "README.md\n  bien   línea 9\n\n1 prueba: 1 bien (0.13 s)\n",
+    "stdout_sha": "d99b2a3ec36a76fac371ab7b74271cfa193e5d0e541ddee6dd3b8af08985bb2d"
+  },
+  {
+    "command": [
+      "nexo",
+      "fmt",
+      ".",
+      "--check"
+    ],
+    "cwd": "$work/A/Nexo.Compression/tests/stream",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "1 archivo, 0 sin formato\n",
+    "stdout_sha": "877f684d39b09bc8444ab7b0f113eec46959c71edb77b601a5a0e335b8dcea3f"
+  },
+  {
+    "command": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "-o",
+      "$work/A/checked-stream"
+    ],
+    "cwd": "$work/A/Nexo.Compression/tests/stream",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "",
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "command": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "cwd": "$work/A/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "todo está como en nexo.lock\n",
+    "stdout_sha": "d91019bc7732968b979865e9ed94f55aa24f78a643680eaedb1bb86d71410cb6"
+  },
+  {
+    "command": [
+      "nexo",
+      "check"
+    ],
+    "cwd": "$work/A/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sin errores\n",
+    "stdout_sha": "49fcb40622f222c86878e6cc9a7e454ac607e838433858f3b10dc42120468084"
+  },
+  {
+    "command": [
+      "nexo",
+      "check",
+      "--costs",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "consumer/costs.json",
+    "stdout_sha": "2d984493426c459d7b88513af4734b800c181a19c4a535a126461e01bb98a8cb"
+  },
+  {
+    "command": [
+      "nexo",
+      "check",
+      "--trust",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "consumer/trust.json",
+    "stdout_sha": "5a7b3b6eb882bf36b71b8b6477626906471e4a21d2e8fbd81ebc05e34e21443d"
+  },
+  {
+    "command": [
+      "nexo",
+      "test"
+    ],
+    "cwd": "$work/A/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "main.n\n  bien   TestPublish\n\n1 prueba: 1 bien (0.23 s)\n",
+    "stdout_sha": "2635560a98640057acb7ac39cba142e3cd4308b47ac3f27233d948626d7f6cf9"
+  },
+  {
+    "command": [
+      "nexo",
+      "test",
+      "--doc"
+    ],
+    "cwd": "$work/A/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "README.md\n  bien   línea 11\n\n1 prueba: 1 bien (0.12 s)\n",
+    "stdout_sha": "d106d8219e8195b8088a6fd69ea4cd56485505a5b517b1796974ecd2f2888e39"
+  },
+  {
+    "command": [
+      "nexo",
+      "fmt",
+      ".",
+      "--check"
+    ],
+    "cwd": "$work/A/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "1 archivo, 0 sin formato\n",
+    "stdout_sha": "877f684d39b09bc8444ab7b0f113eec46959c71edb77b601a5a0e335b8dcea3f"
+  },
+  {
+    "command": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "-o",
+      "$work/A/checked-consumer"
+    ],
+    "cwd": "$work/A/Nexo.Compression/examples/consumer",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "",
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "command": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "cwd": "$work/A/Nexo.Compression/bench/nexo",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "todo está como en nexo.lock\n",
+    "stdout_sha": "d91019bc7732968b979865e9ed94f55aa24f78a643680eaedb1bb86d71410cb6"
+  },
+  {
+    "command": [
+      "nexo",
+      "check"
+    ],
+    "cwd": "$work/A/Nexo.Compression/bench/nexo",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sin errores\n",
+    "stdout_sha": "49fcb40622f222c86878e6cc9a7e454ac607e838433858f3b10dc42120468084"
+  },
+  {
+    "command": [
+      "nexo",
+      "check",
+      "--costs",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression/bench/nexo",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "nexo/costs.json",
+    "stdout_sha": "709d6a93b1b44335206be1d12e7bf1d1a58cd2b1a3d71341f09156c55108e20c"
+  },
+  {
+    "command": [
+      "nexo",
+      "check",
+      "--trust",
+      "--json"
+    ],
+    "cwd": "$work/A/Nexo.Compression/bench/nexo",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "nexo/trust.json",
+    "stdout_sha": "f5cb8114bcfff8a0c97790bd0dc66755774e170dd3332be314dd4504d9735dc4"
+  },
+  {
+    "command": [
+      "nexo",
+      "test"
+    ],
+    "cwd": "$work/A/Nexo.Compression/bench/nexo",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "main.n\n  bien   TestSink\n\n1 prueba: 1 bien (0.21 s)\n",
+    "stdout_sha": "a91bfc71fe9ea2e1e6360ea5de2484bad55cdcbff1d031ab8a1e1fc3f31b91fe"
+  },
+  {
+    "command": [
+      "nexo",
+      "test",
+      "--doc"
+    ],
+    "cwd": "$work/A/Nexo.Compression/bench/nexo",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "README.md\n  bien   línea 7\n\n1 prueba: 1 bien (0.13 s)\n",
+    "stdout_sha": "1292be7b359af38218930f7a416fd43ceb92a6b9f212658bc136ae2aa5b3f657"
+  },
+  {
+    "command": [
+      "nexo",
+      "fmt",
+      ".",
+      "--check"
+    ],
+    "cwd": "$work/A/Nexo.Compression/bench/nexo",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "1 archivo, 0 sin formato\n",
+    "stdout_sha": "877f684d39b09bc8444ab7b0f113eec46959c71edb77b601a5a0e335b8dcea3f"
+  },
+  {
+    "command": [
+      "nexo",
+      "build",
+      "--no-hot",
+      "-o",
+      "$work/A/checked-nexo"
+    ],
+    "cwd": "$work/A/Nexo.Compression/bench/nexo",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "",
+    "stdout_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]
