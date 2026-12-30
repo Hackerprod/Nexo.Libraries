@@ -63,3 +63,24 @@ fn Main() {
 ```
 
 Los controles adicionales se documentan en [memoria](space/README.md), [interoperabilidad](external/README.md) y [archivos, consola y aplicaciones](io/README.md). El [banco](../bench/README.md) usa un calendario aparte.
+
+## Contratos, instancias y paquetes
+
+Desde `Nexo.Image`, con el árbol limpio de la revisión `bc58b9b20bae1bdea09893579591d61b54f5f867` en `NEXO_REF` y su ejecutable en `PATH`, ejecutar las dos órdenes siguientes con las aserciones de Python activadas.
+
+```sh
+python -B codecs/tests/gate.py
+python -B codecs/tests/cross.py
+```
+
+[gate.py](gate.py) lee el [inventario fijo](inventory.json). Verifica las versiones, rutas, dependencias transitivas y huellas realmente resueltas. Ejecuta `check`, `check --costs --json`, `check --trust --json`, `doc --json`, `fmt . --check`, `test` y `test --doc` por proyecto, además de `lock --check` donde hay dependencias. Hay 144 funciones en el producto y 56, 4, 15, 7, 12 y 21 en los clientes de pruebas, motores externos, espacio, transporte, banco y aplicaciones, respectivamente.
+
+- **Firmas.** Las claves incluyen módulo, declaración y clase. Los 140 elementos de `codecs`, 22 de `codecs.bmp` y 10 de `codecs.qoi` incluyen variantes, campos públicos, derivaciones, métodos, tipos, valores predeterminados y contratos. Huella conjunta `48434295ab057d8dd363cdaccb5fcbda48ff3b88330a09884707330af7898413`.
+- **Efectos.** 140 de las 144 funciones prometen `no_alloc, no_io, no_block, no_suspend` y dan `never/verified`. Las otras cuatro prometen las tres últimas y dan `maybe/estimated`. `Decode` delega en `DecodeAs<Rgba8>`. `DecodeAs` y `Encode` delegan en `Owned`. Sólo este auxiliar muestra sitios directos de crecimiento, primero `List<U8>.TryReserve`, después `List<U8>.Push`. La inicialización de una lista con espacio reservado no necesita ampliarla. Los [contadores del nativo](space/README.md) verifican esa propiedad. Se comparan las cadenas íntegras de llamadas en orden y con multiplicidad. Las funciones de prueba, consola, archivos o reloj figuran por separado.
+- **Especialización.** Se contrasta el cliente real y, para observar las 25 funciones genéricas dentro del propio paquete, una copia que incorpora ese cliente como módulo privado. Las cinco instancias de cada función conservan el diagnóstico de asignación. En esta revisión, [Nexo#83](https://github.com/Hackerprod/Nexo/issues/83) puede impedir demostrar las promesas al convertir un error genérico con `OrErr`. El [cliente del banco](../bench/nexo/main.n) usa `MapErr` con una función literal y comprueba sus promesas. Al migrar el compilador se debe volver a contrastar el caso.
+- **Confianza.** Sólo hay declaraciones de runtime de la estándar, sin enlaces adicionales. El informe del paquete incluye `std.prelude.BitsOf`, `OfBits`, `HighOf`, `LeadingZeros`, `ListRoom`, `ListTry`, `AddAll`, `List<T>.Capacity` y `std.math.LeadingZeros`. El conjunto incluye las dependencias cargadas en el paquete. No implica que cada llamada recorra todas esas funciones.
+- **Inventario.** Las huellas de costes y confianza cubren las estructuras JSON, omitiendo posiciones y texto del mensaje diagnóstico. Se usa SHA-256 de JSON UTF-8, claves ordenadas, `ensure_ascii=False`, sin espacios extra y un único LF final. El inventario de estos siete proyectos tiene huella `e39fd2fc77ea61d36aa20d43ecfb5429eb0f6fe7e30da736e1012d717c1ee11e`. Se comprueban ocho mutaciones precedidas de un control limpio, incluidas una ruta directa, una duplicada y una ausente.
+
+[negative.py](negative.py) ejercita en un directorio desechable ocho rechazos de compilación y su control positivo. Cambiar una dependencia directa por una meramente transitiva, importar el módulo privado, leer un campo privado, reutilizar un estado transferido, retener un corte local, editar el origen prestado o confundir píxeles debe fallar por el diagnóstico previsto. Se corrompen también las tablas TOML, se cambia un auxiliar privado y se retira la carpeta de compresión. El consumidor exclusivo de `image` sigue funcionando en este último caso.
+
+[cross.py](cross.py) requiere el objeto Git `142e0be56c4ead06e9ec0c28fc455f3c37dfa58b`. Verifica una exportación de 0.2.0, simula el cambio de versión sin tocar los módulos y regenera los nueve bloqueos. Después añade un paquete mínimo con tabla, cabecera, importación de `compression.binary`, submódulo privado, préstamos y transferencia. El consumidor de esta sonda usa `Estimate`, `EmptyWorkspace` y `RunInto` de la versión anterior. La salida en intérprete y en dos compilaciones con `--no-hot --stack 8 --map-path` fue `16909060 4 [11, 254, 253, 252, 4, 11] 1162 8 1 8`. Los dos ejecutables de esta sonda en rutas absolutas distintas coincidieron en SHA-256 `6f9a15c32c3b15275469375a5923d2e54d03cdf2d36105719bc4ca29d756b427` en el entorno de C. Los 1.162 bytes corresponden al estado de prueba. Las [medidas reales del producto](space/README.md) se toman por separado.
