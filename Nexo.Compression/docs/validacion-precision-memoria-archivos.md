@@ -1,0 +1,38 @@
+# Nexo.Compression 0.2.0 · Validación de la regla de repetición por memoria
+
+**B · PASS de la [precisión de A](precision-memoria-archivos.md) en `b8184b190381d2174e99eea63e1bacdf4c71cc8b` · 30 de diciembre de 2026.** Cotejé el texto congelado con el objeto publicado y con la copia del paquete. Coinciden byte a byte, con SHA-256 `b1675a05d303339e8248f3792d045bd05e8c13a03fae6c4f40d321e37041e865`. Es el único archivo añadido al corte `187edd2`. El dictamen fija la regla para la futura serie de producto en 07ac8865. Quedan pendientes sus mediciones y la validación independiente de D.
+
+## Alcance de la regla
+
+En la nueva comparación del producto, **un aumento estricto de la mediana de `idle` o de `empty` activa la réplica de la clave completa aunque `rss` no suba**. Se conserva la misma obligación para `rss`. El aumento de un control exige comprobar la comparabilidad de las ramas. Por sí solo no prueba una regresión de la biblioteca.
+
+La [propuesta de migración, §6](propuesta-migracion.md#6-medida-pareada-y-condiciones-para-decidir), el [apéndice, §§5 y 6](propuesta-correccion-constructores.md#5-medición-independiente-y-criterio-de-cierre) y el [dictamen anterior de B](validacion-propuesta-correccion-constructores.md#comparación-y-condiciones-para-c-y-d) exigen publicar los máximos por separado y repetir ante cualquier subida de mediana de RSS. La precisión de A extiende expresamente el disparador a los dos controles para esta serie antes de medir. La preparación puede variar entre binarios o modalidades de E/S. El hijo vacío permite advertir variaciones incluso sin ejecutar el trabajador. Repetir el grupo en las mismas condiciones permite comprobar las tres señales y su relación con el orden. Restar máximos de hijos diferentes perdería esa información.
+
+### Qué queda intacto
+
+- En el primer banco, [el planificador](../bench/migration/measure.py#L227-L259) y [el verificador](../bench/verify_migration.py#L293-L315) usaron únicamente `rss` para disparar la réplica por memoria, también entre escalas RAM. En [lectura de 32.767 bytes](../bench/migration/results-c/summary.tsv#L170-L171), `rss` fue 1048 KiB en ambos compiladores, `idle` pasó de 912 a 920 y `empty` quedó en 384. Con [mediana temporal 1,02809771](../bench/migration/results-c/ratios.tsv#L104) esa lectura quedó fuera de las [alertas](../bench/migration/results-c/alerts.json). Bajo la nueva regla una subida así exigiría repetir. Al recalcular desde [las muestras originales](../bench/migration/results-c/main.jsonl) obtuve la misma lista de alertas y las mismas 21 claves de [la réplica](../bench/migration/results-c/repeat.jsonl), con 936 lotes. Sigue vigente el [FAIL de C](../bench/migration/results-c/decision.json) de `eac86ce638547c506bbd1c55633185b41cb501ab`, con 18 alertas de memoria, siete de tiempo y cuatro excesos temporales confirmados. D conserva el protocolo inicial para esa comparación.
+- En el corte de construcción `187edd234b09d03e07ab1c09031115cc637dbe48`, [el verificador](../bench/verify_correction.py#L165-L194) distingue alertas principales de las tres series de máximos. Las nueve tareas ya exigen ambas series íntegras, incluidas `D-empty`, `S-empty` y `F-empty`, que procesan flujos reales. En [`S-empty`, LKA frente a LOA](../bench/correction/results-c/memory.tsv), la diferencia de medianas de `rss` fue +100 y +54 KiB, mientras que la mediana de diferencias pareadas fue cero en ambas series. No son intercambiables.
+
+## Decisión que debe reconstruir el verificador de producto
+
+Para C y D por separado, conservar los 18 lotes por clave y variante. Usar las rondas 2 a 17 para decidir. En cada [lote](../bench/migration/measure.py#L149-L214), `rss` es el máximo del hijo principal, o el mayor entre los hijos de ese lote del ejemplo. `idle` es el máximo de otro hijo con la preparación sin códec o la E/S de control correspondiente. `empty` es el del [hijo vacío](../bench/launch.c). Los sumideros tienen sus propias observaciones principales. No mezclar hijos de varios lotes en una sola distribución.
+
+| [Selección](../bench/migration/results-c/selection.json) | Contrastes por campo de memoria | Contrastes de tiempo |
+|---|---:|---:|
+| 66 claves generales fuera de RAM y 16 sumideros, seis pares entre O, K, V y W | 492 | 492 |
+| 12 claves RAM, seis pares entre variantes | 72 | 0 |
+| Seis pares de 128 frente a 8 MiB, dentro de cada una de las cuatro variantes | 24 | 0 |
+| Tres ejemplos con G además de O, K, V y W, diez pares | 30 | 30 |
+| Total inicial | 618 | 522 |
+
+- Hay **1854 contrastes de memoria**. Para cada campo y par, ordenar por separado los 16 valores de cada rama y comparar las sumas de los puestos 8.º y 9.º. La suma mayor en la variante posterior o la escala grande obliga a repetir. Esto equivale a comparar las dos medianas exactas. La igualdad no activa ese motivo. Sin redondeo ni tolerancia de página. Informar también las diferencias pareadas.
+- Formar la unión de claves de esos tres campos y de los excesos de mediana de los 16 cocientes pareados de tiempo por operación, estrictamente superiores a 11/10 fuera de RAM. Expandir cualquier clave RAM afectada a ambas escalas. Repetir una vez cada grupo completo con sus variantes y controles. Mantener los índices originales, semilla desplazada en 1000, orden invertido según el §5, dos calentamientos y 16 rondas útiles nuevas, con al menos 250 ms por lote principal también al calentar. Registrar todos los motivos aunque coincidan. Conservar e investigar también las subidas nuevas de la réplica, sin abrir una tercera serie para elegir resultados.
+- El verificador independiente reconstruirá los pares, motivos y unión de claves desde los registros. En copias reencadenadas debe rechazar las omisiones de una subida aislada de cada campo, una igualdad tratada como aumento, la falta de la otra escala de RAM y la resta de controles. Siguen vigentes los negativos previos, perfiles, reglas de incertidumbre y el FAIL por exceso temporal repetido del mismo par y caso. Una regresión reproducible, el crecimiento interno o un incremento sin explicar impiden cerrar.
+
+## Diagnóstico y presupuesto
+
+[`wait4`](https://github.com/mkerrisk/man-pages/blob/master/man2/wait4.2#L128-L142) informa del hijo esperado y [Linux expresa el máximo en KiB](https://github.com/torvalds/linux/blob/v6.18/kernel/sys.c#L1921-L1929). [La contabilidad de RSS es asíncrona](https://github.com/torvalds/linux/blob/v6.18/Documentation/filesystems/proc.rst#L218-L224). Las capturas de `smaps` describen instantes concretos. Como en el [contraste por proceso de los constructores](../bench/correction-audit/README.md#máximo-residente-del-mismo-hijo), identificar al mismo hijo, sus ejecutables, mapas y fases ayuda a explicar los máximos. No sustituirlos por instantáneas ni trasladar al banco general las conclusiones de construcción. Las [diez subidas persistentes de Fast](comparacion-migracion.md#memoria-máxima) conservan su propio análisis.
+
+El diagnóstico previsto de C sin reloj es complementario. Cada ronda comprende `94 × 4 + 3 × 5 = 391` operaciones y otros 391 controles. Dos rondas y 40 hijos vacíos en total dan 1604 hijos. Si fueran 40 vacíos por ronda, serían 1644. Distinguir el recuento total del reparto por ronda al documentar los procesos. Estos vacíos no sustituyen el vacío de cada lote ordinario ni intervienen en la selección de réplicas.
+
+La serie principal requiere `18 × (94 × 4 + 3 × 5) = 7038` lotes, con 72 adicionales por clave general o sumidero, 144 por pareja RAM y 90 por ejemplo repetido. Si se repitiera todo, serían 14.076 lotes por revisor. La previsión de 78–80 minutos en ese supuesto es orientativa. La duración y el número de alertas no limitan las repeticiones obligatorias.
