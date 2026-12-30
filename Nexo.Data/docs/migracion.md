@@ -1,5 +1,7 @@
 # Usar Nexo.Data 0.1.0 en la revisión 07ac8865
 
+**Candidato de migración en revisión.** La [comparación de implementación](comparacion-implementacion.md) descarta integrar `703e05f` por el aumento del tiempo de C1 con 6,4 millones de filas. La aplicación mixta también superó la meta de tiempo de consultas con un trabajador.
+
 La versión del paquete sigue siendo 0.1.0. El compilador de destino es [07ac8865adada732f82f264d90a5fce9d33709a0](https://github.com/Hackerprod/Nexo/tree/07ac8865adada732f82f264d90a5fce9d33709a0/compilador). El [contrato público](../data.n) conserva los nombres, tipos, variantes y préstamos. El CSV mantiene el mismo dialecto y los mismos límites. La [primera comparación](comparacion-compiladores.md) explica qué cambia al renovar únicamente el compilador. El [estudio por cambios separados](alternativas-migracion.md) describe los ensayos. Las [decisiones de implementación](decisiones-migracion.md) explican qué cambios se incluyen y cuáles se descartaron.
 
 ## Actualizar una aplicación

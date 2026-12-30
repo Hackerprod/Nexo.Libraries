@@ -1,5 +1,7 @@
 # Nexo.Data 0.1.0
 
+**Candidato de migración en revisión.** La [comparación de implementación](docs/comparacion-implementacion.md) descarta integrar `703e05f` por el aumento del tiempo de C1 con 6,4 millones de filas. La aplicación mixta también superó la meta de tiempo de consultas con un trabajador.
+
 Lee CSV desde fragmentos binarios, convierte con un esquema explícito y entrega bloques de columnas propios. Puedes filtrar al leer, volver a consultar un bloque, agrupar ventas por producto y ordenar todos los resultados o solo los primeros `k`. El producto está escrito en Nexo puro y solo usa su biblioteca estándar.
 
 Usa Nexo 0.9.0 en [07ac8865](https://github.com/Hackerprod/Nexo/tree/07ac8865adada732f82f264d90a5fce9d33709a0/compilador). Comprueba la revisión con `nexo version --json`. Si ya usabas el paquete, consulta la [guía de migración](docs/migracion.md) antes de renovar el bloqueo de dependencias. En el `nexo.toml` de un proyecto hermano agrega la dependencia local y fija la versión con `nexo lock`.
