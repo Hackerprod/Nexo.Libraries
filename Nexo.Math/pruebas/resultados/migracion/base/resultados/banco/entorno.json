@@ -1,0 +1,100 @@
+{
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "núcleo": 0,
+  "afinidad": [
+    0
+  ],
+  "sistema": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "arquitectura": "x86_64",
+  "hilos": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "RAYON_NUM_THREADS": "1",
+    "BLIS_NUM_THREADS": "1"
+  },
+  "compilación": [
+    [
+      "nexo",
+      "nexo lock --check"
+    ],
+    [
+      "nexo",
+      "nexo fmt . --check"
+    ],
+    [
+      "..",
+      "nexo test --filter RangoYPivotes"
+    ],
+    [
+      "nexo",
+      "nexo check --costs"
+    ],
+    [
+      "nexo",
+      "nexo build --no-hot --emit-c -o $OUT/nexo.c"
+    ],
+    [
+      "nexo",
+      "nexo build --no-hot --cc gcc -o $OUT/Nexo"
+    ],
+    [
+      "cpp",
+      "g++ -std=c++20 -O3 -DNDEBUG -ffp-contract=off -DEIGEN_DONT_PARALLELIZE -I $EIGEN_INCLUDE_DIR main.cpp -o $OUT/Eigen"
+    ],
+    [
+      "rust",
+      "cargo build --release --locked"
+    ],
+    [
+      ".",
+      "gcc -O2 rss.c -o $OUT/rss"
+    ]
+  ],
+  "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+  "gxx": "g++ (Debian 14.2.0-19) 14.2.0",
+  "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "python": "3.12.14",
+  "scipy": "1.17.0",
+  "numpy": "2.3.5",
+  "nexo": "nexo 0.9.0",
+  "revisión_Nexo_requerida": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+  "nexo_sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+  "compiladores_sha256": {
+    "gcc": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f",
+    "g++": "6b3696e4dcb85e1c949c732a02befa50e3983ecf94ce7e8e58d9d503b954b79d",
+    "rustc": "dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13",
+    "cargo": "dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13"
+  },
+  "C_sha256": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+  "objetivo_inicial_ms": 190,
+  "objetivo_tras_ruido_ms": 320,
+  "nexomath_lock": "sha256:51c2a34a14fdf1a2ab7d5ab6f315a06da846a6b5f6cba676580aa810c348666b",
+  "eigen": "3.4.0",
+  "eigen_headers": "6133288886b27835bccec57dd07361b5c7a66cf0b00a436cfdc925ce4a46cc52",
+  "eigen_simd": "SSE, SSE2",
+  "nalgebra": "0.34.1",
+  "rust_cpu": "avx512f=true fma=true avx2=true avx=true",
+  "matrixmultiply": "0.3.11",
+  "dgemm_dinámica": "AVX-512",
+  "cargo_lock": "e4ad14ac32bb9746fae469da4fe37aaa510b1f1a958fda2f3a021fbb756bed33",
+  "ejecutables": {
+    "Nexo": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+    "Eigen": "d6aa13604dc6dc6886be0372f52b7bcec5fbb66efcb800f5d2d1b460cce74a05",
+    "nalgebra": "2aa45ae019a166349677835d814bb40d4d89b0d9e290b8bdb549c0490a7e959a"
+  },
+  "fuentes": {
+    "cpp/main.cpp": "471d7db66893f6cbec92d55f442feb8f72cade66d80b619671927d140dae8239",
+    "rust/src/main.rs": "1269c2405339e034953ea91dfb8e9255a9bf189b385db937b8346ce1b92cea12",
+    "nexo/main.n": "373a69878fad4f215cbc5024cc1b93bd4ded38fe6b1547607fc0554c0fc244ee",
+    "rss.c": "1604551b8cc25c9626f306ec1fc8999f32cd57c21e65ea6d186da1e12a2e680c",
+    "medir.py": "4abd224494d2769fe3d2e14787a563d85dc8065644cb594546cc4755c8dfc0c1",
+    "datos.py": "d3a86011ce8646314abfce1237e538a70ecdabfa70b296677e10cd3945abee15",
+    "informe.py": "0a08afaef12f6c6154531ee63189c004b07c14871c7b0e230c3880b2bf4ed28c",
+    "diagnostico.py": "75ebfa1f189be19df9fd4d2884430373b4411c5ec0fe3910742a768897ce3122",
+    "ejecutar.py": "74484819693c52c5b5bedfc924864d7fb903410b4c345f9b4774693536667dc1",
+    "../pruebas/distribucion.py": "4d0a3b56a54fe75f2f374fa0b9cd17e515103f12e30d0540e43f234484a731e4"
+  }
+}
