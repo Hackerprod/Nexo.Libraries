@@ -1,0 +1,26 @@
+113 observaciones validadas y conservadas
+Captura incompleta 0117-1 (0, 'archivos.c.zlib.P.-.nexo.1', 'K', 'operation') exit
+120 / 1604
+140 / 1604
+160 / 1604
+180 / 1604
+Traceback (most recent call last):
+  File "$private/resume_fileio.py", line 181, in resume
+    data = p.acquire(here, binaries, args, role, mode, fast)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$package/bench/fileio/resident_io.py", line 221, in acquire
+    assert ids and identity and 'exit' in captures, (role, mode, args[:6], sorted(captures), dict(states), cleaned[-650:])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('worker', 'operation', ['file', '0', '2', '0', '65536', '1'], ['large'], {'large': 105, 'release': 1, 'exit': 1}, '_READ|PROT_WRITE) = 0\n533511 mprotect(0x7f6c40021000, 32768, PROT_READ|PROT_WRITE) = 0\n533511 mprotect(0x7f6c40029000, 8192, PROT_READ|PROT_WRITE) = 0\n533511 mprotect(0x7f6c4002b000, 4096, PROT_READ|PROT_WRITE) = 0\n533511 madvise(0x7f7c451bb000, 268414976, MADV_DONTNEED) = 0 (DELAYED)\n533510 munmap(0x7f7c451bb000, 268439552) = 0 (DELAYED)\n533510 exit_group(0)                    = ?\n533509 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, {..., ru_maxrss=1044, ...}) = 533510\n533509 brk(NULL)                        = 0x562b1f9b0000\n533509 brk(0x562b1f9d1000)              = 0x562b1f9d1000\n533509 exit_group(0)                    = ?\n')
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "$private/resume_fileio.py", line 251, in <module>
+    resume(work, params.folder, previous, params.dest, logs, private)
+  File "$private/resume_fileio.py", line 188, in resume
+    check_missed(root, setup, entry, incident)
+  File "$private/resume_fileio.py", line 88, in check_missed
+    assert need - data['captures'].keys() == {missing}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

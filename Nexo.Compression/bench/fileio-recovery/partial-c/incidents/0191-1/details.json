@@ -1,0 +1,424 @@
+{
+  "code": "assert ids and identity and 'exit' in captures, (role, mode, args[:6], sorted(captures), dict(states), cleaned[-650:])",
+  "detail": "('worker', 'operation', ['file', '0', '2', '0', '65536', '1'], ['large'], {'large': 105, 'release': 1, 'exit': 1}, '_READ|PROT_WRITE) = 0\\n533511 mprotect(0x7f6c40021000, 32768, PROT_READ|PROT_WRITE) = 0\\n533511 mprotect(0x7f6c40029000, 8192, PROT_READ|PROT_WRITE) = 0\\n533511 mprotect(0x7f6c4002b000, 4096, PROT_READ|PROT_WRITE) = 0\\n533511 madvise(0x7f7c451bb000, 268414976, MADV_DONTNEED) = 0 (DELAYED)\\n533510 munmap(0x7f7c451bb000, 268439552) = 0 (DELAYED)\\n533510 exit_group(0)                    = ?\\n533509 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, {..., ru_maxrss=1044, ...}) = 533510\\n533509 brk(NULL)                        = 0x562b1f9b0000\\n533509 brk(0x562b1f9d1000)              = 0x562b1f9d1000\\n533509 exit_group(0)                    = ?\\n')",
+  "entry": [
+    0,
+    "archivos.d.gzip.Z.dynamic.nexo.-",
+    "W",
+    "operation"
+  ],
+  "error": "AssertionError",
+  "missing": "exit",
+  "partial": {
+    "answer": "1 1051 1048576 2166136261 2 0 0 0",
+    "captures": {
+      "large": {
+        "maps": [
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 8,
+            "Size": 8,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "nexo-worker",
+            "region": 8
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 112,
+            "Size": 140,
+            "access": "r-xp",
+            "contains_index": false,
+            "name": "nexo-worker",
+            "region": 140
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 12,
+            "Size": 28,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "nexo-worker",
+            "region": 28
+          },
+          {
+            "Anonymous": 4,
+            "Private_Dirty": 4,
+            "Rss": 4,
+            "Size": 4,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "nexo-worker",
+            "region": 4
+          },
+          {
+            "Anonymous": 4,
+            "Private_Dirty": 4,
+            "Rss": 4,
+            "Size": 4,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "nexo-worker",
+            "region": 4
+          },
+          {
+            "Anonymous": 4,
+            "Private_Dirty": 4,
+            "Rss": 4,
+            "Size": 64,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 64
+          },
+          {
+            "Anonymous": 4,
+            "Private_Dirty": 4,
+            "Rss": 4,
+            "Size": 132,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "[heap]",
+            "region": 132
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 0,
+            "Size": 131072,
+            "access": "---p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 131072
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 0,
+            "Size": 20,
+            "access": "---p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 20
+          },
+          {
+            "Anonymous": 28,
+            "Private_Dirty": 28,
+            "Rss": 28,
+            "Size": 1024,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 1024
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 0,
+            "Size": 67107884,
+            "access": "---p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 67107884
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 0,
+            "Size": 4,
+            "access": "---p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 4
+          },
+          {
+            "Anonymous": 12,
+            "Private_Dirty": 12,
+            "Rss": 12,
+            "Size": 262144,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 262144
+          },
+          {
+            "Anonymous": 8,
+            "Private_Dirty": 8,
+            "Rss": 8,
+            "Size": 12,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 12
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 144,
+            "Size": 160,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "libc.so.6",
+            "region": 160
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 224,
+            "Size": 1420,
+            "access": "r-xp",
+            "contains_index": false,
+            "name": "libc.so.6",
+            "region": 1420
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 20,
+            "Size": 344,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "libc.so.6",
+            "region": 344
+          },
+          {
+            "Anonymous": 16,
+            "Private_Dirty": 16,
+            "Rss": 16,
+            "Size": 16,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "libc.so.6",
+            "region": 16
+          },
+          {
+            "Anonymous": 8,
+            "Private_Dirty": 8,
+            "Rss": 8,
+            "Size": 8,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "libc.so.6",
+            "region": 8
+          },
+          {
+            "Anonymous": 20,
+            "Private_Dirty": 20,
+            "Rss": 20,
+            "Size": 52,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 52
+          },
+          {
+            "Anonymous": 8,
+            "Private_Dirty": 8,
+            "Rss": 8,
+            "Size": 8,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 8
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 0,
+            "Size": 16,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "[vvar]",
+            "region": 16
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 0,
+            "Size": 8,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "[vvar_vclock]",
+            "region": 8
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 4,
+            "Size": 8,
+            "access": "r-xp",
+            "contains_index": false,
+            "name": "[vdso]",
+            "region": 8
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 4,
+            "Size": 4,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "ld-linux-x86-64.so.2",
+            "region": 4
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 144,
+            "Size": 160,
+            "access": "r-xp",
+            "contains_index": false,
+            "name": "ld-linux-x86-64.so.2",
+            "region": 160
+          },
+          {
+            "Anonymous": 0,
+            "Private_Dirty": 0,
+            "Rss": 20,
+            "Size": 44,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "ld-linux-x86-64.so.2",
+            "region": 44
+          },
+          {
+            "Anonymous": 8,
+            "Private_Dirty": 8,
+            "Rss": 8,
+            "Size": 8,
+            "access": "r--p",
+            "contains_index": false,
+            "name": "ld-linux-x86-64.so.2",
+            "region": 8
+          },
+          {
+            "Anonymous": 4,
+            "Private_Dirty": 4,
+            "Rss": 4,
+            "Size": 4,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "ld-linux-x86-64.so.2",
+            "region": 4
+          },
+          {
+            "Anonymous": 4,
+            "Private_Dirty": 4,
+            "Rss": 4,
+            "Size": 4,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "anonymous",
+            "region": 4
+          },
+          {
+            "Anonymous": 12,
+            "Private_Dirty": 12,
+            "Rss": 12,
+            "Size": 132,
+            "access": "rw-p",
+            "contains_index": false,
+            "name": "[stack]",
+            "region": 132
+          }
+        ],
+        "status": {
+          "Name": "nexo-worker",
+          "PPid": 533509,
+          "Pid": 533510,
+          "RssAnon": 144,
+          "RssFile": 692,
+          "RssShmem": 0,
+          "Tgid": 533510,
+          "Threads": 2,
+          "VmHWM": 836,
+          "VmRSS": 836,
+          "VmSwap": 0
+        },
+        "syscall": [
+          "11",
+          "0x7f6c3d000000",
+          "0x3000000",
+          "0x0"
+        ],
+        "tid": 533511
+      }
+    },
+    "entry": [
+      0,
+      "archivos.d.gzip.Z.dynamic.nexo.-",
+      "W",
+      "operation"
+    ],
+    "identity": {
+      "child": {
+        "argv": [
+          "nexo-worker",
+          "file",
+          "0",
+          "2",
+          "0",
+          "65536",
+          "1",
+          "1048576",
+          "1",
+          "nexo"
+        ],
+        "exe": "b4e2310b8032d571b798769c99cc664fb755c7bd72970a17525192b26383e2a3",
+        "status": {
+          "Name": "nexo-worker",
+          "PPid": 533509,
+          "Pid": 533510,
+          "Tgid": 533510,
+          "Threads": 2
+        }
+      },
+      "launcher": {
+        "argv": [
+          "launch",
+          "nexo-worker",
+          "file",
+          "0",
+          "2",
+          "0",
+          "65536",
+          "1",
+          "1048576",
+          "1",
+          "nexo"
+        ],
+        "exe": "068935fa224bdfdb309f78445953a56496e774315e898df1c274a15b4781edc9",
+        "status": {
+          "Name": "launch",
+          "PPid": 533506,
+          "Pid": 533509,
+          "Tgid": 533509,
+          "Threads": 1
+        }
+      }
+    },
+    "input": "f227c53a0b54fb0009773680f60b76c1f346b4dcfca7e03b7f311f0bd0f3bea1",
+    "output": "30e14955ebf1352266dc2ff8067e68104607e750abb9d3b36582b8af909fcb58",
+    "parent": 533509,
+    "pid": 533510,
+    "temporary": 2,
+    "trace": "533509 brk(NULL)                        = 0x562b1f9b0000\n533509 mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f5a49c79000\n533509 mmap(NULL, 141191, PROT_READ, MAP_PRIVATE, 3, 0) = 0x7f5a49c56000\n533509 mmap(NULL, 2047568, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3, 0) = 0x7f5a49a62000\n533509 mmap(0x7f5a49a8a000, 1454080, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x28000) = 0x7f5a49a8a000\n533509 mmap(0x7f5a49bed000, 352256, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x18b000) = 0x7f5a49bed000\n533509 mmap(0x7f5a49c43000, 24576, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x1e0000) = 0x7f5a49c43000\n533509 mmap(0x7f5a49c49000, 52816, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS, -1, 0) = 0x7f5a49c49000\n533509 mmap(NULL, 12288, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f5a49a5f000\n533509 mprotect(0x7f5a49c43000, 16384, PROT_READ) = 0\n533509 mprotect(0x562b1b1c9000, 4096, PROT_READ) = 0\n533509 mprotect(0x7f5a49cb7000, 8192, PROT_READ) = 0\n533509 munmap(0x7f5a49c56000, 141191)   = 0 (DELAYED)\n533509 wait4(533510,  <unfinished ...>\n533510 brk(NULL)                        = 0x5579bc5d3000\n533510 mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7c553d6000\n533510 mmap(NULL, 141191, PROT_READ, MAP_PRIVATE, 3, 0) = 0x7f7c553b3000\n533510 mmap(NULL, 2047568, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3, 0) = 0x7f7c551bf000\n533510 mmap(0x7f7c551e7000, 1454080, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x28000) = 0x7f7c551e7000\n533510 mmap(0x7f7c5534a000, 352256, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x18b000) = 0x7f7c5534a000\n533510 mmap(0x7f7c553a0000, 24576, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x1e0000) = 0x7f7c553a0000\n533510 mmap(0x7f7c553a6000, 52816, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS, -1, 0) = 0x7f7c553a6000\n533510 mmap(NULL, 12288, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7c551bc000\n533510 mprotect(0x7f7c553a0000, 16384, PROT_READ) = 0\n533510 mprotect(0x557992353000, 4096, PROT_READ) = 0\n533510 mprotect(0x7f7c55414000, 8192, PROT_READ) = 0\n533510 munmap(0x7f7c553b3000, 141191)   = 0 (DELAYED)\n533510 mmap(NULL, 268439552, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f7c451bb000\n533510 mprotect(0x7f7c451bc000, 268435456, PROT_READ|PROT_WRITE) = 0\n533510 brk(NULL)                        = 0x5579bc5d3000\n533510 brk(0x5579bc5f4000)              = 0x5579bc5f4000\n533511 mmap(NULL, 68719542272, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE, -1, 0) = 0x7f6c451ab000\n533511 mprotect(0x7f6c451b0000, 1048576, PROT_READ|PROT_WRITE) = 0\n533511 mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f6c3d000000\n533511 munmap(0x7f6c3d000000, 50331648) = 0 (DELAYED)\n533511 munmap(0x7f6c44000000, 16777216) = 0 (DELAYED)\n533511 mprotect(0x7f6c40000000, 135168, PROT_READ|PROT_WRITE) = 0\n533511 mprotect(0x7f6c40021000, 32768, PROT_READ|PROT_WRITE) = 0\n533511 mprotect(0x7f6c40029000, 8192, PROT_READ|PROT_WRITE) = 0\n533511 mprotect(0x7f6c4002b000, 4096, PROT_READ|PROT_WRITE) = 0\n533511 madvise(0x7f7c451bb000, 268414976, MADV_DONTNEED) = 0 (DELAYED)\n533510 munmap(0x7f7c451bb000, 268439552) = 0 (DELAYED)\n533510 exit_group(0)                    = ?\n533509 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, {..., ru_maxrss=1044, ...}) = 533510\n533509 brk(NULL)                        = 0x562b1f9b0000\n533509 brk(0x562b1f9d1000)              = 0x562b1f9d1000\n533509 exit_group(0)                    = ?\n",
+    "wait4": 1044
+  },
+  "private": {
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "1f3d2c8c16290933a6e4993c4f86fafd46858189a2356c67aa5dc54bd5ef7504",
+    "trace": "4488147eba9bdc1d7b48c44ed0884ff0762b39bbc7a2f4fba81f69b844f03b8f"
+  },
+  "source": "resident_io.py",
+  "states": {
+    "exit": 1,
+    "large": 105,
+    "release": 1
+  },
+  "status": 0,
+  "stderr": ""
+}

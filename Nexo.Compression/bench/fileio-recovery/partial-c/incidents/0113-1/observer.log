@@ -1,0 +1,15 @@
+20 / 1604
+40 / 1604
+60 / 1604
+80 / 1604
+100 / 1604
+Traceback (most recent call last):
+  File "$package/bench/fileio/resident_io.py", line 475, in <module>
+    obtain(active, reference, c.b.owned(target), args.owner, args.pilot)
+  File "$package/bench/fileio/resident_io.py", line 416, in obtain
+    data = acquire(here, binaries, args, role, mode, fast)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$package/bench/fileio/resident_io.py", line 223, in acquire
+    assert 'release' in captures, (role, mode, sorted(captures), dict(states), cleaned[-650:])
+           ^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('worker', 'operation', ['exit', 'index', 'large'], {'large': 83, 'index': 30, 'release': 1, 'exit': 1}, 'TE|MAP_ANONYMOUS, -1, 0) = 0x7f8de72db000\n529449 mprotect(0x7f8de0031000, 32768, PROT_READ|PROT_WRITE) = 0\n529449 munmap(0x7f8de72db000, 528384)   = 0 (DELAYED)\n529449 munmap(0x7f9df7566000, 135168)   = 0 (DELAYED)\n529449 madvise(0x7f9de736c000, 268414976, MADV_DONTNEED) = 0 (DELAYED)\n529442 munmap(0x7f9de736c000, 268439552) = 0 (DELAYED)\n529442 exit_group(0)                    = ?\n529437 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, {..., ru_maxrss=1708, ...}) = 529442\n529437 brk(NULL)                        = 0x55bfeab3e000\n529437 brk(0x55bfeab5f000)              = 0x55bfeab5f000\n529437 exit_group(0)                    = ?\n')
