@@ -1,0 +1,224 @@
+{
+  "X": {
+    "binario": "e587a83bcae4164ef99bec3e377740bc5e9b4307d7788c6a77cc0d8b78c70ec9",
+    "C": "d6f4f1a1beb4454166a4f9cbe901ee47c143662cb95677ee2b369600f7fddadd",
+    "entrada": "4b22cd0e23663af5b0a618307fd53ffb0fb69826724285cb55224c5521e4238e",
+    "direcciones": {
+      "reloj": "d930",
+      "paridad": "d9a9",
+      "op6": "d9d1",
+      "Gemm": "dfb9",
+      "contiguas": "7a73",
+      "producto": "7dd6",
+      "suma": "7dda",
+      "escritura": "7dde",
+      "carga": "e0b5",
+      "consumo": "e253",
+      "acumulación": "e300",
+      "repetición": "ddf5",
+      "Report": "de1d",
+      "fin": "7f56"
+    },
+    "patrones": {
+      "Products": [
+        "l82=nx_time_ticks();",
+        "l87=l84%INT64_C(2);",
+        "l100=l101==INT64_C(6);",
+        "_Gemm(&l30.p[l87],&l43.p[l87],&l80,(1e0),(0e0));",
+        "_Matrix(&l80,l104);",
+        "l81=l81+l105;",
+        "_Report(l82,l81,l110);"
+      ],
+      "Gemm": [
+        "l40=l41==INT64_C(1);",
+        "l42=l3==(1e0);",
+        "l43=l4==(0e0);",
+        "_RowsProduct("
+      ],
+      "RowsProduct": [
+        "l38=l26*l37;",
+        "l39=l39+l38;",
+        "zp1[l35]=l39;",
+        "l38=l26*l37;",
+        "l39=l39+l38;",
+        "l2.p[l35]=l39;"
+      ],
+      "Matrix": [
+        "_Matrix_Rows(",
+        "_Matrix_Cols(",
+        "_Matrix_Get(",
+        "_Take(",
+        "l2=l2+l14;"
+      ],
+      "Report": [
+        "l3=nx_time_ticks();",
+        "nx_sub_I64(l3,l0,&l4)"
+      ]
+    },
+    "sonda": "0d1f2da233e1102623615b063ff9d02d7bae49e2be7c05dd5466da6ec496762c",
+    "ejecutable_sonda": "ecbc656c4ea55339ca0e30d59c1cd7b52c6d8c0fb009d0e255caf40ffa22e201",
+    "comprobaciones": {
+      "176": {
+        "bancos": [
+          {
+            "banco": 0,
+            "productos": 88,
+            "invocaciones_RowsProduct": 88,
+            "actualizaciones_rápidas": 184549376,
+            "actualizaciones_lentas": 0,
+            "componentes": 1441792,
+            "sumas_de_matriz": 88
+          },
+          {
+            "banco": 1,
+            "productos": 88,
+            "invocaciones_RowsProduct": 88,
+            "actualizaciones_rápidas": 184549376,
+            "actualizaciones_lentas": 0,
+            "componentes": 1441792,
+            "sumas_de_matriz": 88
+          }
+        ],
+        "control": 13894567573799829504,
+        "actualizaciones": 369098752,
+        "componentes": 2883584
+      },
+      "352": {
+        "bancos": [
+          {
+            "banco": 0,
+            "productos": 176,
+            "invocaciones_RowsProduct": 176,
+            "actualizaciones_rápidas": 369098752,
+            "actualizaciones_lentas": 0,
+            "componentes": 2883584,
+            "sumas_de_matriz": 176
+          },
+          {
+            "banco": 1,
+            "productos": 176,
+            "invocaciones_RowsProduct": 176,
+            "actualizaciones_rápidas": 369098752,
+            "actualizaciones_lentas": 0,
+            "componentes": 2883584,
+            "sumas_de_matriz": 176
+          }
+        ],
+        "control": 13899071173427200000,
+        "actualizaciones": 738197504,
+        "componentes": 5767168
+      }
+    }
+  },
+  "Y": {
+    "binario": "7da484ea2d881a891b0e9f4f1270cd9c1c4cbded4952211ae3361064c1ebbcda",
+    "C": "82348b6e311916b19fb674bb1a4308804f9fa2933a97da8e0a9fd21355f154de",
+    "entrada": "4b22cd0e23663af5b0a618307fd53ffb0fb69826724285cb55224c5521e4238e",
+    "direcciones": {
+      "reloj": "df77",
+      "paridad": "dfda",
+      "op6": "e002",
+      "Gemm": "e768",
+      "contiguas": "8253",
+      "producto": "85b6",
+      "suma": "85ba",
+      "escritura": "85be",
+      "carga": "e9dc",
+      "consumo": "e96f",
+      "acumulación": "e99b",
+      "repetición": "e427",
+      "Report": "e455",
+      "fin": "8846"
+    },
+    "patrones": {
+      "Products": [
+        "l82=nx_time_ticks();",
+        "l87=l84%INT64_C(2);",
+        "l100=l101==INT64_C(6);",
+        "_Gemm(&l30.p[l87],&l43.p[l87],&l80,(1e0),(0e0));",
+        "_Matrix(&l80,l104);",
+        "l81=l81+l105;",
+        "_Report(l82,l81,l110);"
+      ],
+      "Gemm": [
+        "l40=l41==INT64_C(1);",
+        "l42=l3==(1e0);",
+        "l43=l4==(0e0);",
+        "_RowsProduct("
+      ],
+      "RowsProduct": [
+        "l38=l26*l37;",
+        "l39=l39+l38;",
+        "zp1[l35]=l39;",
+        "l38=l26*l37;",
+        "l39=l39+l38;",
+        "l2.p[l35]=l39;"
+      ],
+      "Matrix": [
+        "_Matrix_Rows(",
+        "_Matrix_Cols(",
+        "_Matrix_Get(",
+        "_Take(",
+        "l2=l2+l14;"
+      ],
+      "Report": [
+        "l3=nx_time_ticks();",
+        "nx_sub_I64(l3,l0,&l4)"
+      ]
+    },
+    "sonda": "6b9dcc9301e8676e11acca2a40f7bdd8029318c9d146ddd5560f77fd40a9665e",
+    "ejecutable_sonda": "2539e6b73592756bb306a33a713c451b394444047b396e1682368296bc3c9041",
+    "comprobaciones": {
+      "176": {
+        "bancos": [
+          {
+            "banco": 0,
+            "productos": 88,
+            "invocaciones_RowsProduct": 88,
+            "actualizaciones_rápidas": 184549376,
+            "actualizaciones_lentas": 0,
+            "componentes": 1441792,
+            "sumas_de_matriz": 88
+          },
+          {
+            "banco": 1,
+            "productos": 88,
+            "invocaciones_RowsProduct": 88,
+            "actualizaciones_rápidas": 184549376,
+            "actualizaciones_lentas": 0,
+            "componentes": 1441792,
+            "sumas_de_matriz": 88
+          }
+        ],
+        "control": 13894567573799829504,
+        "actualizaciones": 369098752,
+        "componentes": 2883584
+      },
+      "352": {
+        "bancos": [
+          {
+            "banco": 0,
+            "productos": 176,
+            "invocaciones_RowsProduct": 176,
+            "actualizaciones_rápidas": 369098752,
+            "actualizaciones_lentas": 0,
+            "componentes": 2883584,
+            "sumas_de_matriz": 176
+          },
+          {
+            "banco": 1,
+            "productos": 176,
+            "invocaciones_RowsProduct": 176,
+            "actualizaciones_rápidas": 369098752,
+            "actualizaciones_lentas": 0,
+            "componentes": 2883584,
+            "sumas_de_matriz": 176
+          }
+        ],
+        "control": 13899071173427200000,
+        "actualizaciones": 738197504,
+        "componentes": 5767168
+      }
+    }
+  }
+}

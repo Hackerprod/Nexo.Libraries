@@ -1,0 +1,211 @@
+{
+  "UTC": "2026-12-30T06:03:38.761+00:00",
+  "autor": "C",
+  "ascendencia": {
+    "revisiones": {
+      "banco": "3ac7537a116d929ac55fd82b6638d75e4e65d4ed",
+      "interrupción": "e66ce620690933de26cf6b4b7f13a56986e20192",
+      "apéndice": "1ebc0ea44a982ec8a4f7f1ddef1ea0c96cd14e3e",
+      "validación": "e3afe2e54de481ab964a2168534f1dd75c620187"
+    },
+    "plan": "f3eca033899f59e1117797520f2148484e892b69eaf8ae90d7dc4cd96aabc6fa",
+    "inventario": "b06c1c6080fb8ee5542aeef4d7cad524f3aec7f251b35e9b794365c52d8de954",
+    "fuentes": "3c4f4e5897cf8ea80f974df46b8b0192ac7c10a4b191722a53fc1ede9d22258f",
+    "corte": {
+      "análisis.json": "c31b0d6310c318221f5de3eaec03960288512b9cb123b392e0b4a0f72e373eea",
+      "corte-banco.sha256": "ef794fd2ff052ebd44ea239684272d6b46cdb90876dad0584f80087b988d7707",
+      "diagnostico/cpu-todos-fin-1.txt": "926180f8e553aba4d19e7de935e25c392864a5297b211e6ae1538a21e2bf1a82",
+      "diagnostico/cpu-todos-primera.txt": "90d27d112c878e6dcb2cfc699ca99ab2900b8335a7ba39065e44cfdaf0df026f",
+      "diagnostico/destinos.json": "9cc93b560c91e8e3bc117e904a717be15ff90ae0f36dc209ccbe79a3eb723827",
+      "diagnostico/guardas-v3.json": "6c1dd80034530856e530de89b06d6151cdf63229be74e406e6cdffe38f153e6f",
+      "diagnostico/salida.txt": "72805a6d57aa3275cb7432d6258ad784ba997d34f5b376be91f370c704d1d8b0",
+      "registros/condiciones.jsonl": "388e5827cdd6cb8a0704aa79c370f3dbef3babb6ed6c368100367c00ea4b97fd",
+      "registros/muestras.csv": "8bfc9481c27a40f77055e6870553f05782bb1433c34fd0717b7188fd82949dfd"
+    },
+    "lector": "187bb9653161c3b21131f7e41a152965f32ac877b55d0ab63e923b39fc99ce20",
+    "original": {
+      "estado": "interrumpido",
+      "aceptados": 0,
+      "filas": 846,
+      "eventos": 29,
+      "interrupción": {
+        "caso": "MM-128x128x128-reuso",
+        "CPU": 3,
+        "intento": 1,
+        "lado": "Y",
+        "fase": "crecimiento",
+        "razones": [
+          1.2274039579938505,
+          1.8604595009304505,
+          1.1403560324257087
+        ],
+        "mediana": 1.2274039579938505,
+        "recursos": {
+          "hijos": 18,
+          "intervalo_Nexo_ns": 4105191419,
+          "usuario_us": 4011627,
+          "sistema_us": 40286,
+          "RSS_KiB_mínimo": 1920,
+          "RSS_KiB_mediana": 1920.0,
+          "RSS_KiB_máximo": 1928,
+          "faltas_mayores": 0,
+          "faltas_menores": 9822,
+          "cambios_voluntarios": 36,
+          "cambios_involuntarios": 71
+        }
+      }
+    },
+    "primeras": [
+      "V3-dot",
+      "V3-cross",
+      "M4-MM",
+      "M4-MV",
+      "MV",
+      "MM-32x32x32-reuso",
+      "MM-32x32x32-nueva",
+      "MM-128x128x128-reuso"
+    ]
+  },
+  "política": {
+    "umbral_steal": 0.2,
+    "consecutivos": 2,
+    "pausa_s": 60,
+    "máximo_pausas": 1,
+    "máximo_cierres": 2,
+    "causa_adicional": "aumento de nr_throttled",
+    "máximo_intentos": 5,
+    "bloques_principales": 12,
+    "confirmación_bloques": 24,
+    "excluir_toda_CPU_principal": true,
+    "ciclo": [
+      3,
+      2,
+      1,
+      4,
+      0
+    ]
+  },
+  "perf": {
+    "herramienta": false,
+    "política": "2",
+    "habilitado_ns": null,
+    "activo_ns": null,
+    "instrucciones": null
+  },
+  "entorno": {
+    "afinidad": [
+      3
+    ],
+    "entorno": {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext cpuid_fault vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr arat npt nrip_save tsc_scale vmcb_clean flushbyasid pausefilter pfthreshold v_vmsave_vmload avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm arch_capabilities",
+      "kernel": "6.18.64",
+      "arquitectura": "x86_64",
+      "sistema": "Debian GNU/Linux 13 (trixie)",
+      "python": "3.12.14",
+      "versiones": {
+        "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+        "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+        "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)"
+      },
+      "hilos": {
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "RAYON_NUM_THREADS": "1",
+        "BLIS_NUM_THREADS": "1"
+      }
+    },
+    "identidades": {
+      "base": {
+        "revisión": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+        "sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+        "versión": "nexo 0.9.0",
+        "opciones": "f2c7bcdfcb252470fe51bcc286ef5f65367034807988b8feb47d2fc4de269966",
+        "servicio": "37e706edffd15e83533b3dc48d087c435230b01100a2f33e8470d11de4d97625",
+        "std_math": "6d1689941e99f87015e0dee1f2bb77e4fcac8d7baef369968a37d2ddb0768fa8"
+      },
+      "intermedio": {
+        "revisión": "4badaa41d921902731fe644de9a8f8d27aefe680",
+        "sha256": "42b99e4ad49159a7bf0f28cb6f775b11408a05d7eed3b063744931e225f43ea0",
+        "versión": "nexo 0.9.0",
+        "opciones": "d51dc7889ac700ed15aa74a341894aa50fc65e6554dcd0b1a951dd4001f6f97b",
+        "servicio": "d793aebee8fb1b47e3236e76ea1769495b8cea7a741a7ef8fb9cbd96a2097c65",
+        "std_math": "46028af3b51e502c2cdc1ad546ccaebc740eeb5ac11326c6670cb6a78a9f4c47"
+      },
+      "destino": {
+        "revisión": "07ac8865adada732f82f264d90a5fce9d33709a0",
+        "sha256": "186798a2e8b45c89a7bc3c95543a90baabedc97f73eb9110e7b0a173dc310d3d",
+        "versión": "{\"version\":\"0.9.0\",\"revision\":\"07ac8865adada732f82f264d90a5fce9d33709a0\",\"dirty\":false}",
+        "opciones": "1a1df9dd0aa6b8f9929e6640951f4f7b194ca77eedf687d48fd36e6f851690ea",
+        "servicio": "2e056bda6b4f2f0c00faffce513cd0cd1ee6d3386bf983b704441169458e81d5",
+        "std_math": "46028af3b51e502c2cdc1ad546ccaebc740eeb5ac11326c6670cb6a78a9f4c47"
+      }
+    }
+  },
+  "trabajo": "verificado",
+  "siguiente": {
+    "autor": "C",
+    "serie": "compilador",
+    "etapa": 0,
+    "intento": 1,
+    "objetivo_ns": 190000000.0,
+    "dispersos": 0,
+    "CPU": 3,
+    "caso": "MM-128x128x128-nueva"
+  },
+  "controladores": {
+    "ascendencia.py": "23c3f367827e406fa5bdf5f8a117a59259c3e4916230235625603a6ae5a7cba9",
+    "cadena.py": "557467f0beecdcf1ce24d8f8f1e332627e9e3640ace022aae2fa7e698ac34048",
+    "comprobaciones.py": "ab4ca65b605b3549504b4f2abf101e4e9007bc5d72a6f3b52a6960cd9daf7089",
+    "mm128.c": "83ecafb04426e3d21b977b39687730fba46bf00106c2fdeca1ead2273ac68bd3",
+    "obligaciones.py": "9b1e669c8609e947d17239a5724888839c639be29656d03d0ba5f76ccb600254",
+    "reanudar.py": "c686e67165afd53984a006af0b840789262d3441f9d8f53244370801fd3a963f",
+    "registro_tramo.py": "a924f296cdaccffe2ecfccbd6480a041cebe2dfc41393c5255cc0228833f2dcd",
+    "secuencia.py": "b0bb0fe16d2d207f0afae4ac5867e66164b843087796f7161bc84f1e61f226a9",
+    "trabajo_mm.py": "a7eca09769f895f55a53ea49702f3d0c05802cea39fee760fda30a9941b09318"
+  },
+  "archivos": {
+    "MM128/X/cambios.patch": "28063c1689c3785da744fcb4c616ae6d77b2d80a42c82b98e2224bde81d950a0",
+    "MM128/X/desensamblado-orden.json": "3ef4cb6c5f93f7d53f2b910b1ea6bbca6314d3a2a8fdefa2ce7047560484b82f",
+    "MM128/X/desensamblado.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/X/flujo.txt": "2556c5e25a749e7874f9529d843bf95b5fad150f544e78d0914ac59b231469c9",
+    "MM128/X/gcc-orden.json": "5ea24509acb2aaea304d0242241b8e9ff6fae4ccf306dd1379c7a2723763d973",
+    "MM128/X/gcc.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/X/gcc.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/X/instrumentado-176-orden.json": "accd9e8459396340235934dbd212790c1aed6507df2f40d940c1186625d0f0a7",
+    "MM128/X/instrumentado-176.err": "022986576c57a273ee0d68bda1551fdf0611f6bff8c9451b5c073b4a4ecd9fb4",
+    "MM128/X/instrumentado-176.out": "d2e3929fbb36d06480a6d010124e05c5d73c15ce829f9f542da48566c299371b",
+    "MM128/X/instrumentado-352-orden.json": "5c200446379f87023b412d61396793bf663d8be67e3c911e736c13c5e2a7b460",
+    "MM128/X/instrumentado-352.err": "d0963933d10972b31220ef8897987476abb00ec1855b075536155f8dfcb64f21",
+    "MM128/X/instrumentado-352.out": "7b52dd5a8ae3f89caa75b0ff174a0fef099e528199223ce320c6d6d560308874",
+    "MM128/X/original-176-orden.json": "cbb6bdc3bc90c292482d5d2d5198ace89fcc1285076757989d225c0c69d7c2d7",
+    "MM128/X/original-176.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/X/original-176.out": "05801ed51610f44311da3a79d787e01ddfa85b8d6fd495769faed1f8c54c6f56",
+    "MM128/X/original-352-orden.json": "c9cc98a2848e86846f6a107fb2fe55c5ccd2f8c7e7dc78dc48aa08fb70e61370",
+    "MM128/X/original-352.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/X/original-352.out": "3c2f1d7628f0d39aafb3d408022cd7ad51103e1afff5357d7a162639e23b10c7",
+    "MM128/Y/cambios.patch": "ddf9313b8e1e4c74f64787f491789d9f04f94221aea99a12e8fcb5a6c492e10f",
+    "MM128/Y/desensamblado-orden.json": "223c236da582a0853c22ee28d589530302c204c14f8cba0da39619be6b1e4b98",
+    "MM128/Y/desensamblado.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/Y/flujo.txt": "99a5c277ad2ca6f33a79668578807e73a6e6d131c120203429d4d6d4c25ab26c",
+    "MM128/Y/gcc-orden.json": "b6bc647c79c5fc7f1993196f7c6996e6505859244544ccbdbcd3af9be4a9792a",
+    "MM128/Y/gcc.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/Y/gcc.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/Y/instrumentado-176-orden.json": "ec14d2a990bafe88e45c9a20af223a0b5c5e0a1803653375b46a08f265498e4e",
+    "MM128/Y/instrumentado-176.err": "022986576c57a273ee0d68bda1551fdf0611f6bff8c9451b5c073b4a4ecd9fb4",
+    "MM128/Y/instrumentado-176.out": "b76bd6c4af7de7f29e035a67439058019a382276fea5808c85a0496439f96a88",
+    "MM128/Y/instrumentado-352-orden.json": "308ab249c6fe820b2e20dbecc059d12d2e799cb1d1da0269fee9c7b3d9f929a5",
+    "MM128/Y/instrumentado-352.err": "d0963933d10972b31220ef8897987476abb00ec1855b075536155f8dfcb64f21",
+    "MM128/Y/instrumentado-352.out": "ca7d11bb8d4723790485352119fa5686841de10d7e8745c967910032ed31109b",
+    "MM128/Y/original-176-orden.json": "797b8329baa48fa07480cfb1b45343dc2baaebee9b852001542086ce35b324d2",
+    "MM128/Y/original-176.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/Y/original-176.out": "26ad6076ab8da16b265c1572680868844e838c740b14d3887ca5581b23b12e8d",
+    "MM128/Y/original-352-orden.json": "513d91eab8b2d88e06163644f45fccf8a2ac4cfb20ce6adb8e7fd15cbadf7c72",
+    "MM128/Y/original-352.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MM128/Y/original-352.out": "d8728018e6dd8c730751953faf3cfddb7e49419eae6479a9721742fd5ab27853",
+    "MM128/trabajo.json": "42674be3b1bed7db47f5f6976da53d69873e11efc447956b8a9e483461812788",
+    "controles.json": "2425c2a5d99cee5d81ec943da0bf3b3459dd4270d5417ce09f51ada69cd7a345",
+    "obligaciones.json": "75ad7227c4bfdff46b5b627606040f68b3d6dffe7cbec9a17131a624b3b0b6ee"
+  }
+}

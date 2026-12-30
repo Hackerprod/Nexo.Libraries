@@ -1,0 +1,2150 @@
+000000000000d1d0 <f72_Products.constprop.0.isra.0>:
+    d1d0:	push   rbp
+    d1d1:	mov    r10,rdi
+    d1d4:	mov    rbp,rsp
+    d1d7:	push   r15
+    d1d9:	push   r14
+    d1db:	lea    rdi,[rbp-0x340]
+    d1e2:	lea    rax,[rbp-0x360]
+    d1e9:	push   r13
+    d1eb:	movq   xmm4,rax
+    d1f0:	lea    rdx,[rbp-0x3e0]
+    d1f7:	push   r12
+    d1f9:	push   rbx
+    d1fa:	sub    rsp,0x618
+    d201:	mov    QWORD PTR [rbp-0x5f0],rdi
+    d208:	mov    QWORD PTR [rbp-0x628],rax
+    d20f:	lea    rax,[rbp-0x3c0]
+    d216:	movq   xmm3,rax
+    d21b:	xor    eax,eax
+    d21d:	cmp    rbp,QWORD PTR [rip+0x1020c]        # 1d430 <nx_stack_limit>
+    d224:	movhps xmm4,QWORD PTR [rbp-0x5f0]
+    d22b:	mov    QWORD PTR [rbp-0x5c0],rax
+    d232:	movaps XMMWORD PTR [rbp-0x500],xmm4
+    d239:	movq   xmm4,rdx
+    d23e:	punpcklqdq xmm4,xmm3
+    d242:	movq   xmm3,rax
+    d247:	movq   xmm2,xmm3
+    d24b:	movaps XMMWORD PTR [rbp-0x620],xmm4
+    d252:	movaps XMMWORD PTR [rbp-0x5d0],xmm2
+    d259:	jb     334b <f72_Products.constprop.0.isra.0.cold+0x16>
+    d25f:	mov    rax,QWORD PTR [r10+0x8]
+    d263:	imul   rax,QWORD PTR [r10+0x10]
+    d268:	mov    QWORD PTR [rbp-0x510],r10
+    d26f:	mov    rdx,rax
+    d272:	jo     f2e9 <f72_Products.constprop.0.isra.0+0x2119>
+    d278:	lea    rdi,[rbp-0x4c0]
+    d27f:	mov    rbx,rsi
+    d282:	call   b950 <f396_Input_Values>
+    d287:	mov    rax,QWORD PTR [rbp-0x4c0]
+    d28e:	mov    r10,QWORD PTR [rbp-0x510]
+    d295:	mov    r12,QWORD PTR [rbp-0x4b8]
+    d29c:	mov    QWORD PTR [rbp-0x5f8],rax
+    d2a3:	mov    rax,QWORD PTR [r10+0x10]
+    d2a7:	imul   rax,QWORD PTR [r10+0x18]
+    d2ac:	mov    rdx,rax
+    d2af:	jo     f3ff <f72_Products.constprop.0.isra.0+0x222f>
+    d2b5:	lea    rdi,[rbp-0x4a0]
+    d2bc:	mov    rsi,rbx
+    d2bf:	mov    QWORD PTR [rbp-0x510],r10
+    d2c6:	call   b950 <f396_Input_Values>
+    d2cb:	mov    rax,QWORD PTR [rbp-0x4a0]
+    d2d2:	mov    r10,QWORD PTR [rbp-0x510]
+    d2d9:	mov    r13,QWORD PTR [rbp-0x498]
+    d2e0:	mov    QWORD PTR [rbp-0x5e0],rax
+    d2e7:	mov    rax,QWORD PTR [r10+0x8]
+    d2eb:	imul   rax,QWORD PTR [r10+0x10]
+    d2f0:	mov    rdx,rax
+    d2f3:	jo     f3e9 <f72_Products.constprop.0.isra.0+0x2219>
+    d2f9:	lea    rdi,[rbp-0x480]
+    d300:	mov    rsi,rbx
+    d303:	mov    QWORD PTR [rbp-0x510],r10
+    d30a:	call   b950 <f396_Input_Values>
+    d30f:	mov    r10,QWORD PTR [rbp-0x510]
+    d316:	mov    r15,QWORD PTR [rbp-0x480]
+    d31d:	mov    r14,QWORD PTR [rbp-0x478]
+    d324:	mov    rax,QWORD PTR [r10+0x10]
+    d328:	imul   rax,QWORD PTR [r10+0x18]
+    d32d:	mov    QWORD PTR [rbp-0x608],r15
+    d334:	mov    rdx,rax
+    d337:	jo     f415 <f72_Products.constprop.0.isra.0+0x2245>
+    d33d:	mov    rsi,rbx
+    d340:	lea    rdi,[rbp-0x460]
+    d347:	xchg   r14,r15
+    d34a:	call   b950 <f396_Input_Values>
+    d34f:	mov    r10,QWORD PTR [rbp-0x510]
+    d356:	mov    r8,QWORD PTR [rbp-0x5f8]
+    d35d:	lea    rdi,[rbp-0x130]
+    d364:	mov    rax,QWORD PTR [rbp-0x460]
+    d36b:	mov    rbx,QWORD PTR [rbp-0x458]
+    d372:	mov    rsi,QWORD PTR [r10+0x8]
+    d376:	mov    rdx,QWORD PTR [r10+0x10]
+    d37a:	mov    rcx,r8
+    d37d:	mov    r8,r12
+    d380:	mov    QWORD PTR [rbp-0x5e8],rax
+    d387:	call   6010 <f105_Borrow>
+    d38c:	movdqa xmm0,XMMWORD PTR [rbp-0x130]
+    d394:	sub    rsp,0x40
+    d398:	movabs rdi,0x100000b00000e
+    d3a2:	mov    QWORD PTR [rip+0x10077],rdi        # 1d420 <nx_caller>
+    d3a9:	lea    rdi,[rbp-0x270]
+    d3b0:	movups XMMWORD PTR [rsp],xmm0
+    d3b4:	movdqa xmm0,XMMWORD PTR [rbp-0x120]
+    d3bc:	movups XMMWORD PTR [rsp+0x10],xmm0
+    d3c1:	movdqa xmm0,XMMWORD PTR [rbp-0x110]
+    d3c9:	movups XMMWORD PTR [rsp+0x20],xmm0
+    d3ce:	movdqa xmm0,XMMWORD PTR [rbp-0x100]
+    d3d6:	movups XMMWORD PTR [rsp+0x30],xmm0
+    d3db:	call   c190 <f553_Value_MatrixView_Error>
+    d3e0:	mov    rcx,r14
+    d3e3:	mov    r8,r15
+    d3e6:	add    rsp,0x40
+    d3ea:	mov    r10,QWORD PTR [rbp-0x510]
+    d3f1:	lea    rdi,[rbp-0xf0]
+    d3f8:	mov    rsi,QWORD PTR [r10+0x8]
+    d3fc:	mov    rdx,QWORD PTR [r10+0x10]
+    d400:	call   6010 <f105_Borrow>
+    d405:	movdqa xmm0,XMMWORD PTR [rbp-0xf0]
+    d40d:	sub    rsp,0x40
+    d411:	movabs rdi,0x100000b000036
+    d41b:	mov    QWORD PTR [rip+0xfffe],rdi        # 1d420 <nx_caller>
+    d422:	lea    rdi,[rbp-0x230]
+    d429:	movups XMMWORD PTR [rsp],xmm0
+    d42d:	movdqa xmm0,XMMWORD PTR [rbp-0xe0]
+    d435:	movups XMMWORD PTR [rsp+0x10],xmm0
+    d43a:	movdqa xmm0,XMMWORD PTR [rbp-0xd0]
+    d442:	movups XMMWORD PTR [rsp+0x20],xmm0
+    d447:	movdqa xmm0,XMMWORD PTR [rbp-0xc0]
+    d44f:	movups XMMWORD PTR [rsp+0x30],xmm0
+    d454:	call   c190 <f553_Value_MatrixView_Error>
+    d459:	add    rsp,0x40
+    d45d:	call   5f60 <nx_alloc.constprop.0>
+    d462:	movdqa xmm0,XMMWORD PTR [rbp-0x270]
+    d46a:	mov    r10,QWORD PTR [rbp-0x510]
+    d471:	mov    rdi,rax
+    d474:	mov    QWORD PTR [rbp-0x5a8],rax
+    d47b:	mov    r8,QWORD PTR [rbp-0x5e0]
+    d482:	movups XMMWORD PTR [rax],xmm0
+    d485:	movdqa xmm0,XMMWORD PTR [rbp-0x260]
+    d48d:	mov    rcx,r8
+    d490:	mov    r8,r13
+    d493:	movups XMMWORD PTR [rax+0x10],xmm0
+    d497:	movdqa xmm0,XMMWORD PTR [rbp-0x250]
+    d49f:	movups XMMWORD PTR [rax+0x20],xmm0
+    d4a3:	movdqa xmm0,XMMWORD PTR [rbp-0x230]
+    d4ab:	mov    rax,QWORD PTR [rbp-0x240]
+    d4b2:	movups XMMWORD PTR [rdi+0x38],xmm0
+    d4b6:	movdqa xmm0,XMMWORD PTR [rbp-0x220]
+    d4be:	mov    QWORD PTR [rdi+0x30],rax
+    d4c2:	mov    rax,QWORD PTR [rbp-0x200]
+    d4c9:	movups XMMWORD PTR [rdi+0x48],xmm0
+    d4cd:	movdqa xmm0,XMMWORD PTR [rbp-0x210]
+    d4d5:	mov    QWORD PTR [rdi+0x68],rax
+    d4d9:	movups XMMWORD PTR [rdi+0x58],xmm0
+    d4dd:	mov    rsi,QWORD PTR [r10+0x10]
+    d4e1:	mov    rdx,QWORD PTR [r10+0x18]
+    d4e5:	lea    rdi,[rbp-0xb0]
+    d4ec:	call   6010 <f105_Borrow>
+    d4f1:	movdqa xmm0,XMMWORD PTR [rbp-0xb0]
+    d4f9:	sub    rsp,0x40
+    d4fd:	movabs rdi,0x100000b10000e
+    d507:	mov    QWORD PTR [rip+0xff12],rdi        # 1d420 <nx_caller>
+    d50e:	lea    rdi,[rbp-0x1f0]
+    d515:	movups XMMWORD PTR [rsp],xmm0
+    d519:	movdqa xmm0,XMMWORD PTR [rbp-0xa0]
+    d521:	movups XMMWORD PTR [rsp+0x10],xmm0
+    d526:	movdqa xmm0,XMMWORD PTR [rbp-0x90]
+    d52e:	movups XMMWORD PTR [rsp+0x20],xmm0
+    d533:	movdqa xmm0,XMMWORD PTR [rbp-0x80]
+    d538:	movups XMMWORD PTR [rsp+0x30],xmm0
+    d53d:	call   c190 <f553_Value_MatrixView_Error>
+    d542:	mov    r10,QWORD PTR [rbp-0x510]
+    d549:	mov    r8,QWORD PTR [rbp-0x5e8]
+    d550:	add    rsp,0x40
+    d554:	lea    rdi,[rbp-0x70]
+    d558:	mov    rsi,QWORD PTR [r10+0x10]
+    d55c:	mov    rdx,QWORD PTR [r10+0x18]
+    d560:	mov    rcx,r8
+    d563:	mov    r8,rbx
+    d566:	call   6010 <f105_Borrow>
+    d56b:	movdqa xmm0,XMMWORD PTR [rbp-0x70]
+    d570:	sub    rsp,0x40
+    d574:	movabs rax,0x100000b100036
+    d57e:	mov    QWORD PTR [rip+0xfe9b],rax        # 1d420 <nx_caller>
+    d585:	lea    rdi,[rbp-0x1b0]
+    d58c:	movups XMMWORD PTR [rsp],xmm0
+    d590:	movdqa xmm0,XMMWORD PTR [rbp-0x60]
+    d595:	movups XMMWORD PTR [rsp+0x10],xmm0
+    d59a:	movdqa xmm0,XMMWORD PTR [rbp-0x50]
+    d59f:	movups XMMWORD PTR [rsp+0x20],xmm0
+    d5a4:	movdqa xmm0,XMMWORD PTR [rbp-0x40]
+    d5a9:	movups XMMWORD PTR [rsp+0x30],xmm0
+    d5ae:	call   c190 <f553_Value_MatrixView_Error>
+    d5b3:	add    rsp,0x40
+    d5b7:	call   5f60 <nx_alloc.constprop.0>
+    d5bc:	movdqa xmm0,XMMWORD PTR [rbp-0x1f0]
+    d5c4:	test   r13,r13
+    d5c7:	mov    r10,QWORD PTR [rbp-0x510]
+    d5ce:	mov    rdi,rax
+    d5d1:	mov    QWORD PTR [rbp-0x5b0],rax
+    d5d8:	movups XMMWORD PTR [rax],xmm0
+    d5db:	movdqa xmm0,XMMWORD PTR [rbp-0x1e0]
+    d5e3:	movups XMMWORD PTR [rax+0x10],xmm0
+    d5e7:	movdqa xmm0,XMMWORD PTR [rbp-0x1d0]
+    d5ef:	movups XMMWORD PTR [rax+0x20],xmm0
+    d5f3:	movdqa xmm0,XMMWORD PTR [rbp-0x1b0]
+    d5fb:	mov    rax,QWORD PTR [rbp-0x1c0]
+    d602:	movups XMMWORD PTR [rdi+0x38],xmm0
+    d606:	movdqa xmm0,XMMWORD PTR [rbp-0x1a0]
+    d60e:	mov    QWORD PTR [rdi+0x30],rax
+    d612:	mov    rax,QWORD PTR [rbp-0x180]
+    d619:	movups XMMWORD PTR [rdi+0x48],xmm0
+    d61d:	movdqa xmm0,XMMWORD PTR [rbp-0x190]
+    d625:	mov    QWORD PTR [rdi+0x68],rax
+    d629:	movups XMMWORD PTR [rdi+0x58],xmm0
+    d62d:	js     eee5 <f72_Products.constprop.0.isra.0+0x1d15>
+    d633:	test   rbx,rbx
+    d636:	js     f059 <f72_Products.constprop.0.isra.0+0x1e89>
+    d63c:	mov    edi,0x20
+    d641:	mov    QWORD PTR [rbp-0x510],r10
+    d648:	call   5ef0 <nx_alloc>
+    d64d:	mov    rdi,QWORD PTR [rbp-0x5e0]
+    d654:	mov    r10,QWORD PTR [rbp-0x510]
+    d65b:	mov    QWORD PTR [rax+0x18],rbx
+    d65f:	mov    QWORD PTR [rax],rdi
+    d662:	mov    rdi,QWORD PTR [rbp-0x5e8]
+    d669:	mov    QWORD PTR [rax+0x8],r13
+    d66d:	mov    QWORD PTR [rax+0x10],rdi
+    d671:	mov    rsi,QWORD PTR [r10+0x8]
+    d675:	lea    rdi,[rbp-0x440]
+    d67c:	mov    QWORD PTR [rbp-0x600],rax
+    d683:	movabs rax,0x100000b30000d
+    d68d:	mov    QWORD PTR [rip+0xfd8c],rax        # 1d420 <nx_caller>
+    d694:	call   bb20 <f554_FillList_F64.constprop.0>
+    d699:	mov    r10,QWORD PTR [rbp-0x510]
+    d6a0:	mov    rax,QWORD PTR [rbp-0x440]
+    d6a7:	cmp    rbp,QWORD PTR [rip+0xfd82]        # 1d430 <nx_stack_limit>
+    d6ae:	mov    QWORD PTR [rbp-0x580],rax
+    d6b5:	mov    rbx,QWORD PTR [r10+0x18]
+    d6b9:	mov    rax,QWORD PTR [rbp-0x438]
+    d6c0:	mov    QWORD PTR [rbp-0x4f0],rbx
+    d6c7:	mov    QWORD PTR [rbp-0x570],rax
+    d6ce:	mov    rax,QWORD PTR [r10+0x8]
+    d6d2:	movq   xmm3,rax
+    d6d7:	mov    QWORD PTR [rbp-0x588],rax
+    d6de:	movhps xmm3,QWORD PTR [rbp-0x4f0]
+    d6e5:	movaps XMMWORD PTR [rbp-0x510],xmm3
+    d6ec:	jb     3335 <f72_Products.constprop.0.isra.0.cold>
+    d6f2:	or     rax,QWORD PTR [rbp-0x4f0]
+    d6f9:	jns    d876 <f72_Products.constprop.0.isra.0+0x6a6>
+    d6ff:	mov    BYTE PTR [rbp-0x298],0x0
+    d706:	mov    rsi,QWORD PTR [rbp-0x298]
+    d70d:	movdqu xmm0,XMMWORD PTR [rbp-0x298]
+    d715:	mov    BYTE PTR [rbp-0x170],0x1
+    d71c:	lea    rbx,[rbp-0x300]
+    d723:	movabs r12,0x100000b40000d
+    d72d:	movdqa xmm1,XMMWORD PTR [rbp-0x150]
+    d735:	mov    rax,QWORD PTR [rbp-0x158]
+    d73c:	mov    rdi,rbx
+    d73f:	mov    QWORD PTR [rip+0xfcda],r12        # 1d420 <nx_caller>
+    d746:	movups XMMWORD PTR [rbp-0x168],xmm0
+    d74d:	mov    QWORD PTR [rbp-0x168],rsi
+    d754:	movdqa xmm0,XMMWORD PTR [rbp-0x170]
+    d75c:	mov    QWORD PTR [rbp-0x2b8],rax
+    d763:	lea    rax,[rip+0xd1e6]        # 1a950 <nx_utf8_rows+0xbf0>
+    d76a:	movaps XMMWORD PTR [rbp-0x2d0],xmm0
+    d771:	movq   xmm0,rsi
+    d776:	lea    rsi,[rbp-0x168]
+    d77d:	movhps xmm0,QWORD PTR [rbp-0x160]
+    d784:	mov    BYTE PTR [rbp-0x2d0],0x1
+    d78b:	movups XMMWORD PTR [rbp-0x2c8],xmm0
+    d792:	movdqa xmm0,xmm1
+    d796:	movdqa xmm2,XMMWORD PTR [rbp-0x2d0]
+    d79e:	movaps XMMWORD PTR [rbp-0x2b0],xmm1
+    d7a5:	movdqa xmm1,XMMWORD PTR [rbp-0x2c0]
+    d7ad:	movaps XMMWORD PTR [rbp-0x280],xmm0
+    d7b4:	movaps XMMWORD PTR [rbp-0x150],xmm0
+    d7bb:	pxor   xmm0,xmm0
+    d7bf:	mov    QWORD PTR [rbp-0x360],rax
+    d7c6:	movaps XMMWORD PTR [rbp-0x2a0],xmm2
+    d7cd:	movaps XMMWORD PTR [rbp-0x290],xmm1
+    d7d4:	movaps XMMWORD PTR [rbp-0x170],xmm2
+    d7db:	movaps XMMWORD PTR [rbp-0x160],xmm1
+    d7e2:	movaps XMMWORD PTR [rbp-0x300],xmm0
+    d7e9:	mov    QWORD PTR [rbp-0x358],0x25
+    d7f4:	mov    QWORD PTR [rbp-0x350],0x0
+    d7ff:	call   bf80 <nx_fmt_70>
+    d804:	lea    rdi,[rbp-0x4e0]
+    d80b:	mov    rsi,rbx
+    d80e:	call   5550 <nx_sb_done>
+    d813:	movdqu xmm0,XMMWORD PTR [rbp-0x4e0]
+    d81b:	mov    rsi,rbx
+    d81e:	mov    rax,QWORD PTR [rbp-0x4d0]
+    d825:	movdqa xmm7,XMMWORD PTR [rbp-0x500]
+    d82d:	lea    rdi,[rbp-0x320]
+    d834:	mov    QWORD PTR [rbp-0x330],rax
+    d83b:	movaps XMMWORD PTR [rbp-0x340],xmm0
+    d842:	movaps XMMWORD PTR [rbp-0x300],xmm7
+    d849:	call   6cb0 <nx_str_concat.constprop.0>
+    d84e:	movdqa xmm0,XMMWORD PTR [rbp-0x320]
+    d856:	mov    rsi,rbx
+    d859:	mov    rdi,r12
+    d85c:	mov    rax,QWORD PTR [rbp-0x310]
+    d863:	movaps XMMWORD PTR [rbp-0x300],xmm0
+    d86a:	mov    QWORD PTR [rbp-0x2f0],rax
+    d871:	call   241b <nx_fail_str>
+    d876:	lea    rax,[rbp-0x2a0]
+    d87d:	mov    rsi,QWORD PTR [rbp-0x588]
+    d884:	mov    rdx,rbx
+    d887:	mov    rdi,rax
+    d88a:	mov    QWORD PTR [rbp-0x5d8],rax
+    d891:	call   5fb0 <f101_Size.part.0>
+    d896:	cmp    BYTE PTR [rbp-0x2a0],0x0
+    d89d:	mov    rsi,QWORD PTR [rbp-0x298]
+    d8a4:	jne    d70d <f72_Products.constprop.0.isra.0+0x53d>
+    d8aa:	lea    rdi,[rbp-0x400]
+    d8b1:	movabs rax,0x5000002700022
+    d8bb:	mov    QWORD PTR [rbp-0x500],r10
+    d8c2:	movabs rbx,0x100000b40000d
+    d8cc:	mov    QWORD PTR [rip+0xfb4d],rax        # 1d420 <nx_caller>
+    d8d3:	call   bb20 <f554_FillList_F64.constprop.0>
+    d8d8:	mov    rax,QWORD PTR [rbp-0x400]
+    d8df:	mov    edi,0x1
+    d8e4:	movdqu xmm0,XMMWORD PTR [rbp-0x3f8]
+    d8ec:	movdqa xmm4,XMMWORD PTR [rbp-0x510]
+    d8f4:	mov    QWORD PTR [rip+0xfb25],rbx        # 1d420 <nx_caller>
+    d8fb:	mov    QWORD PTR [rbp-0x590],rax
+    d902:	mov    QWORD PTR [rbp-0x2f0],rax
+    d909:	lea    rax,[rbp-0x170]
+    d910:	mov    rsi,rax
+    d913:	mov    QWORD PTR [rbp-0x510],rax
+    d91a:	movq   QWORD PTR [rbp-0x558],xmm0
+    d922:	movaps XMMWORD PTR [rbp-0x300],xmm4
+    d929:	movups XMMWORD PTR [rbp-0x2e8],xmm0
+    d930:	call   2080 <clock_gettime@plt>
+    d935:	mov    r10,QWORD PTR [rbp-0x500]
+    d93c:	imul   rax,QWORD PTR [rbp-0x170],0x3b9aca00
+    d947:	add    rax,QWORD PTR [rbp-0x168]
+    d94e:	mov    rbx,rax
+    d951:	mov    rax,QWORD PTR [r10+0x20]
+    d955:	mov    QWORD PTR [rbp-0x5b8],rax
+    d95c:	test   rax,rax
+    d95f:	jle    eedc <f72_Products.constprop.0.isra.0+0x1d0c>
+    d965:	mov    QWORD PTR [rbp-0x568],0x0
+    d970:	pxor   xmm5,xmm5
+    d974:	movabs r15,0xcccccccccccccccd
+    d97e:	mov    QWORD PTR [rbp-0x630],rbx
+    d985:	mov    QWORD PTR [rbp-0x598],r10
+    d98c:	movsd  QWORD PTR [rbp-0x5a0],xmm5
+    d994:	mov    rcx,QWORD PTR [rbp-0x568]
+    d99b:	mov    rax,QWORD PTR [rbp-0x598]
+    d9a2:	mov    rbx,QWORD PTR [rbp-0x5a8]
+    d9a9:	and    ecx,0x1
+    d9ac:	mov    rdx,QWORD PTR [rax]
+    d9af:	mov    rax,rcx
+    d9b2:	neg    rax
+    d9b5:	and    eax,0x38
+    d9b8:	lea    r14,[rbx+rax*1]
+    d9bc:	cmp    rdx,0x5
+    d9c0:	je     e41a <f72_Products.constprop.0.isra.0+0x124a>
+    d9c6:	mov    rbx,QWORD PTR [rbp-0x5b0]
+    d9cd:	lea    r12,[rbx+rax*1]
+    d9d1:	cmp    rdx,0x6
+    d9d5:	je     dfa5 <f72_Products.constprop.0.isra.0+0xdd5>
+    d9db:	cmp    rbp,QWORD PTR [rip+0xfa4e]        # 1d430 <nx_stack_limit>
+    d9e2:	jb     3361 <f72_Products.constprop.0.isra.0.cold+0x2c>
+    d9e8:	mov    rdi,QWORD PTR [r12]
+    d9ec:	mov    ebx,0x3
+    d9f1:	mov    eax,0x1
+    d9f6:	cmp    QWORD PTR [r14+0x8],rdi
+    d9fa:	je     e8b3 <f72_Products.constprop.0.isra.0+0x16e3>
+    da00:	mov    BYTE PTR [rbp-0x2c8],bl
+    da06:	mov    rbx,QWORD PTR [rbp-0x4e8]
+    da0d:	movabs rdi,0x100000c000019
+    da17:	movdqa xmm7,XMMWORD PTR [rbp-0x5d0]
+    da1f:	mov    BYTE PTR [rbp-0x2d0],al
+    da25:	mov    QWORD PTR [rbp-0x2c0],rbx
+    da2c:	mov    rbx,QWORD PTR [rbp-0x550]
+    da33:	movdqa xmm2,XMMWORD PTR [rbp-0x2d0]
+    da3b:	mov    QWORD PTR [rip+0xf9de],rdi        # 1d420 <nx_caller>
+    da42:	mov    QWORD PTR [rbp-0x2b8],rbx
+    da49:	movdqa xmm1,XMMWORD PTR [rbp-0x2c0]
+    da51:	movaps XMMWORD PTR [rbp-0x2a0],xmm2
+    da58:	mov    rbx,QWORD PTR [rbp-0x298]
+    da5f:	movq   QWORD PTR [rbp-0x538],xmm7
+    da67:	movaps XMMWORD PTR [rbp-0x2b0],xmm7
+    da6e:	movaps XMMWORD PTR [rbp-0x290],xmm1
+    da75:	movaps XMMWORD PTR [rbp-0x280],xmm7
+    da7c:	movaps XMMWORD PTR [rbp-0x170],xmm2
+    da83:	movaps XMMWORD PTR [rbp-0x160],xmm1
+    da8a:	movaps XMMWORD PTR [rbp-0x150],xmm7
+    da91:	test   al,al
+    da93:	jne    f42b <f72_Products.constprop.0.isra.0+0x225b>
+    da99:	mov    rax,QWORD PTR [rbp-0x598]
+    daa0:	cmp    rbp,QWORD PTR [rip+0xf989]        # 1d430 <nx_stack_limit>
+    daa7:	movzx  r9d,BYTE PTR [rax+0x28]
+    daac:	jb     f4f9 <f72_Products.constprop.0.isra.0+0x2329>
+    dab2:	test   rbx,rbx
+    dab5:	jle    e8aa <f72_Products.constprop.0.isra.0+0x16da>
+    dabb:	xor    r13d,r13d
+    dabe:	cmp    QWORD PTR [rbp-0x4e8],0x0
+    dac6:	pxor   xmm1,xmm1
+    daca:	jle    e8aa <f72_Products.constprop.0.isra.0+0x16da>
+    dad0:	mov    BYTE PTR [rbp-0x500],r9b
+    dad7:	mov    r14,r13
+    dada:	mov    QWORD PTR [rbp-0x560],rbx
+    dae1:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    daec:	nop    DWORD PTR [rax+0x0]
+    daf0:	mov    rax,QWORD PTR [rip+0xf939]        # 1d430 <nx_stack_limit>
+    daf7:	cmp    rbp,rax
+    dafa:	jb     337c <f72_Products.constprop.0.isra.0.cold+0x47>
+    db00:	mov    rsi,QWORD PTR [rbp-0x4e8]
+    db07:	xor    r12d,r12d
+    db0a:	imul   rsi,r14
+    db0e:	seto   r12b
+    db12:	jo     3392 <f72_Products.constprop.0.isra.0.cold+0x5d>
+    db18:	mov    rdi,QWORD PTR [rbp-0x538]
+    db1f:	cmp    rsi,rdi
+    db22:	jae    f52b <f72_Products.constprop.0.isra.0+0x235b>
+    db28:	mov    rbx,QWORD PTR [rbp-0x550]
+    db2f:	mov    QWORD PTR [rbp-0x540],rsi
+    db36:	lea    r13,[rbp-0x158]
+    db3d:	mov    QWORD PTR [rbp-0x548],r14
+    db44:	lea    r8,[rbx+rsi*8]
+    db48:	mov    r14,r8
+    db4b:	movabs rbx,0x1000005700028
+    db55:	movsd  xmm0,QWORD PTR [r14+r12*8]
+    db5b:	mov    QWORD PTR [rip+0xf8be],rbx        # 1d420 <nx_caller>
+    db62:	cmp    rbp,rax
+    db65:	jb     34f1 <f72_Products.constprop.0.isra.0.cold+0x1bc>
+    db6b:	cmp    BYTE PTR [rbp-0x500],0x0
+    db72:	je     dd13 <f72_Products.constprop.0.isra.0+0xb43>
+    db78:	movabs rax,0x100000460000f
+    db82:	movq   rsi,xmm0
+    db87:	mov    rcx,r13
+    db8a:	mov    QWORD PTR [rip+0xf88f],rax        # 1d420 <nx_caller>
+    db91:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    db9c:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    dba7:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    dbb2:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    dbbd:	nop    DWORD PTR [rax]
+    dbc0:	mov    rax,rsi
+    dbc3:	sub    rcx,0x1
+    dbc7:	mul    r15
+    dbca:	mov    rax,rsi
+    dbcd:	shr    rdx,0x3
+    dbd1:	lea    rdi,[rdx+rdx*4]
+    dbd5:	add    rdi,rdi
+    dbd8:	sub    rax,rdi
+    dbdb:	add    eax,0x30
+    dbde:	mov    BYTE PTR [rcx],al
+    dbe0:	mov    rax,rsi
+    dbe3:	mov    rsi,rdx
+    dbe6:	cmp    rax,0x9
+    dbea:	ja     dbc0 <f72_Products.constprop.0.isra.0+0x9f0>
+    dbec:	mov    rbx,r13
+    dbef:	mov    rax,QWORD PTR [rbp-0x510]
+    dbf6:	mov    r9,QWORD PTR [rip+0xf85b]        # 1d458 <nx_olen>
+    dbfd:	sub    rbx,rcx
+    dc00:	movsxd rbx,ebx
+    dc03:	sub    rax,rbx
+    dc06:	lea    r11,[rax+0x18]
+    dc0a:	mov    eax,0x10000
+    dc0f:	sub    rax,r9
+    dc12:	cmp    rax,rbx
+    dc15:	jae    dea0 <f72_Products.constprop.0.isra.0+0xcd0>
+    dc1b:	mov    QWORD PTR [rip+0xf832],0x0        # 1d458 <nx_olen>
+    dc26:	lea    r10,[rip+0xf833]        # 1d460 <nx_obuf>
+    dc2d:	test   r9,r9
+    dc30:	jne    def4 <f72_Products.constprop.0.isra.0+0xd24>
+    dc36:	cmp    rbx,0xffff
+    dc3d:	ja     df54 <f72_Products.constprop.0.isra.0+0xd84>
+    dc43:	mov    r9,QWORD PTR [rip+0xf80e]        # 1d458 <nx_olen>
+    dc4a:	lea    rdi,[r10+r9*1]
+    dc4e:	mov    rdx,rbx
+    dc51:	mov    rsi,r11
+    dc54:	mov    QWORD PTR [rbp-0x520],r9
+    dc5b:	mov    QWORD PTR [rbp-0x518],r10
+    dc62:	movsd  QWORD PTR [rbp-0x578],xmm0
+    dc6a:	movsd  QWORD PTR [rbp-0x530],xmm1
+    dc72:	call   2130 <memcpy@plt>
+    dc77:	movsd  xmm0,QWORD PTR [rbp-0x578]
+    dc7f:	movsd  xmm1,QWORD PTR [rbp-0x530]
+    dc87:	mov    r9,QWORD PTR [rbp-0x520]
+    dc8e:	mov    r10,QWORD PTR [rbp-0x518]
+    dc95:	add    rbx,r9
+    dc98:	cmp    rbx,0x10000
+    dc9f:	jne    dcfa <f72_Products.constprop.0.isra.0+0xb2a>
+    dca1:	mov    rcx,QWORD PTR [rip+0xf718]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    dca8:	mov    rdi,r10
+    dcab:	mov    edx,0x10000
+    dcb0:	mov    esi,0x1
+    dcb5:	mov    QWORD PTR [rbp-0x518],r10
+    dcbc:	movsd  QWORD PTR [rbp-0x530],xmm0
+    dcc4:	movsd  QWORD PTR [rbp-0x520],xmm1
+    dccc:	mov    QWORD PTR [rip+0xf781],0x0        # 1d458 <nx_olen>
+    dcd7:	call   21e0 <fwrite@plt>
+    dcdc:	mov    rbx,QWORD PTR [rip+0xf775]        # 1d458 <nx_olen>
+    dce3:	movsd  xmm0,QWORD PTR [rbp-0x530]
+    dceb:	movsd  xmm1,QWORD PTR [rbp-0x520]
+    dcf3:	mov    r10,QWORD PTR [rbp-0x518]
+    dcfa:	lea    rdx,[rbx+0x1]
+    dcfe:	cmp    BYTE PTR [rip+0xf74b],0x0        # 1d450 <nx_tty>
+    dd05:	mov    BYTE PTR [r10+rbx*1],0xa
+    dd0a:	mov    QWORD PTR [rip+0xf747],rdx        # 1d458 <nx_olen>
+    dd11:	jne    dd60 <f72_Products.constprop.0.isra.0+0xb90>
+    dd13:	mov    rax,QWORD PTR [rbp-0x4e8]
+    dd1a:	add    r12,0x1
+    dd1e:	addsd  xmm1,xmm0
+    dd22:	cmp    r12,rax
+    dd25:	je     dda8 <f72_Products.constprop.0.isra.0+0xbd8>
+    dd2b:	mov    rax,QWORD PTR [rip+0xf6fe]        # 1d430 <nx_stack_limit>
+    dd32:	cmp    rbp,rax
+    dd35:	jb     337c <f72_Products.constprop.0.isra.0.cold+0x47>
+    dd3b:	mov    rdi,QWORD PTR [rbp-0x540]
+    dd42:	mov    rbx,QWORD PTR [rbp-0x538]
+    dd49:	lea    rdx,[rdi+r12*1]
+    dd4d:	cmp    rdx,rbx
+    dd50:	jb     db4b <f72_Products.constprop.0.isra.0+0x97b>
+    dd56:	mov    rsi,rdi
+    dd59:	jmp    3507 <f72_Products.constprop.0.isra.0.cold+0x1d2>
+    dd5e:	xchg   ax,ax
+    dd60:	mov    rdi,QWORD PTR [rip+0xf659]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    dd67:	test   rdx,rdx
+    dd6a:	jne    deb8 <f72_Products.constprop.0.isra.0+0xce8>
+    dd70:	movsd  QWORD PTR [rbp-0x520],xmm0
+    dd78:	movsd  QWORD PTR [rbp-0x518],xmm1
+    dd80:	mov    QWORD PTR [rip+0xf6cd],0x0        # 1d458 <nx_olen>
+    dd8b:	call   2150 <fflush@plt>
+    dd90:	movsd  xmm0,QWORD PTR [rbp-0x520]
+    dd98:	movsd  xmm1,QWORD PTR [rbp-0x518]
+    dda0:	jmp    dd13 <f72_Products.constprop.0.isra.0+0xb43>
+    dda5:	nop    DWORD PTR [rax]
+    dda8:	mov    r14,QWORD PTR [rbp-0x548]
+    ddaf:	mov    rax,QWORD PTR [rbp-0x560]
+    ddb6:	add    r14,0x1
+    ddba:	cmp    r14,rax
+    ddbd:	jne    daf0 <f72_Products.constprop.0.isra.0+0x920>
+    ddc3:	addsd  xmm1,QWORD PTR [rbp-0x5a0]
+    ddcb:	mov    rdi,QWORD PTR [rbp-0x550]
+    ddd2:	movsd  QWORD PTR [rbp-0x5a0],xmm1
+    ddda:	call   5500 <nx_free>
+    dddf:	add    QWORD PTR [rbp-0x568],0x1
+    dde7:	mov    rax,QWORD PTR [rbp-0x568]
+    ddee:	cmp    QWORD PTR [rbp-0x5b8],rax
+    ddf5:	jne    d994 <f72_Products.constprop.0.isra.0+0x7c4>
+    ddfb:	mov    rbx,QWORD PTR [rbp-0x630]
+    de02:	movsd  xmm5,QWORD PTR [rbp-0x5a0]
+    de0a:	mov    r10,QWORD PTR [rbp-0x598]
+    de11:	movzx  esi,BYTE PTR [r10+0x28]
+    de16:	movapd xmm0,xmm5
+    de1a:	mov    rdi,rbx
+    de1d:	call   7f20 <f69_Report.isra.0>
+    de22:	mov    rdi,QWORD PTR [rbp-0x590]
+    de29:	call   5500 <nx_free>
+    de2e:	mov    rdi,QWORD PTR [rbp-0x580]
+    de35:	call   5500 <nx_free>
+    de3a:	mov    rdi,QWORD PTR [rbp-0x600]
+    de41:	call   5500 <nx_free>
+    de46:	mov    rdi,QWORD PTR [rbp-0x5b0]
+    de4d:	call   5500 <nx_free>
+    de52:	mov    rdi,QWORD PTR [rbp-0x5a8]
+    de59:	call   5500 <nx_free>
+    de5e:	mov    rdi,QWORD PTR [rbp-0x5e8]
+    de65:	call   5500 <nx_free>
+    de6a:	mov    rdi,QWORD PTR [rbp-0x608]
+    de71:	call   5500 <nx_free>
+    de76:	mov    rdi,QWORD PTR [rbp-0x5e0]
+    de7d:	call   5500 <nx_free>
+    de82:	mov    rdi,QWORD PTR [rbp-0x5f8]
+    de89:	call   5500 <nx_free>
+    de8e:	lea    rsp,[rbp-0x28]
+    de92:	pop    rbx
+    de93:	pop    r12
+    de95:	pop    r13
+    de97:	pop    r14
+    de99:	pop    r15
+    de9b:	pop    rbp
+    de9c:	ret
+    de9d:	nop    DWORD PTR [rax]
+    dea0:	lea    r10,[rip+0xf5b9]        # 1d460 <nx_obuf>
+    dea7:	test   rbx,rbx
+    deaa:	je     dc95 <f72_Products.constprop.0.isra.0+0xac5>
+    deb0:	jmp    dc4a <f72_Products.constprop.0.isra.0+0xa7a>
+    deb5:	nop    DWORD PTR [rax]
+    deb8:	mov    rcx,rdi
+    debb:	mov    esi,0x1
+    dec0:	mov    rdi,r10
+    dec3:	movsd  QWORD PTR [rbp-0x520],xmm0
+    decb:	movsd  QWORD PTR [rbp-0x518],xmm1
+    ded3:	call   21e0 <fwrite@plt>
+    ded8:	mov    rdi,QWORD PTR [rip+0xf4e1]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    dedf:	movsd  xmm0,QWORD PTR [rbp-0x520]
+    dee7:	movsd  xmm1,QWORD PTR [rbp-0x518]
+    deef:	jmp    dd70 <f72_Products.constprop.0.isra.0+0xba0>
+    def4:	mov    rcx,QWORD PTR [rip+0xf4c5]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    defb:	mov    rdi,r10
+    defe:	mov    rdx,r9
+    df01:	mov    esi,0x1
+    df06:	mov    QWORD PTR [rbp-0x578],r11
+    df0d:	mov    QWORD PTR [rbp-0x518],r10
+    df14:	movsd  QWORD PTR [rbp-0x530],xmm0
+    df1c:	movsd  QWORD PTR [rbp-0x520],xmm1
+    df24:	call   21e0 <fwrite@plt>
+    df29:	mov    r11,QWORD PTR [rbp-0x578]
+    df30:	movsd  xmm0,QWORD PTR [rbp-0x530]
+    df38:	movsd  xmm1,QWORD PTR [rbp-0x520]
+    df40:	mov    r10,QWORD PTR [rbp-0x518]
+    df47:	cmp    rbx,0xffff
+    df4e:	jbe    dc43 <f72_Products.constprop.0.isra.0+0xa73>
+    df54:	mov    rcx,QWORD PTR [rip+0xf465]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    df5b:	mov    rdx,rbx
+    df5e:	mov    esi,0x1
+    df63:	mov    rdi,r11
+    df66:	mov    QWORD PTR [rbp-0x530],r10
+    df6d:	movsd  QWORD PTR [rbp-0x520],xmm0
+    df75:	movsd  QWORD PTR [rbp-0x518],xmm1
+    df7d:	call   21e0 <fwrite@plt>
+    df82:	mov    rbx,QWORD PTR [rip+0xf4cf]        # 1d458 <nx_olen>
+    df89:	movsd  xmm1,QWORD PTR [rbp-0x518]
+    df91:	movsd  xmm0,QWORD PTR [rbp-0x520]
+    df99:	mov    r10,QWORD PTR [rbp-0x530]
+    dfa0:	jmp    dc98 <f72_Products.constprop.0.isra.0+0xac8>
+    dfa5:	mov    rdx,r12
+    dfa8:	lea    rdi,[rbp-0x420]
+    dfaf:	lea    rcx,[rbp-0x300]
+    dfb6:	mov    rsi,r14
+    dfb9:	call   79e0 <f112_Gemm.constprop.0>
+    dfbe:	movdqa xmm3,XMMWORD PTR [rbp-0x420]
+    dfc6:	mov    rdx,QWORD PTR [rbp-0x410]
+    dfcd:	movabs r12,0x100000bd0000d
+    dfd7:	movzx  eax,BYTE PTR [rbp-0x420]
+    dfde:	mov    QWORD PTR [rip+0xf43b],r12        # 1d420 <nx_caller>
+    dfe5:	mov    QWORD PTR [rbp-0x370],rdx
+    dfec:	mov    QWORD PTR [rbp-0x350],rdx
+    dff3:	movaps XMMWORD PTR [rbp-0x380],xmm3
+    dffa:	movaps XMMWORD PTR [rbp-0x360],xmm3
+    e001:	test   al,al
+    e003:	jne    f2ff <f72_Products.constprop.0.isra.0+0x212f>
+    e009:	mov    rax,QWORD PTR [rbp-0x598]
+    e010:	cmp    rbp,QWORD PTR [rip+0xf419]        # 1d430 <nx_stack_limit>
+    e017:	movzx  eax,BYTE PTR [rax+0x28]
+    e01b:	mov    BYTE PTR [rbp-0x500],al
+    e021:	jb     f51c <f72_Products.constprop.0.isra.0+0x234c>
+    e027:	cmp    QWORD PTR [rbp-0x588],0x0
+    e02f:	jle    e934 <f72_Products.constprop.0.isra.0+0x1764>
+    e035:	xor    r13d,r13d
+    e038:	cmp    QWORD PTR [rbp-0x4f0],0x0
+    e040:	pxor   xmm1,xmm1
+    e044:	mov    r14,r13
+    e047:	jle    e934 <f72_Products.constprop.0.isra.0+0x1764>
+    e04d:	nop    DWORD PTR [rax]
+    e050:	mov    rax,QWORD PTR [rip+0xf3d9]        # 1d430 <nx_stack_limit>
+    e057:	cmp    rbp,rax
+    e05a:	jb     337c <f72_Products.constprop.0.isra.0.cold+0x47>
+    e060:	mov    rsi,QWORD PTR [rbp-0x4f0]
+    e067:	xor    r12d,r12d
+    e06a:	imul   rsi,r14
+    e06e:	seto   r12b
+    e072:	jo     3392 <f72_Products.constprop.0.isra.0.cold+0x5d>
+    e078:	mov    rbx,QWORD PTR [rbp-0x558]
+    e07f:	cmp    rsi,rbx
+    e082:	jae    f521 <f72_Products.constprop.0.isra.0+0x2351>
+    e088:	mov    rdi,QWORD PTR [rbp-0x590]
+    e08f:	mov    QWORD PTR [rbp-0x538],rsi
+    e096:	lea    r13,[rbp-0x158]
+    e09d:	mov    QWORD PTR [rbp-0x540],r14
+    e0a4:	lea    r8,[rdi+rsi*8]
+    e0a8:	mov    r14,r8
+    e0ab:	movabs rdi,0x1000005700028
+    e0b5:	movsd  xmm0,QWORD PTR [r14+r12*8]
+    e0bb:	mov    QWORD PTR [rip+0xf35e],rdi        # 1d420 <nx_caller>
+    e0c2:	cmp    rbp,rax
+    e0c5:	jb     34f1 <f72_Products.constprop.0.isra.0.cold+0x1bc>
+    e0cb:	cmp    BYTE PTR [rbp-0x500],0x0
+    e0d2:	je     e253 <f72_Products.constprop.0.isra.0+0x1083>
+    e0d8:	movabs rax,0x100000460000f
+    e0e2:	movq   rcx,xmm0
+    e0e7:	mov    rdi,r13
+    e0ea:	mov    QWORD PTR [rip+0xf32f],rax        # 1d420 <nx_caller>
+    e0f1:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    e0fc:	nop    DWORD PTR [rax+0x0]
+    e100:	mov    rax,rcx
+    e103:	sub    rdi,0x1
+    e107:	mul    r15
+    e10a:	mov    rax,rcx
+    e10d:	shr    rdx,0x3
+    e111:	lea    rsi,[rdx+rdx*4]
+    e115:	add    rsi,rsi
+    e118:	sub    rax,rsi
+    e11b:	add    eax,0x30
+    e11e:	mov    BYTE PTR [rdi],al
+    e120:	mov    rax,rcx
+    e123:	mov    rcx,rdx
+    e126:	cmp    rax,0x9
+    e12a:	ja     e100 <f72_Products.constprop.0.isra.0+0xf30>
+    e12c:	mov    rbx,r13
+    e12f:	mov    rax,QWORD PTR [rbp-0x510]
+    e136:	mov    r9,QWORD PTR [rip+0xf31b]        # 1d458 <nx_olen>
+    e13d:	sub    rbx,rdi
+    e140:	movsxd rbx,ebx
+    e143:	sub    rax,rbx
+    e146:	lea    r11,[rax+0x18]
+    e14a:	mov    eax,0x10000
+    e14f:	sub    rax,r9
+    e152:	cmp    rax,rbx
+    e155:	jae    e318 <f72_Products.constprop.0.isra.0+0x1148>
+    e15b:	mov    QWORD PTR [rip+0xf2f2],0x0        # 1d458 <nx_olen>
+    e166:	lea    r10,[rip+0xf2f3]        # 1d460 <nx_obuf>
+    e16d:	test   r9,r9
+    e170:	jne    e369 <f72_Products.constprop.0.isra.0+0x1199>
+    e176:	cmp    rbx,0xffff
+    e17d:	ja     e3c9 <f72_Products.constprop.0.isra.0+0x11f9>
+    e183:	mov    r9,QWORD PTR [rip+0xf2ce]        # 1d458 <nx_olen>
+    e18a:	lea    rdi,[r10+r9*1]
+    e18e:	mov    rdx,rbx
+    e191:	mov    rsi,r11
+    e194:	mov    QWORD PTR [rbp-0x520],r9
+    e19b:	mov    QWORD PTR [rbp-0x518],r10
+    e1a2:	movsd  QWORD PTR [rbp-0x548],xmm0
+    e1aa:	movsd  QWORD PTR [rbp-0x530],xmm1
+    e1b2:	call   2130 <memcpy@plt>
+    e1b7:	movsd  xmm0,QWORD PTR [rbp-0x548]
+    e1bf:	movsd  xmm1,QWORD PTR [rbp-0x530]
+    e1c7:	mov    r9,QWORD PTR [rbp-0x520]
+    e1ce:	mov    r10,QWORD PTR [rbp-0x518]
+    e1d5:	add    rbx,r9
+    e1d8:	cmp    rbx,0x10000
+    e1df:	jne    e23a <f72_Products.constprop.0.isra.0+0x106a>
+    e1e1:	mov    rcx,QWORD PTR [rip+0xf1d8]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    e1e8:	mov    rdi,r10
+    e1eb:	mov    edx,0x10000
+    e1f0:	mov    esi,0x1
+    e1f5:	mov    QWORD PTR [rbp-0x518],r10
+    e1fc:	movsd  QWORD PTR [rbp-0x530],xmm0
+    e204:	movsd  QWORD PTR [rbp-0x520],xmm1
+    e20c:	mov    QWORD PTR [rip+0xf241],0x0        # 1d458 <nx_olen>
+    e217:	call   21e0 <fwrite@plt>
+    e21c:	mov    rbx,QWORD PTR [rip+0xf235]        # 1d458 <nx_olen>
+    e223:	movsd  xmm0,QWORD PTR [rbp-0x530]
+    e22b:	movsd  xmm1,QWORD PTR [rbp-0x520]
+    e233:	mov    r10,QWORD PTR [rbp-0x518]
+    e23a:	lea    rdx,[rbx+0x1]
+    e23e:	cmp    BYTE PTR [rip+0xf20b],0x0        # 1d450 <nx_tty>
+    e245:	mov    BYTE PTR [r10+rbx*1],0xa
+    e24a:	mov    QWORD PTR [rip+0xf207],rdx        # 1d458 <nx_olen>
+    e251:	jne    e2a0 <f72_Products.constprop.0.isra.0+0x10d0>
+    e253:	addsd  xmm1,xmm0
+    e257:	add    r12,0x1
+    e25b:	cmp    QWORD PTR [rbp-0x4f0],r12
+    e262:	je     e2e8 <f72_Products.constprop.0.isra.0+0x1118>
+    e268:	mov    rax,QWORD PTR [rip+0xf1c1]        # 1d430 <nx_stack_limit>
+    e26f:	cmp    rbp,rax
+    e272:	jb     337c <f72_Products.constprop.0.isra.0.cold+0x47>
+    e278:	mov    rdi,QWORD PTR [rbp-0x538]
+    e27f:	lea    rdx,[r12+rdi*1]
+    e283:	mov    rdi,QWORD PTR [rbp-0x558]
+    e28a:	cmp    rdx,rdi
+    e28d:	jb     e0ab <f72_Products.constprop.0.isra.0+0xedb>
+    e293:	mov    rsi,QWORD PTR [rbp-0x538]
+    e29a:	jmp    3522 <f72_Products.constprop.0.isra.0.cold+0x1ed>
+    e29f:	nop
+    e2a0:	mov    rdi,QWORD PTR [rip+0xf119]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    e2a7:	test   rdx,rdx
+    e2aa:	jne    e32d <f72_Products.constprop.0.isra.0+0x115d>
+    e2b0:	movsd  QWORD PTR [rbp-0x520],xmm0
+    e2b8:	movsd  QWORD PTR [rbp-0x518],xmm1
+    e2c0:	mov    QWORD PTR [rip+0xf18d],0x0        # 1d458 <nx_olen>
+    e2cb:	call   2150 <fflush@plt>
+    e2d0:	movsd  xmm0,QWORD PTR [rbp-0x520]
+    e2d8:	movsd  xmm1,QWORD PTR [rbp-0x518]
+    e2e0:	jmp    e253 <f72_Products.constprop.0.isra.0+0x1083>
+    e2e5:	nop    DWORD PTR [rax]
+    e2e8:	mov    r14,QWORD PTR [rbp-0x540]
+    e2ef:	add    r14,0x1
+    e2f3:	cmp    QWORD PTR [rbp-0x588],r14
+    e2fa:	jne    e050 <f72_Products.constprop.0.isra.0+0xe80>
+    e300:	addsd  xmm1,QWORD PTR [rbp-0x5a0]
+    e308:	movsd  QWORD PTR [rbp-0x5a0],xmm1
+    e310:	jmp    dddf <f72_Products.constprop.0.isra.0+0xc0f>
+    e315:	nop    DWORD PTR [rax]
+    e318:	lea    r10,[rip+0xf141]        # 1d460 <nx_obuf>
+    e31f:	test   rbx,rbx
+    e322:	je     e1d5 <f72_Products.constprop.0.isra.0+0x1005>
+    e328:	jmp    e18a <f72_Products.constprop.0.isra.0+0xfba>
+    e32d:	mov    rcx,rdi
+    e330:	mov    esi,0x1
+    e335:	mov    rdi,r10
+    e338:	movsd  QWORD PTR [rbp-0x520],xmm0
+    e340:	movsd  QWORD PTR [rbp-0x518],xmm1
+    e348:	call   21e0 <fwrite@plt>
+    e34d:	mov    rdi,QWORD PTR [rip+0xf06c]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    e354:	movsd  xmm0,QWORD PTR [rbp-0x520]
+    e35c:	movsd  xmm1,QWORD PTR [rbp-0x518]
+    e364:	jmp    e2b0 <f72_Products.constprop.0.isra.0+0x10e0>
+    e369:	mov    rcx,QWORD PTR [rip+0xf050]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    e370:	mov    rdi,r10
+    e373:	mov    rdx,r9
+    e376:	mov    esi,0x1
+    e37b:	mov    QWORD PTR [rbp-0x548],r11
+    e382:	mov    QWORD PTR [rbp-0x518],r10
+    e389:	movsd  QWORD PTR [rbp-0x530],xmm0
+    e391:	movsd  QWORD PTR [rbp-0x520],xmm1
+    e399:	call   21e0 <fwrite@plt>
+    e39e:	mov    r11,QWORD PTR [rbp-0x548]
+    e3a5:	movsd  xmm0,QWORD PTR [rbp-0x530]
+    e3ad:	movsd  xmm1,QWORD PTR [rbp-0x520]
+    e3b5:	mov    r10,QWORD PTR [rbp-0x518]
+    e3bc:	cmp    rbx,0xffff
+    e3c3:	jbe    e183 <f72_Products.constprop.0.isra.0+0xfb3>
+    e3c9:	mov    rcx,QWORD PTR [rip+0xeff0]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    e3d0:	mov    rdx,rbx
+    e3d3:	mov    esi,0x1
+    e3d8:	mov    rdi,r11
+    e3db:	mov    QWORD PTR [rbp-0x530],r10
+    e3e2:	movsd  QWORD PTR [rbp-0x520],xmm0
+    e3ea:	movsd  QWORD PTR [rbp-0x518],xmm1
+    e3f2:	call   21e0 <fwrite@plt>
+    e3f7:	mov    rbx,QWORD PTR [rip+0xf05a]        # 1d458 <nx_olen>
+    e3fe:	movsd  xmm1,QWORD PTR [rbp-0x518]
+    e406:	movsd  xmm0,QWORD PTR [rbp-0x520]
+    e40e:	mov    r10,QWORD PTR [rbp-0x530]
+    e415:	jmp    e1d8 <f72_Products.constprop.0.isra.0+0x1008>
+    e41a:	mov    rbx,QWORD PTR [rbp-0x600]
+    e421:	mov    rax,rcx
+    e424:	shl    rax,0x4
+    e428:	add    rax,rbx
+    e42b:	mov    rbx,QWORD PTR [rax+0x8]
+    e42f:	cmp    rbx,QWORD PTR [r14+0x8]
+    e433:	jne    e79b <f72_Products.constprop.0.isra.0+0x15cb>
+    e439:	mov    rsi,QWORD PTR [r14]
+    e43c:	cmp    QWORD PTR [rbp-0x570],rsi
+    e443:	jne    e79b <f72_Products.constprop.0.isra.0+0x15cb>
+    e449:	cmp    QWORD PTR [r14+0x30],0x1
+    e44e:	mov    r12,QWORD PTR [rax]
+    e451:	je     e94d <f72_Products.constprop.0.isra.0+0x177d>
+    e457:	xor    r11d,r11d
+    e45a:	cmp    rsi,r11
+    e45d:	jle    e535 <f72_Products.constprop.0.isra.0+0x1365>
+    e463:	mov    r10,QWORD PTR [rbp-0x580]
+    e46a:	mov    r13,QWORD PTR [rbp-0x570]
+    e471:	mov    r8,r11
+    e474:	imul   r8,QWORD PTR [r14+0x28]
+    e479:	jo     f3d3 <f72_Products.constprop.0.isra.0+0x2203>
+    e47f:	xor    eax,eax
+    e481:	add    r8,QWORD PTR [r14+0x20]
+    e485:	seto   al
+    e488:	jo     f503 <f72_Products.constprop.0.isra.0+0x2333>
+    e48e:	mov    r9,QWORD PTR [r14+0x8]
+    e492:	test   r9,r9
+    e495:	jle    e789 <f72_Products.constprop.0.isra.0+0x15b9>
+    e49b:	mov    rdx,QWORD PTR [r14+0x30]
+    e49f:	cmp    r9,0x3
+    e4a3:	jbe    e792 <f72_Products.constprop.0.isra.0+0x15c2>
+    e4a9:	test   rbx,rbx
+    e4ac:	je     e792 <f72_Products.constprop.0.isra.0+0x15c2>
+    e4b2:	lea    rcx,[r9-0x1]
+    e4b6:	pxor   xmm1,xmm1
+    e4ba:	cmp    rcx,rbx
+    e4bd:	jb     e6fc <f72_Products.constprop.0.isra.0+0x152c>
+    e4c3:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    e4ce:	xchg   ax,ax
+    e4d0:	mov    rcx,rax
+    e4d3:	imul   rcx,rdx
+    e4d7:	jo     33ea <f72_Products.constprop.0.isra.0.cold+0xb5>
+    e4dd:	lea    rdi,[r8+rcx*1]
+    e4e1:	test   r8,rcx
+    e4e4:	js     3400 <f72_Products.constprop.0.isra.0.cold+0xcb>
+    e4ea:	cmp    rdi,QWORD PTR [r14+0x18]
+    e4ee:	jae    3400 <f72_Products.constprop.0.isra.0.cold+0xcb>
+    e4f4:	mov    rcx,QWORD PTR [r14+0x10]
+    e4f8:	movsd  xmm0,QWORD PTR [rcx+rdi*8]
+    e4fd:	cmp    rbx,rax
+    e500:	je     341b <f72_Products.constprop.0.isra.0.cold+0xe6>
+    e506:	mulsd  xmm0,QWORD PTR [r12+rax*8]
+    e50c:	add    rax,0x1
+    e510:	addsd  xmm1,xmm0
+    e514:	cmp    r9,rax
+    e517:	jne    e4d0 <f72_Products.constprop.0.isra.0+0x1300>
+    e519:	cmp    r11,r13
+    e51c:	jae    f508 <f72_Products.constprop.0.isra.0+0x2338>
+    e522:	movsd  QWORD PTR [r10+r11*8],xmm1
+    e528:	add    r11,0x1
+    e52c:	cmp    r11,rsi
+    e52f:	jne    e471 <f72_Products.constprop.0.isra.0+0x12a1>
+    e535:	movabs rax,0x100000ba0000d
+    e53f:	mov    QWORD PTR [rip+0xeeda],rax        # 1d420 <nx_caller>
+    e546:	mov    rax,QWORD PTR [rbp-0x598]
+    e54d:	movzx  r14d,BYTE PTR [rax+0x28]
+    e552:	mov    rax,QWORD PTR [rip+0xeed7]        # 1d430 <nx_stack_limit>
+    e559:	cmp    rbp,rax
+    e55c:	jb     f517 <f72_Products.constprop.0.isra.0+0x2347>
+    e562:	cmp    QWORD PTR [rbp-0x570],0x0
+    e56a:	jle    e934 <f72_Products.constprop.0.isra.0+0x1764>
+    e570:	lea    rbx,[rbp-0x158]
+    e577:	xor    r13d,r13d
+    e57a:	pxor   xmm1,xmm1
+    e57e:	mov    rdi,rbx
+    e581:	lea    r12,[rip+0xeed8]        # 1d460 <nx_obuf>
+    e588:	mov    rbx,r13
+    e58b:	mov    r13,rdi
+    e58e:	xchg   ax,ax
+    e590:	mov    rdi,QWORD PTR [rbp-0x580]
+    e597:	movsd  xmm0,QWORD PTR [rdi+rbx*8]
+    e59c:	cmp    rbp,rax
+    e59f:	jb     3377 <f72_Products.constprop.0.isra.0.cold+0x42>
+    e5a5:	test   r14b,r14b
+    e5a8:	je     e6db <f72_Products.constprop.0.isra.0+0x150b>
+    e5ae:	movabs rax,0x100000460000f
+    e5b8:	movq   rcx,xmm0
+    e5bd:	mov    rdi,r13
+    e5c0:	mov    QWORD PTR [rip+0xee59],rax        # 1d420 <nx_caller>
+    e5c7:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    e5d2:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    e5dd:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    e5e8:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    e5f3:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    e5fe:	xchg   ax,ax
+    e600:	mov    rax,rcx
+    e603:	sub    rdi,0x1
+    e607:	mul    r15
+    e60a:	mov    rax,rcx
+    e60d:	shr    rdx,0x3
+    e611:	lea    rsi,[rdx+rdx*4]
+    e615:	add    rsi,rsi
+    e618:	sub    rax,rsi
+    e61b:	add    eax,0x30
+    e61e:	mov    BYTE PTR [rdi],al
+    e620:	mov    rax,rcx
+    e623:	mov    rcx,rdx
+    e626:	cmp    rax,0x9
+    e62a:	ja     e600 <f72_Products.constprop.0.isra.0+0x1430>
+    e62c:	mov    rsi,r13
+    e62f:	mov    rax,QWORD PTR [rbp-0x510]
+    e636:	movsd  QWORD PTR [rbp-0x518],xmm1
+    e63e:	sub    rsi,rdi
+    e641:	movsd  QWORD PTR [rbp-0x500],xmm0
+    e649:	movsxd rsi,esi
+    e64c:	sub    rax,rsi
+    e64f:	lea    rdi,[rax+0x18]
+    e653:	call   60e0 <nx_out_bytes>
+    e658:	mov    rax,QWORD PTR [rip+0xedf9]        # 1d458 <nx_olen>
+    e65f:	movsd  xmm0,QWORD PTR [rbp-0x500]
+    e667:	movsd  xmm1,QWORD PTR [rbp-0x518]
+    e66f:	cmp    rax,0x10000
+    e675:	jne    e6c2 <f72_Products.constprop.0.isra.0+0x14f2>
+    e677:	mov    rcx,QWORD PTR [rip+0xed42]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    e67e:	mov    edx,0x10000
+    e683:	mov    esi,0x1
+    e688:	mov    rdi,r12
+    e68b:	movsd  QWORD PTR [rbp-0x518],xmm0
+    e693:	movsd  QWORD PTR [rbp-0x500],xmm1
+    e69b:	mov    QWORD PTR [rip+0xedb2],0x0        # 1d458 <nx_olen>
+    e6a6:	call   21e0 <fwrite@plt>
+    e6ab:	mov    rax,QWORD PTR [rip+0xeda6]        # 1d458 <nx_olen>
+    e6b2:	movsd  xmm0,QWORD PTR [rbp-0x518]
+    e6ba:	movsd  xmm1,QWORD PTR [rbp-0x500]
+    e6c2:	lea    rdx,[rax+0x1]
+    e6c6:	cmp    BYTE PTR [rip+0xed83],0x0        # 1d450 <nx_tty>
+    e6cd:	mov    BYTE PTR [r12+rax*1],0xa
+    e6d2:	mov    QWORD PTR [rip+0xed7f],rdx        # 1d458 <nx_olen>
+    e6d9:	jne    e741 <f72_Products.constprop.0.isra.0+0x1571>
+    e6db:	addsd  xmm1,xmm0
+    e6df:	add    rbx,0x1
+    e6e3:	cmp    QWORD PTR [rbp-0x570],rbx
+    e6ea:	je     e300 <f72_Products.constprop.0.isra.0+0x1130>
+    e6f0:	mov    rax,QWORD PTR [rip+0xed39]        # 1d430 <nx_stack_limit>
+    e6f7:	jmp    e590 <f72_Products.constprop.0.isra.0+0x13c0>
+    e6fc:	mov    rcx,rax
+    e6ff:	imul   rcx,rdx
+    e703:	jo     33ea <f72_Products.constprop.0.isra.0.cold+0xb5>
+    e709:	lea    rdi,[r8+rcx*1]
+    e70d:	test   r8,rcx
+    e710:	js     f50d <f72_Products.constprop.0.isra.0+0x233d>
+    e716:	cmp    rdi,QWORD PTR [r14+0x18]
+    e71a:	jae    f512 <f72_Products.constprop.0.isra.0+0x2342>
+    e720:	mov    rcx,QWORD PTR [r14+0x10]
+    e724:	movsd  xmm0,QWORD PTR [rcx+rdi*8]
+    e729:	mulsd  xmm0,QWORD PTR [r12+rax*8]
+    e72f:	add    rax,0x1
+    e733:	addsd  xmm1,xmm0
+    e737:	cmp    r9,rax
+    e73a:	jne    e6fc <f72_Products.constprop.0.isra.0+0x152c>
+    e73c:	jmp    e519 <f72_Products.constprop.0.isra.0+0x1349>
+    e741:	mov    rcx,QWORD PTR [rip+0xec78]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    e748:	test   rdx,rdx
+    e74b:	jne    e871 <f72_Products.constprop.0.isra.0+0x16a1>
+    e751:	mov    rdi,rcx
+    e754:	movsd  QWORD PTR [rbp-0x518],xmm0
+    e75c:	movsd  QWORD PTR [rbp-0x500],xmm1
+    e764:	mov    QWORD PTR [rip+0xece9],0x0        # 1d458 <nx_olen>
+    e76f:	call   2150 <fflush@plt>
+    e774:	movsd  xmm0,QWORD PTR [rbp-0x518]
+    e77c:	movsd  xmm1,QWORD PTR [rbp-0x500]
+    e784:	jmp    e6db <f72_Products.constprop.0.isra.0+0x150b>
+    e789:	pxor   xmm1,xmm1
+    e78d:	jmp    e519 <f72_Products.constprop.0.isra.0+0x1349>
+    e792:	pxor   xmm1,xmm1
+    e796:	jmp    e4d0 <f72_Products.constprop.0.isra.0+0x1300>
+    e79b:	mov    r15,QWORD PTR [rbp-0x510]
+    e7a2:	pxor   xmm0,xmm0
+    e7a6:	lea    rax,[rip+0xc1a3]        # 1a950 <nx_utf8_rows+0xbf0>
+    e7ad:	movabs rbx,0x100000ba0000d
+    e7b7:	lea    rsi,[rbp-0x318]
+    e7be:	mov    QWORD PTR [rbp-0x3e0],rax
+    e7c5:	mov    rdi,r15
+    e7c8:	movaps XMMWORD PTR [rbp-0x170],xmm0
+    e7cf:	mov    QWORD PTR [rip+0xec4a],rbx        # 1d420 <nx_caller>
+    e7d6:	mov    BYTE PTR [rbp-0x320],0x1
+    e7dd:	mov    BYTE PTR [rbp-0x318],0x2
+    e7e4:	mov    QWORD PTR [rbp-0x3d8],0x25
+    e7ef:	mov    QWORD PTR [rbp-0x3d0],0x0
+    e7fa:	call   bf80 <nx_fmt_70>
+    e7ff:	lea    rdi,[rbp-0x4e0]
+    e806:	mov    rsi,r15
+    e809:	call   5550 <nx_sb_done>
+    e80e:	movdqu xmm0,XMMWORD PTR [rbp-0x4e0]
+    e816:	mov    rsi,r15
+    e819:	mov    rax,QWORD PTR [rbp-0x4d0]
+    e820:	movdqa xmm2,XMMWORD PTR [rbp-0x620]
+    e828:	mov    rdi,QWORD PTR [rbp-0x5d8]
+    e82f:	mov    QWORD PTR [rbp-0x3b0],rax
+    e836:	movaps XMMWORD PTR [rbp-0x3c0],xmm0
+    e83d:	movaps XMMWORD PTR [rbp-0x170],xmm2
+    e844:	call   6cb0 <nx_str_concat.constprop.0>
+    e849:	movdqa xmm0,XMMWORD PTR [rbp-0x2a0]
+    e851:	mov    rsi,r15
+    e854:	mov    rdi,rbx
+    e857:	mov    rax,QWORD PTR [rbp-0x290]
+    e85e:	movaps XMMWORD PTR [rbp-0x170],xmm0
+    e865:	mov    QWORD PTR [rbp-0x160],rax
+    e86c:	call   241b <nx_fail_str>
+    e871:	mov    esi,0x1
+    e876:	mov    rdi,r12
+    e879:	movsd  QWORD PTR [rbp-0x518],xmm0
+    e881:	movsd  QWORD PTR [rbp-0x500],xmm1
+    e889:	call   21e0 <fwrite@plt>
+    e88e:	mov    rcx,QWORD PTR [rip+0xeb2b]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    e895:	movsd  xmm0,QWORD PTR [rbp-0x518]
+    e89d:	movsd  xmm1,QWORD PTR [rbp-0x500]
+    e8a5:	jmp    e751 <f72_Products.constprop.0.isra.0+0x1581>
+    e8aa:	pxor   xmm1,xmm1
+    e8ae:	jmp    ddc3 <f72_Products.constprop.0.isra.0+0xbf3>
+    e8b3:	mov    rax,QWORD PTR [r12+0x8]
+    e8b8:	mov    rbx,QWORD PTR [r14]
+    e8bb:	mov    QWORD PTR [rbp-0x4e8],rax
+    e8c2:	or     rax,rbx
+    e8c5:	jns    ee15 <f72_Products.constprop.0.isra.0+0x1c45>
+    e8cb:	mov    BYTE PTR [rbp-0x298],0x0
+    e8d2:	mov    rsi,QWORD PTR [rbp-0x298]
+    e8d9:	movdqu xmm0,XMMWORD PTR [rbp-0x298]
+    e8e1:	movdqa xmm4,XMMWORD PTR [rbp-0x2b0]
+    e8e9:	mov    QWORD PTR [rbp-0x2c8],rsi
+    e8f0:	mov    ebx,esi
+    e8f2:	movups XMMWORD PTR [rbp-0x168],xmm0
+    e8f9:	mov    rax,QWORD PTR [rbp-0x160]
+    e900:	movaps XMMWORD PTR [rbp-0x5d0],xmm4
+    e907:	mov    QWORD PTR [rbp-0x4e8],rax
+    e90e:	mov    rax,QWORD PTR [rbp-0x2b8]
+    e915:	mov    QWORD PTR [rbp-0x550],rax
+    e91c:	mov    rax,QWORD PTR [rbp-0x2b0]
+    e923:	mov    QWORD PTR [rbp-0x5c0],rax
+    e92a:	mov    eax,0x1
+    e92f:	jmp    da00 <f72_Products.constprop.0.isra.0+0x830>
+    e934:	pxor   xmm1,xmm1
+    e938:	addsd  xmm1,QWORD PTR [rbp-0x5a0]
+    e940:	movsd  QWORD PTR [rbp-0x5a0],xmm1
+    e948:	jmp    dddf <f72_Products.constprop.0.isra.0+0xc0f>
+    e94d:	mov    rdi,QWORD PTR [rbp-0x570]
+    e954:	test   rdi,rdi
+    e957:	lea    rax,[rdi+0x3]
+    e95b:	cmovns rax,rdi
+    e95f:	mov    rcx,rax
+    e962:	and    rax,0xfffffffffffffffc
+    e966:	sar    rcx,0x2
+    e96a:	mov    r11,rax
+    e96d:	mov    QWORD PTR [rbp-0x610],rcx
+    e974:	cmp    rdi,0x3
+    e978:	jle    e45a <f72_Products.constprop.0.isra.0+0x128a>
+    e97e:	shr    rdi,0x2
+    e982:	xor    esi,esi
+    e984:	mov    QWORD PTR [rbp-0x538],0x0
+    e98f:	mov    QWORD PTR [rbp-0x560],rdi
+    e996:	mov    QWORD PTR [rbp-0x540],0x1
+    e9a1:	mov    QWORD PTR [rbp-0x548],0x2
+    e9ac:	mov    QWORD PTR [rbp-0x500],rbx
+    e9b3:	mov    QWORD PTR [rbp-0x638],rax
+    e9ba:	mov    rax,QWORD PTR [r14+0x28]
+    e9be:	mov    r11,rsi
+    e9c1:	imul   r11,rax
+    e9c5:	jo     f223 <f72_Products.constprop.0.isra.0+0x2053>
+    e9cb:	mov    r9,QWORD PTR [r14+0x20]
+    e9cf:	add    r11,r9
+    e9d2:	jo     f239 <f72_Products.constprop.0.isra.0+0x2069>
+    e9d8:	mov    rdx,QWORD PTR [rbp-0x540]
+    e9df:	imul   rdx,rax
+    e9e3:	jo     f1cb <f72_Products.constprop.0.isra.0+0x1ffb>
+    e9e9:	mov    rbx,rdx
+    e9ec:	add    rbx,r9
+    e9ef:	jo     f1e1 <f72_Products.constprop.0.isra.0+0x2011>
+    e9f5:	mov    r10,QWORD PTR [rbp-0x548]
+    e9fc:	imul   r10,rax
+    ea00:	jo     f1f7 <f72_Products.constprop.0.isra.0+0x2027>
+    ea06:	add    r10,r9
+    ea09:	jo     f20d <f72_Products.constprop.0.isra.0+0x203d>
+    ea0f:	lea    rdi,[rsi+0x3]
+    ea13:	imul   rax,rdi
+    ea17:	mov    QWORD PTR [rbp-0x578],rdi
+    ea1e:	jo     f24f <f72_Products.constprop.0.isra.0+0x207f>
+    ea24:	xor    r13d,r13d
+    ea27:	add    r9,rax
+    ea2a:	seto   r13b
+    ea2e:	jo     f4fe <f72_Products.constprop.0.isra.0+0x232e>
+    ea34:	mov    rdi,QWORD PTR [r14+0x8]
+    ea38:	test   rdi,rdi
+    ea3b:	jle    ee00 <f72_Products.constprop.0.isra.0+0x1c30>
+    ea41:	cmp    rdi,0x3
+    ea45:	jbe    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    ea4b:	mov    rcx,QWORD PTR [rbp-0x500]
+    ea52:	test   rcx,rcx
+    ea55:	je     ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    ea5b:	lea    rax,[rdi-0x1]
+    ea5f:	cmp    rax,rcx
+    ea62:	jae    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    ea68:	mov    rcx,r11
+    ea6b:	add    rcx,rax
+    ea6e:	jo     ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    ea74:	mov    rdx,QWORD PTR [r14+0x18]
+    ea78:	cmp    r11,rdx
+    ea7b:	jae    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    ea81:	cmp    rcx,rdx
+    ea84:	jae    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    ea8a:	mov    rcx,rbx
+    ea8d:	add    rcx,rax
+    ea90:	jo     ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    ea96:	cmp    rbx,rdx
+    ea99:	jae    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    ea9f:	cmp    rcx,rdx
+    eaa2:	jae    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    eaa8:	mov    rcx,r10
+    eaab:	add    rcx,rax
+    eaae:	jo     ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    eab4:	cmp    r10,rdx
+    eab7:	jae    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    eabd:	cmp    rcx,rdx
+    eac0:	jae    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    eac6:	add    rax,r9
+    eac9:	jo     ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    eacf:	cmp    r9,rdx
+    ead2:	jae    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    ead8:	cmp    rax,rdx
+    eadb:	jae    ec08 <f72_Products.constprop.0.isra.0+0x1a38>
+    eae1:	mov    rax,QWORD PTR [r14+0x10]
+    eae5:	pxor   xmm1,xmm1
+    eae9:	movapd xmm2,xmm1
+    eaed:	movapd xmm3,xmm1
+    eaf1:	movapd xmm4,xmm1
+    eaf5:	lea    rdx,[rax+r9*8]
+    eaf9:	mov    QWORD PTR [rbp-0x640],rax
+    eb00:	lea    rcx,[rax+r11*8]
+    eb04:	mov    QWORD PTR [rbp-0x520],rdx
+    eb0b:	mov    rdx,rdi
+    eb0e:	lea    r8,[rax+rbx*8]
+    eb12:	lea    r13,[rax+r10*8]
+    eb16:	shr    rdx,1
+    eb19:	shl    rdx,0x4
+    eb1d:	mov    QWORD PTR [rbp-0x518],rdx
+    eb24:	xor    edx,edx
+    eb26:	movupd xmm6,XMMWORD PTR [r12+rdx*1]
+    eb2c:	movupd xmm0,XMMWORD PTR [rcx+rdx*1]
+    eb31:	mov    rax,QWORD PTR [rbp-0x520]
+    eb38:	mulpd  xmm0,xmm6
+    eb3c:	movupd xmm7,XMMWORD PTR [rax+rdx*1]
+    eb41:	movaps XMMWORD PTR [rbp-0x530],xmm7
+    eb48:	addsd  xmm4,xmm0
+    eb4c:	unpckhpd xmm0,xmm0
+    eb50:	addsd  xmm4,xmm0
+    eb54:	movupd xmm0,XMMWORD PTR [r8+rdx*1]
+    eb5a:	mulpd  xmm0,xmm6
+    eb5e:	addsd  xmm3,xmm0
+    eb62:	unpckhpd xmm0,xmm0
+    eb66:	addsd  xmm3,xmm0
+    eb6a:	movupd xmm0,XMMWORD PTR [r13+rdx*1+0x0]
+    eb71:	add    rdx,0x10
+    eb75:	mulpd  xmm0,xmm6
+    eb79:	addsd  xmm2,xmm0
+    eb7d:	unpckhpd xmm0,xmm0
+    eb81:	addsd  xmm2,xmm0
+    eb85:	movapd xmm0,xmm7
+    eb89:	mulpd  xmm0,xmm6
+    eb8d:	addsd  xmm1,xmm0
+    eb91:	unpckhpd xmm0,xmm0
+    eb95:	addsd  xmm1,xmm0
+    eb99:	cmp    QWORD PTR [rbp-0x518],rdx
+    eba0:	jne    eb26 <f72_Products.constprop.0.isra.0+0x1956>
+    eba2:	mov    rdx,rdi
+    eba5:	mov    rax,QWORD PTR [rbp-0x640]
+    ebac:	and    rdx,0xfffffffffffffffe
+    ebb0:	and    dil,0x1
+    ebb4:	je     ed25 <f72_Products.constprop.0.isra.0+0x1b55>
+    ebba:	add    r11,rdx
+    ebbd:	movsd  xmm0,QWORD PTR [r12+rdx*8]
+    ebc3:	lea    rcx,[rbx+rdx*1]
+    ebc7:	add    r10,rdx
+    ebca:	movsd  xmm6,QWORD PTR [rax+r11*8]
+    ebd0:	add    rdx,r9
+    ebd3:	mulsd  xmm6,xmm0
+    ebd7:	addsd  xmm4,xmm6
+    ebdb:	movsd  xmm6,QWORD PTR [rax+rcx*8]
+    ebe0:	mulsd  xmm6,xmm0
+    ebe4:	addsd  xmm3,xmm6
+    ebe8:	movsd  xmm6,QWORD PTR [rax+r10*8]
+    ebee:	mulsd  xmm6,xmm0
+    ebf2:	mulsd  xmm0,QWORD PTR [rax+rdx*8]
+    ebf7:	addsd  xmm2,xmm6
+    ebfb:	addsd  xmm1,xmm0
+    ebff:	jmp    ed25 <f72_Products.constprop.0.isra.0+0x1b55>
+    ec04:	nop    DWORD PTR [rax+0x0]
+    ec08:	mov    rdx,r11
+    ec0b:	mov    QWORD PTR [rbp-0x640],rsi
+    ec12:	pxor   xmm1,xmm1
+    ec16:	lea    rax,[r9*8+0x0]
+    ec1e:	movapd xmm2,xmm1
+    ec22:	movapd xmm3,xmm1
+    ec26:	movapd xmm4,xmm1
+    ec2a:	sub    rdx,r9
+    ec2d:	lea    rcx,[rdx*8+0x0]
+    ec35:	mov    rdx,rbx
+    ec38:	sub    rdx,r9
+    ec3b:	mov    QWORD PTR [rbp-0x520],rcx
+    ec42:	lea    rcx,[rdx*8+0x0]
+    ec4a:	mov    rdx,r10
+    ec4d:	sub    rdx,r9
+    ec50:	mov    QWORD PTR [rbp-0x530],rcx
+    ec57:	lea    rcx,[rdx*8+0x0]
+    ec5f:	mov    QWORD PTR [rbp-0x518],rcx
+    ec66:	cs nop WORD PTR [rax+rax*1+0x0]
+    ec70:	cmp    QWORD PTR [rbp-0x500],r13
+    ec77:	je     3467 <f72_Products.constprop.0.isra.0.cold+0x132>
+    ec7d:	mov    rdx,QWORD PTR [r14+0x18]
+    ec81:	lea    rcx,[r13+r11*1+0x0]
+    ec86:	movsd  xmm0,QWORD PTR [r12+r13*8]
+    ec8c:	cmp    rcx,rdx
+    ec8f:	jae    34a9 <f72_Products.constprop.0.isra.0.cold+0x174>
+    ec95:	mov    rsi,QWORD PTR [r14+0x10]
+    ec99:	mov    r8,QWORD PTR [rbp-0x520]
+    eca0:	lea    rcx,[rsi+rax*1]
+    eca4:	movsd  xmm6,QWORD PTR [rcx+r8*1]
+    ecaa:	lea    r8,[r13+rbx*1+0x0]
+    ecaf:	mulsd  xmm6,xmm0
+    ecb3:	addsd  xmm4,xmm6
+    ecb7:	cmp    r8,rdx
+    ecba:	jae    34c0 <f72_Products.constprop.0.isra.0.cold+0x18b>
+    ecc0:	mov    r8,QWORD PTR [rbp-0x530]
+    ecc7:	movsd  xmm5,QWORD PTR [rcx+r8*1]
+    eccd:	lea    r8,[r10+r13*1]
+    ecd1:	mulsd  xmm5,xmm0
+    ecd5:	addsd  xmm3,xmm5
+    ecd9:	cmp    r8,rdx
+    ecdc:	jae    3601 <f72_Products.constprop.0.isra.0.cold+0x2cc>
+    ece2:	mov    r8,QWORD PTR [rbp-0x518]
+    ece9:	movsd  xmm5,QWORD PTR [rcx+r8*1]
+    ecef:	lea    r8,[r9+r13*1]
+    ecf3:	mulsd  xmm5,xmm0
+    ecf7:	addsd  xmm2,xmm5
+    ecfb:	cmp    r8,rdx
+    ecfe:	jae    361b <f72_Products.constprop.0.isra.0.cold+0x2e6>
+    ed04:	mulsd  xmm0,QWORD PTR [rsi+rax*1]
+    ed09:	add    r13,0x1
+    ed0d:	add    rax,0x8
+    ed11:	addsd  xmm1,xmm0
+    ed15:	cmp    rdi,r13
+    ed18:	jne    ec70 <f72_Products.constprop.0.isra.0+0x1aa0>
+    ed1e:	mov    rsi,QWORD PTR [rbp-0x640]
+    ed25:	mov    rax,QWORD PTR [rbp-0x570]
+    ed2c:	cmp    rsi,rax
+    ed2f:	jae    f526 <f72_Products.constprop.0.isra.0+0x2356>
+    ed35:	mov    rbx,rax
+    ed38:	mov    rax,QWORD PTR [rbp-0x580]
+    ed3f:	movsd  QWORD PTR [rax+rsi*8],xmm4
+    ed44:	cmp    QWORD PTR [rbp-0x540],rbx
+    ed4b:	jae    35b1 <f72_Products.constprop.0.isra.0.cold+0x27c>
+    ed51:	movsd  QWORD PTR [rax+rsi*8+0x8],xmm3
+    ed57:	cmp    QWORD PTR [rbp-0x548],rbx
+    ed5e:	jae    35e4 <f72_Products.constprop.0.isra.0.cold+0x2af>
+    ed64:	mov    rbx,QWORD PTR [rbp-0x560]
+    ed6b:	movsd  QWORD PTR [rax+rsi*8+0x10],xmm2
+    ed71:	cmp    QWORD PTR [rbp-0x538],rbx
+    ed78:	je     3553 <f72_Products.constprop.0.isra.0.cold+0x21e>
+    ed7e:	movsd  QWORD PTR [rax+rsi*8+0x18],xmm1
+    ed84:	add    rsi,0x4
+    ed88:	add    QWORD PTR [rbp-0x538],0x1
+    ed90:	mov    rax,QWORD PTR [rbp-0x538]
+    ed97:	add    QWORD PTR [rbp-0x548],0x4
+    ed9f:	add    QWORD PTR [rbp-0x540],0x4
+    eda7:	cmp    QWORD PTR [rbp-0x610],rax
+    edae:	jg     e9ba <f72_Products.constprop.0.isra.0+0x17ea>
+    edb4:	mov    r11,QWORD PTR [rbp-0x638]
+    edbb:	mov    rsi,QWORD PTR [r14]
+    edbe:	mov    rbx,QWORD PTR [rbp-0x500]
+    edc5:	cmp    r11,rsi
+    edc8:	jl     e463 <f72_Products.constprop.0.isra.0+0x1293>
+    edce:	movabs rax,0x100000ba0000d
+    edd8:	mov    QWORD PTR [rip+0xe641],rax        # 1d420 <nx_caller>
+    eddf:	mov    rax,QWORD PTR [rbp-0x598]
+    ede6:	movzx  r14d,BYTE PTR [rax+0x28]
+    edeb:	mov    rax,QWORD PTR [rip+0xe63e]        # 1d430 <nx_stack_limit>
+    edf2:	cmp    rbp,rax
+    edf5:	jae    e570 <f72_Products.constprop.0.isra.0+0x13a0>
+    edfb:	jmp    3493 <f72_Products.constprop.0.isra.0.cold+0x15e>
+    ee00:	pxor   xmm1,xmm1
+    ee04:	movapd xmm2,xmm1
+    ee08:	movapd xmm3,xmm1
+    ee0c:	movapd xmm4,xmm1
+    ee10:	jmp    ed25 <f72_Products.constprop.0.isra.0+0x1b55>
+    ee15:	mov    rdx,QWORD PTR [rbp-0x4e8]
+    ee1c:	mov    rdi,QWORD PTR [rbp-0x5d8]
+    ee23:	mov    rsi,rbx
+    ee26:	call   5fb0 <f101_Size.part.0>
+    ee2b:	cmp    BYTE PTR [rbp-0x2a0],0x0
+    ee32:	mov    rsi,QWORD PTR [rbp-0x298]
+    ee39:	jne    e8d9 <f72_Products.constprop.0.isra.0+0x1709>
+    ee3f:	movabs rax,0x5000002700022
+    ee49:	lea    rdi,[rbp-0x3a0]
+    ee50:	mov    QWORD PTR [rip+0xe5c9],rax        # 1d420 <nx_caller>
+    ee57:	call   bb20 <f554_FillList_F64.constprop.0>
+    ee5c:	mov    rdi,QWORD PTR [rbp-0x398]
+    ee63:	mov    rdx,r12
+    ee66:	mov    rax,QWORD PTR [rbp-0x3a0]
+    ee6d:	movdqu xmm4,XMMWORD PTR [rbp-0x398]
+    ee75:	mov    rcx,QWORD PTR [rbp-0x5d8]
+    ee7c:	movq   xmm0,rbx
+    ee81:	mov    rsi,r14
+    ee84:	mov    QWORD PTR [rbp-0x5c0],rdi
+    ee8b:	movhps xmm0,QWORD PTR [rbp-0x4e8]
+    ee92:	lea    rdi,[rbp-0x320]
+    ee99:	mov    QWORD PTR [rbp-0x550],rax
+    eea0:	mov    QWORD PTR [rbp-0x290],rax
+    eea7:	movaps XMMWORD PTR [rbp-0x5d0],xmm4
+    eeae:	movaps XMMWORD PTR [rbp-0x2a0],xmm0
+    eeb5:	movups XMMWORD PTR [rbp-0x288],xmm4
+    eebc:	call   79e0 <f112_Gemm.constprop.0>
+    eec1:	movzx  eax,BYTE PTR [rbp-0x320]
+    eec8:	test   al,al
+    eeca:	jne    f268 <f72_Products.constprop.0.isra.0+0x2098>
+    eed0:	mov    QWORD PTR [rbp-0x2c8],rbx
+    eed7:	jmp    da00 <f72_Products.constprop.0.isra.0+0x830>
+    eedc:	pxor   xmm5,xmm5
+    eee0:	jmp    de11 <f72_Products.constprop.0.isra.0+0xc41>
+    eee5:	lea    r14,[rbp-0x400]
+    eeec:	xor    esi,esi
+    eeee:	movabs rax,0x6eb3c36963726f70
+    eef8:	mov    QWORD PTR [rbp-0x418],0x20
+    ef03:	mov    QWORD PTR [rbp-0x420],rax
+    ef0a:	mov    eax,0x89
+    ef0f:	mov    rdi,r14
+    ef12:	lea    r12,[rbp-0x380]
+    ef19:	shl    rax,0x38
+    ef1d:	movq   xmm7,r14
+    ef22:	movq   xmm2,r12
+    ef27:	mov    QWORD PTR [rbp-0x410],rax
+    ef2e:	lea    rbx,[rbp-0x300]
+    ef35:	call   5360 <nx_str_i64>
+    ef3a:	xor    edi,edi
+    ef3c:	mov    eax,0x83
+    ef41:	mov    rsi,r13
+    ef44:	shl    rax,0x38
+    ef48:	mov    QWORD PTR [rbp-0x398],rdi
+    ef4f:	mov    rdi,r12
+    ef52:	movq   xmm3,rbx
+    ef57:	mov    QWORD PTR [rbp-0x390],rax
+    ef5e:	mov    QWORD PTR [rbp-0x3a0],0x3c2e2e
+    ef69:	call   5360 <nx_str_i64>
+    ef6e:	xor    r8d,r8d
+    ef71:	mov    rdi,rbx
+    ef74:	mov    rsi,r13
+    ef77:	lea    rax,[rip+0xb81e]        # 1a79c <nx_utf8_rows+0xa3c>
+    ef7e:	mov    QWORD PTR [rbp-0x310],r8
+    ef85:	lea    rbx,[rbp-0x170]
+    ef8c:	mov    QWORD PTR [rbp-0x320],rax
+    ef93:	mov    QWORD PTR [rbp-0x318],0x1a
+    ef9e:	call   5360 <nx_str_i64>
+    efa3:	mov    eax,0x81
+    efa8:	xor    r9d,r9d
+    efab:	mov    rsi,rbx
+    efae:	shl    rax,0x38
+    efb2:	lea    rdi,[rbp-0x2a0]
+    efb9:	mov    QWORD PTR [rbp-0x2d0],0x29
+    efc4:	mov    QWORD PTR [rbp-0x2c0],rax
+    efcb:	lea    rax,[rbp-0x420]
+    efd2:	movq   xmm0,rax
+    efd7:	lea    rax,[rbp-0x3a0]
+    efde:	mov    QWORD PTR [rbp-0x2c8],r9
+    efe5:	punpcklqdq xmm0,xmm7
+    efe9:	movaps XMMWORD PTR [rbp-0x170],xmm0
+    eff0:	movq   xmm0,rax
+    eff5:	lea    rax,[rbp-0x320]
+    effc:	punpcklqdq xmm0,xmm2
+    f000:	movaps XMMWORD PTR [rbp-0x160],xmm0
+    f007:	movq   xmm0,rax
+    f00c:	lea    rax,[rbp-0x2d0]
+    f013:	punpcklqdq xmm0,xmm3
+    f017:	mov    QWORD PTR [rbp-0x140],rax
+    f01e:	movaps XMMWORD PTR [rbp-0x150],xmm0
+    f025:	call   75a0 <nx_str_concat.constprop.1>
+    f02a:	movdqa xmm0,XMMWORD PTR [rbp-0x2a0]
+    f032:	mov    rax,QWORD PTR [rbp-0x290]
+    f039:	mov    rsi,rbx
+    f03c:	movabs rdi,0x100000b200020
+    f046:	mov    QWORD PTR [rbp-0x160],rax
+    f04d:	movaps XMMWORD PTR [rbp-0x170],xmm0
+    f054:	call   241b <nx_fail_str>
+    f059:	lea    r14,[rbp-0x400]
+    f060:	xor    esi,esi
+    f062:	movabs rax,0x6eb3c36963726f70
+    f06c:	mov    QWORD PTR [rbp-0x418],0x20
+    f077:	mov    QWORD PTR [rbp-0x420],rax
+    f07e:	mov    eax,0x89
+    f083:	mov    rdi,r14
+    f086:	lea    r13,[rbp-0x380]
+    f08d:	shl    rax,0x38
+    f091:	movq   xmm7,r14
+    f096:	movq   xmm2,r13
+    f09b:	mov    QWORD PTR [rbp-0x410],rax
+    f0a2:	lea    r12,[rbp-0x300]
+    f0a9:	call   5360 <nx_str_i64>
+    f0ae:	mov    eax,0x83
+    f0b3:	xor    edx,edx
+    f0b5:	mov    rsi,rbx
+    f0b8:	shl    rax,0x38
+    f0bc:	mov    rdi,r13
+    f0bf:	mov    QWORD PTR [rbp-0x398],rdx
+    f0c6:	movq   xmm3,r12
+    f0cb:	mov    QWORD PTR [rbp-0x390],rax
+    f0d2:	mov    QWORD PTR [rbp-0x3a0],0x3c2e2e
+    f0dd:	call   5360 <nx_str_i64>
+    f0e2:	xor    ecx,ecx
+    f0e4:	mov    rsi,rbx
+    f0e7:	mov    rdi,r12
+    f0ea:	lea    rax,[rip+0xb6ab]        # 1a79c <nx_utf8_rows+0xa3c>
+    f0f1:	mov    QWORD PTR [rbp-0x310],rcx
+    f0f8:	lea    rbx,[rbp-0x170]
+    f0ff:	mov    QWORD PTR [rbp-0x320],rax
+    f106:	mov    QWORD PTR [rbp-0x318],0x1a
+    f111:	call   5360 <nx_str_i64>
+    f116:	mov    eax,0x81
+    f11b:	xor    esi,esi
+    f11d:	lea    rdi,[rbp-0x2a0]
+    f124:	shl    rax,0x38
+    f128:	mov    QWORD PTR [rbp-0x2c8],rsi
+    f12f:	mov    rsi,rbx
+    f132:	mov    QWORD PTR [rbp-0x2c0],rax
+    f139:	lea    rax,[rbp-0x420]
+    f140:	mov    QWORD PTR [rbp-0x2d0],0x29
+    f14b:	movq   xmm0,rax
+    f150:	lea    rax,[rbp-0x3a0]
+    f157:	punpcklqdq xmm0,xmm7
+    f15b:	movaps XMMWORD PTR [rbp-0x170],xmm0
+    f162:	movq   xmm0,rax
+    f167:	lea    rax,[rbp-0x320]
+    f16e:	punpcklqdq xmm0,xmm2
+    f172:	movaps XMMWORD PTR [rbp-0x160],xmm0
+    f179:	movq   xmm0,rax
+    f17e:	lea    rax,[rbp-0x2d0]
+    f185:	punpcklqdq xmm0,xmm3
+    f189:	mov    QWORD PTR [rbp-0x140],rax
+    f190:	movaps XMMWORD PTR [rbp-0x150],xmm0
+    f197:	call   75a0 <nx_str_concat.constprop.1>
+    f19c:	movdqa xmm0,XMMWORD PTR [rbp-0x2a0]
+    f1a4:	mov    rax,QWORD PTR [rbp-0x290]
+    f1ab:	mov    rsi,rbx
+    f1ae:	movabs rdi,0x100000b200031
+    f1b8:	mov    QWORD PTR [rbp-0x160],rax
+    f1bf:	movaps XMMWORD PTR [rbp-0x170],xmm0
+    f1c6:	call   241b <nx_fail_str>
+    f1cb:	lea    rsi,[rip+0xb3bd]        # 1a58f <nx_utf8_rows+0x82f>
+    f1d2:	movabs rdi,0x500000d000023
+    f1dc:	call   2294 <nx_fail>
+    f1e1:	lea    rsi,[rip+0xb38f]        # 1a577 <nx_utf8_rows+0x817>
+    f1e8:	movabs rdi,0x500000d000018
+    f1f2:	call   2294 <nx_fail>
+    f1f7:	lea    rsi,[rip+0xb391]        # 1a58f <nx_utf8_rows+0x82f>
+    f1fe:	movabs rdi,0x500000d200023
+    f208:	call   2294 <nx_fail>
+    f20d:	lea    rsi,[rip+0xb363]        # 1a577 <nx_utf8_rows+0x817>
+    f214:	movabs rdi,0x500000d200018
+    f21e:	call   2294 <nx_fail>
+    f223:	lea    rsi,[rip+0xb365]        # 1a58f <nx_utf8_rows+0x82f>
+    f22a:	movabs rdi,0x500000ce00023
+    f234:	call   2294 <nx_fail>
+    f239:	lea    rsi,[rip+0xb337]        # 1a577 <nx_utf8_rows+0x817>
+    f240:	movabs rdi,0x500000ce00018
+    f24a:	call   2294 <nx_fail>
+    f24f:	lea    rsi,[rip+0xb339]        # 1a58f <nx_utf8_rows+0x82f>
+    f256:	movabs rdi,0x500000d400023
+    f260:	call   2294 <nx_fail>
+    f265:	nop    DWORD PTR [rax]
+    f268:	movdqu xmm0,XMMWORD PTR [rbp-0x318]
+    f270:	mov    rdi,QWORD PTR [rbp-0x550]
+    f277:	movzx  ebx,BYTE PTR [rbp-0x318]
+    f27e:	movups XMMWORD PTR [rbp-0x168],xmm0
+    f285:	call   5500 <nx_free>
+    f28a:	mov    rax,QWORD PTR [rbp-0x160]
+    f291:	mov    BYTE PTR [rbp-0x170],0x1
+    f298:	mov    BYTE PTR [rbp-0x168],bl
+    f29e:	movdqa xmm2,XMMWORD PTR [rbp-0x150]
+    f2a6:	mov    QWORD PTR [rbp-0x4e8],rax
+    f2ad:	mov    rax,QWORD PTR [rbp-0x158]
+    f2b4:	movdqa xmm0,XMMWORD PTR [rbp-0x170]
+    f2bc:	movaps XMMWORD PTR [rbp-0x5d0],xmm2
+    f2c3:	mov    QWORD PTR [rbp-0x550],rax
+    f2ca:	mov    rax,QWORD PTR [rbp-0x150]
+    f2d1:	movaps XMMWORD PTR [rbp-0x2d0],xmm0
+    f2d8:	mov    QWORD PTR [rbp-0x5c0],rax
+    f2df:	mov    eax,0x1
+    f2e4:	jmp    da00 <f72_Products.constprop.0.isra.0+0x830>
+    f2e9:	lea    rsi,[rip+0xb29f]        # 1a58f <nx_utf8_rows+0x82f>
+    f2f0:	movabs rdi,0x100000ac00020
+    f2fa:	call   2294 <nx_fail>
+    f2ff:	sub    al,0x1
+    f301:	jne    f4f4 <f72_Products.constprop.0.isra.0+0x2324>
+    f307:	mov    rbx,QWORD PTR [rbp-0x510]
+    f30e:	lea    rax,[rip+0xb63b]        # 1a950 <nx_utf8_rows+0xbf0>
+    f315:	pxor   xmm0,xmm0
+    f319:	lea    rsi,[rbp-0x358]
+    f320:	mov    QWORD PTR [rbp-0x340],rax
+    f327:	xor    eax,eax
+    f329:	mov    rdi,rbx
+    f32c:	mov    QWORD PTR [rbp-0x330],rax
+    f333:	movaps XMMWORD PTR [rbp-0x170],xmm0
+    f33a:	mov    QWORD PTR [rbp-0x338],0x25
+    f345:	mov    BYTE PTR [rbp-0x360],0x1
+    f34c:	call   bf80 <nx_fmt_70>
+    f351:	lea    rdi,[rbp-0x4e0]
+    f358:	mov    rsi,rbx
+    f35b:	call   5550 <nx_sb_done>
+    f360:	movdqu xmm0,XMMWORD PTR [rbp-0x4e0]
+    f368:	mov    rax,QWORD PTR [rbp-0x4d0]
+    f36f:	mov    rsi,rbx
+    f372:	mov    rdi,QWORD PTR [rbp-0x5d8]
+    f379:	mov    QWORD PTR [rbp-0x310],rax
+    f380:	lea    rax,[rbp-0x320]
+    f387:	movaps XMMWORD PTR [rbp-0x320],xmm0
+    f38e:	movq   xmm7,rax
+    f393:	movq   xmm0,QWORD PTR [rbp-0x5f0]
+    f39b:	punpcklqdq xmm0,xmm7
+    f39f:	movaps XMMWORD PTR [rbp-0x170],xmm0
+    f3a6:	call   6cb0 <nx_str_concat.constprop.0>
+    f3ab:	movdqa xmm0,XMMWORD PTR [rbp-0x2a0]
+    f3b3:	mov    rsi,rbx
+    f3b6:	mov    rdi,r12
+    f3b9:	mov    rax,QWORD PTR [rbp-0x290]
+    f3c0:	movaps XMMWORD PTR [rbp-0x170],xmm0
+    f3c7:	mov    QWORD PTR [rbp-0x160],rax
+    f3ce:	call   241b <nx_fail_str>
+    f3d3:	lea    rsi,[rip+0xb1b5]        # 1a58f <nx_utf8_rows+0x82f>
+    f3da:	movabs rdi,0x500000e40001e
+    f3e4:	call   2294 <nx_fail>
+    f3e9:	lea    rsi,[rip+0xb19f]        # 1a58f <nx_utf8_rows+0x82f>
+    f3f0:	movabs rdi,0x100000ae00020
+    f3fa:	call   2294 <nx_fail>
+    f3ff:	lea    rsi,[rip+0xb189]        # 1a58f <nx_utf8_rows+0x82f>
+    f406:	movabs rdi,0x100000ad00020
+    f410:	call   2294 <nx_fail>
+    f415:	lea    rsi,[rip+0xb173]        # 1a58f <nx_utf8_rows+0x82f>
+    f41c:	movabs rdi,0x100000af00020
+    f426:	call   2294 <nx_fail>
+    f42b:	lea    rbx,[rbp-0x320]
+    f432:	lea    rax,[rip+0xb517]        # 1a950 <nx_utf8_rows+0xbf0>
+    f439:	pxor   xmm0,xmm0
+    f43d:	mov    QWORD PTR [rbp-0x378],0x25
+    f448:	lea    rsi,[rbp-0x168]
+    f44f:	mov    rdi,rbx
+    f452:	mov    QWORD PTR [rbp-0x380],rax
+    f459:	movaps XMMWORD PTR [rbp-0x320],xmm0
+    f460:	mov    QWORD PTR [rbp-0x370],0x0
+    f46b:	call   bf80 <nx_fmt_70>
+    f470:	lea    rdi,[rbp-0x4e0]
+    f477:	mov    rsi,rbx
+    f47a:	call   5550 <nx_sb_done>
+    f47f:	mov    rax,QWORD PTR [rbp-0x4d0]
+    f486:	movdqu xmm0,XMMWORD PTR [rbp-0x4e0]
+    f48e:	mov    rsi,rbx
+    f491:	mov    rdi,QWORD PTR [rbp-0x5f0]
+    f498:	mov    QWORD PTR [rbp-0x350],rax
+    f49f:	lea    rax,[rbp-0x380]
+    f4a6:	movaps XMMWORD PTR [rbp-0x360],xmm0
+    f4ad:	movq   xmm0,rax
+    f4b2:	movhps xmm0,QWORD PTR [rbp-0x628]
+    f4b9:	movaps XMMWORD PTR [rbp-0x320],xmm0
+    f4c0:	call   6cb0 <nx_str_concat.constprop.0>
+    f4c5:	movdqa xmm0,XMMWORD PTR [rbp-0x340]
+    f4cd:	mov    rax,QWORD PTR [rbp-0x330]
+    f4d4:	mov    rsi,rbx
+    f4d7:	movabs rdi,0x100000c000019
+    f4e1:	mov    QWORD PTR [rbp-0x310],rax
+    f4e8:	movaps XMMWORD PTR [rbp-0x320],xmm0
+    f4ef:	call   241b <nx_fail_str>
+    f4f4:	jmp    3570 <f72_Products.constprop.0.isra.0.cold+0x23b>
+    f4f9:	jmp    33a8 <f72_Products.constprop.0.isra.0.cold+0x73>
+    f4fe:	jmp    33be <f72_Products.constprop.0.isra.0.cold+0x89>
+    f503:	jmp    33d4 <f72_Products.constprop.0.isra.0.cold+0x9f>
+    f508:	jmp    344e <f72_Products.constprop.0.isra.0.cold+0x119>
+    f50d:	jmp    3430 <f72_Products.constprop.0.isra.0.cold+0xfb>
+    f512:	jmp    3430 <f72_Products.constprop.0.isra.0.cold+0xfb>
+    f517:	jmp    3493 <f72_Products.constprop.0.isra.0.cold+0x15e>
+    f51c:	jmp    33a8 <f72_Products.constprop.0.isra.0.cold+0x73>
+    f521:	jmp    3522 <f72_Products.constprop.0.isra.0.cold+0x1ed>
+    f526:	jmp    35ce <f72_Products.constprop.0.isra.0.cold+0x299>
+    f52b:	jmp    3507 <f72_Products.constprop.0.isra.0.cold+0x1d2>
+
+00000000000079e0 <f112_Gemm.constprop.0>:
+    79e0:	push   rbp
+    79e1:	mov    rbp,rsp
+    79e4:	push   r15
+    79e6:	push   r14
+    79e8:	push   r13
+    79ea:	push   r12
+    79ec:	push   rbx
+    79ed:	sub    rsp,0x38
+    79f1:	cmp    rbp,QWORD PTR [rip+0x15a38]        # 1d430 <nx_stack_limit>
+    79f8:	jb     2853 <f112_Gemm.constprop.0.cold+0x13c>
+    79fe:	mov    rax,QWORD PTR [rsi+0x8]
+    7a02:	mov    r14,rdi
+    7a05:	mov    r12,rsi
+    7a08:	mov    rbx,rdx
+    7a0b:	cmp    rax,QWORD PTR [rdx]
+    7a0e:	jne    7a25 <f112_Gemm.constprop.0+0x45>
+    7a10:	mov    r9,QWORD PTR [rsi]
+    7a13:	mov    r10,rcx
+    7a16:	cmp    r9,QWORD PTR [rcx]
+    7a19:	jne    7a25 <f112_Gemm.constprop.0+0x45>
+    7a1b:	mov    r13,QWORD PTR [rdx+0x8]
+    7a1f:	cmp    r13,QWORD PTR [rcx+0x8]
+    7a23:	je     7a40 <f112_Gemm.constprop.0+0x60>
+    7a25:	mov    BYTE PTR [r14],0x1
+    7a29:	mov    BYTE PTR [r14+0x8],0x3
+    7a2e:	add    rsp,0x38
+    7a32:	mov    rax,r14
+    7a35:	pop    rbx
+    7a36:	pop    r12
+    7a38:	pop    r13
+    7a3a:	pop    r14
+    7a3c:	pop    r15
+    7a3e:	pop    rbp
+    7a3f:	ret
+    7a40:	mov    r8,QWORD PTR [rcx+0x18]
+    7a44:	test   r8,r8
+    7a47:	jne    7a54 <f112_Gemm.constprop.0+0x74>
+    7a49:	mov    BYTE PTR [r14],0x0
+    7a4d:	mov    BYTE PTR [r14+0x8],0x0
+    7a52:	jmp    7a2e <f112_Gemm.constprop.0+0x4e>
+    7a54:	test   rax,rax
+    7a57:	jne    7a73 <f112_Gemm.constprop.0+0x93>
+    7a59:	mov    rdi,QWORD PTR [rcx+0x10]
+    7a5d:	test   r8,r8
+    7a60:	jle    7a49 <f112_Gemm.constprop.0+0x69>
+    7a62:	lea    rdx,[r8*8+0x0]
+    7a6a:	xor    esi,esi
+    7a6c:	call   20c0 <memset@plt>
+    7a71:	jmp    7a49 <f112_Gemm.constprop.0+0x69>
+    7a73:	cmp    QWORD PTR [rdx+0x30],0x1
+    7a78:	je     7bbe <f112_Gemm.constprop.0+0x1de>
+    7a7e:	test   r9,r9
+    7a81:	jle    7a49 <f112_Gemm.constprop.0+0x69>
+    7a83:	xor    r15d,r15d
+    7a86:	xor    ecx,ecx
+    7a88:	test   r13,r13
+    7a8b:	jle    7ba2 <f112_Gemm.constprop.0+0x1c2>
+    7a91:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    7a9c:	nop    DWORD PTR [rax+0x0]
+    7aa0:	mov    r11,QWORD PTR [r12+0x8]
+    7aa5:	test   r11,r11
+    7aa8:	jle    7bb8 <f112_Gemm.constprop.0+0x1d8>
+    7aae:	mov    r8,r15
+    7ab1:	imul   r8,QWORD PTR [r12+0x28]
+    7ab7:	jo     2786 <f112_Gemm.constprop.0.cold+0x6f>
+    7abd:	xor    eax,eax
+    7abf:	add    r8,QWORD PTR [r12+0x20]
+    7ac4:	seto   al
+    7ac7:	jo     2770 <f112_Gemm.constprop.0.cold+0x59>
+    7acd:	pxor   xmm1,xmm1
+    7ad1:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    7adc:	nop    DWORD PTR [rax+0x0]
+    7ae0:	mov    rdx,rax
+    7ae3:	imul   rdx,QWORD PTR [r12+0x30]
+    7ae9:	jo     275a <f112_Gemm.constprop.0.cold+0x43>
+    7aef:	lea    rsi,[rdx+r8*1]
+    7af3:	test   rdx,r8
+    7af6:	js     273e <f112_Gemm.constprop.0.cold+0x27>
+    7afc:	cmp    rsi,QWORD PTR [r12+0x18]
+    7b01:	jae    273e <f112_Gemm.constprop.0.cold+0x27>
+    7b07:	mov    rdx,QWORD PTR [r12+0x10]
+    7b0c:	movsd  xmm0,QWORD PTR [rdx+rsi*8]
+    7b11:	mov    rdx,rax
+    7b14:	imul   rdx,QWORD PTR [rbx+0x28]
+    7b19:	jo     2786 <f112_Gemm.constprop.0.cold+0x6f>
+    7b1f:	add    rdx,QWORD PTR [rbx+0x20]
+    7b23:	jo     2770 <f112_Gemm.constprop.0.cold+0x59>
+    7b29:	mov    rsi,rcx
+    7b2c:	imul   rsi,QWORD PTR [rbx+0x30]
+    7b31:	jo     275a <f112_Gemm.constprop.0.cold+0x43>
+    7b37:	lea    rdi,[rsi+rdx*1]
+    7b3b:	test   rsi,rdx
+    7b3e:	js     2717 <f112_Gemm.constprop.0.cold>
+    7b44:	cmp    rdi,QWORD PTR [rbx+0x18]
+    7b48:	jae    2717 <f112_Gemm.constprop.0.cold>
+    7b4e:	mov    rdx,QWORD PTR [rbx+0x10]
+    7b52:	add    rax,0x1
+    7b56:	mulsd  xmm0,QWORD PTR [rdx+rdi*8]
+    7b5b:	addsd  xmm1,xmm0
+    7b5f:	cmp    r11,rax
+    7b62:	jne    7ae0 <f112_Gemm.constprop.0+0x100>
+    7b68:	mov    rax,r15
+    7b6b:	imul   rax,QWORD PTR [rbx+0x8]
+    7b70:	jo     7ee5 <f112_Gemm.constprop.0+0x505>
+    7b76:	add    rax,rcx
+    7b79:	jo     7ecf <f112_Gemm.constprop.0+0x4ef>
+    7b7f:	mov    rdx,QWORD PTR [r10+0x18]
+    7b83:	cmp    rax,rdx
+    7b86:	jae    7efb <f112_Gemm.constprop.0+0x51b>
+    7b8c:	mov    rdx,QWORD PTR [r10+0x10]
+    7b90:	add    rcx,0x1
+    7b94:	movsd  QWORD PTR [rdx+rax*8],xmm1
+    7b99:	cmp    rcx,r13
+    7b9c:	jne    7aa0 <f112_Gemm.constprop.0+0xc0>
+    7ba2:	add    r15,0x1
+    7ba6:	cmp    r9,r15
+    7ba9:	je     7a49 <f112_Gemm.constprop.0+0x69>
+    7baf:	mov    r13,QWORD PTR [rbx+0x8]
+    7bb3:	jmp    7a86 <f112_Gemm.constprop.0+0xa6>
+    7bb8:	pxor   xmm1,xmm1
+    7bbc:	jmp    7b68 <f112_Gemm.constprop.0+0x188>
+    7bbe:	mov    rax,QWORD PTR [rcx+0x10]
+    7bc2:	mov    QWORD PTR [rbp-0x48],rax
+    7bc6:	test   r9,r9
+    7bc9:	jle    7a49 <f112_Gemm.constprop.0+0x69>
+    7bcf:	mov    QWORD PTR [rbp-0x50],r9
+    7bd3:	xor    eax,eax
+    7bd5:	mov    r15,r8
+    7bd8:	mov    QWORD PTR [rbp-0x58],rdi
+    7bdc:	mov    r8,rax
+    7bdf:	nop
+    7be0:	mov    r10,r8
+    7be3:	imul   r10,QWORD PTR [r12+0x28]
+    7be9:	jo     7eb9 <f112_Gemm.constprop.0+0x4d9>
+    7bef:	add    r10,QWORD PTR [r12+0x20]
+    7bf4:	jo     7ea3 <f112_Gemm.constprop.0+0x4c3>
+    7bfa:	mov    rdx,QWORD PTR [rbx+0x8]
+    7bfe:	xor    r14d,r14d
+    7c01:	mov    r13,rdx
+    7c04:	imul   r13,r8
+    7c08:	seto   r14b
+    7c0c:	jo     7f0d <f112_Gemm.constprop.0+0x52d>
+    7c12:	test   rdx,rdx
+    7c15:	jle    7c5e <f112_Gemm.constprop.0+0x27e>
+    7c17:	cmp    rdx,0x3
+    7c1b:	jbe    7c34 <f112_Gemm.constprop.0+0x254>
+    7c1d:	lea    rax,[rdx-0x1]
+    7c21:	add    rax,r13
+    7c24:	jo     7c34 <f112_Gemm.constprop.0+0x254>
+    7c26:	cmp    r13,r15
+    7c29:	jae    7c34 <f112_Gemm.constprop.0+0x254>
+    7c2b:	cmp    rax,r15
+    7c2e:	jb     7e1a <f112_Gemm.constprop.0+0x43a>
+    7c34:	mov    rax,QWORD PTR [rbp-0x48]
+    7c38:	lea    rdi,[rax+r13*8]
+    7c3c:	xor    eax,eax
+    7c3e:	xchg   ax,ax
+    7c40:	lea    rsi,[rax+r13*1]
+    7c44:	cmp    rsi,r15
+    7c47:	jae    27fa <f112_Gemm.constprop.0.cold+0xe3>
+    7c4d:	mov    QWORD PTR [rdi+rax*8],0x0
+    7c55:	add    rax,0x1
+    7c59:	cmp    rdx,rax
+    7c5c:	jne    7c40 <f112_Gemm.constprop.0+0x260>
+    7c5e:	mov    r9,QWORD PTR [r12+0x8]
+    7c63:	test   r9,r9
+    7c66:	jle    7d77 <f112_Gemm.constprop.0+0x397>
+    7c6c:	mov    rax,QWORD PTR [rbp-0x48]
+    7c70:	mov    QWORD PTR [rbp-0x40],r8
+    7c74:	lea    rdi,[rax+r13*8]
+    7c78:	nop    DWORD PTR [rax+rax*1+0x0]
+    7c80:	mov    rax,r14
+    7c83:	imul   rax,QWORD PTR [r12+0x30]
+    7c89:	jo     7e8d <f112_Gemm.constprop.0+0x4ad>
+    7c8f:	lea    rdx,[r10+rax*1]
+    7c93:	test   r10,rax
+    7c96:	js     7f08 <f112_Gemm.constprop.0+0x528>
+    7c9c:	cmp    rdx,QWORD PTR [r12+0x18]
+    7ca1:	jae    7f03 <f112_Gemm.constprop.0+0x523>
+    7ca7:	mov    r11,r14
+    7caa:	imul   r11,QWORD PTR [rbx+0x28]
+    7caf:	jo     7e77 <f112_Gemm.constprop.0+0x497>
+    7cb5:	xor    eax,eax
+    7cb7:	add    r11,QWORD PTR [rbx+0x20]
+    7cbb:	seto   al
+    7cbe:	jo     7f12 <f112_Gemm.constprop.0+0x532>
+    7cc4:	mov    rcx,QWORD PTR [rbx+0x8]
+    7cc8:	test   rcx,rcx
+    7ccb:	jle    7d66 <f112_Gemm.constprop.0+0x386>
+    7cd1:	mov    rsi,QWORD PTR [r12+0x10]
+    7cd6:	mov    QWORD PTR [rbp-0x38],r11
+    7cda:	movsd  xmm1,QWORD PTR [rsi+rdx*8]
+    7cdf:	mov    rsi,QWORD PTR [rbx+0x18]
+    7ce3:	cmp    rcx,0x3
+    7ce7:	jbe    7d20 <f112_Gemm.constprop.0+0x340>
+    7ce9:	lea    r8,[rcx-0x1]
+    7ced:	mov    rdx,r13
+    7cf0:	add    rdx,r8
+    7cf3:	jo     7d20 <f112_Gemm.constprop.0+0x340>
+    7cf5:	xor    eax,eax
+    7cf7:	add    r8,r11
+    7cfa:	seto   al
+    7cfd:	jo     7d90 <f112_Gemm.constprop.0+0x3b0>
+    7d03:	cmp    r11,rsi
+    7d06:	jae    7d20 <f112_Gemm.constprop.0+0x340>
+    7d08:	cmp    r8,rsi
+    7d0b:	jae    7d20 <f112_Gemm.constprop.0+0x340>
+    7d0d:	cmp    r13,r15
+    7d10:	jae    7d20 <f112_Gemm.constprop.0+0x340>
+    7d12:	cmp    rdx,r15
+    7d15:	jb     7d97 <f112_Gemm.constprop.0+0x3b7>
+    7d1b:	nop    DWORD PTR [rax+rax*1+0x0]
+    7d20:	mov    rdx,r11
+    7d23:	jmp    7d2c <f112_Gemm.constprop.0+0x34c>
+    7d25:	nop    DWORD PTR [rax]
+    7d28:	mov    rsi,QWORD PTR [rbx+0x18]
+    7d2c:	cmp    rdx,rsi
+    7d2f:	jae    27b7 <f112_Gemm.constprop.0.cold+0xa0>
+    7d35:	mov    rsi,QWORD PTR [rbx+0x10]
+    7d39:	movsd  xmm0,QWORD PTR [rsi+rdx*8]
+    7d3e:	lea    rsi,[rax+r13*1]
+    7d42:	mulsd  xmm0,xmm1
+    7d46:	cmp    rsi,r15
+    7d49:	jae    279c <f112_Gemm.constprop.0.cold+0x85>
+    7d4f:	addsd  xmm0,QWORD PTR [rdi+rax*8]
+    7d54:	add    rdx,0x1
+    7d58:	movsd  QWORD PTR [rdi+rax*8],xmm0
+    7d5d:	add    rax,0x1
+    7d61:	cmp    rcx,rax
+    7d64:	jne    7d28 <f112_Gemm.constprop.0+0x348>
+    7d66:	add    r14,0x1
+    7d6a:	cmp    r9,r14
+    7d6d:	jne    7c80 <f112_Gemm.constprop.0+0x2a0>
+    7d73:	mov    r8,QWORD PTR [rbp-0x40]
+    7d77:	add    r8,0x1
+    7d7b:	cmp    QWORD PTR [rbp-0x50],r8
+    7d7f:	jne    7be0 <f112_Gemm.constprop.0+0x200>
+    7d85:	mov    r14,QWORD PTR [rbp-0x58]
+    7d89:	jmp    7a49 <f112_Gemm.constprop.0+0x69>
+    7d8e:	xchg   ax,ax
+    7d90:	xor    eax,eax
+    7d92:	mov    rdx,r11
+    7d95:	jmp    7d2c <f112_Gemm.constprop.0+0x34c>
+    7d97:	mov    r8,QWORD PTR [rbx+0x10]
+    7d9b:	lea    rax,[r11*8+0x8]
+    7da3:	lea    rdx,[r8+rax*1]
+    7da7:	cmp    rdi,rdx
+    7daa:	je     7e45 <f112_Gemm.constprop.0+0x465>
+    7db0:	lea    rdx,[r8+rax*1-0x8]
+    7db5:	mov    rax,rcx
+    7db8:	movapd xmm2,xmm1
+    7dbc:	shr    rax,1
+    7dbf:	unpcklpd xmm2,xmm2
+    7dc3:	shl    rax,0x4
+    7dc7:	mov    rsi,rax
+    7dca:	xor    eax,eax
+    7dcc:	movupd xmm0,XMMWORD PTR [rdx+rax*1]
+    7dd1:	movupd xmm3,XMMWORD PTR [rdi+rax*1]
+    7dd6:	mulpd  xmm0,xmm2
+    7dda:	addpd  xmm0,xmm3
+    7dde:	movups XMMWORD PTR [rdi+rax*1],xmm0
+    7de2:	add    rax,0x10
+    7de6:	cmp    rsi,rax
+    7de9:	jne    7dcc <f112_Gemm.constprop.0+0x3ec>
+    7deb:	test   cl,0x1
+    7dee:	je     7d66 <f112_Gemm.constprop.0+0x386>
+    7df4:	and    rcx,0xfffffffffffffffe
+    7df8:	mov    rsi,QWORD PTR [rbp-0x48]
+    7dfc:	lea    rax,[rcx+r13*1]
+    7e00:	add    rcx,r11
+    7e03:	mulsd  xmm1,QWORD PTR [r8+rcx*8]
+    7e09:	lea    rax,[rsi+rax*8]
+    7e0d:	addsd  xmm1,QWORD PTR [rax]
+    7e11:	movsd  QWORD PTR [rax],xmm1
+    7e15:	jmp    7d66 <f112_Gemm.constprop.0+0x386>
+    7e1a:	mov    rax,QWORD PTR [rbp-0x48]
+    7e1e:	shl    rdx,0x3
+    7e22:	xor    esi,esi
+    7e24:	mov    QWORD PTR [rbp-0x40],r10
+    7e28:	mov    QWORD PTR [rbp-0x38],r8
+    7e2c:	lea    rax,[rax+r13*8]
+    7e30:	mov    rdi,rax
+    7e33:	call   20c0 <memset@plt>
+    7e38:	mov    r8,QWORD PTR [rbp-0x38]
+    7e3c:	mov    r10,QWORD PTR [rbp-0x40]
+    7e40:	jmp    7c5e <f112_Gemm.constprop.0+0x27e>
+    7e45:	lea    rdx,[r8+r11*8]
+    7e49:	add    r11,rcx
+    7e4c:	mov    rax,rdi
+    7e4f:	lea    rcx,[r8+r11*8]
+    7e53:	movsd  xmm0,QWORD PTR [rdx]
+    7e57:	add    rdx,0x8
+    7e5b:	add    rax,0x8
+    7e5f:	mulsd  xmm0,xmm1
+    7e63:	addsd  xmm0,QWORD PTR [rax-0x8]
+    7e68:	movsd  QWORD PTR [rax-0x8],xmm0
+    7e6d:	cmp    rcx,rdx
+    7e70:	jne    7e53 <f112_Gemm.constprop.0+0x473>
+    7e72:	jmp    7d66 <f112_Gemm.constprop.0+0x386>
+    7e77:	lea    rsi,[rip+0x12711]        # 1a58f <nx_utf8_rows+0x82f>
+    7e7e:	movabs rdi,0x500000f900024
+    7e88:	call   2294 <nx_fail>
+    7e8d:	lea    rsi,[rip+0x126fb]        # 1a58f <nx_utf8_rows+0x82f>
+    7e94:	movabs rdi,0x500000f800022
+    7e9e:	call   2294 <nx_fail>
+    7ea3:	lea    rsi,[rip+0x126cd]        # 1a577 <nx_utf8_rows+0x817>
+    7eaa:	movabs rdi,0x500000f200013
+    7eb4:	call   2294 <nx_fail>
+    7eb9:	lea    rsi,[rip+0x126cf]        # 1a58f <nx_utf8_rows+0x82f>
+    7ec0:	movabs rdi,0x500000f20001e
+    7eca:	call   2294 <nx_fail>
+    7ecf:	lea    rsi,[rip+0x126a1]        # 1a577 <nx_utf8_rows+0x817>
+    7ed6:	movabs rdi,0x5000012000019
+    7ee0:	call   2294 <nx_fail>
+    7ee5:	lea    rsi,[rip+0x126a3]        # 1a58f <nx_utf8_rows+0x82f>
+    7eec:	movabs rdi,0x5000012000019
+    7ef6:	call   2294 <nx_fail>
+    7efb:	mov    rsi,rax
+    7efe:	jmp    272f <f112_Gemm.constprop.0.cold+0x18>
+    7f03:	jmp    27de <f112_Gemm.constprop.0.cold+0xc7>
+    7f08:	jmp    27de <f112_Gemm.constprop.0.cold+0xc7>
+    7f0d:	jmp    2811 <f112_Gemm.constprop.0.cold+0xfa>
+    7f12:	jmp    2869 <f112_Gemm.constprop.0.cold+0x152>
+    7f17:	nop    WORD PTR [rax+rax*1+0x0]
+
+0000000000007f20 <f69_Report.isra.0>:
+    7f20:	push   rbp
+    7f21:	mov    rbp,rsp
+    7f24:	push   r14
+    7f26:	push   r13
+    7f28:	push   r12
+    7f2a:	push   rbx
+    7f2b:	sub    rsp,0xc0
+    7f32:	cmp    rbp,QWORD PTR [rip+0x154f7]        # 1d430 <nx_stack_limit>
+    7f39:	jb     28ab <f69_Report.isra.0.cold>
+    7f3f:	lea    rbx,[rbp-0x40]
+    7f43:	mov    r14,rdi
+    7f46:	mov    r12d,esi
+    7f49:	mov    edi,0x1
+    7f4e:	mov    rsi,rbx
+    7f51:	movq   r13,xmm0
+    7f56:	call   2080 <clock_gettime@plt>
+    7f5b:	imul   rsi,QWORD PTR [rbp-0x40],0x3b9aca00
+    7f63:	add    rsi,QWORD PTR [rbp-0x38]
+    7f67:	sub    rsi,r14
+    7f6a:	jo     82f5 <f69_Report.isra.0+0x3d5>
+    7f70:	test   r12b,r12b
+    7f73:	je     7f88 <f69_Report.isra.0+0x68>
+    7f75:	add    rsp,0xc0
+    7f7c:	pop    rbx
+    7f7d:	pop    r12
+    7f7f:	pop    r13
+    7f81:	pop    r14
+    7f83:	pop    rbp
+    7f84:	ret
+    7f85:	nop    DWORD PTR [rax]
+    7f88:	lea    r12,[rbp-0xc0]
+    7f8f:	mov    rdi,r12
+    7f92:	call   5360 <nx_str_i64>
+    7f97:	lea    r8,[rbp-0x28]
+    7f9b:	mov    rcx,r13
+    7f9e:	movabs rax,0x8100000000000000
+    7fa8:	mov    QWORD PTR [rbp-0x90],rax
+    7faf:	mov    rdi,r8
+    7fb2:	movabs rax,0x100000600001b
+    7fbc:	movabs r9,0xcccccccccccccccd
+    7fc6:	mov    QWORD PTR [rbp-0xa0],0x20
+    7fd1:	mov    QWORD PTR [rbp-0x98],0x0
+    7fdc:	mov    QWORD PTR [rip+0x1543d],rax        # 1d420 <nx_caller>
+    7fe3:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    7fee:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+    7ff9:	nop    DWORD PTR [rax+0x0]
+    8000:	mov    rax,rcx
+    8003:	sub    rdi,0x1
+    8007:	mul    r9
+    800a:	mov    rax,rcx
+    800d:	shr    rdx,0x3
+    8011:	lea    rsi,[rdx+rdx*4]
+    8015:	add    rsi,rsi
+    8018:	sub    rax,rsi
+    801b:	add    eax,0x30
+    801e:	mov    BYTE PTR [rdi],al
+    8020:	mov    rax,rcx
+    8023:	mov    rcx,rdx
+    8026:	cmp    rax,0x9
+    802a:	ja     8000 <f69_Report.isra.0+0xe0>
+    802c:	sub    r8,rdi
+    802f:	mov    ecx,0x18
+    8034:	movsxd r8,r8d
+    8037:	sub    rcx,r8
+    803a:	lea    rsi,[rbx+rcx*1]
+    803e:	cmp    r8,0x8
+    8042:	jg     81e8 <f69_Report.isra.0+0x2c8>
+    8048:	cmp    r8,0x3
+    804c:	jg     8220 <f69_Report.isra.0+0x300>
+    8052:	test   r8,r8
+    8055:	je     82c0 <f69_Report.isra.0+0x3a0>
+    805b:	movzx  eax,BYTE PTR [rbp-0x29]
+    805f:	lea    ecx,[r8*8-0x8]
+    8067:	mov    rdx,r8
+    806a:	sar    rdx,1
+    806d:	shl    rax,cl
+    8070:	movzx  ecx,BYTE PTR [rsi]
+    8073:	movzx  esi,BYTE PTR [rsi+rdx*1]
+    8077:	or     rax,rcx
+    807a:	lea    ecx,[rdx*8+0x0]
+    8081:	xor    edx,edx
+    8083:	shl    rsi,cl
+    8086:	or     rax,rsi
+    8089:	xor    esi,esi
+    808b:	nop    DWORD PTR [rax+rax*1+0x0]
+    8090:	mov    QWORD PTR [rbp-0x80],rax
+    8094:	shl    r8,0x38
+    8098:	movq   xmm0,r12
+    809d:	lea    rax,[rbp-0xa0]
+    80a4:	movq   xmm1,rax
+    80a9:	or     r8,rdx
+    80ac:	mov    QWORD PTR [rbp-0x78],rsi
+    80b0:	lea    rax,[rbp-0x80]
+    80b4:	punpcklqdq xmm0,xmm1
+    80b8:	bts    r8,0x3f
+    80bd:	mov    rdx,rbx
+    80c0:	mov    QWORD PTR [rbp-0x30],rax
+    80c4:	mov    esi,0x3
+    80c9:	lea    rdi,[rbp-0xe0]
+    80d0:	movaps XMMWORD PTR [rbp-0x40],xmm0
+    80d4:	mov    QWORD PTR [rbp-0x70],r8
+    80d8:	call   6710 <nx_str_concat>
+    80dd:	movdqu xmm0,XMMWORD PTR [rbp-0xe0]
+    80e5:	mov    rsi,QWORD PTR [rbp-0xd0]
+    80ec:	movaps XMMWORD PTR [rbp-0x60],xmm0
+    80f0:	mov    QWORD PTR [rbp-0x50],rsi
+    80f4:	test   rsi,rsi
+    80f7:	js     8250 <f69_Report.isra.0+0x330>
+    80fd:	mov    rsi,QWORD PTR [rbp-0x58]
+    8101:	mov    rdi,QWORD PTR [rbp-0x60]
+    8105:	call   60e0 <nx_out_bytes>
+    810a:	mov    rdx,QWORD PTR [rip+0x15347]        # 1d458 <nx_olen>
+    8111:	lea    rbx,[rip+0x15348]        # 1d460 <nx_obuf>
+    8118:	cmp    rdx,0x10000
+    811f:	jne    8147 <f69_Report.isra.0+0x227>
+    8121:	mov    rcx,QWORD PTR [rip+0x15298]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    8128:	mov    esi,0x1
+    812d:	mov    rdi,rbx
+    8130:	mov    QWORD PTR [rip+0x1531d],0x0        # 1d458 <nx_olen>
+    813b:	call   21e0 <fwrite@plt>
+    8140:	mov    rdx,QWORD PTR [rip+0x15311]        # 1d458 <nx_olen>
+    8147:	mov    BYTE PTR [rbx+rdx*1],0xa
+    814b:	add    rdx,0x1
+    814f:	cmp    BYTE PTR [rip+0x152fa],0x0        # 1d450 <nx_tty>
+    8156:	mov    QWORD PTR [rip+0x152fb],rdx        # 1d458 <nx_olen>
+    815d:	jne    8260 <f69_Report.isra.0+0x340>
+    8163:	mov    rax,QWORD PTR [rbp-0x50]
+    8167:	test   rax,rax
+    816a:	jle    8176 <f69_Report.isra.0+0x256>
+    816c:	sub    QWORD PTR [rax],0x1
+    8170:	je     82a0 <f69_Report.isra.0+0x380>
+    8176:	mov    rax,QWORD PTR [rbp-0x70]
+    817a:	mov    QWORD PTR [rbp-0x50],0x0
+    8182:	test   rax,rax
+    8185:	jle    8191 <f69_Report.isra.0+0x271>
+    8187:	sub    QWORD PTR [rax],0x1
+    818b:	je     82b0 <f69_Report.isra.0+0x390>
+    8191:	mov    rax,QWORD PTR [rbp-0x90]
+    8198:	mov    QWORD PTR [rbp-0x70],0x0
+    81a0:	test   rax,rax
+    81a3:	jle    81af <f69_Report.isra.0+0x28f>
+    81a5:	sub    QWORD PTR [rax],0x1
+    81a9:	je     8288 <f69_Report.isra.0+0x368>
+    81af:	mov    rax,QWORD PTR [rbp-0xb0]
+    81b6:	mov    QWORD PTR [rbp-0x90],0x0
+    81c1:	test   rax,rax
+    81c4:	jle    7f75 <f69_Report.isra.0+0x55>
+    81ca:	sub    QWORD PTR [rax],0x1
+    81ce:	jne    7f75 <f69_Report.isra.0+0x55>
+    81d4:	mov    rdi,QWORD PTR [rbp-0xb0]
+    81db:	call   5500 <nx_free>
+    81e0:	jmp    7f75 <f69_Report.isra.0+0x55>
+    81e5:	nop    DWORD PTR [rax]
+    81e8:	mov    rax,QWORD PTR [rsi]
+    81eb:	mov    rdx,QWORD PTR [rbp-0x30]
+    81ef:	cmp    r8,0x10
+    81f3:	jg     8210 <f69_Report.isra.0+0x2f0>
+    81f5:	mov    ecx,0x10
+    81fa:	sub    rcx,r8
+    81fd:	shl    ecx,0x3
+    8200:	shr    rdx,cl
+    8203:	mov    rsi,rdx
+    8206:	xor    edx,edx
+    8208:	jmp    8090 <f69_Report.isra.0+0x170>
+    820d:	nop    DWORD PTR [rax]
+    8210:	shl    ecx,0x3
+    8213:	mov    rsi,QWORD PTR [rsi+0x8]
+    8217:	shr    rdx,cl
+    821a:	jmp    8090 <f69_Report.isra.0+0x170>
+    821f:	nop
+    8220:	cmp    r8,0x8
+    8224:	je     82e9 <f69_Report.isra.0+0x3c9>
+    822a:	mov    eax,DWORD PTR [rbp-0x2c]
+    822d:	mov    edx,DWORD PTR [rsi]
+    822f:	lea    ecx,[r8*8-0x20]
+    8237:	xor    esi,esi
+    8239:	shl    rax,cl
+    823c:	or     rax,rdx
+    823f:	xor    edx,edx
+    8241:	jmp    8090 <f69_Report.isra.0+0x170>
+    8246:	cs nop WORD PTR [rax+rax*1+0x0]
+    8250:	shr    rsi,0x38
+    8254:	lea    rdi,[rbp-0x60]
+    8258:	and    esi,0x7f
+    825b:	jmp    8105 <f69_Report.isra.0+0x1e5>
+    8260:	mov    rdi,QWORD PTR [rip+0x15159]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    8267:	test   rdx,rdx
+    826a:	jne    82d0 <f69_Report.isra.0+0x3b0>
+    826c:	mov    QWORD PTR [rip+0x151e1],0x0        # 1d458 <nx_olen>
+    8277:	call   2150 <fflush@plt>
+    827c:	jmp    8163 <f69_Report.isra.0+0x243>
+    8281:	nop    DWORD PTR [rax+0x0]
+    8288:	mov    rdi,QWORD PTR [rbp-0x90]
+    828f:	call   5500 <nx_free>
+    8294:	jmp    81af <f69_Report.isra.0+0x28f>
+    8299:	nop    DWORD PTR [rax+0x0]
+    82a0:	mov    rdi,QWORD PTR [rbp-0x50]
+    82a4:	call   5500 <nx_free>
+    82a9:	jmp    8176 <f69_Report.isra.0+0x256>
+    82ae:	xchg   ax,ax
+    82b0:	mov    rdi,QWORD PTR [rbp-0x70]
+    82b4:	call   5500 <nx_free>
+    82b9:	jmp    8191 <f69_Report.isra.0+0x271>
+    82be:	xchg   ax,ax
+    82c0:	xor    edx,edx
+    82c2:	xor    esi,esi
+    82c4:	xor    eax,eax
+    82c6:	jmp    8090 <f69_Report.isra.0+0x170>
+    82cb:	nop    DWORD PTR [rax+rax*1+0x0]
+    82d0:	mov    rcx,rdi
+    82d3:	mov    esi,0x1
+    82d8:	mov    rdi,rbx
+    82db:	call   21e0 <fwrite@plt>
+    82e0:	mov    rdi,QWORD PTR [rip+0x150d9]        # 1d3c0 <stdout@GLIBC_2.2.5>
+    82e7:	jmp    826c <f69_Report.isra.0+0x34c>
+    82e9:	mov    rax,QWORD PTR [rsi]
+    82ec:	xor    edx,edx
+    82ee:	xor    esi,esi
+    82f0:	jmp    8090 <f69_Report.isra.0+0x170>
+    82f5:	lea    rsi,[rip+0x122ff]        # 1a5fb <nx_utf8_rows+0x89b>
+    82fc:	movabs rdi,0x1000005e00013
+    8306:	call   2294 <nx_fail>
+    830b:	nop    DWORD PTR [rax+rax*1+0x0]

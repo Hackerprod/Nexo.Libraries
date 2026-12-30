@@ -1,0 +1,46 @@
+--- original.c
++++ contar.c
+@@ -2723,0 +2724,25 @@
++// Copia de diagnóstico. Contadores enteros por banco y por rama real de actualización.
++#include <stdio.h>
++#include <stdlib.h>
++typedef unsigned long long m_u;
++typedef struct {
++    m_u productos, filas, rapidas, lentas, lecturas, consumos;
++} m_cuentas;
++static volatile m_cuentas m_b[2];
++static unsigned m_j;
++static void m_banco(long j, long r) {
++    if (j < 0 || j > 1 || j != r % 2 || (m_u)r != m_b[0].productos + m_b[1].productos) abort();
++    m_j = (unsigned)j;
++}
++static void m_componente(long i, long j) {
++    if ((m_u)(i * 128 + j) != m_b[m_j].lecturas % 16384) abort();
++    m_b[m_j].lecturas++;
++}
++static void m_resumen(void) {
++    for (unsigned j = 0; j < 2; ++j) {
++        volatile m_cuentas *b = &m_b[j];
++        fprintf(stderr, "%u %llu %llu %llu %llu %llu %llu\n", j, b->productos, b->filas,
++                b->rapidas, b->lentas, b->lecturas, b->consumos);
++    }
++}
++
+@@ -9636,0 +9662 @@
++ m_componente(l4,l8);
+@@ -10002,0 +10029 @@
++ m_banco(l87,l84);
+@@ -10028,0 +10056 @@
++ m_b[m_j].consumos++;
+@@ -10042,0 +10071 @@
++ m_resumen();
+@@ -11727,0 +11757 @@
++ m_b[m_j].filas++;
+@@ -11797,0 +11828 @@
++ m_b[m_j].rapidas++;
+@@ -11814,0 +11846 @@
++ m_b[m_j].lentas++;
+@@ -11827,0 +11860,3 @@
++ if(l3!=1. || l4!=0. || l1->f5!=1 || l0->f0!=128 || l0->f1!=128 ||
++    l1->f0!=128 || l1->f1!=128 || l2->f0!=128 || l2->f1!=128) abort();
++ m_b[m_j].productos++;
