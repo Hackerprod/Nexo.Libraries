@@ -1,0 +1,62 @@
+{
+  "side": "A",
+  "channel": "tty",
+  "n": 6400000,
+  "workers": 4,
+  "cmd": [
+    "$WORK/choices/A/out/mixed-build/integrated",
+    "batch",
+    "--data",
+    "$INPUT/mixed-6400000/shards",
+    "--queries",
+    "$INPUT/mixed-6400000/queries.jsonl",
+    "--threads",
+    "4"
+  ],
+  "binary": {
+    "bytes": 418000,
+    "sha256": "f1df59e2685d93b626c77afd65865c741fe0e86c03096ca0e34219d5ff2b70a9"
+  },
+  "start": "2026-12-30T13:05:10.819857+00:00",
+  "tools": {
+    "../bench/run.py": {
+      "bytes": 15881,
+      "sha256": "c1f31b26ccfe51ec44cd51d0b957244d1f47a20f262bad95ad675038ebae86cb"
+    },
+    "repair_equiv.py": {
+      "bytes": 6627,
+      "sha256": "f5a9b2782931bdce98055e6e1f065c301d943a5ab54b0124a21db059b3241d69"
+    },
+    "repair_slices.py": {
+      "bytes": 11293,
+      "sha256": "a450149726cad149b29e41cfd8fcccf5e55bb3666c68fc4827b8e52f9074b070"
+    },
+    "repair_transport.py": {
+      "bytes": 7943,
+      "sha256": "2ba2666446de48601dc77c2f78d87bc160da6cb6a99ea7c80e0bd61b83c118fe"
+    }
+  },
+  "stream": {
+    "ready": {
+      "bytes": 62,
+      "sha256": "d6478f2c46ecd14d9038719d94e9ac830d48beabe99cbbd3f2b6e935597dc545"
+    },
+    "answers": {
+      "bytes": 850220,
+      "sha256": "8934e28967ef9a4facf344fa06fb0743e6830c59263a47c8c9f606dccd411c31"
+    },
+    "output": {
+      "bytes": 850282,
+      "sha256": "4b7c2a8e71f85ab036913400ef68fa6489dbc4c3a4f8f9fd165782f31891ef51"
+    },
+    "sent": 0,
+    "requests": {
+      "bytes": 95588,
+      "sha256": "faaf8e383a01984366f3e0623ac24536faa7a2398b27bc4c23e0f80675bd7254"
+    },
+    "lines": 1201,
+    "ready_before_requests": false
+  },
+  "status": 0,
+  "end": "2026-12-30T13:05:24.090489+00:00"
+}
