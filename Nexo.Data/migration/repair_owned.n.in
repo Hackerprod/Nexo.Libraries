@@ -1,0 +1,10 @@
+fn OwnedText(bytes: view Slice<U8>) -> Result<Option<String>, Error> with no_block, no_io, no_suspend {
+    match bytes.ToText() {
+        Ok(move value) => {
+            return Ok(Some(move value));
+        },
+        Err(_) => {
+            return Err(engine.Problem(Code.InvalidUtf8, "Texto inválido."));
+        }
+    }
+}

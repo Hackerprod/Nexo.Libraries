@@ -1,0 +1,54 @@
+// Solo en la copia de diagnóstico. Introduce UTF-8 imposible de producir con NewCsv.
+fn InvalidOwn(r: move Result<Option<String>, Error>) -> Error {
+    match move r {
+        Err(move e) => {
+            return move e;
+        },
+        Ok(_) => {
+            Fail("Se esperaba una posición, tipo o secuencia inválida.");
+        }
+    }
+}
+
+fn Retained() -> Result<String, Error> {
+    let fields = [Field("t", Kind.Text, true), Field("i", Kind.Int, false)];
+    var b = engine.table.Empty(fields);
+    for i in 0..<3 {
+        edit b.Columns[1].AddInt(i, true, i);
+        edit b.Columns[0].Mark(i, i != 1);
+        if i == 0 {
+            edit b.Columns[0].Bytes.AppendText("Texto retenido después del bloque.");
+        }
+        if i == 2 {
+            edit b.Columns[0].Bytes.Push(255);
+        }
+        edit b.Columns[0].EndText()?;
+    }
+    b.Rows = 3;
+    let batch = Batch(move b);
+    let invalid = Error(Code.InvalidUtf8, "Texto inválido.", None, None, None, None, None, None);
+    let range = Error(Code.IndexOutOfRange, "Índice fuera del bloque.", None, None, None, None, None, None);
+    let wrong = Error(Code.TypeMismatch, "Tipo incompatible con el de la columna.", None, None, None, None, None, None);
+    AssertEq(InvalidOwn(batch.Text(2, 0)), invalid);
+    AssertEq(InvalidOwn(batch.Text(-1, 0)), range);
+    AssertEq(InvalidOwn(batch.Text(3, 0)), range);
+    AssertEq(InvalidOwn(batch.Text(0, -1)), range);
+    AssertEq(InvalidOwn(batch.Text(0, 2)), range);
+    AssertEq(InvalidOwn(batch.Text(0, 1)), wrong);
+    AssertEq(batch.Text(1, 0)?, None);
+    match batch.Text(0, 0)? {
+        Some(move s) => {
+            return Ok(move s);
+        },
+        None => {
+            Fail("Faltó el texto propio.");
+        }
+    }
+}
+
+fn Main() -> Result<(), Error> {
+    let retained = Retained()?;
+    AssertEq(retained, "Texto retenido después del bloque.");
+    Print(retained);
+    return Ok(());
+}

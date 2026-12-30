@@ -1,0 +1,71 @@
+/* Se inserta en una copia del C emitido. No forma parte de los ejecutables de la matriz. */
+#include <unistd.h>
+#include <errno.h>
+enum { RP_FIELDS, rpSize };
+static uint64_t rp_count[130][rpSize];
+static _Thread_local unsigned rp_part=128, rp_text, rp_conv, rp_error, rp_app, rp_headers, rp_escape;
+static int rp_ready;
+static void rp_require(int ok) {
+    if (!ok) _exit(91);
+}
+static unsigned rp_slot(void) {
+    return __atomic_load_n(&rp_ready,__ATOMIC_RELAXED) ? 129 : rp_part;
+}
+static void rp_add(int key, uint64_t n) {
+    unsigned slot=rp_slot();
+    if (slot>=128) __atomic_fetch_add(&rp_count[slot][key], n, __ATOMIC_RELAXED);
+    else rp_count[slot][key]+=n;
+}
+static void rp_peak(int key, uint64_t n) {
+    uint64_t *ptr=&rp_count[rp_slot()][key];
+    uint64_t old=__atomic_load_n(ptr,__ATOMIC_RELAXED);
+    while (old<n && !__atomic_compare_exchange_n(ptr,&old,n,0,__ATOMIC_RELAXED,__ATOMIC_RELAXED)) {}
+}
+static void rp_write(const void *p, size_t n) {
+    const char *bytes=p;
+    while(n) {
+        ssize_t sent=write(2,bytes,n);
+        if (sent<0 && errno==EINTR) continue;
+        rp_require(sent>0);
+        bytes+=sent;
+        n-=(size_t)sent;
+    }
+}
+static void rp_record(uint64_t code,uint64_t n,uint64_t len,uint64_t cap,const void* p,size_t size) {
+    uint64_t header[6]={0x64617461,code,n,len,cap,size};
+    rp_write(header,sizeof(header));
+    rp_write(p,size);
+}
+static void rp_exit(void) __attribute__((destructor));
+static void rp_exit(void) {
+    rp_record(99,0,130,rpSize,rp_count,sizeof(rp_count));
+}
+static void rp_text_entry(void) {
+    rp_require(!rp_text);
+    rp_text=1; rp_conv=0; rp_error=0;
+    rp_add(rpOwn,1);
+}
+static void rp_text_return(int failed,int none) {
+    rp_require(rp_text==1 && rp_conv<=1 && rp_error<=1);
+    if (!failed && !none) {
+        rp_require(rp_conv==1);
+        rp_add(rpSuccess,1);
+        rp_add(rpSpeculative,rp_error);
+    } else if (none) {
+        rp_require(!rp_conv && !rp_error);
+        rp_add(rpNull,1);
+    } else if (rp_conv) {
+        rp_require(rp_error==1);
+        rp_add(rpInvalid,1);
+    } else {
+        rp_require(!rp_error);
+        rp_add(rpRejected,1);
+    }
+    rp_text=0;
+}
+static void rp_problem(nx_str *detail) {
+    static const char message[]="Texto inválido.";
+    if (rp_text && nx_str_n(detail)==sizeof(message)-1 && !memcmp(nx_str_p(detail),message,sizeof(message)-1)) {
+        rp_add(rpProblem,1); rp_error++;
+    }
+}

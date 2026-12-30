@@ -1,0 +1,83 @@
+/* El contenido de los partes se serializa antes de Join y de nuevo en Ready.
+   Las escrituras van a una tubería privada y no se guardan las transacciones. */
+_Static_assert(sizeof(nx_t_Fact)==40,"Fact");
+static uint64_t rp_shard_rows[128], rp_shard_capacity[128], rp_chars_capacity[128];
+static uint64_t rp_map_growth[2];
+static _Thread_local int rp_index;
+static uint64_t rp_cap(nx_str* s) {
+    nx_strbuf *b=nx_str_buf(s);
+    return b ? b->cap : nx_str_n(s);
+}
+static void rp_capacity(nx_t_Part* p) {
+    int part=p->f2;
+    rp_require(0<=part && part<128);
+    uint64_t cap=p->f0.c, chars=rp_cap(&p->f1);
+    if (cap>rp_shard_capacity[part]) { rp_count[part][rpPartGrowth]++; rp_shard_capacity[part]=cap; }
+    if (chars>rp_chars_capacity[part]) { rp_count[part][rpCharsGrowth]++; rp_chars_capacity[part]=chars; }
+}
+static void rp_before_join(nx_t_Part *parts,nx_i64 count) {
+    rp_require(count==128);
+    for (int k=0;k<count;k++) {
+        nx_t_Part* s=&parts[k];
+        rp_require(s->f2==k && !nx_str_n(&s->f3));
+        rp_capacity(s);
+        uint64_t n=s->f0.n, end=0;
+        rp_shard_rows[k]=n;
+        for (uint64_t i=0;i<n;i++) {
+            nx_t_Fact *r=s->f0.p+i;
+            rp_require(r->f9==k && r->f0==(k/2)*2*n+2*i+(k%2)+1);
+            rp_require(r->f4==end && r->f6==end+r->f5);
+            end=r->f6+r->f7;
+        }
+        rp_require(end==nx_str_n(&s->f1));
+        rp_record(1,k,n,s->f0.c,s->f0.p,n*sizeof(nx_t_Fact));
+        rp_record(2,k,end,rp_cap(&s->f1),nx_str_p(&s->f1),end);
+    }
+    rp_part=128;
+}
+static void rp_at_ready(nx_t_Dataset *d) {
+    uint64_t offset=0, n=d->f0.n;
+    rp_require(!rp_ready && d->f1.n==128 && d->f5==n/2 && d->f6==n/2);
+    for (int k=0;k<128;k++) {
+        uint64_t take=rp_shard_rows[k];
+        nx_str* text=&d->f1.p[k];
+        rp_require(offset+take<=n);
+        rp_record(3,k,take,d->f0.c,d->f0.p+offset,take*sizeof(nx_t_Fact));
+        rp_record(4,k,nx_str_n(text),rp_cap(text),nx_str_p(text),nx_str_n(text));
+        offset+=take;
+    }
+    rp_require(offset==n && d->f2.f0.n==n && d->f2.f2==n);
+    /* El mapa añade en orden de llegada. Validar clave y posición sin sumar bytes de relleno. */
+    uint64_t buffer[8192];
+    for (uint64_t i=0;i<n;i++) {
+        __auto_type entry=&d->f2.f0.p[i];
+        rp_require(entry->tag==1 && entry->u.v1.f0.f0==d->f0.p[i].f0 && entry->u.v1.f0.f1==i);
+        buffer[2*(i%4096)]=entry->u.v1.f0.f0;
+        buffer[2*(i%4096)+1]=entry->u.v1.f0.f1;
+        if (i%4096==4095 || i+1==n)
+            rp_record(5,i/4096,(i%4096)+1,d->f2.f0.c,buffer,16*((i%4096)+1));
+    }
+    /* Cada intervalo corresponde a su clave y es estrictamente creciente.
+       La longitud total excluye que se pierdan, repitan o desordenen filas. */
+    for (unsigned k=0;k<2;k++) {
+        __auto_type s= k==0 ? &d->f3 : &d->f4;
+        uint64_t m= k==0 ? 1000001 : 32*47483;
+        rp_require(s->f0.n==m+2 && !s->f0.p[0] && s->f0.p[m]==n && s->f0.p[m+1]==n && s->f1.n==n);
+        for (uint64_t key=0;key<m;key++) {
+            uint64_t lo=s->f0.p[key], hi=s->f0.p[key+1];
+            rp_require(lo<=hi && hi<=n);
+            for (uint64_t pos=lo;pos<hi;pos++) {
+                uint64_t idx=s->f1.p[pos];
+                rp_require(idx<n && (pos==lo || s->f1.p[pos-1]<idx));
+                nx_t_Fact* r=&d->f0.p[idx];
+                uint64_t actual= k==0 ? r->f2 : r->f10*47483 + r->f1/86400;
+                rp_require(actual==key);
+            }
+        }
+        rp_record(6,k,m+2,s->f0.c,s->f0.p,4*(m+2));
+        rp_record(7,k,n,s->f1.c,s->f1.p,4*n);
+    }
+    uint64_t size[]={d->f0.c,d->f1.c,d->f2.f0.c,d->f2.f1.c,d->f2.f1.n,rp_map_growth[0],rp_map_growth[1]};
+    rp_record(8,0,n,7,size,sizeof(size));
+    __atomic_store_n(&rp_ready,1,__ATOMIC_RELEASE);
+}

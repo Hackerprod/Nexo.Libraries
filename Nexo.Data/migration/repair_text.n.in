@@ -1,0 +1,151 @@
+// Se añade al módulo raíz de una extracción privada. La referencia llega en el archivo de casos.
+use std.fs;
+use std.test;
+
+struct Sample {
+    input: Bytes;
+    owned: Bytes;
+    encoded: Bytes;
+    null: Bool;
+    mode: I64;
+    cut: I64;
+    field: I64;
+    record: I64;
+    failure: Option<Error>;
+}
+
+fn TakeNumber(source: view Bytes, cursor: edit I64) -> I64 {
+    var n = 0;
+    for i in 0..<4 {
+        n = n * 256 + I64(source[cursor]);
+        cursor += 1;
+    }
+    return n;
+}
+
+fn TakeBytes(source: view Bytes, cursor: edit I64) -> Bytes {
+    let length = TakeNumber(source, edit cursor);
+    let start = cursor;
+    cursor += length;
+    return source[start..<cursor].ToList();
+}
+
+fn TakeSample(source: view Bytes, cursor: edit I64) -> Sample {
+    let input = TakeBytes(source, edit cursor);
+    let owned = TakeBytes(source, edit cursor);
+    let encoded = TakeBytes(source, edit cursor);
+    let missing = TakeNumber(source, edit cursor) == 1;
+    let mode = TakeNumber(source, edit cursor);
+    let cut = TakeNumber(source, edit cursor);
+    let field = TakeNumber(source, edit cursor);
+    let record = TakeNumber(source, edit cursor);
+    let failure = TakeNumber(source, edit cursor);
+    var e: Option<Error> = None;
+    if failure > 0 {
+        let codes = [Code.UnclosedQuote, Code.InvalidUtf8, Code.FieldLimit, Code.RecordLimit, Code.TrailingText, Code.UnexpectedQuote];
+        let offset = TakeNumber(source, edit cursor);
+        let line = TakeNumber(source, edit cursor);
+        let column = TakeNumber(source, edit cursor);
+        let quota = TakeNumber(source, edit cursor);
+        let bound: Option<I64> = if quota == 0 then None else Some(quota);
+        let name = if column == 1 then "a" else "b";
+        e = Some(Error(codes[failure - 1], "Registro CSV inválido.", Some(offset), Some(line), Some(1), Some(column), Some(name), bound));
+    }
+    return Sample(move input, move owned, move encoded, missing, mode, cut, field, record, move e);
+}
+
+fn SamplesAt(item: view Sample) -> Result<Option<Batch>, Error> {
+    let fields = [Field("a", Kind.Text, true), Field("b", Kind.Int, false)];
+    var filters: List<Predicate> = [];
+    var names: List<String> = [];
+    if item.mode == 1 {
+        names = ["b", "a"];
+    } else if item.mode == 2 {
+        names = ["b"];
+    } else if item.mode == 3 {
+        filters = [Predicate("b", Op.Lt, Value.Int(0))];
+    }
+    var limits = DefaultLimits();
+    limits.MaxFieldBytes = item.field;
+    limits.MaxRecordBytes = item.record;
+    var reader = NewCsv(fields, names, filters, Options(false, 44, Some("NA"), true), limits)?;
+    var input = item.input;
+    var at = 0;
+    while at < input.Len() {
+        let end = if item.cut == 0 then at + 1 else if at < item.cut then item.cut else input.Len();
+        let step = edit reader.Feed(input[at..<end])?;
+        AssertEq(step.Consumed, end - at);
+        test.Check(step.Block.IsNone());
+        for i in at..<end {
+            input[i] = 255;
+        }
+        at = end;
+    }
+    return edit reader.Finish();
+}
+
+fn RetainSample(item: view Sample) -> Result<Option<String>, Error> {
+    match SamplesAt(item)? {
+        None => {
+            AssertEq(item.mode, 3);
+            return Ok(None);
+        },
+        Some(move batch) => {
+            AssertEq(batch.Len(), 1);
+            test.Check(item.mode != 3);
+            let options = Options(false, 44, Some("NA"), true);
+            let encoded = EncodeCsv(batch, options, false, DefaultLimits())?;
+            AssertEq(encoded, item.encoded);
+            let integer = if item.mode == 0 then 1 else 0;
+            AssertEq(batch.Int(0, integer)?, Some(7));
+            if item.mode == 2 {
+                AssertEq(batch.Fields().Len(), 1);
+                return Ok(None);
+            }
+            let j = if item.mode == 1 then 1 else 0;
+            AssertEq(batch.block.Columns[j].Valid(0), not item.null);
+            AssertEq(batch.block.Columns[j].Bits.Len(), 1);
+            AssertEq(batch.block.Columns[j].Bits[0], if item.null then U8(0) else U8(1));
+            AssertEq(batch.block.Columns[j].Offsets.Len(), 2);
+            AssertEq(batch.block.Columns[j].Offsets[0], U32(0));
+            AssertEq(I64(batch.block.Columns[j].Offsets[1]), item.owned.Len());
+            AssertEq(batch.block.Columns[j].Bytes, item.owned);
+            match batch.TextBytes(0, j)? {
+                Some(bytes) => {
+                    test.Check(not item.null);
+                    AssertEq(bytes.ToList(), item.owned);
+                },
+                None => {
+                    test.Check(item.null);
+                }
+            }
+            return batch.Text(0, j);
+        }
+    }
+}
+
+fn Main() -> Result<(), Error> {
+    let source = test.Value(fs.ReadBytes("frames"));
+    var cursor = 0;
+    var done = 0;
+    var failed = 0;
+    while cursor < source.Len() {
+        let item = TakeSample(source, edit cursor);
+        match RetainSample(item) {
+            Ok(Some(value)) => {
+                test.Check(item.failure.IsNone() and not item.null and item.mode < 2);
+                AssertEq(value.ToBytes(), item.owned);
+            },
+            Ok(None) => {
+                test.Check(item.failure.IsNone() and (item.null or item.mode >= 2));
+            },
+            Err(e) => {
+                AssertEq(Some(e), item.failure);
+                failed += 1;
+            }
+        }
+        done += 1;
+    }
+    Print("{done} {failed}");
+    return Ok(());
+}
