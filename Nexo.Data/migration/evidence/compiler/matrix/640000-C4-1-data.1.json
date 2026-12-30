@@ -1,0 +1,710 @@
+{
+  "state": "valid",
+  "rows": 640000,
+  "case": "C4",
+  "workers": 1,
+  "engine": "data",
+  "attempt": 1,
+  "affinity": [
+    0
+  ],
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "NUMEXPR_MAX_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "POLARS_MAX_THREADS": "1"
+  },
+  "start": {
+    "at": "2026-12-30T05:21:27.298738+00:00",
+    "available": 9475227648,
+    "load": [
+      0.9453125,
+      1.22314453125,
+      1.9658203125
+    ],
+    "memory": 5216718848,
+    "cpu_stat": {
+      "usage_usec": 12870871436,
+      "user_usec": 11897653441,
+      "system_usec": 973217994,
+      "nice_usec": 181504487,
+      "nr_periods": 87109,
+      "nr_throttled": 3170,
+      "throttled_usec": 97315231,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    }
+  },
+  "samples": [
+    {
+      "turn": 0,
+      "side": "B",
+      "started": "2026-12-30T05:21:27.341559+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$B/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 379000,
+        "sha256": "4774650bd4bf525ac03d008e9a13a40516bd653eff169cdbd60211d56dcb3ef2"
+      },
+      "end": "2026-12-30T05:21:27.581410+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 172556359,
+      "cpu_s": 0.17183199999999998,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 169644940,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 0,
+      "side": "A",
+      "started": "2026-12-30T05:21:27.582957+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$A/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 378728,
+        "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+      },
+      "end": "2026-12-30T05:21:27.881937+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 238444082,
+      "cpu_s": 0.237833,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 236603375,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 1,
+      "side": "A",
+      "started": "2026-12-30T05:21:27.886618+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$A/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 378728,
+        "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+      },
+      "end": "2026-12-30T05:21:28.177863+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 219413296,
+      "cpu_s": 0.21828199999999998,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 216634480,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 1,
+      "side": "B",
+      "started": "2026-12-30T05:21:28.179572+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$B/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 379000,
+        "sha256": "4774650bd4bf525ac03d008e9a13a40516bd653eff169cdbd60211d56dcb3ef2"
+      },
+      "end": "2026-12-30T05:21:28.458381+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 184968119,
+      "cpu_s": 0.184307,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 183109768,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 2,
+      "side": "B",
+      "started": "2026-12-30T05:21:28.459717+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$B/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 379000,
+        "sha256": "4774650bd4bf525ac03d008e9a13a40516bd653eff169cdbd60211d56dcb3ef2"
+      },
+      "end": "2026-12-30T05:21:28.711582+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 183539435,
+      "cpu_s": 0.182999,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 181623548,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 2,
+      "side": "A",
+      "started": "2026-12-30T05:21:28.715423+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$A/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 378728,
+        "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+      },
+      "end": "2026-12-30T05:21:28.908325+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 153421070,
+      "cpu_s": 0.152898,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 151777273,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 3,
+      "side": "A",
+      "started": "2026-12-30T05:21:28.909702+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$A/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 378728,
+        "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+      },
+      "end": "2026-12-30T05:21:29.288768+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 278778184,
+      "cpu_s": 0.24651199999999998,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 255722101,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 3,
+      "side": "B",
+      "started": "2026-12-30T05:21:29.303022+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$B/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 379000,
+        "sha256": "4774650bd4bf525ac03d008e9a13a40516bd653eff169cdbd60211d56dcb3ef2"
+      },
+      "end": "2026-12-30T05:21:29.684080+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 323514669,
+      "cpu_s": 0.321802,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 320428692,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 4,
+      "side": "B",
+      "started": "2026-12-30T05:21:29.685996+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$B/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 379000,
+        "sha256": "4774650bd4bf525ac03d008e9a13a40516bd653eff169cdbd60211d56dcb3ef2"
+      },
+      "end": "2026-12-30T05:21:29.866764+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 144041812,
+      "cpu_s": 0.143576,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 142321863,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 4,
+      "side": "A",
+      "started": "2026-12-30T05:21:29.868787+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$A/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 378728,
+        "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+      },
+      "end": "2026-12-30T05:21:30.048159+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 140875471,
+      "cpu_s": 0.139619,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 138375988,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 5,
+      "side": "A",
+      "started": "2026-12-30T05:21:30.049360+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$A/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 378728,
+        "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+      },
+      "end": "2026-12-30T05:21:30.344535+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 256101264,
+      "cpu_s": 0.255541,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 254087473,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 5,
+      "side": "B",
+      "started": "2026-12-30T05:21:30.346325+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$B/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 379000,
+        "sha256": "4774650bd4bf525ac03d008e9a13a40516bd653eff169cdbd60211d56dcb3ef2"
+      },
+      "end": "2026-12-30T05:21:30.522896+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 140685211,
+      "cpu_s": 0.140229,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 139119019,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 6,
+      "side": "B",
+      "started": "2026-12-30T05:21:30.524358+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$B/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 379000,
+        "sha256": "4774650bd4bf525ac03d008e9a13a40516bd653eff169cdbd60211d56dcb3ef2"
+      },
+      "end": "2026-12-30T05:21:30.692421+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 133505517,
+      "cpu_s": 0.132997,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 131730718,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    },
+    {
+      "turn": 6,
+      "side": "A",
+      "started": "2026-12-30T05:21:30.694008+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$DATA/bench/launch.py",
+        "$WORK/stdout",
+        "file",
+        "300",
+        "",
+        "$A/data-bench",
+        "C4",
+        "$INPUT/csv-640000/shards",
+        "$WORK/output",
+        "1"
+      ],
+      "executable": {
+        "bytes": 378728,
+        "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+      },
+      "end": "2026-12-30T05:21:30.937386+00:00",
+      "status": 0,
+      "rss_kib": 9088,
+      "elapsed_ns": 212953930,
+      "cpu_s": 0.210275,
+      "lines": 0,
+      "eof_ns": null,
+      "ready_ns": null,
+      "answers_ns": null,
+      "ns": 209357954,
+      "capacity": 65536,
+      "workers": 1,
+      "batch_rows": 8192,
+      "output": {
+        "bytes": 800,
+        "sha256": "be35064cc54ad59905a4231fe1439735e559af850cf20c145347dafe4d6b5646"
+      },
+      "launch_dominated": true
+    }
+  ],
+  "preflight": {},
+  "before": {
+    "side": "control",
+    "started": "2026-12-30T05:21:27.299409+00:00",
+    "cmd": [
+      "$PY",
+      "-I",
+      "-S",
+      "$DATA/bench/launch.py",
+      "$WORK/stdout",
+      "file",
+      "300",
+      "",
+      "/bin/true"
+    ],
+    "executable": {
+      "bytes": 43432,
+      "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+    },
+    "end": "2026-12-30T05:21:27.341021+00:00",
+    "status": 0,
+    "rss_kib": 9088,
+    "elapsed_ns": 1671412,
+    "cpu_s": 0.001307,
+    "lines": 0,
+    "eof_ns": null,
+    "ready_ns": null,
+    "answers_ns": null
+  },
+  "after": {
+    "side": "control",
+    "started": "2026-12-30T05:21:30.939212+00:00",
+    "cmd": [
+      "$PY",
+      "-I",
+      "-S",
+      "$DATA/bench/launch.py",
+      "$WORK/stdout",
+      "file",
+      "300",
+      "",
+      "/bin/true"
+    ],
+    "executable": {
+      "bytes": 43432,
+      "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+    },
+    "end": "2026-12-30T05:21:31.003293+00:00",
+    "status": 0,
+    "rss_kib": 9088,
+    "elapsed_ns": 1034741,
+    "cpu_s": 0.000745,
+    "lines": 0,
+    "eof_ns": null,
+    "ready_ns": null,
+    "answers_ns": null
+  },
+  "workspace_bytes": 3131032306,
+  "end": {
+    "at": "2026-12-30T05:21:31.033305+00:00",
+    "available": 9475207168,
+    "load": [
+      0.94970703125,
+      1.21923828125,
+      1.96044921875
+    ],
+    "memory": 5216600064,
+    "cpu_stat": {
+      "usage_usec": 12874579625,
+      "user_usec": 11900858284,
+      "system_usec": 973721340,
+      "nice_usec": 181504487,
+      "nr_periods": 87146,
+      "nr_throttled": 3170,
+      "throttled_usec": 97315231,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    }
+  }
+}

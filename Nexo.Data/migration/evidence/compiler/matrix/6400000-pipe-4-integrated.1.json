@@ -1,0 +1,641 @@
+{
+  "state": "valid",
+  "rows": 6400000,
+  "case": "pipe",
+  "workers": 4,
+  "engine": "integrated",
+  "attempt": 1,
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "NUMEXPR_NUM_THREADS": "4",
+    "NUMEXPR_MAX_THREADS": "4",
+    "VECLIB_MAXIMUM_THREADS": "4",
+    "POLARS_MAX_THREADS": "4"
+  },
+  "start": {
+    "at": "2026-12-30T05:45:36.013619+00:00",
+    "available": 9471700992,
+    "load": [
+      2.4736328125,
+      1.58740234375,
+      1.4560546875
+    ],
+    "memory": 3875016704,
+    "cpu_stat": {
+      "usage_usec": 14515568739,
+      "user_usec": 12960865502,
+      "system_usec": 1554703236,
+      "nice_usec": 181504487,
+      "nr_periods": 101596,
+      "nr_throttled": 3342,
+      "throttled_usec": 98501337,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    }
+  },
+  "samples": [
+    {
+      "turn": 0,
+      "side": "B",
+      "started": "2026-12-30T05:45:36.113521+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$B/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 418000,
+        "sha256": "a8918b414fae56f87bf5a77550250cdd54e71b31e2d596a6c2f6401e83f26122"
+      },
+      "end": "2026-12-30T05:45:45.319483+00:00",
+      "rss_kib": 3160408,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 8.775,
+        "consultas": 0.335,
+        "total": 9.111,
+        "GiB": 3.014,
+        "cpu": 24.71,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 0,
+      "side": "A",
+      "started": "2026-12-30T05:45:45.336782+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$A/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 421880,
+        "sha256": "c145d4a59ff0954bd5c5a4fa8ec69d5c8a604e9b6080c5cca9883c80dc7bb6e4"
+      },
+      "end": "2026-12-30T05:45:54.255403+00:00",
+      "rss_kib": 3112174,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 8.408,
+        "consultas": 0.417,
+        "total": 8.827,
+        "GiB": 2.968,
+        "cpu": 22.69,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 1,
+      "side": "A",
+      "started": "2026-12-30T05:45:54.276466+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$A/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 421880,
+        "sha256": "c145d4a59ff0954bd5c5a4fa8ec69d5c8a604e9b6080c5cca9883c80dc7bb6e4"
+      },
+      "end": "2026-12-30T05:46:01.376737+00:00",
+      "rss_kib": 3125805,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 6.54,
+        "consultas": 0.473,
+        "total": 7.014,
+        "GiB": 2.981,
+        "cpu": 19.18,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 1,
+      "side": "B",
+      "started": "2026-12-30T05:46:01.388412+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$B/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 418000,
+        "sha256": "a8918b414fae56f87bf5a77550250cdd54e71b31e2d596a6c2f6401e83f26122"
+      },
+      "end": "2026-12-30T05:46:09.974835+00:00",
+      "rss_kib": 3111125,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 8.08,
+        "consultas": 0.388,
+        "total": 8.469,
+        "GiB": 2.967,
+        "cpu": 21.41,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 2,
+      "side": "B",
+      "started": "2026-12-30T05:46:09.987064+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$B/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 418000,
+        "sha256": "a8918b414fae56f87bf5a77550250cdd54e71b31e2d596a6c2f6401e83f26122"
+      },
+      "end": "2026-12-30T05:46:18.640664+00:00",
+      "rss_kib": 3126854,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 7.918,
+        "consultas": 0.639,
+        "total": 8.558,
+        "GiB": 2.982,
+        "cpu": 21.4,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 2,
+      "side": "A",
+      "started": "2026-12-30T05:46:18.669199+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$A/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 421880,
+        "sha256": "c145d4a59ff0954bd5c5a4fa8ec69d5c8a604e9b6080c5cca9883c80dc7bb6e4"
+      },
+      "end": "2026-12-30T05:46:29.662177+00:00",
+      "rss_kib": 3159359,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 10.373,
+        "consultas": 0.459,
+        "total": 10.837,
+        "GiB": 3.013,
+        "cpu": 27.47,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 3,
+      "side": "A",
+      "started": "2026-12-30T05:46:29.709091+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$A/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 421880,
+        "sha256": "c145d4a59ff0954bd5c5a4fa8ec69d5c8a604e9b6080c5cca9883c80dc7bb6e4"
+      },
+      "end": "2026-12-30T05:46:38.435182+00:00",
+      "rss_kib": 3181380,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 8.136,
+        "consultas": 0.452,
+        "total": 8.592,
+        "GiB": 3.034,
+        "cpu": 21.22,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 3,
+      "side": "B",
+      "started": "2026-12-30T05:46:38.478980+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$B/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 418000,
+        "sha256": "a8918b414fae56f87bf5a77550250cdd54e71b31e2d596a6c2f6401e83f26122"
+      },
+      "end": "2026-12-30T05:46:47.941536+00:00",
+      "rss_kib": 3153068,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 9.072,
+        "consultas": 0.295,
+        "total": 9.368,
+        "GiB": 3.007,
+        "cpu": 24.25,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 4,
+      "side": "B",
+      "started": "2026-12-30T05:46:47.950633+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$B/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 418000,
+        "sha256": "a8918b414fae56f87bf5a77550250cdd54e71b31e2d596a6c2f6401e83f26122"
+      },
+      "end": "2026-12-30T05:46:56.467824+00:00",
+      "rss_kib": 3141534,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 8.164,
+        "consultas": 0.287,
+        "total": 8.453,
+        "GiB": 2.996,
+        "cpu": 21.86,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 4,
+      "side": "A",
+      "started": "2026-12-30T05:46:56.478641+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$A/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 421880,
+        "sha256": "c145d4a59ff0954bd5c5a4fa8ec69d5c8a604e9b6080c5cca9883c80dc7bb6e4"
+      },
+      "end": "2026-12-30T05:47:03.234815+00:00",
+      "rss_kib": 3113222,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 6.418,
+        "consultas": 0.251,
+        "total": 6.669,
+        "GiB": 2.969,
+        "cpu": 16.41,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 5,
+      "side": "A",
+      "started": "2026-12-30T05:47:03.246552+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$A/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 421880,
+        "sha256": "c145d4a59ff0954bd5c5a4fa8ec69d5c8a604e9b6080c5cca9883c80dc7bb6e4"
+      },
+      "end": "2026-12-30T05:47:12.733751+00:00",
+      "rss_kib": 3119514,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 9.085,
+        "consultas": 0.318,
+        "total": 9.405,
+        "GiB": 2.975,
+        "cpu": 24.74,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 5,
+      "side": "B",
+      "started": "2026-12-30T05:47:12.750293+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$B/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 418000,
+        "sha256": "a8918b414fae56f87bf5a77550250cdd54e71b31e2d596a6c2f6401e83f26122"
+      },
+      "end": "2026-12-30T05:47:21.362351+00:00",
+      "rss_kib": 3123708,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 8.205,
+        "consultas": 0.314,
+        "total": 8.52,
+        "GiB": 2.979,
+        "cpu": 22.79,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 6,
+      "side": "B",
+      "started": "2026-12-30T05:47:21.378315+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$B/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 418000,
+        "sha256": "a8918b414fae56f87bf5a77550250cdd54e71b31e2d596a6c2f6401e83f26122"
+      },
+      "end": "2026-12-30T05:47:30.095322+00:00",
+      "rss_kib": 3064988,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 8.073,
+        "consultas": 0.493,
+        "total": 8.575,
+        "GiB": 2.923,
+        "cpu": 21.54,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    },
+    {
+      "turn": 6,
+      "side": "A",
+      "started": "2026-12-30T05:47:30.147365+00:00",
+      "cmd": [
+        "$PY",
+        "-I",
+        "-S",
+        "$METER",
+        "$A/mixed-build/integrated",
+        "$INPUT/mixed-6400000/shards",
+        "$INPUT/mixed-6400000/queries.jsonl",
+        "4",
+        "batch"
+      ],
+      "executable": {
+        "bytes": 421880,
+        "sha256": "c145d4a59ff0954bd5c5a4fa8ec69d5c8a604e9b6080c5cca9883c80dc7bb6e4"
+      },
+      "end": "2026-12-30T05:47:40.305511+00:00",
+      "rss_kib": 3188720,
+      "raw": {
+        "kind": "batch",
+        "hilos": 4,
+        "exe": "integrated",
+        "listo": 9.548,
+        "consultas": 0.429,
+        "total": 9.977,
+        "GiB": 3.041,
+        "cpu": 25.18,
+        "filas": 1200,
+        "salida": "8934e28967ef9a4f",
+        "estado": 0
+      },
+      "launch_dominated": false
+    }
+  ],
+  "preflight": {},
+  "before": {
+    "side": "control",
+    "started": "2026-12-30T05:45:36.015725+00:00",
+    "cmd": [
+      "$PY",
+      "-I",
+      "-S",
+      "$METER",
+      "/bin/true",
+      "$INPUT/mixed-6400000/shards",
+      "$INPUT/mixed-6400000/queries.jsonl",
+      "4",
+      "batch"
+    ],
+    "executable": {
+      "bytes": 43432,
+      "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+    },
+    "end": "2026-12-30T05:45:36.104266+00:00",
+    "rss_kib": 12583,
+    "raw": {
+      "kind": "batch",
+      "hilos": 4,
+      "exe": "true",
+      "listo": 0.001,
+      "consultas": 0.0,
+      "total": 0.001,
+      "GiB": 0.012,
+      "cpu": 0.0,
+      "filas": 0,
+      "salida": "e3b0c44298fc1c14",
+      "estado": 0
+    }
+  },
+  "after": {
+    "side": "control",
+    "started": "2026-12-30T05:47:40.324568+00:00",
+    "cmd": [
+      "$PY",
+      "-I",
+      "-S",
+      "$METER",
+      "/bin/true",
+      "$INPUT/mixed-6400000/shards",
+      "$INPUT/mixed-6400000/queries.jsonl",
+      "4",
+      "batch"
+    ],
+    "executable": {
+      "bytes": 43432,
+      "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+    },
+    "end": "2026-12-30T05:47:40.394710+00:00",
+    "rss_kib": 12583,
+    "raw": {
+      "kind": "batch",
+      "hilos": 4,
+      "exe": "true",
+      "listo": 0.002,
+      "consultas": 0.0,
+      "total": 0.002,
+      "GiB": 0.012,
+      "cpu": 0.0,
+      "filas": 0,
+      "salida": "e3b0c44298fc1c14",
+      "estado": 0
+    }
+  },
+  "workspace_bytes": 3131251210,
+  "end": {
+    "at": "2026-12-30T05:47:40.421533+00:00",
+    "available": 9471660032,
+    "load": [
+      2.67724609375,
+      1.986328125,
+      1.6201171875
+    ],
+    "memory": 3876704256,
+    "cpu_stat": {
+      "usage_usec": 14835491050,
+      "user_usec": 13200162881,
+      "system_usec": 1635328168,
+      "nice_usec": 181504487,
+      "nr_periods": 102840,
+      "nr_throttled": 3569,
+      "throttled_usec": 101377098,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    }
+  }
+}

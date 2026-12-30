@@ -1,0 +1,402 @@
+{
+  "start": "2026-12-30T03:53:50.339431+00:00",
+  "package": "142e0be56c4ead06e9ec0c28fc455f3c37dfa58b",
+  "tree": "cb92ce787561a6ccf45d95bda7c4d96c670fcbd1",
+  "files": {
+    "csv-6400.json": {
+      "bytes": 56201,
+      "sha256": "d9d51e62b36afd034d69261b94901745b315331db7efaa260bf2795ca87c5149"
+    },
+    "csv-640000.json": {
+      "bytes": 82923,
+      "sha256": "87859948f577a2eece8e263ba947e4d38f80254306a846f0df5ee21bee80c431"
+    },
+    "csv-6400000.json": {
+      "bytes": 115488,
+      "sha256": "790a1cef571ebbc05f3c502cdbd1b14304e2e48ae5c1aa8fac09354553254493"
+    },
+    "dialect.json": {
+      "bytes": 404,
+      "sha256": "fb32675a2e37a129953a3e58b71e34dd29bed1a0caeb1ba2608fcdb4b06f9c63"
+    },
+    "mixed-6400.json": {
+      "bytes": 41820,
+      "sha256": "2494b47ea35aff8ca26b8b8d4f4c9e15fdfd3b1dfc270bb2e0433360907f8ed5"
+    },
+    "mixed-6400000.json": {
+      "bytes": 50724,
+      "sha256": "e51fa8740fb8d751d70d0666774161bb955851766166a322731b97d520119b90"
+    },
+    "parallel-errors.json": {
+      "bytes": 361,
+      "sha256": "5ace299a16448324107c2dd2b3c70b355748c50df61e205c30a410812ee8166f"
+    },
+    "profile-csv.json": {
+      "bytes": 61536,
+      "sha256": "44e24840aa81a794605afdfb6b914d03b4445e6c20641596650617ecec0ee0cb"
+    },
+    "profile-mixed.json": {
+      "bytes": 11315,
+      "sha256": "722a10ea7ca59b5bcf4b5669dc089286c55a6935578155edaaa70ac202631b9b"
+    },
+    "reanudacion-csv.txt": {
+      "bytes": 2400,
+      "sha256": "a8e877f90cd18d2b061c60e23c2491c59bd1e0a5d59e36424afbd36fb6628daa"
+    },
+    "reserve.json": {
+      "bytes": 1215,
+      "sha256": "dfe9550b045fa0caa2d5b67ec25b5a72836c8550716280a9367bbdc43e54b24c"
+    },
+    "resources.json": {
+      "bytes": 2561,
+      "sha256": "6233f9a4a5b650a2fc12c2175276d4f797bfa01a2a7a9e4266feb6b938715b19"
+    },
+    "summary.json": {
+      "bytes": 56781,
+      "sha256": "27399039048239e68b479f2071b49065ffe262785ab72ddc53b351f71a4a7bb4"
+    }
+  },
+  "checks": [
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot"
+      ],
+      "status": 0,
+      "stdout": "Pilotos verificados.\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py"
+      ],
+      "status": 0,
+      "stdout": "Perfiles grandes verificados.\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "tests/verification.py"
+      ],
+      "status": 0,
+      "stdout": "Rechazadas las 48 alteraciones de control.\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "tests/profile_csv.py",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "Contraste pareado y perfiles de Data verificados.\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "tests/profile_mixed.py",
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "Perfiles de CPU del lote mixto verificados.\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--write"
+      ],
+      "status": 0,
+      "stdout": "Perfiles grandes verificados.\n",
+      "stderr": ""
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-0"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 322, in verify\n    probes(folder)\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 306, in probes\n    resources_probe(read(root / \"resources.json\"))\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 268, in resources_probe\n    require([run[\"bytes\"] for run in r[\"fields\"]] == sizes, \"Longitudes ausentes o repetidas\")\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: Longitudes ausentes o repetidas\n",
+      "mutation": [
+        "resources",
+        [
+          "fields"
+        ],
+        []
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-1"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 322, in verify\n    probes(folder)\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 306, in probes\n    resources_probe(read(root / \"resources.json\"))\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 249, in resources_probe\n    require(len(controls) == 2 and all(integer(x, 1) for x in controls) and max(controls) <= 24576\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: Control RSS de sondas\n",
+      "mutation": [
+        "resources",
+        [
+          "control_kib"
+        ],
+        [
+          200000,
+          200000
+        ]
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-2"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 322, in verify\n    probes(folder)\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 306, in probes\n    resources_probe(read(root / \"resources.json\"))\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 253, in resources_probe\n    require(integer(value, 1) and value < 262144, \"RSS de sonda inválido\")\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: RSS de sonda inválido\n",
+      "mutation": [
+        "resources",
+        [
+          "unit",
+          "rss_kib"
+        ],
+        0
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-3"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 322, in verify\n    probes(folder)\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 307, in probes\n    dialect_probe(read(root / \"dialect.json\"))\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 298, in dialect_probe\n    require(entry[\"count\"] == len(inputs) and number(entry[\"seconds\"]) and entry[\"seconds\"] > 0, kind)\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: compiled\n",
+      "mutation": [
+        "dialect",
+        [
+          "compiled",
+          "count"
+        ],
+        0
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-4"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 324, in verify\n    reports = {f\"{p}-{r}\": inspect(folder / f\"{p}-{r}.json\", p, r) for p, r in plan}\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 130, in inspect\n    require(set(env[\"code\"]) == SOURCES, \"Inventario de fuentes incompleto o desconocido\")\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: Inventario de fuentes incompleto o desconocido\n",
+      "mutation": [
+        "csv-6400",
+        [
+          "environment",
+          "code"
+        ],
+        {}
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-5"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 324, in verify\n    reports = {f\"{p}-{r}\": inspect(folder / f\"{p}-{r}.json\", p, r) for p, r in plan}\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 229, in inspect\n    require(s[\"output\"] == oracle[\"outputs\"][\"C2\" if case == \"C2one\" else case], s)\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: {'turn': 0, 'engine': 'data', 'output': {'bytes': 3, 'sha256': 'fbdea51096a1b8967dfb8474c574aaeb33ac294c15da754651100263159eda96'}, 'status': 0, 'rss_kib': 9088, 'elapsed_ns': 4166394, 'cpu_s': 0.003833, 'lines': 0, 'eof_ns': None, 'ready_ns': None, 'answers_ns': None, 'ns': 2637979, 'capacity': 65536, 'workers': 1, 'batch_rows': 8192, 'launch_dominated': True}\n",
+      "mutation": [
+        "csv-6400",
+        [
+          "series",
+          0,
+          "samples",
+          0,
+          "output",
+          "bytes"
+        ],
+        3
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-6"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 324, in verify\n    reports = {f\"{p}-{r}\": inspect(folder / f\"{p}-{r}.json\", p, r) for p, r in plan}\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 205, in inspect\n    floor = compare_control(series)\n            ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 92, in compare_control\n    require(min(controls) > 0 and max(controls) <= 24576 and abs(controls[0]-controls[1]) <= 4096,\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: ('Control RSS', [25000, 9088])\n",
+      "mutation": [
+        "csv-6400",
+        [
+          "series",
+          0,
+          "before",
+          "rss_kib"
+        ],
+        25000
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-7"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 324, in verify\n    reports = {f\"{p}-{r}\": inspect(folder / f\"{p}-{r}.json\", p, r) for p, r in plan}\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 130, in inspect\n    require(set(env[\"code\"]) == SOURCES, \"Inventario de fuentes incompleto o desconocido\")\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: Inventario de fuentes incompleto o desconocido\n",
+      "mutation": [
+        "csv-6400",
+        [
+          "environment",
+          "code",
+          "bench/requirements.txt"
+        ],
+        "omit"
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-8"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 324, in verify\n    reports = {f\"{p}-{r}\": inspect(folder / f\"{p}-{r}.json\", p, r) for p, r in plan}\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 124, in inspect\n    report = read(path)\n             ^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 44, in read\n    return json.loads(path.read_text(), object_pairs_hook=unique)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/json/__init__.py\", line 359, in loads\n    return cls(**kw).decode(s)\n           ^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/json/decoder.py\", line 338, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/json/decoder.py\", line 354, in raw_decode\n    obj, end = self.scan_once(s, idx)\n               ^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 39, in unique\n    require(len(value) == len(items), \"Claves duplicadas en JSON\")\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: Claves duplicadas en JSON\n",
+      "mutation": [
+        "mixed-6400",
+        [],
+        "duplicate"
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-9"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 322, in verify\n    probes(folder)\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 311, in probes\n    require(errors == {\"1\": expected, \"4\": expected}, \"Regresiones de errores entre archivos\")\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: Regresiones de errores entre archivos\n",
+      "mutation": [
+        "parallel-errors",
+        [
+          "4",
+          "missing_race"
+        ],
+        19
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-10"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 322, in verify\n    probes(folder)\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 308, in probes\n    errors = read(root / \"parallel-errors.json\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 44, in read\n    return json.loads(path.read_text(), object_pairs_hook=unique)\n                      ^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 1027, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '$HIST/negative-10/parallel-errors.json'\n",
+      "mutation": [
+        "parallel-errors",
+        [],
+        "omit"
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-11"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 322, in verify\n    probes(folder)\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 317, in probes\n    require(len(times) == 10 and all(integer(x, 1) for x in times) and\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: Sonda de reserva\n",
+      "mutation": [
+        "reserve",
+        [
+          "256",
+          "with"
+        ],
+        []
+      ]
+    },
+    {
+      "cmd": [
+        "python3",
+        "-B",
+        "bench/verify_results.py",
+        "--pilot",
+        "--folder",
+        "$HIST/negative-12"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 339, in <module>\n    reports = verify(args.folder, args.pilot)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 322, in verify\n    probes(folder)\n  File \"$HIST/Nexo.Data/bench/verify_results.py\", line 317, in probes\n    require(len(times) == 10 and all(integer(x, 1) for x in times) and\n  File \"$HIST/Nexo.Data/bench/fixtures.py\", line 35, in require\n    raise ValueError(context)\nValueError: Sonda de reserva\n",
+      "mutation": [
+        "reserve",
+        [
+          "1",
+          "median_ns",
+          "without"
+        ],
+        1
+      ]
+    }
+  ],
+  "end": "2026-12-30T03:54:12.845513+00:00"
+}
