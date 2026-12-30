@@ -1,5 +1,6 @@
 """Construye el corpus, comprueba contenido y errores y conserva el primer caso discrepante."""
 import argparse
+from dataclasses import replace
 from collections import Counter
 from hashlib import sha256
 from importlib.metadata import version
@@ -9,26 +10,70 @@ import subprocess
 import sys
 import vectors
 import qoi_vectors
+import mutation
 
 HERE = Path(__file__).resolve().parent
 
 
+def verdict(line):
+    return line.replace('Kind.','').replace('Field.','')
+
+
+def reduce_case(case,path,exe,actual,stderr):
+    """Guarda el primer desacuerdo y vuelve a calcular el oráculo en cada eliminación."""
+    first = path.with_suffix('.failure')
+    first.write_bytes(case.wire(0))
+    meta = dict(case=case.name,partition=case.seed,expected=case.error,actual=actual,diagnostic=stderr)
+    first.with_suffix('.failure.json').write_text(json.dumps(meta,indent=2)+'\n')
+    if not case.mutation:
+        return
+    reduced = path.with_suffix('.reduced')
+    current = case
+    block = len(case.src)//2
+    while block > 0:
+        for i in range(0,len(current.src),block):
+            if i>=len(current.src):
+                break
+            raw = current.src[:i]+current.src[i+block:]
+            try:
+                out,error = mutation.model(raw),'ok'
+            except mutation.Reject as failure:
+                out,error = b'',str(failure)
+            trial = replace(current,src=raw,output=out,error=error)
+            reduced.write_bytes(trial.wire(0))
+            try:
+                child = subprocess.run([exe,reduced],capture_output=True,text=True,timeout=5)
+                lines = child.stdout.splitlines()
+                if child.returncode or len(lines)!=2 or verdict(lines[1])!=error:
+                    current = trial
+            except subprocess.TimeoutExpired:
+                current = trial
+        block //= 2
+    reduced.write_bytes(current.wire(0))
+    for label,cmd in [('native',[exe]),('interpreter',['nexo','run','--no-hot','--'])]:
+        with reduced.with_suffix('.'+label).open('wb') as output:
+            try:
+                subprocess.run([*cmd,reduced.resolve()],cwd=HERE,timeout=60,stdout=output,stderr=subprocess.STDOUT)
+            except subprocess.TimeoutExpired:
+                output.write(b'timeout\n')
+
+
 def check(batch, path, exe, timeout=90):
-    offsets = []
     with path.open('wb') as stream:
         for i,c in enumerate(batch):
-            offsets.append(stream.tell())
             stream.write(c.wire(i))
-    proc = subprocess.run([exe,path],text=True,capture_output=True,timeout=timeout)
+    try:
+        proc = subprocess.run([exe,path],text=True,capture_output=True,timeout=timeout)
+    except subprocess.TimeoutExpired as failure:
+        proc = subprocess.CompletedProcess(failure.cmd,124,(failure.stdout or b'').decode(), 'Tiempo agotado')
     lines = proc.stdout.splitlines()
     stats = Counter()
     verdicts = []
     for i,c in enumerate(batch):
-        actual = lines[2*i+1].replace('Kind.','').replace('Field.','') if len(lines)>2*i+1 else ''
+        actual = verdict(lines[2*i+1]) if len(lines)>2*i+1 else ''
         if lines[2*i:2*i+1] != [f'caso {i}'] or (c.error != '*' and c.error != actual) or not actual:
-            one = path.with_suffix('.failure')
-            one.write_bytes(c.wire(i))
-            raise AssertionError((i,c.name,c.error,actual,one,proc.stderr[-800:]))
+            reduce_case(c,path,exe,actual,proc.stderr)
+            raise AssertionError((i,c.name,c.error,actual,path,proc.stderr[-800:]))
         verdicts.append(actual)
         stats[actual.split(' ')[0]] += 1
         stats['cases'] += 1
@@ -57,8 +102,13 @@ def main():
         subprocess.run(['nexo','build','--no-hot','--stack','8','-o',exe],cwd=HERE,check=True)
     batch = list(vectors.bitmap())
     summary = {'bmp':check(batch,root/'bmp.bin',exe)}
-    summary['qoi'] = check(list(qoi_vectors.cases()),root/'qoi.bin',exe)
+    qoi = list(qoi_vectors.cases())
+    summary['qoi'] = check(qoi,root/'qoi.bin',exe)
+    for key,group in mutation.groups(batch,qoi):
+        summary[key] = check(group,root/(key+'.bin'),exe)
     subprocess.run([exe,'bounds'],check=True,timeout=90)
+    approved = json.loads((HERE/'corpus.json').read_text())
+    assert summary == approved, (summary,approved)
     print(json.dumps(summary,indent=2))
     (root/'corpus.json').write_text(json.dumps(summary,indent=2)+'\n')
 

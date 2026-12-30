@@ -244,6 +244,9 @@ def regressions():
             from PIL import ImageCms
             opaque = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes()
             assert len(opaque) == n
+            # El instante de creación del perfil no forma parte del archivo admitido.
+            # Estabilizar únicamente esa fecha para el inventario de pruebas.
+            opaque = opaque[:24]+pack('>6H',2026,12,29,0,0,0)+opaque[36:]
         else:
             opaque = bytes.fromhex('5a3a5c582e69636300')
         for trans,name in [(data[:138],'prefix'),(data+opaque,'whole')]:
@@ -310,7 +313,7 @@ def writers():
                         if op >= 10:
                             raw = [i%(2 if op==10 else 3)]
                         elif op in (6,8):
-                            raw = [255*(i+j)%2*255 for j in range(b)]
+                            raw = [((i+j)%2)*255 for j in range(b)]
                         if b%2 == 0 and op not in (2,5):
                             raw[-1] = 255
                         pixels.extend(raw)
