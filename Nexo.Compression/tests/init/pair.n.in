@@ -1,0 +1,42 @@
+// Se añade al consumidor de lotes en una copia temporal. Drive controla
+// los cortes y los reintentos del par como si fuera un solo flujo.
+struct Pair<T> {
+    classic: T;
+    checked: T;
+    shadow: Bytes;
+}
+
+impl<T: Transport> Transport for Pair<T> {
+    fn Pass(self: edit, eof: view Bool, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<Step, Error> {
+        let end = Len(dst) + 1;
+        if Len(self.shadow) <= end {
+            self.shadow = core.FillList(U8(0), end + 1);
+        }
+        self.shadow[0] = 193;
+        self.shadow[end] = 251;
+        for i in 0..<Len(dst) {
+            self.shadow[i + 1] = dst[i];
+        }
+        let a = edit self.classic.Pass(eof, src, edit dst);
+        let b = edit self.checked.Pass(eof, src, edit self.shadow[1..<end]);
+        AssertEq(a, b);
+        AssertEq(self.shadow[0], U8(193));
+        AssertEq(self.shadow[end], U8(251));
+        for i in 0..<Len(dst) {
+            AssertEq(dst[i], self.shadow[i + 1]);
+        }
+        return a;
+    }
+}
+
+fn PairDecoder(format: view Format, mode: view Mode, limits: view Limits) -> Result<Pair<compression.Decoder>, Error> {
+    let a = compression.NewDecoder(format, mode, limits)?;
+    let b = test.Value(compression.TryNewDecoder(format, mode, limits));
+    return Ok(Pair(move a, move b, []));
+}
+
+fn PairEncoder(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Pair<compression.Encoder>, Error> {
+    let a = compression.NewEncoder(format, strategy, limits)?;
+    let b = test.Value(compression.TryNewEncoder(format, strategy, limits));
+    return Ok(Pair(move a, move b, []));
+}

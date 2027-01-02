@@ -13,6 +13,18 @@ pub mod huffman;
 use package.Limits;
 use package.Error;
 use package.Kind;
+use package.InitError;
+
+// Solo para los escalares U8, U32 e I64 del motor. La capacidad solicitada
+// cuenta elementos. Tras el éxito caben todas las inserciones sin crecer.
+pub fn TryFill<T: Copy>(value: view T, count: view I64) -> Result<List<T>, InitError> from(value) with no_io, no_block, no_suspend {
+    var items: List<T> = [];
+    (edit items.TryReserve(count)).OrErr(InitError.ReserveFailed)?;
+    for _ in 0..<count {
+        edit items.Push(value);
+    }
+    return Ok(move items);
+}
 
 pub fn Min(a: view I64, b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
     return if a < b then a else b;

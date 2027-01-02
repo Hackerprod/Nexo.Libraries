@@ -66,6 +66,14 @@ pub enum Kind {
     SizeMismatch
 }
 
+// Fallo antes de que exista el flujo. Un límite negativo tiene precedencia
+// sobre el rechazo de una reserva de memoria.
+@derive(Format, PartialEq)
+pub enum InitError {
+    InvalidArgument,
+    ReserveFailed
+}
+
 // Cursor de entrada absoluto. Member empieza en uno para gzip y vale cero fuera de sus miembros.
 @derive(Format, PartialEq)
 pub struct Error {
@@ -124,6 +132,14 @@ pub struct Decoder {
 // First deja intacto el siguiente campo. Whole exige el archivo completo.
 pub fn NewDecoder(format: view Format, mode: view Mode, limits: view Limits) -> Result<Decoder, Error> with no_io, no_block, no_suspend {
     let reader = engine.reader.NewReader(format, mode, limits)?;
+    return Ok(Decoder(move reader, false, false));
+}
+
+// Como NewDecoder, con rechazo recuperable al reservar el estado.
+// El avance usa el mismo Decoder y conserva los errores de flujo.
+pub fn TryNewDecoder(format: view Format, mode: view Mode, limits: view Limits) -> Result<Decoder, InitError> with no_io, no_block, no_suspend {
+    engine.Validate(limits).OrErr(InitError.InvalidArgument)?;
+    let reader = engine.reader.TryNewReader(format, mode, limits)?;
     return Ok(Decoder(move reader, false, false));
 }
 
@@ -225,6 +241,14 @@ pub struct Encoder {
 // Reserva los búferes de trabajo antes del primer paso.
 pub fn NewEncoder(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Encoder, Error> with no_io, no_block, no_suspend {
     let writer = engine.writer.NewWriter(format, strategy, limits)?;
+    return Ok(Encoder(move writer, false, false));
+}
+
+// Como NewEncoder, con rechazo recuperable al reservar el estado.
+// Nunca cambia la estrategia para reducir el consumo de memoria.
+pub fn TryNewEncoder(format: view Format, strategy: view Strategy, limits: view Limits) -> Result<Encoder, InitError> with no_io, no_block, no_suspend {
+    engine.Validate(limits).OrErr(InitError.InvalidArgument)?;
+    let writer = engine.writer.TryNewWriter(format, strategy, limits)?;
     return Ok(Encoder(move writer, false, false));
 }
 
