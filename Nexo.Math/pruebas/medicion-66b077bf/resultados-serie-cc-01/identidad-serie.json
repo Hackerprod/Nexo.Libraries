@@ -1,0 +1,28 @@
+{
+  "serie": "diagnóstico 66 propio frente a 66 --cc gcc",
+  "lanzador_publicado_git": "dd83538febbd7d6ce3fabac4b7f5b5cfd5fbab09",
+  "lanzador_serie_sha256": "b3aba36b1cec4711fa0eb46ed7e4544de396d1a73902b23b0650687e26ef0bdd",
+  "nota_configuracion": "La entrada autorizada y la configuración materializada contienen el mismo objeto JSON y las mismas rutas privadas. El SHA de la entrada autorizada es entrada_autorizada_config_sha256; el lanzador serializa ese objeto de forma ordenada y compacta, cuyo SHA es serializacion_lanzador_config_sha256.",
+  "nexo_git_sha": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+  "programas": {
+    "66_gcc": "d6064e76af38a85960ca85d8eb1318ebdc5a89886dc447cd5c363c0e5e1cc4dd",
+    "66": "b1cbc245bbe34a5f7fcc1b9c76aa635753617b5325e312a97e00040dff844d8b",
+    "66_gcc_QR": "5c8007bf300b46d041db75b8582a425bdefa41566433dbd6027f1b6d27e95c05",
+    "66_QR": "823c371c9ae5806303bcfa03c4c6858a3c46fe3b5c72c38979c508883510eeab"
+  },
+  "config_generator_sha256": "090877b706be76455c8dca0bfc03fc00fe46fc813903c3ff997b55e4fa1f88c3",
+  "base_launcher_sha256": "67ffd536804d339c490c5fdce15ac9755824031e944773352ac12217d0c01807",
+  "wrapper_state": 0,
+  "monitor_pid": 79793,
+  "process_pid": 79795,
+  "start_utc": "2027-01-02T16:17:01.866090378Z",
+  "end_utc": "2027-01-02T16:22:20.521670884Z",
+  "duration_seconds": 318.655580506,
+  "command_template": "\"$R/coordinacion/66/ventana.sh\" \"$T/control-66cc-serie-01\" taskset -c 2,3 python3 -B \"$D/serie_cc.py\" --config \"$T/medicion-C2-cc-serie-preparacion/configuracion.json\" --wait4 \"$T/resultados/preflight/wait4-66\" --out \"$T/medicion-C2-cc-serie-resultados-01\" --cpu 2",
+  "environment": "NEXO_CACHE=no; LC_ALL=C; OPENBLAS_NUM_THREADS=1; MKL_NUM_THREADS=1; OMP_NUM_THREADS=1; NEXO_PROPIO y NEXO_UNIT sin definir según la preparación de la ventana.",
+  "entrada_autorizada_config_sha256": "a71c66b31eb1a2cb57a8f8226847b041a8f7fb3579a33bd6e60d6fe8df817b36",
+  "serializacion_lanzador_config_sha256": "e7956fe6e9fe1c327b7d1398e331fccfa86afe0bcd5bd0123328db1268791dfd",
+  "verificacion_configuracion": "json.loads de la entrada autorizada y la configuración reconstruida con el lanzador son iguales; el lanzador serializa el objeto con json.dumps(ensure_ascii=False, sort_keys=True, separators=(\",\", \":\")), y esa serialización tiene SHA-256 serializacion_lanzador_config_sha256.",
+  "cwd_desde_raiz_git": ".",
+  "variables_entorno": "NEXO_PROPIO y NEXO_UNIT sin definir; NEXO_CACHE=no, LC_ALL=C, OPENBLAS_NUM_THREADS=1, MKL_NUM_THREADS=1, OMP_NUM_THREADS=1"
+}
