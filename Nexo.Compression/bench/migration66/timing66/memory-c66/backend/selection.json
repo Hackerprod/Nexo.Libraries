@@ -1,0 +1,120 @@
+{
+  "backend_distinction": "A is generated as C then built by default GCC in this environment. B uses the own Nexo generator. Allocator observations are a separate claim from generator attribution.",
+  "preparation_workers": {
+    "A": {
+      "64m_attempt": "failed to create stack",
+      "backend": "c-gcc-default",
+      "flags": [],
+      "sha256": "9d73f245b1d67255c9ef8601daa7cb0c50a9d40276bd173bd918729e62bc2a35",
+      "use": "early probes only, excluded from the 24 captures"
+    },
+    "B": {
+      "64m_attempt": "failed to create stack",
+      "backend": "own-default",
+      "flags": [],
+      "sha256": "60af50ed2e4987cfac07f7dfdeaf9901cf7c21fd50d36c745a65f30ed6afcafa",
+      "use": "early probes only, excluded from the 24 captures"
+    }
+  },
+  "public_capture_workers": {
+    "A": {
+      "NEXO_CC": "unset",
+      "backend": "c-gcc-default",
+      "build_command": [
+        "$COMPILER",
+        "build",
+        "--no-hot",
+        "--stack",
+        "8",
+        "main.n",
+        "-o",
+        "$TEMP/A-pressure.worker"
+      ],
+      "c_compiler_path": "/usr/bin/gcc",
+      "c_compiler_version": "gcc (Debian 14.2.0-19) 14.2.0",
+      "cc_override": null,
+      "compiler_revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "driver_source": {
+        "excerpt_path": "source/A/toolchain-selection.txt",
+        "excerpt_sha256": "2d3358149d0b14b2ca46864142772faae0184b8fd11bb7e80d70650dfff65e0e",
+        "original_path": "compilador/src/toolchain.rs",
+        "selection_evidence": "automatic search order clang, gcc, cc when --cc and NEXO_CC are unset",
+        "sha256": "1a1df9dd0aa6b8f9929e6640951f4f7b194ca77eedf687d48fd36e6f851690ea"
+      },
+      "elf": {
+        "class": "ELF64",
+        "comment": "GCC: (Debian 14.2.0-19) 14.2.0",
+        "machine": "Advanced Micro Devices X86-64",
+        "program_headers": 14,
+        "section_headers": 32
+      },
+      "evidence": [
+        "readelf-A.txt",
+        "build-help-A.txt",
+        "source/A/toolchain-selection.txt"
+      ],
+      "evidence_sha256": {
+        "build-help-A.txt": "674ceb24aab4980f3e6c6d55a4c06170f479551d754073a5777b7c5d26b1cc18",
+        "readelf-A.txt": "05bb41ba9c40ce56ad1eaa3015307a6ab75a0834b9773b7e3bba275686bbb413"
+      },
+      "sha256": "6203c22abb282a28d9bdceb3c4e3abd764d8d61e2404096254051d4dee4e494f",
+      "version_verbose": {
+        "path": "version-A.txt",
+        "sha256": "43c00b9148d25b3f9d1b8b6f5f2104e76a839639caaea114370f21202d90ae54"
+      }
+    },
+    "B": {
+      "NEXO_CC": "unset",
+      "NEXO_PROPIO": "unset",
+      "NEXO_UNIT": "unset",
+      "backend": "own-default",
+      "build_command": [
+        "$COMPILER",
+        "build",
+        "--no-hot",
+        "--stack",
+        "8",
+        "main.n",
+        "-o",
+        "$TEMP/B-pressure.worker"
+      ],
+      "cc_override": null,
+      "compiler_revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "driver_source": {
+        "excerpt_path": "source/B/toolchain-selection.txt",
+        "excerpt_sha256": "1e8e0cd3116fd5b065850db8b5c75ab70e337e54b70c920d1d30fdf5b0f000b1",
+        "original_path": "compilador/nexo/toolchain.n",
+        "selection_evidence": "own generator selected when eligible and no --cc; NEXO_PROPIO/NEXO_UNIT unset",
+        "sha256": "5d852386fc14dd42345dc78240c8bdc4f9e6ac85d40487241fa4295cc9cd077d"
+      },
+      "elf": {
+        "class": "ELF64",
+        "comment": null,
+        "machine": "Advanced Micro Devices X86-64",
+        "program_headers": 9,
+        "section_headers": 0
+      },
+      "evidence": [
+        "readelf-B.txt",
+        "build-help-B.txt",
+        "source/B/toolchain-selection.txt"
+      ],
+      "evidence_sha256": {
+        "build-help-B.txt": "674ceb24aab4980f3e6c6d55a4c06170f479551d754073a5777b7c5d26b1cc18",
+        "readelf-B.txt": "ed6c690468d95c18de26b478f71e28e7f1e851b3be40fc1401c82d5840ef66ff"
+      },
+      "sha256": "65a3d50b6330701d02f7cd781bdcc88e4c376cfe61de37495ee580ec11573967",
+      "version_verbose": {
+        "path": "version-B.txt",
+        "sha256": "e55f9735f2294fcd29214300e4dcc12822db48921aeddb02f05f6411aff81780"
+      }
+    }
+  },
+  "schema": "nexo-backend-identification-c66-v1",
+  "selection_controls": {
+    "A_default": true,
+    "B_own_default": true,
+    "cc_override_used": false,
+    "cross_label_swap_rejected_by": "tools/verify_backend66.py --self-test"
+  }
+}

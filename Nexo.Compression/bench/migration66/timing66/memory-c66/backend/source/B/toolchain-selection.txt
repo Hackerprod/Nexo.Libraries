@@ -1,0 +1,22 @@
+// Excerpt from compilador/nexo/toolchain.n, lines 254-276 at revision 66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024.
+pub fn OwnHere(o: view Options) -> Bool with unrestricted {
+    return raw.Host() % 10 == 0 or raw.Host() == 11 or raw.Host() == 2 and (HasReady() or Clang(o).IsSome());
+}
+
+// ¿Lo escribe entero el generador propio (`own/`), sin compilador de C? Si no se ha pedido nada que sea de ese compilador.
+// Optimizado, solo donde ya va tan rápido como por C (`medidas/velocidad.md`); en los demás, por C, si no se pide otra cosa.
+// `NEXO_PROPIO`: 1, siempre que se pueda; 0, nunca; 2, como 1, y optimizando cada función sin meter otras en ella, para probarlas de otra forma.
+fn Alone(p: view Program, o: view Options) -> Bool {
+    let said = (env.Get("NEXO_PROPIO")).Or("");
+    let asked = said == "1" or said == "2" or said != "0" and o.Cc.IsEmpty() and (env.Get("NEXO_UNIT")).IsNone() and (o.Debug or raw.Host() == 0);
+    return asked and OwnHere(o) and not o.Shared and (o.Hot.IsEmpty() or not carried.Asked(p)) and o.Links.IsEmpty() and o.Cpu.IsEmpty() and package.own.write.Fits(p);
+}
+
+// Crea el ejecutable de un programa. Sin optimizar y si es grande, por partes: a la vez, y solo las que han cambiado. Optimizado va siempre en un
+// solo `.c`, para que el compilador de C pueda meter unas funciones en otras.
+pub fn BuildProgram(p: view Program, o: view Options) -> Result<(), String> with unrestricted {
+    let before = times.In(times.Write);
+    if Alone(p, o) {
+        let made = if o.Hot.IsEmpty() then package.own.write.Write((if o.Debug then package.vm.inline.Inlined(p) else package.own.opt.Better(p, [], (env.Get("NEXO_PROPIO")).Or("") == "2", raw.Host() >= 10)), o.Stack, if carried.Asked(p) then carried.Pieces(p, Compiled(o)?) else [], None, raw.Host()) else Changing(p, o);
+        times.Back(before);
+        return OwnBuild(made, o);

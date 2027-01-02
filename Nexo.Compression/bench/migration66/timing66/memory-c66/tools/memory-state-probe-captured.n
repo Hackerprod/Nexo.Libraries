@@ -1,0 +1,190 @@
+use std.env;
+use std.mem;
+use std.process;
+use compression;
+use compression.engine.emit;
+use compression.engine.inflate;
+use compression.engine.reader;
+use compression.engine.search;
+
+fn Barrier() -> Result<(), I64> {
+    var wait = process.New("/bin/sleep");
+    edit wait.Arg("3");
+    edit wait.Env("LD_PRELOAD", "");
+    edit wait.Env("ALLOC_TRACE", "");
+    edit wait.NoInput();
+    let ended = edit wait.Output()?;
+    return if ended.Code == 0 then Ok(()) else Err(ended.Code);
+}
+
+fn ReaderState(checked: view Bool) -> Result<(), I64> {
+    var limits = compression.DefaultLimits();
+    Print("BEFORE D checked={checked}");
+    Barrier()?;
+    if checked {
+        match reader.TryNewReader(compression.Format.Zlib, compression.Mode.First, limits) {
+            Ok(move state) => {
+                let payload = state.Body.Payload();
+                let width = mem.SizeOf<U8>();
+                Print("READY D checked body_payload={payload} logical_limit=65536 logical_payload={payload} body_width={width} site_detail=instrumented-private-fields");
+                let ring_len = state.Body.ProbeRingLen();
+                let ring_capacity = state.Body.ProbeRingCapacity();
+                let literal_len = state.Body.ProbeLiteralLen();
+                let literal_capacity = state.Body.ProbeLiteralCapacity();
+                let distance_len = state.Body.ProbeDistanceLen();
+                let distance_capacity = state.Body.ProbeDistanceCapacity();
+                let aux_len = state.Body.ProbeAuxLen();
+                let aux_capacity = state.Body.ProbeAuxCapacity();
+                let lengths_len = state.Body.ProbeLengthsLen();
+                let lengths_capacity = state.Body.ProbeLengthsCapacity();
+                let tree_width = mem.SizeOf<I64>();
+                Print("SITE reader.ring request_bytes=32768 len={ring_len} capacity={ring_capacity} width={width}");
+                Print("SITE reader.literal_tree request_bytes=8672 len={literal_len} capacity={literal_capacity} width={tree_width}");
+                Print("SITE reader.distance_tree request_bytes=1024 len={distance_len} capacity={distance_capacity} width={tree_width}");
+                Print("SITE reader.aux_tree request_bytes=1328 len={aux_len} capacity={aux_capacity} width={tree_width}");
+                Print("SITE reader.lengths request_bytes=318 len={lengths_len} capacity={lengths_capacity} width={width}");
+                Barrier()?;
+                Print("SNAP reader.ring request_bytes=32768 len={ring_len} capacity={ring_capacity} width={width}");
+                Print("SNAP reader.literal_tree request_bytes=8672 len={literal_len} capacity={literal_capacity} width={tree_width}");
+                Print("SNAP reader.distance_tree request_bytes=1024 len={distance_len} capacity={distance_capacity} width={tree_width}");
+                Print("SNAP reader.aux_tree request_bytes=1328 len={aux_len} capacity={aux_capacity} width={tree_width}");
+                Print("SNAP reader.lengths request_bytes=318 len={lengths_len} capacity={lengths_capacity} width={width}");
+                Barrier()?;
+                Drop(state);
+                Print("RELEASED D checked");
+                return Barrier();
+            },
+            Err(e) => { Print("REJECT D checked {e}"); return Ok(()); }
+        }
+    }
+    let state = reader.NewReader(compression.Format.Zlib, compression.Mode.First, limits).OrErr(-20)?;
+    let payload = state.Body.Payload();
+    let width = mem.SizeOf<U8>();
+    Print("READY D classic body_payload={payload} logical_limit=65536 logical_payload={payload} body_width={width} site_detail=instrumented-private-fields");
+    let ring_len = state.Body.ProbeRingLen();
+    let ring_capacity = state.Body.ProbeRingCapacity();
+    let literal_len = state.Body.ProbeLiteralLen();
+    let literal_capacity = state.Body.ProbeLiteralCapacity();
+    let distance_len = state.Body.ProbeDistanceLen();
+    let distance_capacity = state.Body.ProbeDistanceCapacity();
+    let aux_len = state.Body.ProbeAuxLen();
+    let aux_capacity = state.Body.ProbeAuxCapacity();
+    let lengths_len = state.Body.ProbeLengthsLen();
+    let lengths_capacity = state.Body.ProbeLengthsCapacity();
+    let tree_width = mem.SizeOf<I64>();
+    Print("SITE reader.ring request_bytes=32768 len={ring_len} capacity={ring_capacity} width={width}");
+    Print("SITE reader.literal_tree request_bytes=8672 len={literal_len} capacity={literal_capacity} width={tree_width}");
+    Print("SITE reader.distance_tree request_bytes=1024 len={distance_len} capacity={distance_capacity} width={tree_width}");
+    Print("SITE reader.aux_tree request_bytes=1328 len={aux_len} capacity={aux_capacity} width={tree_width}");
+    Print("SITE reader.lengths request_bytes=318 len={lengths_len} capacity={lengths_capacity} width={width}");
+    Barrier()?;
+    Print("SNAP reader.ring request_bytes=32768 len={ring_len} capacity={ring_capacity} width={width}");
+    Print("SNAP reader.literal_tree request_bytes=8672 len={literal_len} capacity={literal_capacity} width={tree_width}");
+    Print("SNAP reader.distance_tree request_bytes=1024 len={distance_len} capacity={distance_capacity} width={tree_width}");
+    Print("SNAP reader.aux_tree request_bytes=1328 len={aux_len} capacity={aux_capacity} width={tree_width}");
+    Print("SNAP reader.lengths request_bytes=318 len={lengths_len} capacity={lengths_capacity} width={width}");
+    Barrier()?;
+    Drop(state);
+    Print("RELEASED D classic");
+    return Barrier();
+}
+
+fn WriterState(strategy: view compression.Strategy, label: view String, checked: view Bool) -> Result<(), I64> {
+    Print("BEFORE {label} checked={checked}");
+    Barrier()?;
+    if checked {
+        match search.TryNewBlock(strategy) {
+            Ok(move block) => {
+                let queue = emit.TryNewQueue().OrErr(-21)?;
+                let data_len = block.Data.Len();
+                let data_capacity = block.Data.Capacity();
+                let data_width = mem.SizeOf<U8>();
+                let token_len = block.Tokens.Len();
+                let token_capacity = block.Tokens.Capacity();
+                let token_width = mem.SizeOf<U32>();
+                    let index_len = block.ProbeIndexLen();
+                    let index_capacity = block.ProbeIndexCapacity();
+                let block_payload = block.Payload();
+                let queue_len = queue.ProbeBufferLen();
+                let queue_size = queue.Size;
+                let queue_capacity = queue.Payload();
+                let queue_width = mem.SizeOf<U8>();
+                let logical_payload = block_payload + queue_capacity;
+                Print("READY {label} checked data_len={data_len} data_capacity={data_capacity} data_width={data_width} token_len={token_len} token_capacity={token_capacity} token_width={token_width} block_payload={block_payload} queue_len={queue_len} queue_size={queue_size} queue_capacity={queue_capacity} queue_width={queue_width} logical_limit=1048576 logical_payload={logical_payload} site_detail=instrumented-private-fields");
+                let data_request = if label == "S" then 32768 else 65536;
+                Print("SITE {label}.data request_bytes={data_request} len={data_len} capacity={data_capacity} width={data_width}");
+                if label == "S" {
+                    Print("SITE store.queue request_bytes=32774 len={queue_len} capacity={queue_capacity} width={queue_width}");
+                } else {
+                    Print("SITE fast.tokens request_bytes=131072 len={token_len} capacity={token_capacity} width={token_width}");
+                    Print("SITE fast.index request_bytes=524288 len={index_len} capacity={index_capacity} width=8");
+                    Print("SITE fast.queue request_bytes=32774 len={queue_len} capacity={queue_capacity} width={queue_width}");
+                }
+                Barrier()?;
+                Print("SNAP {label}.data request_bytes={data_request} len={data_len} capacity={data_capacity} width={data_width}");
+                if label == "S" {
+                    Print("SNAP store.queue request_bytes=32774 len={queue_len} capacity={queue_capacity} width={queue_width}");
+                } else {
+                    Print("SNAP fast.tokens request_bytes=131072 len={token_len} capacity={token_capacity} width={token_width}");
+                    Print("SNAP fast.index request_bytes=524288 len={index_len} capacity={index_capacity} width=8");
+                    Print("SNAP fast.queue request_bytes=32774 len={queue_len} capacity={queue_capacity} width={queue_width}");
+                }
+                Barrier()?;
+                Drop(queue);
+                Drop(block);
+                Print("RELEASED {label} checked");
+                return Barrier();
+            },
+            Err(e) => { Print("REJECT {label} checked {e}"); return Ok(()); }
+        }
+    }
+    let block = search.NewBlock(strategy);
+    let queue = emit.NewQueue();
+    let data_len = block.Data.Len();
+    let data_capacity = block.Data.Capacity();
+    let data_width = mem.SizeOf<U8>();
+    let token_len = block.Tokens.Len();
+    let token_capacity = block.Tokens.Capacity();
+    let token_width = mem.SizeOf<U32>();
+    let index_len = block.ProbeIndexLen();
+    let index_capacity = block.ProbeIndexCapacity();
+    let block_payload = block.Payload();
+    let queue_len = queue.ProbeBufferLen();
+    let queue_size = queue.Size;
+    let queue_capacity = queue.Payload();
+    let queue_width = mem.SizeOf<U8>();
+    let logical_payload = block_payload + queue_capacity;
+    Print("READY {label} classic data_len={data_len} data_capacity={data_capacity} data_width={data_width} token_len={token_len} token_capacity={token_capacity} token_width={token_width} block_payload={block_payload} queue_len={queue_len} queue_size={queue_size} queue_capacity={queue_capacity} queue_width={queue_width} logical_limit=1048576 logical_payload={logical_payload} site_detail=instrumented-private-fields");
+    let data_request = if label == "S" then 32768 else 65536;
+    Print("SITE {label}.data request_bytes={data_request} len={data_len} capacity={data_capacity} width={data_width}");
+    if label == "S" {
+        Print("SITE store.queue request_bytes=32774 len={queue_len} capacity={queue_capacity} width={queue_width}");
+    } else {
+        Print("SITE fast.tokens request_bytes=131072 len={token_len} capacity={token_capacity} width={token_width}");
+        Print("SITE fast.index request_bytes=524288 len={index_len} capacity={index_capacity} width=8");
+        Print("SITE fast.queue request_bytes=32774 len={queue_len} capacity={queue_capacity} width={queue_width}");
+    }
+    Barrier()?;
+    Print("SNAP {label}.data request_bytes={data_request} len={data_len} capacity={data_capacity} width={data_width}");
+    if label == "S" {
+        Print("SNAP store.queue request_bytes=32774 len={queue_len} capacity={queue_capacity} width={queue_width}");
+    } else {
+        Print("SNAP fast.tokens request_bytes=131072 len={token_len} capacity={token_capacity} width={token_width}");
+        Print("SNAP fast.index request_bytes=524288 len={index_len} capacity={index_capacity} width=8");
+        Print("SNAP fast.queue request_bytes=32774 len={queue_len} capacity={queue_capacity} width={queue_width}");
+    }
+    Barrier()?;
+    Drop(queue);
+    Drop(block);
+    Print("RELEASED {label} classic");
+    return Barrier();
+}
+
+fn Main() -> Result<(), I64> {
+    let route = env.Get("ROUTE").Or("");
+    let checked = env.Get("CHECKED").Or("") == "1";
+    if route.StartsWith("D") { return ReaderState(checked); }
+    if route.StartsWith("S") { return WriterState(compression.Strategy.Store, "S", checked); }
+    if route.StartsWith("F") { return WriterState(compression.Strategy.Fast, "F", checked); }
+    return Err(-22);
+}

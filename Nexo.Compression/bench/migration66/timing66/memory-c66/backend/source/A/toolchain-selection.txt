@@ -1,0 +1,29 @@
+// Excerpt from compilador/src/toolchain.rs, lines 444-479 at revision bc58b9b20bae1bdea09893579591d61b54f5f867.
+fn find(chosen: Option<&str>) -> Option<Compiler> {
+    let chosen = chosen.map(str::to_owned).or_else(|| std::env::var("NEXO_CC").ok()).filter(|s| !s.is_empty());
+    if let Some(name) = chosen {
+        let found = in_path(&name);
+        let stem = Path::new(&name).file_stem().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
+        if matches!(stem.as_str(), "cl" | "clang-cl") {
+            let studio = if std::env::var_os("INCLUDE").is_some() { None } else { msvc_roots().iter().find_map(|root| msvc(root)) };
+            let program = found.or_else(|| studio.as_ref().filter(|_| stem == "cl").map(|c| c.program.clone())).unwrap_or_else(|| name.into());
+            return Some(Compiler { program, style: Style::Msvc, env: studio.map_or(vec![], |c| c.env) });
+        }
+        let program = found.unwrap_or_else(|| name.into());
+        return Some(gnu(program));
+    }
+    if let Some(found) = ["clang", "gcc", "cc"].iter().find_map(|name| in_path(name)) { return Some(gnu(found)); }
+    if !cfg!(windows) { return None; }
+    if std::env::var_os("INCLUDE").is_some() && let Some(cl) = in_path("cl") {
+        return Some(Compiler { program: cl, style: Style::Msvc, env: vec![] });
+    }
+    let roots = msvc_roots();
+    let llvm = std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join("LLVM/bin/clang.exe"));
+    let folder = if cfg!(target_arch = "aarch64") { "ARM64" } else { "x64" };
+    let bundled = roots.iter().map(|r| r.join("VC/Tools/Llvm").join(folder).join("bin/clang.exe"));
+    // clang encuentra solo las bibliotecas de Visual Studio, pero las necesita.
+    if roots.iter().any(|r| msvc(r).is_some()) && let Some(clang) = llvm.into_iter().chain(bundled).find(|p| p.is_file()) {
+        return Some(gnu(clang));
+    }
+    roots.iter().find_map(|root| msvc(root))
+}

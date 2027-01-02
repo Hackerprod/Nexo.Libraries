@@ -1,0 +1,14 @@
+  nexo build programa.n [-o salida]     crea un ejecutable
+        --debug        sin optimizar y con símbolos
+        --no-hot       un ejecutable que no se puede cambiar en marcha
+        --cc RUTA      compilador de C que se usará
+        --stack MB     pila de cada hilo, en megas o como 512K; sin decirlo, 256
+        --cpu NOMBRE   aprovecha las instrucciones de ese procesador, como x86-64-v3
+                       o native; el ejecutable ya no vale en uno anterior
+        --map-path CARPETA=NOMBRE  con `--no-hot`, `--emit-c` o `--python`: las rutas que empiezan por esa
+                       carpeta salen en el ejecutable con ese nombre, y así sale igual en cualquier equipo
+        -L CARPETA     otra carpeta donde buscar librerías de C
+        --emit-c       escribe el C generado en vez de compilarlo
+        --times        cuánto tarda cada parte, y la memoria que usa
+        --python       crea un módulo que Python importa, con las funciones `pub` del archivo
+        --json         con --python, dice en JSON qué ha creado o qué errores hay
