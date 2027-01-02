@@ -9,7 +9,7 @@ La versión 0.3.0 añade el paquete opcional [`codecs`](codecs/README.md) para *
 | Necesidad | Dependencias directas |
 |---|---|
 | Crear, prestar, transformar o componer píxeles | Sólo `image` 0.3.0, sin dependencias de terceros |
-| Abrir una foto, guardar una ficha con alfa o convertir por bloques | `image` y `codecs` 0.3.0. El paquete opcional resuelve además `compression` 0.1.0 para sus operaciones binarias. |
+| Abrir una foto, guardar una ficha con alfa o convertir por bloques | `image` y `codecs` 0.3.0. El paquete opcional resuelve además `compression` 0.2.0 para sus operaciones binarias. |
 | Integrar con Nexo.UI | Declarar también `ui` 0.1.0 en el consumidor que la use |
 
 Los [ejemplos de aplicación](examples/flow/README.md) incluyen una máscara por índices, un atlas de paso impar, presentación UI, edición, exportación de tensores y un conversor con memoria acotada. Consulta la [guía de formatos](codecs/README.md) para elegir perfiles y límites, abrir y guardar imágenes o conservar los fragmentos de entrada pendientes. La salida por bloques se considera provisional hasta confirmar el fin del archivo.

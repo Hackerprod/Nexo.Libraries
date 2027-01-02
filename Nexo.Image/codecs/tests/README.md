@@ -66,7 +66,9 @@ Los controles adicionales se documentan en [memoria](space/README.md), [interope
 
 ## Contratos, instancias y paquetes
 
-Desde `Nexo.Image`, con el árbol limpio de la revisión `bc58b9b20bae1bdea09893579591d61b54f5f867` en `NEXO_REF` y su ejecutable en `PATH`, ejecutar las dos órdenes siguientes con las aserciones de Python activadas.
+Desde `Nexo.Image`, con el árbol limpio de la revisión `bc58b9b20bae1bdea09893579591d61b54f5f867` en `NEXO_REF` y su ejecutable en `PATH`, las órdenes siguientes reproducen el verificador histórico de Image 0.3.0 con Compression 0.1.0. Ejecutarlas sobre una exportación íntegra de `4b106d596b30fe6e8f5576d7a9dccdbd8a33837d`, junto con Compression 0.1.0 de `142e0be56c4ead06e9ec0c28fc455f3c37dfa58b`. La candidata con Compression 0.2.0 se valida mediante `python3 -B pair_verify.py --profile pair` desde `codecs`; para la historia se usará `python3 -B pair_verify.py --profile historical --root <exportación-4b106d5>/Nexo.Image`. Los detalles del cierre se publican en [propuesta](../../docs/propuesta-pareja-03.md) y [dictamen B](../../docs/validacion-propuesta-pareja-03.md).
+
+
 
 ```sh
 python -B codecs/tests/gate.py

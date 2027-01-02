@@ -27,6 +27,8 @@ Las comparaciones miden esos trabajos completos con entradas válidas. Los perfi
 
 ## Construcción y controles
 
+La guía y la construcción histórica del banco identifican Compression 0.1.0. Reprodúcelas solo en una exportación intacta de Image `4b106d596b30fe6e8f5576d7a9dccdbd8a33837d` con Compression `142e0be56c4ead06e9ec0c28fc455f3c37dfa58b`. En la pareja vigente, la dependencia de `codecs` es Compression 0.2.0. `python3 -B ../pair_verify.py --profile pair` desde `codecs/bench` verifica el grafo actual sin compilar el banco. El alcance aprobado es BMP/QOI. Consulta [el cierre de pareja](../../docs/propuesta-pareja-03.md) y [el dictamen B](../../docs/validacion-propuesta-pareja-03.md).
+
 Ejecutar las órdenes desde `Nexo.Image/codecs/bench` con un directorio externo de trabajo. Se necesitan Linux x86-64, Python 3.12.14, el árbol limpio de Nexo 0.9.0 `bc58b9b20bae1bdea09893579591d61b54f5f867` en `NEXO_REF`, su ejecutable en `PATH`, GCC 14.2.0, Rust 1.99.1 y Cargo. Se usan las versiones de [Cargo.lock](rust/Cargo.lock), con `image 0.25.10` sólo para BMP y QOI y `qoi 0.4.1`. Aportar la [cabecera C externa](https://github.com/phoboslab/qoi/blob/ffb2d2cb74a1de60819b21b939f7209aa53e91c1/qoi.h) en una carpeta de herramientas. Se exige su SHA-256 `7de6fca1a285b1c20d38f2723dec8b774eb9f144edb9710800a95feeea09375a`.
 
 En estas órdenes, `REV` contiene los 40 dígitos de la revisión que incluye producto e instrumentos. Las carpetas de construcción, serie y publicación se crean en la ejecución y deben estar ausentes al empezar. Se usa la ISA base, sin banderas nativas de CPU ni aceleradores. El padre y el hijo necesitan CPU lógicas distintas disponibles en el conjunto de afinidad. En el ejemplo se usan 0 y 2.
