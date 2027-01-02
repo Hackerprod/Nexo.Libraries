@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "plan": "plan.json",
+  "calendar": {
+    "time_series": 96,
+    "rss_series": 96,
+    "total_series": 192,
+    "exact_order": "schedule.json items followed by rss_items"
+  },
+  "tranche_size": 24,
+  "tranche_count": 8,
+  "closed_series_cursors": [
+    24,
+    48,
+    72,
+    96,
+    120,
+    144,
+    168,
+    192
+  ],
+  "resume": {
+    "folder": "one new formal run directory, reused only after a sealed complete boundary",
+    "partial_series": "preserve and block; never auto-resume or retry",
+    "receipt": "immutable tranches/<cursor>.json",
+    "seal": "revalidated before each tranche and regenerated after each closed prefix"
+  },
+  "isolation": {
+    "worker_cpu": 2,
+    "cache": "NEXO_CACHE=no",
+    "generator_overrides": "NEXO_PROPIO, NEXO_UNIT and NEXO_CC unset",
+    "identity": "generate fresh for formal run on isolated CPU 2; keep pilot identity unchanged"
+  },
+  "pilot_runtime": {
+    "series": 8,
+    "duration_seconds": 957.091,
+    "result": "timing budget only; no performance conclusion"
+  },
+  "formal_runtime_estimate_hours": {
+    "low": 2.5,
+    "high": 4.5,
+    "basis": "pre-pilot full-calendar estimate; pilot showed the two large LangArena cases take about 2.4 to 4.9 minutes per individual series"
+  },
+  "authorization": "formal measurements still require a separate explicit authorization"
+}

@@ -1,0 +1,398 @@
+{
+  "schema": 1,
+  "worker_cpu": 2,
+  "product_tree": "062e14463a1a2f614f000d8031d3a6fb7f1a790c",
+  "base_compiler": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+  "candidate_compiler": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+  "default_generators": {
+    "base": "base-default",
+    "candidate": "own-default"
+  },
+  "functional_operations": {
+    "total": 215,
+    "nexo": 197,
+    "pcre_only": 18
+  },
+  "operation_timing": [
+    {
+      "rule": {
+        "label_regex": "^count\\.log\\..+$",
+        "reason": "13 named log patterns",
+        "source": {
+          "path": "original.log",
+          "size_bytes": 7152839,
+          "sha256": "138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67"
+        }
+      },
+      "labels": [
+        "count.log.errors",
+        "count.log.bots",
+        "count.log.suspicious",
+        "count.log.ips",
+        "count.log.api_calls",
+        "count.log.post_requests",
+        "count.log.auth_attempts",
+        "count.log.methods",
+        "count.log.emails",
+        "count.log.passwords",
+        "count.log.tokens",
+        "count.log.sessions",
+        "count.log.peak_hours"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^compile\\.(?:errors|template|class256|alt512)$",
+        "size_bytes": null
+      },
+      "labels": [
+        "compile.errors",
+        "compile.template",
+        "compile.class256",
+        "compile.alt512"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^(?:exists|find)\\.(?:begin|end|missing)\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      "labels": [
+        "exists.begin.4096",
+        "find.begin.4096",
+        "exists.end.4096",
+        "find.end.4096",
+        "exists.missing.4096",
+        "find.missing.4096",
+        "exists.begin.8388608",
+        "find.begin.8388608",
+        "exists.end.8388608",
+        "find.end.8388608",
+        "exists.missing.8388608",
+        "find.missing.8388608"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^(?:count|ranges|list)\\.(?:letters|dot|words)\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      "labels": [
+        "count.letters.4096",
+        "ranges.letters.4096",
+        "list.letters.4096",
+        "count.dot.4096",
+        "ranges.dot.4096",
+        "list.dot.4096",
+        "count.words.4096",
+        "ranges.words.4096",
+        "list.words.4096",
+        "count.letters.8388608",
+        "ranges.letters.8388608",
+        "count.dot.8388608",
+        "ranges.dot.8388608",
+        "count.words.8388608",
+        "ranges.words.8388608"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^list\\.(?:letters|dot|words)\\.1048576$",
+        "size_bytes": [
+          1048576
+        ],
+        "reason": "8 MiB output cap exceeded for list rows"
+      },
+      "labels": [
+        "list.letters.1048576",
+        "list.dot.1048576",
+        "list.words.1048576"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^adverse\\.(?:nested|alt|empty|suffix)\\.1048576$",
+        "size_bytes": [
+          1048576
+        ]
+      },
+      "labels": [
+        "adverse.nested.1048576",
+        "adverse.alt.1048576",
+        "adverse.empty.1048576",
+        "adverse.suffix.1048576"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^quadratic\\.1048576$",
+        "size_bytes": [
+          1048576
+        ],
+        "reason": "MaxWork rejection control"
+      },
+      "labels": [
+        "quadratic.1048576"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^captures\\.pairs\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      "labels": [
+        "captures.pairs.4096",
+        "captures.pairs.8388608"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^captures\\.template$",
+        "size_bytes": null
+      },
+      "labels": [
+        "captures.template"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^(?:literal|constant|format|map)\\.pairs\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      "labels": [
+        "literal.pairs.4096",
+        "format.pairs.4096",
+        "constant.pairs.4096",
+        "map.pairs.4096",
+        "literal.pairs.8388608",
+        "format.pairs.8388608",
+        "constant.pairs.8388608",
+        "map.pairs.8388608"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^(?:literal|constant|map)\\.template$",
+        "size_bytes": null
+      },
+      "labels": [
+        "literal.template",
+        "constant.template",
+        "map.template"
+      ]
+    }
+  ],
+  "operation_timing_cases": [
+    "count.log.errors",
+    "count.log.bots",
+    "count.log.suspicious",
+    "count.log.ips",
+    "count.log.api_calls",
+    "count.log.post_requests",
+    "count.log.auth_attempts",
+    "count.log.methods",
+    "count.log.emails",
+    "count.log.passwords",
+    "count.log.tokens",
+    "count.log.sessions",
+    "count.log.peak_hours",
+    "compile.errors",
+    "compile.template",
+    "compile.class256",
+    "compile.alt512",
+    "exists.begin.4096",
+    "find.begin.4096",
+    "exists.end.4096",
+    "find.end.4096",
+    "exists.missing.4096",
+    "find.missing.4096",
+    "exists.begin.8388608",
+    "find.begin.8388608",
+    "exists.end.8388608",
+    "find.end.8388608",
+    "exists.missing.8388608",
+    "find.missing.8388608",
+    "count.letters.4096",
+    "ranges.letters.4096",
+    "list.letters.4096",
+    "count.dot.4096",
+    "ranges.dot.4096",
+    "list.dot.4096",
+    "count.words.4096",
+    "ranges.words.4096",
+    "list.words.4096",
+    "count.letters.8388608",
+    "ranges.letters.8388608",
+    "count.dot.8388608",
+    "ranges.dot.8388608",
+    "count.words.8388608",
+    "ranges.words.8388608",
+    "list.letters.1048576",
+    "list.dot.1048576",
+    "list.words.1048576",
+    "adverse.nested.1048576",
+    "adverse.alt.1048576",
+    "adverse.empty.1048576",
+    "adverse.suffix.1048576",
+    "quadratic.1048576",
+    "captures.pairs.4096",
+    "captures.pairs.8388608",
+    "captures.template",
+    "literal.pairs.4096",
+    "format.pairs.4096",
+    "constant.pairs.4096",
+    "map.pairs.4096",
+    "literal.pairs.8388608",
+    "format.pairs.8388608",
+    "constant.pairs.8388608",
+    "map.pairs.8388608",
+    "literal.template",
+    "constant.template",
+    "map.template"
+  ],
+  "items": [
+    {
+      "case_id": "count.log.errors",
+      "kind": "time",
+      "group": "operations",
+      "index": 0
+    },
+    {
+      "case_id": "plain.bytes.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 1
+    },
+    {
+      "case_id": "run.log",
+      "kind": "time",
+      "group": "langarena",
+      "index": 2
+    },
+    {
+      "case_id": "run.template",
+      "kind": "time",
+      "group": "langarena",
+      "index": 3
+    }
+  ],
+  "rss_items": [
+    {
+      "case_id": "count.log.errors",
+      "kind": "rss",
+      "group": "operations",
+      "index": 4
+    },
+    {
+      "case_id": "plain.bytes.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 5
+    },
+    {
+      "case_id": "run.log",
+      "kind": "rss",
+      "group": "langarena",
+      "index": 6
+    },
+    {
+      "case_id": "run.template",
+      "kind": "rss",
+      "group": "langarena",
+      "index": 7
+    }
+  ],
+  "data_manifest": "schedule-inputs.json",
+  "data_manifest_sha256": "374c4de2100ddf5b723ddd8427ac8139b7129c62227edcad229ab173c47c686d",
+  "primitive_cases": [
+    "plain.bytes.1048576",
+    "resume.bytes.1048576",
+    "bounded.bytes.1048576",
+    "sparse.bytes.1048576",
+    "plain.native.1048576",
+    "resume.native.1048576",
+    "bounded.native.1048576",
+    "sparse.native.1048576",
+    "resume.slice.1048576",
+    "list.read.1048576",
+    "list.write.1048576",
+    "plain.bytes.8388608",
+    "resume.bytes.8388608",
+    "bounded.bytes.8388608",
+    "sparse.bytes.8388608",
+    "plain.native.8388608",
+    "resume.native.8388608",
+    "bounded.native.8388608",
+    "sparse.native.8388608",
+    "resume.slice.8388608",
+    "list.read.8388608",
+    "list.write.8388608",
+    "list.fill.8",
+    "list.push.8",
+    "list.fill.64",
+    "list.push.64",
+    "list.fill.16384",
+    "list.push.16384"
+  ],
+  "primitive_engine_series": 56,
+  "langarena": {
+    "cases": [
+      "test.log",
+      "test.template",
+      "run.log",
+      "run.template"
+    ],
+    "large_cases": [
+      "run.log",
+      "run.template"
+    ],
+    "timing_pairs_each": 10,
+    "warmups": "the exact original main.n mode warmups per fresh process",
+    "checks": [
+      "13 per-round log counts",
+      "template replacement count per round",
+      "per-round rendered length",
+      "final output bytes",
+      "DJB2",
+      "input hashes"
+    ],
+    "source_hashes": {
+      "test": {
+        "log": "9131ae4bf74cf128ba2e1956ba1e425c6164c632f3078b006cef3113567d3a4e",
+        "tpl": "2d931961483e99d1814040864d6d3bb4f09e30ed23a20843ead22288a417fcb0",
+        "out": "096baaec8c96c0902aab5eac0c1a83fcd7b233c633c30b90847cb267ece39e7e"
+      },
+      "run": {
+        "log": "138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67",
+        "tpl": "b8c5d847fca3966e4489b949eebc53e5c72cf7ce349acd2c912d1b0aa6997d61",
+        "out": "c018229b55e96cb0923e17a502bf365c02d1e751dd4fc60f08466c000ffa0c89"
+      }
+    }
+  },
+  "protocol": {
+    "order_seed": 20270102,
+    "order": "balanced randomized AB/BA pairs, serial; a fresh process for each side and pair",
+    "warmups": 2,
+    "operation_target_ns": 140000000,
+    "minimum_valid_ns": 100000000,
+    "response_timeout_s": 90,
+    "langarena_timeout_s": 300,
+    "pairs": 10,
+    "rss_pairs": 10,
+    "rss_source": "wait4 ru_maxrss per process; KiB",
+    "time_and_rss": "separate evidence and separate decisions",
+    "discard": "retain complete invalid attempts and reason; no partial pair recovery; never repeat a valid series"
+  }
+}

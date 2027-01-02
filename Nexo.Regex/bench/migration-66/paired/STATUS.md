@@ -1,20 +1,23 @@
-# Estado de preparación de C
+# Estado de preparación C
 
-## Completado
+## Piloto cerrado
 
-- `plan.json` y `schedule.py` fijan 215/197/18 controles, 66 operaciones seleccionadas, 28 primitivas (56 series primitiva), dos LangArena grandes y calendario exacto de 96 tiempo + 96 RSS. `count.log.*` verifica sus 13 etiquetas y `original.log` de 7.152.839 bytes con SHA aprobado. Se cotejan los seis hashes históricos LangArena.
-- `identity.py` produjo un manifiesto de 81 fuentes del árbol exacto 062e, seis rutas compiler/source/generator, SHA de seis workers y ambos compiladores, wait4 helper, datos y controladores. La identidad preparatoria refleja CPU 0–1 y se debe regenerar en CPU 2 antes del piloto.
-- Workers, collect, journal, recover, statistics, confirmation, verifier, seal, launcher formal y `pilot.py` están implementados. Cubre cadenas truncadas, raw stdout/stderr, deadlines, calibra solo muestras cortas, no repite parciales, se niega a reanudar dentro de serie, y sella únicamente después de verificar el calendario entero.
-- `preflight-report.json` v`regex-66-paired-preflight-2027-01-02.3` registra PASS normal, `-O`, `-OO` y rechazo del launcher antes de crear salida. El fixture íntegro verifica 192 series / 2304 eventos; rechaza un recorte coherentemente rehasheado a 60 series y un raw alterado con journal reencadenado. `flow_preflight.py` recorrió el calendario con shims, ejecutó el oráculo real de LangArena sobre los hashes esperados, selló evidencia y llegó a `COMPLETE`. No lanzó ningún binario de producto.
-- Compiladores confirmados: base b87 SHA `87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68`; 66 SHA `7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7`. Builds preparatorios en extracción limpia 062e, sin ejecutar workers.
-- `confirm.py` separa estratos AB/BA, marca desacuerdo de dirección, y dimensiona confirmación independiente con bootstrap seeded de log-cocientes centrados, test de signos, n par >=20, empates no favorables y salida explícita de potencia insuficiente. `stats.py` usa fracciones exactas para dictámenes y puestos binomiales >=95% para n par.
-- El corte publicable queda en 26 archivos, sin cachés, CSV de prueba ni outputs privados. El piloto tiene un lanzador separado y el mandato de `window.sh` quedó preparado; no se ejecutó. Duración provisional 20–40 minutos, basada en cuatro series piloto de 10 parejas de tiempo y RSS.
+- El piloto de ocho series terminó con código 0. Duró 15:57.091 y dejó 113 filas selladas: 40 pares útiles de tiempo, 10 pares de tiempo descartados por ser cortos, 40 pares RSS y 7 calibraciones. No se registraron lados fallidos.
+- La identidad CPU 2 conserva SHA-256 `c3fdb8bb38bd2d6aa9891ca8ac82971f1573a25b1fbe54aff2e3a5c317f271e6`. El SHA-256 del inventario sellado del piloto es `825012da63ead3a35d0b511f7a9bfb47500af61f42c053aae78a3f0e150af2df`.
+- Herramientas del piloto: compilador base b87 con SHA `87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68`, candidato 66 con SHA `7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7`, helper `measure` con SHA `9cb1c619970686daebfb46b813268b2f3a6726282a65354111886088d1a16fa4`.
+- `pilot-portable-20270102-a` guarda 15 archivos de evidencia, tres anclas de salida de 17.364.086 bytes y un mapa para las 120 rutas originales (694.563.440 bytes lógicos). `portable_verify.py` comprobó bundle, mapa, anclas y huellas. La restauración copia las anclas al nuevo destino antes de crear hard links, así las salidas restauradas no pueden cambiar el bundle.
+- Los directorios originales del piloto y de control permanecen preservados. Las herramientas nuevas de formal no alteran los hashes registrados por su identidad.
 
-## Punto de continuación
+## Instrumentos formales preparados
 
-1. Publicar el corte de herramientas/configuración; después regenerar identity en CPU 2 bajo la ventana aislada.
-2. Revisar el primer piloto conforme a `pilot-plan.json`: diez parejas de tiempo y RSS por cada uno de cuatro casos; estimación provisional 20–40 min, aún no medida.
-3. No iniciar piloto ni serie formal hasta autorización explícita. El piloto tiene carpeta/identidad propias y no aporta parejas al contraste formal.
-4. Después del piloto, actualizar proyección de ventana. La campaña completa estima 2,5–4,5 h; pausas y recuperaciones solo entre series completas.
+- `formal_tranche.py` ejecuta la campaña completa desde un cursor sellado y detiene cada llamada al cerrar el número autorizado de series. Rechaza series parciales, bloquea `-O` y `-OO` antes de crear salida, verifica afinidad, ambiente, fuentes, manifests, datos, seis workers, compiladores, helper wait4 y controladores. Los recibos `tranches/<cursor>.json` son inmutables. En cursor 192 ejecuta `verify_records.py`.
+- `formal_verify.py` fija los nombres, grupos, índices y orden exactos de las 96 series de tiempo y 96 RSS; valida parejas AB/BA, índices, lotes, calibración, dos calentamientos, epochs inválidos cortos y el único epoch válido, además del raw stdout/stderr. `raw-seal.json` conserva hashes independientes de cada stream capturado.
+- `formal-preflight-report.json`, versión `regex-66-formal-tranche-preflight-2027-01-02.1`, registra el flujo sintético completo en CPUs 0–1. Rechazó calendario de 191 series y calendario reordenado, detectó un raw alterado tras reencadenar el journal y resellar el inventario exterior, rechazó `-O` y `-OO`, y bloqueó la recuperación dentro de una serie.
+- El preflight cerró 192 series sintéticas como ocho tramos con cursores 24, 48, 72, 96, 120, 144, 168 y 192. Cerró en `COMPLETE` y verificó el sello. No ejecutó binarios de producto ni abrió relojes de medición.
+- También se aceptó el patrón real del piloto `plain.bytes.1048576`: diez parejas cortas descartadas seguidas por diez parejas válidas. El control negativo rechazó el mismo epoch marcado inválido sin prueba de que sus duraciones fueran cortas.
 
-No se ejecutaron procesos de producto, no se lanzaron pilotos y no hubo mediciones formales.
+## Apertura futura
+
+- `formal-tranche-plan.json` propone ocho tramos de 24 series; el calendario fija sus cursores. El piloto tardó 15:57.091. La estimación provisional de campaña completa sigue en 2,5–4,5 horas y se usa solo para presupuestar ventanas.
+- Antes de la campaña se debe generar una identidad formal nueva en CPU 2, con `NEXO_CACHE=no` y los overrides unset. La guía autocontenida está en `formal-README.md`; debe mantenerse intacta la identidad piloto.
+- No hay autorización de medición formal. Requiere una autorización específica posterior por tramo o campaña.
