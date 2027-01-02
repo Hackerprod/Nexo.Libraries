@@ -1,0 +1,1 @@
+Registros de captura de audit_inputs.py. Ambos identifican la revisión 302f8f0bb8cb272dc9fbc3e8fd34c082334cec05 y el árbol ae5171ba652fef00430cc573dc1e80b67b2384a1. compare informó inventarios idénticos de producto y corpus antes y después de la ejecución funcional. Los registros contienen rutas relativas, tamaños y SHA-256, sin rutas del entorno ni contenido de datos.
