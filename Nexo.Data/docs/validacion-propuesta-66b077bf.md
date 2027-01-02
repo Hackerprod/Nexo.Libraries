@@ -1,5 +1,22 @@
 # Nexo.Data · validación independiente de la propuesta para 66b077bf
 
+## Revalidación del corte A enmendado
+
+**B-PASS en `61a32aa07e4f4c4355d7834b75ff2bb2135112a3`.** La enmienda resuelve los cuatro bloqueos de la revisión anterior. El SHA-256 de la propuesta aprobada es `d4d72f615053fc91e77929c655efc37d665ea21a8ebb57067b00cb8eace0601e`. El cambio desde el primer corte afecta solo a la propuesta y al registro de B. El producto sigue siendo Nexo.Data 0.1.0 en `302f8f0bb8cb272dc9fbc3e8fd34c082334cec05`, árbol `ae5171ba652fef00430cc573dc1e80b67b2384a1`, para comparar `4badaa41d921902731fe644de9a8f8d27aefe680` y `66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024` en Linux x86-64. [Corte A aprobado](https://github.com/Hackerprod/Nexo.Libraries/blob/61a32aa07e4f4c4355d7834b75ff2bb2135112a3/Nexo.Data/docs/propuesta-66b077bf.md) · [Expediente congelado del pin](https://github.com/Hackerprod/Nexo.Libraries/blob/d63459e2bfce07ba56805c4d38772a7a5183b06c/Nexo.Compression/docs/compilador-66b077bf/informe.md)
+
+| Punto revisado | Evidencia del cierre |
+|---|---|
+| Generadores | La base genera C. El pin debe acreditar el generador propio de producción para cada ejecutable con los defaults fijados. Una caída a C queda pendiente. El contraste `--cc gcc` repite el mismo caso del pin y conserva sus propios resultados. |
+| Fuentes y corpus | M fija el original, el medidor, la licencia y una única generación del adaptador, con manifiesto y lock idénticos entre compiladores. El original y la integración se comparan de forma pareada por separado. Los manifiestos consultados confirman a 6.400.000 filas C1 de 126 bytes, C2 de 781.934 bytes, C3 de 51.200.000 bytes, C4 de 800 bytes y M de 850.282 bytes, de los que 850.220 corresponden a las respuestas. El alcance es sintético debido a la ausencia del ZIP privado. |
+| Diseño y recursos | La matriz fija un calentamiento por variante y seis parejas medidas por celda, tres de cada orden. D invierte el orden inicial, reconstruye y repite de forma independiente. El protocolo separa las fases medidas de los controles funcionales, incluye CPU de proceso y fija validez del lanzador, RSS absoluto, crecimiento por escala y capacidad real. |
+| Oráculos y fallos | La enmienda fija los resultados esperados con cierre fallido, primer fallo de escritura seguido de fallo de cierre, truncado y prefijo tras el segundo fallo. Conserva precisión por bits, fragmentación, E/S y recuperación de errores en orden de archivo. M exige la línea `ready` antes de abrir la FIFO y coteja la salida completa por transporte fuera de tiempos. |
+
+Para ejecutar el protocolo, registrar el compilador de C que invoque la base por defecto. `4badaa41` busca Clang antes de GCC cuando ninguno está seleccionado. El árbol `4badaa41` aporta `otra.n`, `medir.py` y la licencia. La plantilla que genera el adaptador procede de Data certificado. Conservar esa procedencia doble en el manifiesto y no regenerar los archivos fijados por variante. Para el control de FIFO de consultas, usar stdout en PTY crudo como en la sonda certificada. Los controles independientes de tubería y PTY usan las consultas del archivo conservado. Mantener el criterio del clasificador fragmentado que explicita el contrato original, hasta el doble de la capacidad de la variante densa más 4.608 bytes en ambos puntos finales. Estas precisiones aplican el plan a los instrumentos certificados. [Selección de C en la base](https://github.com/Hackerprod/Nexo/blob/4badaa41d921902731fe644de9a8f8d27aefe680/compilador/src/toolchain.rs#L402-L414) · [Adaptador certificado](../bench/adapt.py) · [Transporte](pruebas.md#qué-se-mide) · [Criterios de capacidad](propuesta.md#memoria-retenida-bajo-fragmentación)
+
+La aprobación cubre el plan de C, sujeto a la ventana autorizada por coordinación. Revisé fuentes, diferencias y manifiestos en lectura estática. La identidad efectiva de los builds de Data, las huellas de los corpus grandes y los resultados de las pruebas y de las series quedan para C y D.
+
+## Dictamen previo
+
 **B-FAIL en `d6eb00e18f20b67db6e68fae33ee99ae65c0afb9`.** La comparación propuesta parte del producto correcto y conserva el principio de variar solo el compilador. Antes de abrir C, hay que corregir la identificación de los generadores, separar la procedencia de M del compilador activo y cerrar las reglas de muestreo y aceptación. El dictamen corresponde al [corte A](propuesta-66b077bf.md), SHA-256 `3e4b34a3be3eb9e1289743b023a8e4de745250495622f6c7b25a33d24af3f343`. Es una revisión estática del plan.
 
 ## Identidades y alcance comprobados
