@@ -1,0 +1,11 @@
+use std.console;
+use std.test;
+
+fn Main() {
+    test.Value(console.Println("READY"));
+    test.Value(console.Flush());
+    AssertEq(test.Value(console.ReadLine()), Some("GO"));
+    test.Value(console.Println("WAITING"));
+    test.Value(console.Flush());
+    AssertEq(test.Value(console.ReadLine()), Some("GO"));
+}

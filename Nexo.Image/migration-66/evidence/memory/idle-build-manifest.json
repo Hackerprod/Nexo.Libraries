@@ -1,0 +1,48 @@
+{
+  "source": {
+    "path": "space/idle_probe.n",
+    "sha256": "2d5fead17e7f88fef984def661ed05099d3ebbcae69ade2e54dc9a72058743d9"
+  },
+  "builds": [
+    {
+      "label": "66-own",
+      "nexo_version": "0.10.0",
+      "nexo_revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "nexo_sha256": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7",
+      "argv": ["nexo", "build", "space/idle_probe.n", "--no-hot", "--stack", "8", "-o", "<TEMP>/idle-build/idle"],
+      "returncode": 0,
+      "binary_sha256": "ea125cecd7e240c34ba68c1591640080ead1ab0ca4c69c1cc33dcfb3a7d14052",
+      "stdout": "idle-build-66-own.out",
+      "stderr": "idle-build-66-own.stderr"
+    },
+    {
+      "label": "66-gcc",
+      "nexo_version": "0.10.0",
+      "nexo_revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "nexo_sha256": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7",
+      "argv": ["nexo", "build", "space/idle_probe.n", "--no-hot", "--stack", "8", "--cc", "gcc", "-o", "<TEMP>/idle-build/idle"],
+      "returncode": 0,
+      "binary_sha256": "a6de931973f0c53abe02325627a3fb2fbff0a63e2bb427c0244848e9cd24353c",
+      "stdout": "idle-build-66-gcc.out",
+      "stderr": "idle-build-66-gcc.stderr"
+    },
+    {
+      "label": "bc58",
+      "nexo_version": "0.9.0",
+      "nexo_revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "nexo_sha256": "ff95276cff37b3c66de5087b071cdfc99f5105df3b2b55352bd83eaf1c92c910",
+      "argv": ["nexo", "build", "space/idle_probe.n", "--no-hot", "--stack", "8", "-o", "<TEMP>/idle-build/idle"],
+      "returncode": 0,
+      "binary_sha256": "95772474d5f93f6959a50600c35a9e31b7716a1b22c92b1a9426f402990bb47e",
+      "stdout": "idle-build-bc58.out",
+      "stderr": "idle-build-bc58.stderr"
+    }
+  ],
+  "execution": {
+    "argv": ["taskset", "-c", "0", "<BIN:label>"],
+    "repetitions_per_build": 3,
+    "returncode_each": 0,
+    "phases": ["READY", "WAITING"],
+    "full_records": "idle-capture.json"
+  }
+}

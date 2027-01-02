@@ -1,0 +1,19 @@
+<TEMP>/space-new-66-v2/counter.c: In function ‘f130_Trace’:
+<TEMP>/space-new-66-v2/counter.c:17967:133: error: ‘nx66_requests’ undeclared (first use in this function)
+17967 | static inline nx_unit f130_Trace(nx_i64 l0){fprintf(stderr,"@trace %lld %llu %ld %ld\n",(long long)l0,(unsigned long long)nx_allocs,nx66_requests,nx66_last);
+      |                                                                                                                                     ^~~~~~~~~~~~~
+<TEMP>/space-new-66-v2/counter.c:17967:133: note: each undeclared identifier is reported only once for each function it appears in
+<TEMP>/space-new-66-v2/counter.c:17967:147: error: ‘nx66_last’ undeclared (first use in this function); did you mean ‘nx_last’?
+17967 | static inline nx_unit f130_Trace(nx_i64 l0){fprintf(stderr,"@trace %lld %llu %ld %ld\n",(long long)l0,(unsigned long long)nx_allocs,nx66_requests,nx66_last);
+      |                                                                                                                                                   ^~~~~~~~~
+      |                                                                                                                                                   nx_last
+Traceback (most recent call last):
+  File "<WORKTREE>/Nexo.Image/migration-66/space/run_66.py", line 185, in <module>
+    audit.build(folder)
+  File "<WORKTREE>/Nexo.Image/migration-66/space/audit_66.py", line 65, in build
+    instrument(out)
+  File "<WORKTREE>/Nexo.Image/migration-66/space/audit_66.py", line 56, in instrument
+    subprocess.run(['gcc', *FLAGS, '-DNX_AUDIT', copy, '-o', out/'counter', '-pthread', '-lm', '-ldl'], check=True)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['gcc', '-std=gnu11', '-w', '-fno-strict-aliasing', '-ffp-contract=off', '-O3', '-DNDEBUG', '-DNX_AUDIT', PosixPath('<TEMP>/space-new-66-v2/counter.c'), '-o', PosixPath('<TEMP>/space-new-66-v2/counter'), '-pthread', '-lm', '-ldl']' returned non-zero exit status 1.

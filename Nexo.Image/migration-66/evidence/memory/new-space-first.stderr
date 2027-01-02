@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "<CHECKOUT>/Nexo.Image/codecs/tests/space/run.py", line 185, in <module>
+    audit.build(folder)
+  File "<CHECKOUT>/Nexo.Image/codecs/tests/space/audit.py", line 44, in build
+    instrument(out)
+  File "<CHECKOUT>/Nexo.Image/codecs/tests/space/audit.py", line 34, in instrument
+    copy.write_text(trace((out/'space.c').read_text()))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<CHECKOUT>/Nexo.Image/codecs/tests/space/audit.py", line 16, in trace
+    assert 'nx_array_zeros(' in text and '_List_U8_TryReserve(' in text and '_List_U8_Push(' in text
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "<WORKTREE>/Nexo.Image/migration-66/negative_66.py", line 70, in <module>
+    print(json.dumps(run(args.source, args.output), ensure_ascii=False, sort_keys=True))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<WORKTREE>/Nexo.Image/migration-66/negative_66.py", line 24, in run
+    revision = os.environ['NEXO_STABLE_REV']
+               ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "<frozen os>", line 714, in __getitem__
+KeyError: 'NEXO_STABLE_REV'

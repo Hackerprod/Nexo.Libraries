@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<WORKTREE>/Nexo.Image/migration-66/reports.py", line 204, in <module>
+    main()
+  File "<WORKTREE>/Nexo.Image/migration-66/reports.py", line 196, in main
+    reports(image, out)
+  File "<WORKTREE>/Nexo.Image/migration-66/reports.py", line 115, in reports
+    data = command(path, 'nexo', *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<WORKTREE>/Nexo.Image/migration-66/reports.py", line 37, in command
+    require(p.returncode > 0 if failed else p.returncode == 0,
+  File "<WORKTREE>/Nexo.Image/migration-66/origin.py", line 31, in require
+    raise ValueError(reason)
+ValueError: (PosixPath('<TEMP>/preflight/L/source/Nexo.Image'), ('nexo', 'fmt', '.', '--check'), 1, b'sin formato: ./docs/pareja-03-c/elf-client/main.n\n89 archivos, 1 sin formato, 1 nombre fuera de la convenci\xc3\xb3n\n', b'./docs/pareja-03-c/elf-client/main.n:24:9: `red_view` deber\xc3\xada llamarse `redView`\n')

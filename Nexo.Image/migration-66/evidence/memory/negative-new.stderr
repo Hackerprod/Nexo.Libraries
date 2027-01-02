@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "<WORKTREE>/Nexo.Image/migration-66/negative_66.py", line 59, in <module>
+    print(json.dumps(run(args.source, args.output), ensure_ascii=False, sort_keys=True))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<WORKTREE>/Nexo.Image/migration-66/negative_66.py", line 45, in run
+    tests['package_cases'](base)
+  File "<TEMP>/preflight/R/source/Nexo.Image/codecs/tests/negative.py", line 103, in package_cases
+    assert 'NX-E0002' in error, error
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: error[NX-E1311]: este archivo no lo escribió Nexo, o alguien lo ha cambiado
+  --> nexo.lock:11:1
+   |
+11 | [package]
+   | ^^^^^^^^^
+   = ayuda: ejecuta `nexo lock` para volver a hacerlo
+
+1 error
+qué significa, con un ejemplo: nexo explain NX-E1311
+

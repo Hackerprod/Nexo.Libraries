@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "<WORKTREE>/Nexo.Image/migration-66/space/run_66.py", line 185, in <module>
+    audit.build(folder)
+  File "<WORKTREE>/Nexo.Image/migration-66/space/audit_66.py", line 34, in build
+    instrument(out)
+  File "<WORKTREE>/Nexo.Image/migration-66/space/audit_66.py", line 24, in instrument
+    copy.write_text(trace((out/'space.c').read_text()))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<WORKTREE>/Nexo.Image/migration-66/space/audit_66.py", line 18, in trace
+    from audit_66 import instrument_target_66
+ImportError: cannot import name 'instrument_target_66' from 'audit_66' (<WORKTREE>/Nexo.Image/migration-66/space/audit_66.py)

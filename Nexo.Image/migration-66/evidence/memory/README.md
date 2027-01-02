@@ -1,0 +1,3 @@
+# Registros de preparación de memoria
+
+Estos registros conservan la sonda inicial de memoria. El error de 66 corresponde al adaptador que esperaba nombres del C de bc58 y no implica una divergencia funcional. Los originales con rutas locales se conservan únicamente en el temporal del agente. En las copias aquí guardadas, el prefijo de temporales se sustituyó por `<TEMPORAL_DE_TRABAJO>` y el del checkout por `<CHECKOUT>`. El SHA256SUMS provisional se apartó porque indexaba archivos de evidencia no congelados. `old-space` completó los 24 controles y datos originales, en 103 MiB fuera de Git. `new-space-first` compiló los artefactos pero se detuvo en la aserción del adaptador de `space/audit.py` antes de ejecutar la matriz.

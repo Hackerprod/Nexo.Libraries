@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<WORKTREE>/Nexo.Image/migration-66/reports.py", line 207, in <module>
+    main()
+  File "<WORKTREE>/Nexo.Image/migration-66/reports.py", line 199, in main
+    reports(image, out)
+  File "<WORKTREE>/Nexo.Image/migration-66/reports.py", line 118, in reports
+    data = command(path, 'nexo', *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<WORKTREE>/Nexo.Image/migration-66/reports.py", line 37, in command
+    require(p.returncode > 0 if failed else p.returncode == 0,
+  File "<WORKTREE>/Nexo.Image/migration-66/origin.py", line 31, in require
+    raise ValueError(reason)
+ValueError: (PosixPath('<TEMP>/preflight/L/source/Nexo.Image'), ('nexo', 'test', '--json'), 1, b'/main.n","line":36,"column":4,"fails":null,"passed":true,"failure":null,"stdout":"","stderr":"","ms":159},{"name":"errors.TestPrecedence","file":"tests/transform/errors.n","line":147,"column":4,"fails":null,"passed":true,"failure":null,"stdout":"","stderr":"","ms":149},{"name":"errors.TestEnds","file":"tests/transform/errors.n","line":182,"column":4,"fails":null,"passed":true,"failure":null,"stdout":"","stderr":"","ms":162},{"name":"errors.TestCaps","file":"tests/transform/errors.n","line":214,"column":4,"fails":null,"passed":true,"failure":null,"stdout":"","stderr":"","ms":194},{"name":"errors.TestChannelErrors","file":"tests/transform/errors.n","line":264,"column":4,"fails":null,"passed":true,"failure":null,"stdout":"","stderr":"","ms":163}],"errors":[{"code":"NX-E0101","message":"no existe `compression`","help":"un archivo tuyo se declara con `mod compression;`, y otro proyecto, en las dependencias de `nexo.toml`","file":"docs/pareja-03-c/h1/main.n","line":2,"column":5,"start":18,"end":29}],"warnings":[]}\n', b'')

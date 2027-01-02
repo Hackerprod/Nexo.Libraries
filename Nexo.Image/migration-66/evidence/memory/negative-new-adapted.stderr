@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "<WORKTREE>/Nexo.Image/migration-66/negative_66.py", line 70, in <module>
+    print(json.dumps(run(args.source, args.output), ensure_ascii=False, sort_keys=True))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<WORKTREE>/Nexo.Image/migration-66/negative_66.py", line 54, in run
+    namespace['compile_cases'](base/'codecs/tests/external')
+  File "<TEMP>/preflight/R/source/Nexo.Image/codecs/tests/negative.py", line 70, in compile_cases
+    manifest(client)
+  File "<TEMP>/preflight/R/source/Nexo.Image/codecs/tests/negative.py", line 53, in manifest
+    call(client, 'lock')
+  File "<WORKTREE>/Nexo.Image/migration-66/negative_66.py", line 42, in capture
+    value = original_call(folder, *args, fails=fails, timeout=timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: call() got an unexpected keyword argument 'timeout'
