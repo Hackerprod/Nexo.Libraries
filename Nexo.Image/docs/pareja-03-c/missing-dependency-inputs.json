@@ -1,0 +1,16 @@
+{
+  "image_only": {
+    "manifest": "[package]\nname = \"image_only\"\nversion = \"0.1.0\"\nroot = \"main.n\"\n[dependencies]\nimage = { path = \"../Nexo.Image\", version = \"0.3.0\" }\n",
+    "source": "use image;\nfn Main() { Print(image.Tight<image.Gray8>(1, 1).IsOk()); }\n",
+    "commands": [
+      "nexo lock",
+      "nexo check --json",
+      "taskset -c 0,1 nexo run --no-hot"
+    ]
+  },
+  "codecs_without_compression": {
+    "manifest": "[package]\nname = \"codecs_missing\"\nversion = \"0.1.0\"\nroot = \"main.n\"\n[dependencies]\ncodecs = { path = \"../Nexo.Image/codecs\", version = \"0.3.0\" }\n",
+    "source": "use codecs;\nfn Main() { Print(codecs.DefaultLimits().MaxHeader); }\n",
+    "command": "nexo check --json"
+  }
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "profile": "base",
+    "kind": "operation",
+    "probe_command": [
+      "python3",
+      "rss_probe.py",
+      "<tmp>/base/base.bin"
+    ],
+    "probe_returncode": 0,
+    "probe": {
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "maximum_rss_kib": 8576
+    }
+  },
+  {
+    "profile": "base",
+    "kind": "baseline",
+    "probe_command": [
+      "python3",
+      "rss_probe.py",
+      "<tmp>/base/baseline.bin"
+    ],
+    "probe_returncode": 0,
+    "probe": {
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "maximum_rss_kib": 8576
+    }
+  },
+  {
+    "profile": "pair",
+    "kind": "operation",
+    "probe_command": [
+      "python3",
+      "rss_probe.py",
+      "<tmp>/pair/pair.bin"
+    ],
+    "probe_returncode": 0,
+    "probe": {
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "maximum_rss_kib": 8576
+    }
+  },
+  {
+    "profile": "pair",
+    "kind": "baseline",
+    "probe_command": [
+      "python3",
+      "rss_probe.py",
+      "<tmp>/pair/baseline.bin"
+    ],
+    "probe_returncode": 0,
+    "probe": {
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "maximum_rss_kib": 8576
+    }
+  }
+]

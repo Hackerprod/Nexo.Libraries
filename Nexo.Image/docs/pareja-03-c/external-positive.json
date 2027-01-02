@@ -1,0 +1,38 @@
+[
+  {
+    "name": "lock",
+    "argv": [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    "returncode": 0,
+    "stdout": "todo está como en nexo.lock\n",
+    "stderr": ""
+  },
+  {
+    "name": "check",
+    "argv": [
+      "nexo",
+      "check",
+      "--json"
+    ],
+    "returncode": 0,
+    "stdout": "[]\n",
+    "stderr": ""
+  },
+  {
+    "name": "run",
+    "argv": [
+      "taskset",
+      "-c",
+      "0,1",
+      "nexo",
+      "run",
+      "--no-hot"
+    ],
+    "returncode": 0,
+    "stdout": "public-codecs-ok\n",
+    "stderr": ""
+  }
+]

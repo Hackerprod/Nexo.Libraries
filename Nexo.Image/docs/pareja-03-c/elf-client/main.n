@@ -1,0 +1,36 @@
+use std.test;
+use std.core;
+use codecs;
+use codecs.bmp;
+use codecs.qoi;
+
+fn Main() {
+    let raw: Bytes = [18, 52, 86];
+    let rgb = test.Value(image.Tight<image.Rgb8>(1, 1));
+    let source = test.Value(rgb.Bind(raw));
+    var qfile = core.FillList(U8(0), 26);
+    AssertEq(test.Value(codecs.EncodeInto(source, qoi.Srgb(), edit qfile)), 26);
+    let qwant: Bytes = [113,111,105,102,0,0,0,1,0,0,0,1,3,0,254,18,52,86,0,0,0,0,0,0,0,1];
+    AssertEq(qfile, qwant);
+    var rgba = core.FillList(U8(0), 4);
+    test.Value(codecs.DecodeInto(qfile, test.Value(image.Tight<image.Rgba8>(1, 1)), edit rgba));
+    AssertEq(rgba, [18,52,86,255]);
+
+    var b24 = core.FillList(U8(0), 58);
+    AssertEq(test.Value(codecs.EncodeInto(source, bmp.Bgr24(codecs.Order.TopDown), edit b24)), 58);
+    AssertEq(b24[54..<58], [86,52,18,0]);
+
+    let red: Bytes = [255,0,0];
+    let red_view = test.Value(rgb.Bind(red));
+    var b565 = core.FillList(U8(0), 70);
+    AssertEq(test.Value(codecs.EncodeInto(red_view, bmp.Rgb565(bmp.Precision.Round, codecs.Order.TopDown), edit b565)), 70);
+    AssertEq(b565[66..<70], [0,248,0,0]);
+
+    var v5 = core.FillList(U8(0), 142);
+    v5[0]=66; v5[1]=77; v5[2]=142; v5[10]=138; v5[14]=124; v5[18]=1; v5[22]=1; v5[26]=1; v5[28]=32; v5[30]=3; v5[34]=4;
+    v5[56]=255; v5[59]=255; v5[62]=255; v5[69]=255; v5[70]=66; v5[71]=71; v5[72]=82; v5[73]=115;
+    v5[138]=51; v5[139]=34; v5[140]=17; v5[141]=68;
+    var v5out = core.FillList(U8(0), 4);
+    test.Value(codecs.DecodeInto(v5, test.Value(image.Tight<image.Rgba8>(1, 1)), edit v5out));
+    AssertEq(v5out, [17,34,51,68]);
+}

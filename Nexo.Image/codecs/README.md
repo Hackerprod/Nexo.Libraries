@@ -12,7 +12,7 @@ image = { path = "../Nexo.Image", version = "0.3.0" }
 codecs = { path = "../Nexo.Image/codecs", version = "0.3.0" }
 ```
 
-El paquete se ha verificado con [Nexo 0.9.0, bc58b9b](https://github.com/Hackerprod/Nexo/tree/bc58b9b20bae1bdea09893579591d61b54f5f867/compilador). La configuración candidata con Nexo 0.9.0 fija la carpeta hermana `Nexo.Compression` en 0.2.0. El cierre cubre solo BMP y QOI; no incorpora PNG. Para la receta y el estado histórico de 0.1.0, consulta [la comparación de la pareja](../docs/propuesta-pareja-03.md) y [su dictamen B](../docs/validacion-propuesta-pareja-03.md). Ejecutar `nexo lock` y conservar `nexo.lock`. Las dependencias internas de un paquete no conceden permiso para importarlas desde el cliente. Los [ejemplos](../examples/flow/README.md) muestran también cómo incorporar `ui`.
+El paquete se ha verificado con [Nexo 0.9.0, bc58b9b](https://github.com/Hackerprod/Nexo/tree/bc58b9b20bae1bdea09893579591d61b54f5f867/compilador). El manifiesto de `codecs` fija la carpeta hermana `Nexo.Compression` en 0.2.0. La integración cubre solo BMP y QOI. Para su implementación C y evidencia, consulta [el informe de la pareja](../docs/implementacion-pareja-03-c.md). La receta y el estado histórico de 0.1.0 están en [la comparación de la pareja](../docs/propuesta-pareja-03.md) y [su dictamen B](../docs/validacion-propuesta-pareja-03.md). Ejecutar `nexo lock` y conservar `nexo.lock`. Las dependencias internas de un paquete no conceden permiso para importarlas desde el cliente. Los [ejemplos](../examples/flow/README.md) muestran también cómo incorporar `ui`.
 
 ## Elección de ruta
 

@@ -64,6 +64,32 @@ fn Main() {
 
 Los controles adicionales se documentan en [memoria](space/README.md), [interoperabilidad](external/README.md) y [archivos, consola y aplicaciones](io/README.md). El [banco](../bench/README.md) usa un calendario aparte.
 
+## Integración con Compression 0.2.0
+
+El cierre de Image 0.3.0 con Compression 0.2.0 se conserva separado de la campaña histórica 0.1.0. El verificador estructural está en [`../pair_verify.py`](../pair_verify.py). Desde `Nexo.Image/codecs`, `python3 -B pair_verify.py --profile pair` comprueba la candidata. Para una exportación histórica íntegra, pasa la raíz `Nexo.Image` con `python3 -B pair_verify.py --profile historical --root <exportación>/Nexo.Image`. La raíz de `--root` es `Nexo.Image`, mientras el script permanece en `Nexo.Image/codecs`. El verificador no escribe manifiestos ni bloqueos. También se ha comprobado con `python3 -O` y rechazado ambos perfiles cruzados.
+
+Las cinco pruebas públicas están en [`external/pair.n`](external/pair.n). Desde `Nexo.Image/codecs/tests/external`, `taskset -c 0,1 nexo test --json pair.n --filter TestPair` ejecuta Q1, Q2 y B1–B3. H1 está guardada como fuente y plantilla en [`docs/pareja-03-c/h1`](../../docs/pareja-03-c/h1). Allí no hay un `nexo.toml` activo. Para repetirla desde la raíz del repositorio, crea una extracción temporal de Compression 0.2.0 y el paquete de prueba, y copia la plantilla como manifiesto
+
+```sh
+REPO=$(pwd)
+TMP=$(mktemp -d)
+git archive abfc86cf20937765b556d5c750f87aaba596b0fd Nexo.Compression | tar -x -C "$TMP"
+mkdir "$TMP/h1"
+cp Nexo.Image/docs/pareja-03-c/h1/main.n "$TMP/h1/main.n"
+cp Nexo.Image/docs/pareja-03-c/h1/nexo.toml.in "$TMP/h1/nexo.toml"
+cd "$TMP/h1"
+export NEXO_CACHE=no
+nexo lock
+diff -u "$REPO/Nexo.Image/docs/pareja-03-c/h1/nexo.lock.expected" nexo.lock
+nexo lock --check
+nexo fmt main.n --check
+taskset -c 0,1 nexo test --json main.n --filter TestH1
+```
+
+Así se comprueban lectura, escritura, orden de bytes, rangos y respaldo intacto en una carpeta temporal. Esta sonda no añade una dependencia directa de Compression a consumidores de Image.
+
+La [implementación C y su índice de evidencias](../../docs/implementacion-pareja-03-c.md) registra los negativos, salidas, códigos y comparación ELF. Los comandos históricos que siguen pertenecen a `4b106d596b30fe6e8f5576d7a9dccdbd8a33837d` con Compression 0.1.0 de `142e0be56c4ead06e9ec0c28fc455f3c37dfa58b`.
+
 ## Contratos, instancias y paquetes
 
 Desde `Nexo.Image`, con el árbol limpio de la revisión `bc58b9b20bae1bdea09893579591d61b54f5f867` en `NEXO_REF` y su ejecutable en `PATH`, las órdenes siguientes reproducen el verificador histórico de Image 0.3.0 con Compression 0.1.0. Ejecutarlas sobre una exportación íntegra de `4b106d596b30fe6e8f5576d7a9dccdbd8a33837d`, junto con Compression 0.1.0 de `142e0be56c4ead06e9ec0c28fc455f3c37dfa58b`. La candidata con Compression 0.2.0 se valida mediante `python3 -B pair_verify.py --profile pair` desde `codecs`; para la historia se usará `python3 -B pair_verify.py --profile historical --root <exportación-4b106d5>/Nexo.Image`. Los detalles del cierre se publican en [propuesta](../../docs/propuesta-pareja-03.md) y [dictamen B](../../docs/validacion-propuesta-pareja-03.md).
