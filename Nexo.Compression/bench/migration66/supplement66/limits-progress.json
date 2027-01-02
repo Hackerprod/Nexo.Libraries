@@ -1,0 +1,40 @@
+{
+  "note": "Captured before the Math CPU window; output-boundary cases remain pending.",
+  "input_limit": [
+    {
+      "input": "raw-exact.bin",
+      "input_bytes": 67108864,
+      "input_sha256": "220b2b954766ab44b7e2dc80b676b80365128e3a1c21284c7b0c18b2068a596b",
+      "valid_raw_stream": true,
+      "output": "OK 67103744",
+      "rc": 0,
+      "compilers": ["bc58b9b"]
+    },
+    {
+      "input": "raw-valid-plus1.bin",
+      "input_bytes": 67108870,
+      "bytes_over_limit": 6,
+      "input_sha256": "613756534b231be11ff7386e58075cd5392ab7215a949940db568578f1c2ed96",
+      "valid_raw_stream": true,
+      "output": "INPUT_LIMIT 67108864",
+      "rc": 0,
+      "compilers": ["bc58b9b", "66b077bf"]
+    },
+    {
+      "input": "raw-plus1.bin",
+      "input_bytes": 67108865,
+      "input_sha256": "f430ee23e2515fcac583a2df9c8af2c15dfcc2bc900d57e47305dbfef68c226a",
+      "valid_raw_stream": false,
+      "output": "OTHER Kind.TrailingData 67108864",
+      "rc": 1,
+      "compilers": ["bc58b9b"],
+      "classification": "Fixture control only: appended byte was trailing data, not an input-limit case."
+    }
+  ],
+  "output_limit": {
+    "max_output_bytes": 268435456,
+    "zlib_exact_input": {"bytes": 260923, "sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20"},
+    "zlib_plus1_input": {"bytes": 260923, "sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457"},
+    "status": "pending: construct a valid raw stream of exactly 67,108,865 input bytes and confirm the inclusive 67,108,864-byte boundary in both compilers; output boundary also pending"
+  }
+}
