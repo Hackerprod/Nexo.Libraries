@@ -19,6 +19,11 @@ SMALL = '1 27 27 17\n2 28 28 34\n3 27 27 51\n4 28 28 68\nok\n'
 CASES = ['small','decode','as','marker','limit','verify','write','own','flow','extreme','prior','control']
 
 
+def require_debug():
+    if not __debug__:
+        raise SystemExit('Se requieren aserciones activas; no usar Python -O/-OO.')
+
+
 def digest(path):
     h = sha256()
     with path.open('rb') as f:
@@ -34,6 +39,7 @@ def qoi(w,h,initial):
 
 
 def inputs(out):
+    require_debug()
     w,h = SHAPES[1]
     path = out/'large.qoi'
     path.write_bytes(qoi(w,h,True))
@@ -55,6 +61,7 @@ def inputs(out):
 
 
 def sample(parent,exe,cpu):
+    require_debug()
     # Algunos kernels Linux no publican task/PID/children.
     matches = []
     for entry in Path('/proc').glob('[0-9]*'):
@@ -78,6 +85,7 @@ def sample(parent,exe,cpu):
 
 
 def one(out,cpu,exe,mode,*args):
+    require_debug()
     flow = mode in ('pair','input')
     limit = 98304 if flow or mode=='control' else 49152
     cmd = [out/'launch',str(cpu),'90',str(limit),out/exe,mode,*map(str,args)]
@@ -121,6 +129,7 @@ def one(out,cpu,exe,mode,*args):
 
 
 def report(runs):
+    require_debug()
     ans = {}
     for kind in ('bmp','qoi'):
         med = {}
@@ -140,6 +149,7 @@ def report(runs):
 
 
 def run(out,cpu):
+    require_debug()
     os.environ['MALLOC_ARENA_MAX'] = '1'
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     meta = json.loads((out/'build.json').read_text())
@@ -179,8 +189,7 @@ def run(out,cpu):
 
 
 if __name__=='__main__':
-    if not __debug__:
-        raise SystemExit('Se requieren aserciones activas.')
+    require_debug()
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('work',type=Path)
     p.add_argument('--cpu',type=int,default=min(os.sched_getaffinity(0)))

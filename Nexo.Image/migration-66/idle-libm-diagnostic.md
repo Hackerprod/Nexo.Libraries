@@ -51,9 +51,8 @@ Medianas de tres procesos por variante y fase, en KiB. RSS subió 4 KiB en los t
 | bc58 | READY | 740 | 200 | 140 | 140 | 740 | 67,185,436 |
 | bc58 | WAITING | 744 | 200 | 140 | 140 | 744 | 67,185,436 |
 
-En el build propio, el mapa de `libm.so.6` aporta RSS 136, PSS 18, anónimo 8 y privado sucio 8. Los otros builds no tienen ese mapa. La diferencia de reposo está aislada en este ejecutable mínimo; no se extrapola a las diferencias mayores de la batería de Image.
+En el build propio, el mapa de `libm.so.6` aporta RSS 136, PSS 18, anónimo 8 y privado sucio 8; sus asignaciones no crecen entre fases. El proceso completo, incluido el generador propio, sube 4 KiB RSS entre fases en las tres variantes. Los otros builds no tienen mapa de libm. La diferencia de reposo está aislada en este ejecutable mínimo; no se extrapola a las diferencias mayores de la batería de Image. Este mínimo se reportó en [Nexo issue 101](https://github.com/Hackerprod/Nexo/issues/101).
 
 ## Capturas
 
 La captura completa sincronizada, con argv, huellas, afinidad, stdout/stderr, códigos de salida, rollup, status y agregados por mapa, está en [idle-capture.json](evidence/memory/idle-capture.json). Los estados de la auditoría de Image y las guardas `-O/-OO` están en [memory-attempt-status.json](evidence/memory/memory-attempt-status.json). Las capturas `smaps` íntegras quedan en el temporal, fuera del corte. Los `readelf` y registros de build se conservan en `evidence/memory/`. Los prefijos privados de capturas de fallos anteriores se reemplazaron en copias de evidencia; las brutas se guardan aparte en el temporal.
-

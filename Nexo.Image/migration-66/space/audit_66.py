@@ -58,6 +58,8 @@ def instrument(out):
 
 
 def build(out, cc=None):
+    if not __debug__:
+        raise SystemExit('Se requieren aserciones activas; no usar Python -O/-OO.')
     for args in [['lock', '--check'], ['check'], ['fmt', '.', '--check'], ['test']]:
         subprocess.run(['nexo', *args], cwd=HERE, check=True)
     subprocess.run(['gcc', '-O2', ROOT/'bench/launch.c', '-o', out/'launch'], check=True)
