@@ -1,0 +1,30 @@
+use std.console;
+fn ReadOne(token: edit Bytes) -> Result<I64, I64> {
+    let count = console.ReadBytes(edit token, 1)?;
+    return Ok(count);
+}
+fn Main() -> Result<(), I64> {
+    var token: Bytes = [0];
+    Print("WARMUP");
+    let warm = ReadOne(edit token)?;
+    Print("BASELINE warm={warm}");
+    let r1 = ReadOne(edit token)?;
+    let r2 = ReadOne(edit token)?;
+    let r3 = ReadOne(edit token)?;
+    let r4 = ReadOne(edit token)?;
+    let r5 = ReadOne(edit token)?;
+    let r6 = ReadOne(edit token)?;
+    let r7 = ReadOne(edit token)?;
+    let r8 = ReadOne(edit token)?;
+    let r9 = ReadOne(edit token)?;
+    let r10 = ReadOne(edit token)?;
+    let r11 = ReadOne(edit token)?;
+    let r12 = ReadOne(edit token)?;
+    let r13 = ReadOne(edit token)?;
+    let r14 = ReadOne(edit token)?;
+    let r15 = ReadOne(edit token)?;
+    let r16 = ReadOne(edit token)?;
+    let total = r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9 + r10 + r11 + r12 + r13 + r14 + r15 + r16;
+    Print("DONE requested=16 total={total}");
+    return Ok(());
+}

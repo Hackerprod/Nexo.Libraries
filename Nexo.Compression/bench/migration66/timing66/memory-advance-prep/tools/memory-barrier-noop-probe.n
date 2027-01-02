@@ -1,0 +1,58 @@
+use std.console;
+use std.env;
+
+fn Barrier(token: edit Bytes) -> Result<(), I64> {
+    let count = console.ReadBytes(edit token, 1)?;
+    return if count == 1 then Ok(()) else Err(-35);
+}
+
+fn Main() -> Result<(), I64> {
+    let checked = env.Get("CHECKED").Or("") == "1";
+    var token: Bytes = [0];
+    Print("WARMUP D");
+    Barrier(edit token)?;
+    Print("BEFORE D checked={checked}");
+    Barrier(edit token)?;
+    Print("READY D");
+    let u8_width = 1;
+    let tree_width = 8;
+    let ring_len = 32768;
+    let ring_capacity = 32768;
+    let literal_len = 1084;
+    let literal_capacity = 1084;
+    let distance_len = 128;
+    let distance_capacity = 128;
+    let aux_len = 166;
+    let aux_capacity = 166;
+    let lengths_len = 318;
+    let lengths_capacity = 318;
+    Print("SITE reader.ring request_bytes=32768 len={ring_len} capacity={ring_capacity} width={u8_width}");
+    Print("SITE reader.literal_tree request_bytes=8672 len={literal_len} capacity={literal_capacity} width={tree_width}");
+    Print("SITE reader.distance_tree request_bytes=1024 len={distance_len} capacity={distance_capacity} width={tree_width}");
+    Print("SITE reader.aux_tree request_bytes=1328 len={aux_len} capacity={aux_capacity} width={tree_width}");
+    Print("SITE reader.lengths request_bytes=318 len={lengths_len} capacity={lengths_capacity} width={u8_width}");
+    Barrier(edit token)?;
+    var src: Bytes = [120, 1, 1, 3, 0, 252, 255, 65, 66, 67, 1, 141, 0, 199];
+    var dst: Bytes = [0, 0, 0, 0];
+    Print("READ-PREPARED D");
+    Barrier(edit token)?;
+    Print("READ-DONE D");
+    Barrier(edit token)?;
+    let consumed = 14;
+    let written = 3;
+    let ended = true;
+    let out_a = 65;
+    let out_b = 66;
+    let out_c = 67;
+    Print("ADVANCED D consumed={consumed} written={written} ended={ended} out0={out_a} out1={out_b} out2={out_c}");
+    Print("SNAP reader.ring request_bytes=32768 len={ring_len} capacity={ring_capacity} width={u8_width}");
+    Print("SNAP reader.literal_tree request_bytes=8672 len={literal_len} capacity={literal_capacity} width={tree_width}");
+    Print("SNAP reader.distance_tree request_bytes=1024 len={distance_len} capacity={distance_capacity} width={tree_width}");
+    Print("SNAP reader.aux_tree request_bytes=1328 len={aux_len} capacity={aux_capacity} width={tree_width}");
+    Print("SNAP reader.lengths request_bytes=318 len={lengths_len} capacity={lengths_capacity} width={u8_width}");
+    Barrier(edit token)?;
+    let scope = src.Len() + dst.Len();
+    if scope != 18 { return Err(-36); }
+    Print("RELEASED D");
+    return Barrier(edit token);
+}

@@ -1,0 +1,3685 @@
+{
+  "advance_verified": true,
+  "compiler_revisions": {
+    "66b077bf": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+    "bc58b9b": "bc58b9b20bae1bdea09893579591d61b54f5f867"
+  },
+  "contexts": [
+    {
+      "advance": {
+        "line": "ADVANCED D consumed=14 written=3 ended=true out0=65 out1=66 out2=67",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115874,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "unlimited",
+      "logical_limit": 65536,
+      "logical_payload_after": 44110,
+      "logical_payload_before": 44110,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 219,
+          "member": "raw/advance/A/classic/unlimited/D.alloc",
+          "sha256": "751156f59ebd16bfeb6a69eeba112efa5d8cbedcae8dba1a0b9eef7821d78d94"
+        },
+        "json": {
+          "bytes": 63922,
+          "member": "raw/advance/A/classic/unlimited/D.json",
+          "sha256": "d6255556d50f1cd4b2078220ebaec49fe6b8bace17572366164f2b8d4e88c06b"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/classic/unlimited/D.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 993,
+          "member": "raw/advance/A/classic/unlimited/D.stdout",
+          "sha256": "287e8c24150a59039b67536ce9dc08809d99041a9c0e9ea22e9feccb92eaacb3"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "D",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f838c001b80",
+          "address_after": "0x7f838c001b80",
+          "address_before": "0x7f838c001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "reader.ring",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.ring",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f838c009b90",
+          "address_after": "0x7f838c009b90",
+          "address_before": "0x7f838c009b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 1084,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 1084,
+          "name": "reader.literal_tree",
+          "released": true,
+          "requested_bytes": 8672,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.literal_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f8392470040",
+          "address_after": "0x7f8392470040",
+          "address_before": "0x7f8392470040",
+          "allocator": "own-64k-taco",
+          "capacity": 128,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 128,
+          "name": "reader.distance_tree",
+          "released": true,
+          "requested_bytes": 1024,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.distance_tree",
+          "slab_class_bytes": 1024
+        },
+        {
+          "acquired": true,
+          "address": "0x7f838c00bd80",
+          "address_after": "0x7f838c00bd80",
+          "address_before": "0x7f838c00bd80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 166,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 166,
+          "name": "reader.aux_tree",
+          "released": true,
+          "requested_bytes": 1328,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.aux_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f8392480040",
+          "address_after": "0x7f8392480040",
+          "address_before": "0x7f8392480040",
+          "allocator": "own-64k-taco",
+          "capacity": 318,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 318,
+          "name": "reader.lengths",
+          "released": true,
+          "requested_bytes": 318,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.lengths",
+          "slab_class_bytes": 320
+        }
+      ],
+      "work_done_marker": "READ-DONE D",
+      "work_prepared_marker": "READ-PREPARED D",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED S output_size=12 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115879,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "unlimited",
+      "logical_limit": 1048576,
+      "logical_payload_after": 65542,
+      "logical_payload_before": 65542,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 173,
+          "member": "raw/advance/A/classic/unlimited/S.alloc",
+          "sha256": "790cc2012792f8e9783037e61a6c615da830e0d2958796033c1e3e35ba164bd0"
+        },
+        "json": {
+          "bytes": 61115,
+          "member": "raw/advance/A/classic/unlimited/S.json",
+          "sha256": "5e600638a268da8300e9c4306b35e34167b6aff59d43f718cfb14246b150cab4"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/classic/unlimited/S.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 519,
+          "member": "raw/advance/A/classic/unlimited/S.stdout",
+          "sha256": "dc8fa7e31f91b8a2035aafb0388a9c86444e10a9e90af3025364d11dd46f87b0"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "S",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7fd1f0001b80",
+          "address_after": "0x7fd1f0001b80",
+          "address_before": "0x7fd1f0001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "store.data",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fd1f0009b90",
+          "address_after": "0x7fd1f0009b90",
+          "address_before": "0x7fd1f0009b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "store.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE S",
+      "work_prepared_marker": "WORK-PREPARED S",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED F output_size=9 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115884,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "unlimited",
+      "logical_limit": 1048576,
+      "logical_payload_after": 753670,
+      "logical_payload_before": 753670,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 277,
+          "member": "raw/advance/A/classic/unlimited/F.alloc",
+          "sha256": "175a507743c15637dac886d3b8ad3c4ba9de36c5d16c849ad4f0f3bb21d971bf"
+        },
+        "json": {
+          "bytes": 63277,
+          "member": "raw/advance/A/classic/unlimited/F.json",
+          "sha256": "4b1cfd27c835d7c43ffda8c3cbf145eba0d4223b8dc5bf4809a653b1791c2a52"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/classic/unlimited/F.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 800,
+          "member": "raw/advance/A/classic/unlimited/F.stdout",
+          "sha256": "2dac4f9c1bc4fde5e7447d248ea7f795af7abe7bd7087c2fb28dce9d00ebbda9"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "F",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f57dc001b80",
+          "address_after": "0x7f57dc001b80",
+          "address_before": "0x7f57dc001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.data",
+          "released": true,
+          "requested_bytes": 65536,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f57e1a66010",
+          "address_after": "0x7f57e1a66010",
+          "address_before": "0x7f57e1a66010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 4,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "fast.tokens",
+          "released": true,
+          "requested_bytes": 131072,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.tokens",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f57e19e5010",
+          "address_after": "0x7f57e19e5010",
+          "address_before": "0x7f57e19e5010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.index",
+          "released": true,
+          "requested_bytes": 524288,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.index",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f57dc011b90",
+          "address_after": "0x7f57dc011b90",
+          "address_before": "0x7f57dc011b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "fast.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE F",
+      "work_prepared_marker": "WORK-PREPARED F",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED D consumed=14 written=3 ended=true out0=65 out1=66 out2=67",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          25,
+          158,
+          140345073635344
+        ],
+        [
+          "F",
+          25,
+          158,
+          140345073635344
+        ],
+        [
+          "A",
+          26,
+          158,
+          140345073635344
+        ],
+        [
+          "F",
+          26,
+          158,
+          140345073635344
+        ],
+        [
+          "A",
+          27,
+          162,
+          140345073635344
+        ],
+        [
+          "F",
+          27,
+          162,
+          140345073635344
+        ],
+        [
+          "A",
+          28,
+          172,
+          140345073635344
+        ],
+        [
+          "F",
+          28,
+          172,
+          140345073635344
+        ],
+        [
+          "A",
+          29,
+          170,
+          140345073635344
+        ],
+        [
+          "F",
+          29,
+          170,
+          140345073635344
+        ],
+        [
+          "A",
+          30,
+          160,
+          140345073635344
+        ],
+        [
+          "F",
+          30,
+          160,
+          140345073635344
+        ],
+        [
+          "A",
+          31,
+          156,
+          140345073635344
+        ],
+        [
+          "F",
+          31,
+          156,
+          140345073635344
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [
+        [
+          "A",
+          23,
+          14,
+          140345073643536
+        ],
+        [
+          "A",
+          24,
+          4,
+          140345073639440
+        ]
+      ],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115889,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "rlimit",
+      "logical_limit": 65536,
+      "logical_payload_after": 44110,
+      "logical_payload_before": 44110,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 1355,
+          "member": "raw/advance/A/classic/rlimit/D.alloc",
+          "sha256": "0699c53d0e6d707d0efcd8dfd293fe2f270940c1f25ba38724979c83897f5fdc"
+        },
+        "json": {
+          "bytes": 19885,
+          "member": "raw/advance/A/classic/rlimit/D.json",
+          "sha256": "50a4386709ab0aefbb80ba9c7c7d95f9dcbfd36cbf9f7bf1691c312e495d6174"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/classic/rlimit/D.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 993,
+          "member": "raw/advance/A/classic/rlimit/D.stdout",
+          "sha256": "287e8c24150a59039b67536ce9dc08809d99041a9c0e9ea22e9feccb92eaacb3"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "D",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7fa4a2432010",
+          "address_after": "0x7fa4a2432010",
+          "address_before": "0x7fa4a2432010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "reader.ring",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.ring",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fa4a242f010",
+          "address_after": "0x7fa4a242f010",
+          "address_before": "0x7fa4a242f010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 1084,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 1084,
+          "name": "reader.literal_tree",
+          "released": true,
+          "requested_bytes": 8672,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.literal_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fa4a242e010",
+          "address_after": "0x7fa4a242e010",
+          "address_before": "0x7fa4a242e010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 128,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 128,
+          "name": "reader.distance_tree",
+          "released": true,
+          "requested_bytes": 1024,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.distance_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fa4a242d010",
+          "address_after": "0x7fa4a242d010",
+          "address_before": "0x7fa4a242d010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 166,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 166,
+          "name": "reader.aux_tree",
+          "released": true,
+          "requested_bytes": 1328,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.aux_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fa4a242c010",
+          "address_after": "0x7fa4a242c010",
+          "address_before": "0x7fa4a242c010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 318,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 318,
+          "name": "reader.lengths",
+          "released": true,
+          "requested_bytes": 318,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.lengths",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "READ-DONE D",
+      "work_prepared_marker": "READ-PREPARED D",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED S output_size=12 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          17,
+          102,
+          140059476365328
+        ],
+        [
+          "F",
+          17,
+          102,
+          140059476365328
+        ],
+        [
+          "A",
+          18,
+          152,
+          140059476365328
+        ],
+        [
+          "F",
+          18,
+          152,
+          140059476365328
+        ],
+        [
+          "A",
+          19,
+          152,
+          140059476365328
+        ],
+        [
+          "F",
+          19,
+          152,
+          140059476365328
+        ],
+        [
+          "A",
+          20,
+          162,
+          140059476365328
+        ],
+        [
+          "F",
+          20,
+          162,
+          140059476365328
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115894,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "rlimit",
+      "logical_limit": 1048576,
+      "logical_payload_after": 65542,
+      "logical_payload_before": 65542,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 831,
+          "member": "raw/advance/A/classic/rlimit/S.alloc",
+          "sha256": "d027f27d96f97498c30060fde17726ff262ce9b7813c0555f3a67eb264e7fa53"
+        },
+        "json": {
+          "bytes": 12828,
+          "member": "raw/advance/A/classic/rlimit/S.json",
+          "sha256": "008361602dcc447f4247218ee8479639b45aa18aac738c0184ba6ced60082c87"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/classic/rlimit/S.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 519,
+          "member": "raw/advance/A/classic/rlimit/S.stdout",
+          "sha256": "dc8fa7e31f91b8a2035aafb0388a9c86444e10a9e90af3025364d11dd46f87b0"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "S",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f622356b010",
+          "address_after": "0x7f622356b010",
+          "address_before": "0x7f622356b010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "store.data",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f6223562010",
+          "address_after": "0x7f6223562010",
+          "address_before": "0x7f6223562010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "store.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE S",
+      "work_prepared_marker": "WORK-PREPARED S",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED F output_size=9 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          21,
+          100,
+          139845620138000
+        ],
+        [
+          "F",
+          21,
+          100,
+          139845620138000
+        ],
+        [
+          "A",
+          22,
+          152,
+          139845620138000
+        ],
+        [
+          "F",
+          22,
+          152,
+          139845620138000
+        ],
+        [
+          "A",
+          23,
+          164,
+          139845620138000
+        ],
+        [
+          "F",
+          23,
+          164,
+          139845620138000
+        ],
+        [
+          "A",
+          24,
+          162,
+          139845620138000
+        ],
+        [
+          "F",
+          24,
+          162,
+          139845620138000
+        ],
+        [
+          "A",
+          25,
+          154,
+          139845620138000
+        ],
+        [
+          "F",
+          25,
+          154,
+          139845620138000
+        ],
+        [
+          "A",
+          26,
+          160,
+          139845620138000
+        ],
+        [
+          "F",
+          26,
+          160,
+          139845620138000
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115899,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "rlimit",
+      "logical_limit": 1048576,
+      "logical_payload_after": 753670,
+      "logical_payload_before": 753670,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 1131,
+          "member": "raw/advance/A/classic/rlimit/F.alloc",
+          "sha256": "7a86994f6ffa32661bb56f8d93f1ac1baccd05bfe4e71de33ad8e60db523ddf7"
+        },
+        "json": {
+          "bytes": 17144,
+          "member": "raw/advance/A/classic/rlimit/F.json",
+          "sha256": "dc42a4bf7304e9a49ef2b8e80d446f555675dc96084ae51c0878843322aed08b"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/classic/rlimit/F.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 800,
+          "member": "raw/advance/A/classic/rlimit/F.stdout",
+          "sha256": "2dac4f9c1bc4fde5e7447d248ea7f795af7abe7bd7087c2fb28dce9d00ebbda9"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "F",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f305883a010",
+          "address_after": "0x7f305883a010",
+          "address_before": "0x7f305883a010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.data",
+          "released": true,
+          "requested_bytes": 65536,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f3057df3010",
+          "address_after": "0x7f3057df3010",
+          "address_before": "0x7f3057df3010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 4,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "fast.tokens",
+          "released": true,
+          "requested_bytes": 131072,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.tokens",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f3057d72010",
+          "address_after": "0x7f3057d72010",
+          "address_before": "0x7f3057d72010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.index",
+          "released": true,
+          "requested_bytes": 524288,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.index",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f3058831010",
+          "address_after": "0x7f3058831010",
+          "address_before": "0x7f3058831010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "fast.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE F",
+      "work_prepared_marker": "WORK-PREPARED F",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED D consumed=14 written=3 ended=true out0=65 out1=66 out2=67",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115904,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "unlimited",
+      "logical_limit": 65536,
+      "logical_payload_after": 44110,
+      "logical_payload_before": 44110,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 219,
+          "member": "raw/advance/A/checked/unlimited/D.alloc",
+          "sha256": "a60c2707f1ef44254e7c26b08bedf7a526f10affc9ff3b7d177eb2f8e9442b2b"
+        },
+        "json": {
+          "bytes": 63921,
+          "member": "raw/advance/A/checked/unlimited/D.json",
+          "sha256": "17e3ba1cc84d87d31f4a6287c2f6f91258f2ae58315b200a387e8e17d5e78553"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/checked/unlimited/D.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 992,
+          "member": "raw/advance/A/checked/unlimited/D.stdout",
+          "sha256": "d9b3fa285f133957280315919d7e9eda99fdacb2a43ec89b574e9c25af7c1ce3"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "D",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f70fc001b80",
+          "address_after": "0x7f70fc001b80",
+          "address_before": "0x7f70fc001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "reader.ring",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.ring",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f70fc009b90",
+          "address_after": "0x7f70fc009b90",
+          "address_before": "0x7f70fc009b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 1084,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 1084,
+          "name": "reader.literal_tree",
+          "released": true,
+          "requested_bytes": 8672,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.literal_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f7102e20040",
+          "address_after": "0x7f7102e20040",
+          "address_before": "0x7f7102e20040",
+          "allocator": "own-64k-taco",
+          "capacity": 128,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 128,
+          "name": "reader.distance_tree",
+          "released": true,
+          "requested_bytes": 1024,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.distance_tree",
+          "slab_class_bytes": 1024
+        },
+        {
+          "acquired": true,
+          "address": "0x7f70fc00bd80",
+          "address_after": "0x7f70fc00bd80",
+          "address_before": "0x7f70fc00bd80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 166,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 166,
+          "name": "reader.aux_tree",
+          "released": true,
+          "requested_bytes": 1328,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.aux_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f7102e30040",
+          "address_after": "0x7f7102e30040",
+          "address_before": "0x7f7102e30040",
+          "allocator": "own-64k-taco",
+          "capacity": 318,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 318,
+          "name": "reader.lengths",
+          "released": true,
+          "requested_bytes": 318,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.lengths",
+          "slab_class_bytes": 320
+        }
+      ],
+      "work_done_marker": "READ-DONE D",
+      "work_prepared_marker": "READ-PREPARED D",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED S output_size=12 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115909,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "unlimited",
+      "logical_limit": 1048576,
+      "logical_payload_after": 65542,
+      "logical_payload_before": 65542,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 173,
+          "member": "raw/advance/A/checked/unlimited/S.alloc",
+          "sha256": "833495f5231fb07be07d860f11d7cf418d347fcb6fe498ee4d9307be6a94b42a"
+        },
+        "json": {
+          "bytes": 61114,
+          "member": "raw/advance/A/checked/unlimited/S.json",
+          "sha256": "73a64dca1bd02055d73b3df8af50f7e6c5b9a68b92a8465a7691595ad5c58751"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/checked/unlimited/S.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 518,
+          "member": "raw/advance/A/checked/unlimited/S.stdout",
+          "sha256": "3c812d59bb60e6b0a515da768af98f4894ca4b25a9cbe7ef130da76f0b7b280a"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "S",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7fddf8001b80",
+          "address_after": "0x7fddf8001b80",
+          "address_before": "0x7fddf8001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "store.data",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fddf8009b90",
+          "address_after": "0x7fddf8009b90",
+          "address_before": "0x7fddf8009b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "store.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE S",
+      "work_prepared_marker": "WORK-PREPARED S",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED F output_size=9 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115914,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "unlimited",
+      "logical_limit": 1048576,
+      "logical_payload_after": 753670,
+      "logical_payload_before": 753670,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 277,
+          "member": "raw/advance/A/checked/unlimited/F.alloc",
+          "sha256": "c7120c843367b5ef252447b0de800844ff0ef6e6aafcdf41a506738b915634a8"
+        },
+        "json": {
+          "bytes": 63276,
+          "member": "raw/advance/A/checked/unlimited/F.json",
+          "sha256": "e26be6db4b1c6c955118898bbdf0f85ced4cf702b448439f9254baefd24ed11c"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/checked/unlimited/F.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 799,
+          "member": "raw/advance/A/checked/unlimited/F.stdout",
+          "sha256": "7612ec7ebde5f7f97cbae7ebeeaef7fd8b935f816f52b2eb7af77dabdcd585ad"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "F",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f1f54001b80",
+          "address_after": "0x7f1f54001b80",
+          "address_before": "0x7f1f54001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.data",
+          "released": true,
+          "requested_bytes": 65536,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f1f5ac3a010",
+          "address_after": "0x7f1f5ac3a010",
+          "address_before": "0x7f1f5ac3a010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 4,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "fast.tokens",
+          "released": true,
+          "requested_bytes": 131072,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.tokens",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f1f5abb9010",
+          "address_after": "0x7f1f5abb9010",
+          "address_before": "0x7f1f5abb9010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.index",
+          "released": true,
+          "requested_bytes": 524288,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.index",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f1f54011b90",
+          "address_after": "0x7f1f54011b90",
+          "address_before": "0x7f1f54011b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "fast.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE F",
+      "work_prepared_marker": "WORK-PREPARED F",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED D consumed=14 written=3 ended=true out0=65 out1=66 out2=67",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          25,
+          158,
+          140702708854800
+        ],
+        [
+          "F",
+          25,
+          158,
+          140702708854800
+        ],
+        [
+          "A",
+          26,
+          158,
+          140702708854800
+        ],
+        [
+          "F",
+          26,
+          158,
+          140702708854800
+        ],
+        [
+          "A",
+          27,
+          162,
+          140702708854800
+        ],
+        [
+          "F",
+          27,
+          162,
+          140702708854800
+        ],
+        [
+          "A",
+          28,
+          172,
+          140702708854800
+        ],
+        [
+          "F",
+          28,
+          172,
+          140702708854800
+        ],
+        [
+          "A",
+          29,
+          170,
+          140702708854800
+        ],
+        [
+          "F",
+          29,
+          170,
+          140702708854800
+        ],
+        [
+          "A",
+          30,
+          160,
+          140702708854800
+        ],
+        [
+          "F",
+          30,
+          160,
+          140702708854800
+        ],
+        [
+          "A",
+          31,
+          156,
+          140702708854800
+        ],
+        [
+          "F",
+          31,
+          156,
+          140702708854800
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [
+        [
+          "A",
+          23,
+          14,
+          140702708862992
+        ],
+        [
+          "A",
+          24,
+          4,
+          140702708858896
+        ]
+      ],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115919,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "rlimit",
+      "logical_limit": 65536,
+      "logical_payload_after": 44110,
+      "logical_payload_before": 44110,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 1355,
+          "member": "raw/advance/A/checked/rlimit/D.alloc",
+          "sha256": "be116d97fcf57816258b679361e255457bf42c7cee4b8b6a07576f4781ed644d"
+        },
+        "json": {
+          "bytes": 19884,
+          "member": "raw/advance/A/checked/rlimit/D.json",
+          "sha256": "1fcf5dc23f5c2504a0bfd75c87c42a9ee71e39a11ce3d68daf3b75046963aaf4"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/checked/rlimit/D.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 992,
+          "member": "raw/advance/A/checked/rlimit/D.stdout",
+          "sha256": "d9b3fa285f133957280315919d7e9eda99fdacb2a43ec89b574e9c25af7c1ce3"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "D",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7ff7e6fb8010",
+          "address_after": "0x7ff7e6fb8010",
+          "address_before": "0x7ff7e6fb8010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "reader.ring",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.ring",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7ff7e6fb5010",
+          "address_after": "0x7ff7e6fb5010",
+          "address_before": "0x7ff7e6fb5010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 1084,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 1084,
+          "name": "reader.literal_tree",
+          "released": true,
+          "requested_bytes": 8672,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.literal_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7ff7e6fb4010",
+          "address_after": "0x7ff7e6fb4010",
+          "address_before": "0x7ff7e6fb4010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 128,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 128,
+          "name": "reader.distance_tree",
+          "released": true,
+          "requested_bytes": 1024,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.distance_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7ff7e6fb3010",
+          "address_after": "0x7ff7e6fb3010",
+          "address_before": "0x7ff7e6fb3010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 166,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 166,
+          "name": "reader.aux_tree",
+          "released": true,
+          "requested_bytes": 1328,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.aux_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7ff7e6fb2010",
+          "address_after": "0x7ff7e6fb2010",
+          "address_before": "0x7ff7e6fb2010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 318,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 318,
+          "name": "reader.lengths",
+          "released": true,
+          "requested_bytes": 318,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.lengths",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "READ-DONE D",
+      "work_prepared_marker": "READ-PREPARED D",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED S output_size=12 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          17,
+          102,
+          139842776657936
+        ],
+        [
+          "F",
+          17,
+          102,
+          139842776657936
+        ],
+        [
+          "A",
+          18,
+          152,
+          139842776657936
+        ],
+        [
+          "F",
+          18,
+          152,
+          139842776657936
+        ],
+        [
+          "A",
+          19,
+          152,
+          139842776657936
+        ],
+        [
+          "F",
+          19,
+          152,
+          139842776657936
+        ],
+        [
+          "A",
+          20,
+          162,
+          139842776657936
+        ],
+        [
+          "F",
+          20,
+          162,
+          139842776657936
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115924,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "rlimit",
+      "logical_limit": 1048576,
+      "logical_payload_after": 65542,
+      "logical_payload_before": 65542,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 831,
+          "member": "raw/advance/A/checked/rlimit/S.alloc",
+          "sha256": "c79d12dc8491e5fa3f2b4f35a32cc5925fd8c5f20389905d5d6db56512d4a5de"
+        },
+        "json": {
+          "bytes": 12827,
+          "member": "raw/advance/A/checked/rlimit/S.json",
+          "sha256": "8c912866ae182b791050f9b86be5af0215cf7d0f8f080f7a1f605dfcb642e085"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/checked/rlimit/S.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 518,
+          "member": "raw/advance/A/checked/rlimit/S.stdout",
+          "sha256": "3c812d59bb60e6b0a515da768af98f4894ca4b25a9cbe7ef130da76f0b7b280a"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "S",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f2faf079010",
+          "address_after": "0x7f2faf079010",
+          "address_before": "0x7f2faf079010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "store.data",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f2faf070010",
+          "address_after": "0x7f2faf070010",
+          "address_before": "0x7f2faf070010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "store.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE S",
+      "work_prepared_marker": "WORK-PREPARED S",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED F output_size=9 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          21,
+          100,
+          140543116283920
+        ],
+        [
+          "F",
+          21,
+          100,
+          140543116283920
+        ],
+        [
+          "A",
+          22,
+          152,
+          140543116283920
+        ],
+        [
+          "F",
+          22,
+          152,
+          140543116283920
+        ],
+        [
+          "A",
+          23,
+          164,
+          140543116283920
+        ],
+        [
+          "F",
+          23,
+          164,
+          140543116283920
+        ],
+        [
+          "A",
+          24,
+          162,
+          140543116283920
+        ],
+        [
+          "F",
+          24,
+          162,
+          140543116283920
+        ],
+        [
+          "A",
+          25,
+          154,
+          140543116283920
+        ],
+        [
+          "F",
+          25,
+          154,
+          140543116283920
+        ],
+        [
+          "A",
+          26,
+          160,
+          140543116283920
+        ],
+        [
+          "F",
+          26,
+          160,
+          140543116283920
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "c-gcc-default",
+      "backend_evidence": {
+        "backend": "c-gcc-default",
+        "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+        "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+      },
+      "child_pid": 115929,
+      "compiler": "bc58b9b",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "rlimit",
+      "logical_limit": 1048576,
+      "logical_payload_after": 753670,
+      "logical_payload_before": 753670,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 1131,
+          "member": "raw/advance/A/checked/rlimit/F.alloc",
+          "sha256": "f04d2e3138b409817697ad3a2038baf61308af36fc797214c41385275768fc80"
+        },
+        "json": {
+          "bytes": 17143,
+          "member": "raw/advance/A/checked/rlimit/F.json",
+          "sha256": "337abe59ecc47b3a6b81e2a341840bf5909caa2b5225aa5a16af387ce4469ea6"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/A/checked/rlimit/F.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 799,
+          "member": "raw/advance/A/checked/rlimit/F.stdout",
+          "sha256": "7612ec7ebde5f7f97cbae7ebeeaef7fd8b935f816f52b2eb7af77dabdcd585ad"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "F",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7fd2be863010",
+          "address_after": "0x7fd2be863010",
+          "address_before": "0x7fd2be863010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.data",
+          "released": true,
+          "requested_bytes": 65536,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fd2bde1c010",
+          "address_after": "0x7fd2bde1c010",
+          "address_before": "0x7fd2bde1c010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 4,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "fast.tokens",
+          "released": true,
+          "requested_bytes": 131072,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.tokens",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fd2bdd9b010",
+          "address_after": "0x7fd2bdd9b010",
+          "address_before": "0x7fd2bdd9b010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.index",
+          "released": true,
+          "requested_bytes": 524288,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.index",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fd2be85a010",
+          "address_after": "0x7fd2be85a010",
+          "address_before": "0x7fd2be85a010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "fast.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE F",
+      "work_prepared_marker": "WORK-PREPARED F",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED D consumed=14 written=3 ended=true out0=65 out1=66 out2=67",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115934,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "unlimited",
+      "logical_limit": 65536,
+      "logical_payload_after": 44110,
+      "logical_payload_before": 44110,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 219,
+          "member": "raw/advance/B/classic/unlimited/D.alloc",
+          "sha256": "006ed891e47402cd05da7affb3d6a769922abf1fe5ffc0a6a3faedbbcca9d92a"
+        },
+        "json": {
+          "bytes": 70752,
+          "member": "raw/advance/B/classic/unlimited/D.json",
+          "sha256": "8cb59e46fddb67178667b3bc19ef5714077ff636866ecffdb6c606addcd59fa2"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/classic/unlimited/D.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 993,
+          "member": "raw/advance/B/classic/unlimited/D.stdout",
+          "sha256": "287e8c24150a59039b67536ce9dc08809d99041a9c0e9ea22e9feccb92eaacb3"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "D",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f1770001b80",
+          "address_after": "0x7f1770001b80",
+          "address_before": "0x7f1770001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "reader.ring",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.ring",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f1770009b90",
+          "address_after": "0x7f1770009b90",
+          "address_before": "0x7f1770009b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 1084,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 1084,
+          "name": "reader.literal_tree",
+          "released": true,
+          "requested_bytes": 8672,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.literal_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f1775d70040",
+          "address_after": "0x7f1775d70040",
+          "address_before": "0x7f1775d70040",
+          "allocator": "own-64k-taco",
+          "capacity": 128,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 128,
+          "name": "reader.distance_tree",
+          "released": true,
+          "requested_bytes": 1024,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.distance_tree",
+          "slab_class_bytes": 1024
+        },
+        {
+          "acquired": true,
+          "address": "0x7f177000bd80",
+          "address_after": "0x7f177000bd80",
+          "address_before": "0x7f177000bd80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 166,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 166,
+          "name": "reader.aux_tree",
+          "released": true,
+          "requested_bytes": 1328,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.aux_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f1775d80040",
+          "address_after": "0x7f1775d80040",
+          "address_before": "0x7f1775d80040",
+          "allocator": "own-64k-taco",
+          "capacity": 318,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 318,
+          "name": "reader.lengths",
+          "released": true,
+          "requested_bytes": 318,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.lengths",
+          "slab_class_bytes": 320
+        }
+      ],
+      "work_done_marker": "READ-DONE D",
+      "work_prepared_marker": "READ-PREPARED D",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED S output_size=12 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115939,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "unlimited",
+      "logical_limit": 1048576,
+      "logical_payload_after": 65542,
+      "logical_payload_before": 65542,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 173,
+          "member": "raw/advance/B/classic/unlimited/S.alloc",
+          "sha256": "fb8423f2b92b832de2a74174296f6a3e716a4170e9d5c7f76bb849855e00e425"
+        },
+        "json": {
+          "bytes": 67945,
+          "member": "raw/advance/B/classic/unlimited/S.json",
+          "sha256": "5113aa7da7020f55ed3391fa681c8804444a375cfe5bce36fd00d0ee69dc39f4"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/classic/unlimited/S.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 519,
+          "member": "raw/advance/B/classic/unlimited/S.stdout",
+          "sha256": "dc8fa7e31f91b8a2035aafb0388a9c86444e10a9e90af3025364d11dd46f87b0"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "S",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7fb648001b80",
+          "address_after": "0x7fb648001b80",
+          "address_before": "0x7fb648001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "store.data",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fb648009b90",
+          "address_after": "0x7fb648009b90",
+          "address_before": "0x7fb648009b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "store.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE S",
+      "work_prepared_marker": "WORK-PREPARED S",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED F output_size=9 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115944,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "unlimited",
+      "logical_limit": 1048576,
+      "logical_payload_after": 753670,
+      "logical_payload_before": 753670,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 277,
+          "member": "raw/advance/B/classic/unlimited/F.alloc",
+          "sha256": "8489a995fd6236bc1f7e048acaf7fd101d3d57d411e20e33820d959e44bcee87"
+        },
+        "json": {
+          "bytes": 70107,
+          "member": "raw/advance/B/classic/unlimited/F.json",
+          "sha256": "c1a5c0312a79b5727f5c01bf6d96cab75ca88bf3698b00349b11cef59b1b48ba"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/classic/unlimited/F.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 800,
+          "member": "raw/advance/B/classic/unlimited/F.stdout",
+          "sha256": "2dac4f9c1bc4fde5e7447d248ea7f795af7abe7bd7087c2fb28dce9d00ebbda9"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "F",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f9b2c001b80",
+          "address_after": "0x7f9b2c001b80",
+          "address_before": "0x7f9b2c001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.data",
+          "released": true,
+          "requested_bytes": 65536,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f9b30410010",
+          "address_after": "0x7f9b30410010",
+          "address_before": "0x7f9b30410010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 4,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "fast.tokens",
+          "released": true,
+          "requested_bytes": 131072,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.tokens",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f9b3038f010",
+          "address_after": "0x7f9b3038f010",
+          "address_before": "0x7f9b3038f010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.index",
+          "released": true,
+          "requested_bytes": 524288,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.index",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f9b2c011b90",
+          "address_after": "0x7f9b2c011b90",
+          "address_before": "0x7f9b2c011b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "fast.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE F",
+      "work_prepared_marker": "WORK-PREPARED F",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED D consumed=14 written=3 ended=true out0=65 out1=66 out2=67",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          26,
+          88,
+          140543990509584
+        ],
+        [
+          "F",
+          26,
+          88,
+          140543990509584
+        ],
+        [
+          "A",
+          27,
+          158,
+          140543990509584
+        ],
+        [
+          "F",
+          27,
+          158,
+          140543990509584
+        ],
+        [
+          "A",
+          28,
+          158,
+          140543990509584
+        ],
+        [
+          "F",
+          28,
+          158,
+          140543990509584
+        ],
+        [
+          "A",
+          29,
+          162,
+          140543990509584
+        ],
+        [
+          "F",
+          29,
+          162,
+          140543990509584
+        ],
+        [
+          "A",
+          30,
+          172,
+          140543990509584
+        ],
+        [
+          "F",
+          30,
+          172,
+          140543990509584
+        ],
+        [
+          "A",
+          31,
+          170,
+          140543990509584
+        ],
+        [
+          "F",
+          31,
+          170,
+          140543990509584
+        ],
+        [
+          "A",
+          32,
+          160,
+          140543990509584
+        ],
+        [
+          "F",
+          32,
+          160,
+          140543990509584
+        ],
+        [
+          "A",
+          33,
+          156,
+          140543990509584
+        ],
+        [
+          "F",
+          33,
+          156,
+          140543990509584
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [
+        [
+          "A",
+          24,
+          14,
+          140543990517776
+        ],
+        [
+          "A",
+          25,
+          4,
+          140543990513680
+        ]
+      ],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115949,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "rlimit",
+      "logical_limit": 65536,
+      "logical_payload_after": 44110,
+      "logical_payload_before": 44110,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 1447,
+          "member": "raw/advance/B/classic/rlimit/D.alloc",
+          "sha256": "111acea68be61b3cc6ef58080bd2034d9d079dce7f5984c4342a8bd9c7eb3968"
+        },
+        "json": {
+          "bytes": 21073,
+          "member": "raw/advance/B/classic/rlimit/D.json",
+          "sha256": "ba245722163056df85dad0d04eabb86a36f22e8d5a97f977dff55e713f4a400b"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/classic/rlimit/D.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 993,
+          "member": "raw/advance/B/classic/rlimit/D.stdout",
+          "sha256": "287e8c24150a59039b67536ce9dc08809d99041a9c0e9ea22e9feccb92eaacb3"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "D",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7fd2f2a1c010",
+          "address_after": "0x7fd2f2a1c010",
+          "address_before": "0x7fd2f2a1c010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "reader.ring",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.ring",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fd2f2a19010",
+          "address_after": "0x7fd2f2a19010",
+          "address_before": "0x7fd2f2a19010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 1084,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 1084,
+          "name": "reader.literal_tree",
+          "released": true,
+          "requested_bytes": 8672,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.literal_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fd2f2a18010",
+          "address_after": "0x7fd2f2a18010",
+          "address_before": "0x7fd2f2a18010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 128,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 128,
+          "name": "reader.distance_tree",
+          "released": true,
+          "requested_bytes": 1024,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.distance_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fd2f2a17010",
+          "address_after": "0x7fd2f2a17010",
+          "address_before": "0x7fd2f2a17010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 166,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 166,
+          "name": "reader.aux_tree",
+          "released": true,
+          "requested_bytes": 1328,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.aux_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fd2f2a16010",
+          "address_after": "0x7fd2f2a16010",
+          "address_before": "0x7fd2f2a16010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 318,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 318,
+          "name": "reader.lengths",
+          "released": true,
+          "requested_bytes": 318,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.lengths",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "READ-DONE D",
+      "work_prepared_marker": "READ-PREPARED D",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED S output_size=12 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          18,
+          102,
+          140488275755024
+        ],
+        [
+          "F",
+          18,
+          102,
+          140488275755024
+        ],
+        [
+          "A",
+          19,
+          152,
+          140488275755024
+        ],
+        [
+          "F",
+          19,
+          152,
+          140488275755024
+        ],
+        [
+          "A",
+          20,
+          152,
+          140488275755024
+        ],
+        [
+          "F",
+          20,
+          152,
+          140488275755024
+        ],
+        [
+          "A",
+          21,
+          162,
+          140488275755024
+        ],
+        [
+          "F",
+          21,
+          162,
+          140488275755024
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115954,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "rlimit",
+      "logical_limit": 1048576,
+      "logical_payload_after": 65542,
+      "logical_payload_before": 65542,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 877,
+          "member": "raw/advance/B/classic/rlimit/S.alloc",
+          "sha256": "e024e9f67187f81001633138d7cd1aaf7225da0df3dac7335ce8eb07ce285887"
+        },
+        "json": {
+          "bytes": 13488,
+          "member": "raw/advance/B/classic/rlimit/S.json",
+          "sha256": "65176f5e2345ac9717559a779ee61a9b3f1775a51ea2dface45ef48e9ca6e326"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/classic/rlimit/S.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 519,
+          "member": "raw/advance/B/classic/rlimit/S.stdout",
+          "sha256": "dc8fa7e31f91b8a2035aafb0388a9c86444e10a9e90af3025364d11dd46f87b0"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "S",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7fc5f9c62010",
+          "address_after": "0x7fc5f9c62010",
+          "address_before": "0x7fc5f9c62010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "store.data",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7fc5f9c59010",
+          "address_after": "0x7fc5f9c59010",
+          "address_before": "0x7fc5f9c59010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "store.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE S",
+      "work_prepared_marker": "WORK-PREPARED S",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED F output_size=9 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          22,
+          100,
+          139622101336080
+        ],
+        [
+          "F",
+          22,
+          100,
+          139622101336080
+        ],
+        [
+          "A",
+          23,
+          152,
+          139622101336080
+        ],
+        [
+          "F",
+          23,
+          152,
+          139622101336080
+        ],
+        [
+          "A",
+          24,
+          164,
+          139622101336080
+        ],
+        [
+          "F",
+          24,
+          164,
+          139622101336080
+        ],
+        [
+          "A",
+          25,
+          162,
+          139622101336080
+        ],
+        [
+          "F",
+          25,
+          162,
+          139622101336080
+        ],
+        [
+          "A",
+          26,
+          154,
+          139622101336080
+        ],
+        [
+          "F",
+          26,
+          154,
+          139622101336080
+        ],
+        [
+          "A",
+          27,
+          160,
+          139622101336080
+        ],
+        [
+          "F",
+          27,
+          160,
+          139622101336080
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115959,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "classic",
+      "limit": "rlimit",
+      "logical_limit": 1048576,
+      "logical_payload_after": 753670,
+      "logical_payload_before": 753670,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 1177,
+          "member": "raw/advance/B/classic/rlimit/F.alloc",
+          "sha256": "b28eb1399fad6273d226888bec75b0aa47ede2c4de3c7b98e7c0ac6e0c7cc1b5"
+        },
+        "json": {
+          "bytes": 17804,
+          "member": "raw/advance/B/classic/rlimit/F.json",
+          "sha256": "ace0a88eba80c9565c0b18ce782bcfcfdff32f45d302ba94f81eb50c781ed12d"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/classic/rlimit/F.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 800,
+          "member": "raw/advance/B/classic/rlimit/F.stdout",
+          "sha256": "2dac4f9c1bc4fde5e7447d248ea7f795af7abe7bd7087c2fb28dce9d00ebbda9"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "F",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7efc4dc16010",
+          "address_after": "0x7efc4dc16010",
+          "address_before": "0x7efc4dc16010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.data",
+          "released": true,
+          "requested_bytes": 65536,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7efc4d0e0010",
+          "address_after": "0x7efc4d0e0010",
+          "address_before": "0x7efc4d0e0010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 4,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "fast.tokens",
+          "released": true,
+          "requested_bytes": 131072,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.tokens",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7efc4d05f010",
+          "address_after": "0x7efc4d05f010",
+          "address_before": "0x7efc4d05f010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.index",
+          "released": true,
+          "requested_bytes": 524288,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.index",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7efc4dc0d010",
+          "address_after": "0x7efc4dc0d010",
+          "address_before": "0x7efc4dc0d010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "fast.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE F",
+      "work_prepared_marker": "WORK-PREPARED F",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED D consumed=14 written=3 ended=true out0=65 out1=66 out2=67",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115964,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "unlimited",
+      "logical_limit": 65536,
+      "logical_payload_after": 44110,
+      "logical_payload_before": 44110,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 219,
+          "member": "raw/advance/B/checked/unlimited/D.alloc",
+          "sha256": "aec1be8ea6fff8ccb7148c08e33a5defeaa36b9621722d3b79007b9ba3d23c0c"
+        },
+        "json": {
+          "bytes": 70751,
+          "member": "raw/advance/B/checked/unlimited/D.json",
+          "sha256": "c0b97a1b36cbba2df4ccc409d7bf751c1ba8ec65b5f6748658b5e6d1f2689c4e"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/checked/unlimited/D.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 992,
+          "member": "raw/advance/B/checked/unlimited/D.stdout",
+          "sha256": "d9b3fa285f133957280315919d7e9eda99fdacb2a43ec89b574e9c25af7c1ce3"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "D",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f8c0c001b80",
+          "address_after": "0x7f8c0c001b80",
+          "address_before": "0x7f8c0c001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "reader.ring",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.ring",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f8c0c009b90",
+          "address_after": "0x7f8c0c009b90",
+          "address_before": "0x7f8c0c009b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 1084,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 1084,
+          "name": "reader.literal_tree",
+          "released": true,
+          "requested_bytes": 8672,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.literal_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f8c11c20040",
+          "address_after": "0x7f8c11c20040",
+          "address_before": "0x7f8c11c20040",
+          "allocator": "own-64k-taco",
+          "capacity": 128,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 128,
+          "name": "reader.distance_tree",
+          "released": true,
+          "requested_bytes": 1024,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.distance_tree",
+          "slab_class_bytes": 1024
+        },
+        {
+          "acquired": true,
+          "address": "0x7f8c0c00bd80",
+          "address_after": "0x7f8c0c00bd80",
+          "address_before": "0x7f8c0c00bd80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 166,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 166,
+          "name": "reader.aux_tree",
+          "released": true,
+          "requested_bytes": 1328,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.aux_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f8c11c30040",
+          "address_after": "0x7f8c11c30040",
+          "address_before": "0x7f8c11c30040",
+          "allocator": "own-64k-taco",
+          "capacity": 318,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 318,
+          "name": "reader.lengths",
+          "released": true,
+          "requested_bytes": 318,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.lengths",
+          "slab_class_bytes": 320
+        }
+      ],
+      "work_done_marker": "READ-DONE D",
+      "work_prepared_marker": "READ-PREPARED D",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED S output_size=12 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115970,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "unlimited",
+      "logical_limit": 1048576,
+      "logical_payload_after": 65542,
+      "logical_payload_before": 65542,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 173,
+          "member": "raw/advance/B/checked/unlimited/S.alloc",
+          "sha256": "0373807a4f077dce82bd0d2fd519a88f9f95d44dc611c9a4b8e6c3b57bab23c1"
+        },
+        "json": {
+          "bytes": 67944,
+          "member": "raw/advance/B/checked/unlimited/S.json",
+          "sha256": "3d5ab284f80785b5d4e5d2a0bc1609aea2a682aead1b469c90951605791d042b"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/checked/unlimited/S.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 518,
+          "member": "raw/advance/B/checked/unlimited/S.stdout",
+          "sha256": "3c812d59bb60e6b0a515da768af98f4894ca4b25a9cbe7ef130da76f0b7b280a"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "S",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7ef344001b80",
+          "address_after": "0x7ef344001b80",
+          "address_before": "0x7ef344001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "store.data",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7ef344009b90",
+          "address_after": "0x7ef344009b90",
+          "address_before": "0x7ef344009b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "store.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE S",
+      "work_prepared_marker": "WORK-PREPARED S",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED F output_size=9 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115975,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "unlimited",
+      "logical_limit": 1048576,
+      "logical_payload_after": 753670,
+      "logical_payload_before": 753670,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 277,
+          "member": "raw/advance/B/checked/unlimited/F.alloc",
+          "sha256": "2962b2a11ce8a68e42339d465fe3817e4e7590f68d470e96219755edca8af7ee"
+        },
+        "json": {
+          "bytes": 70106,
+          "member": "raw/advance/B/checked/unlimited/F.json",
+          "sha256": "9046dc76df70e5367c503914ef36a6b7a85656df2714b010c7c9d5341eb81ecc"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/checked/unlimited/F.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 799,
+          "member": "raw/advance/B/checked/unlimited/F.stdout",
+          "sha256": "7612ec7ebde5f7f97cbae7ebeeaef7fd8b935f816f52b2eb7af77dabdcd585ad"
+        }
+      },
+      "reserve_64gib_present": true,
+      "route": "F",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f75a0001b80",
+          "address_after": "0x7f75a0001b80",
+          "address_before": "0x7f75a0001b80",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.data",
+          "released": true,
+          "requested_bytes": 65536,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f75a6c94010",
+          "address_after": "0x7f75a6c94010",
+          "address_before": "0x7f75a6c94010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 4,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "fast.tokens",
+          "released": true,
+          "requested_bytes": 131072,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.tokens",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f75a6c13010",
+          "address_after": "0x7f75a6c13010",
+          "address_before": "0x7f75a6c13010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.index",
+          "released": true,
+          "requested_bytes": 524288,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.index",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f75a0011b90",
+          "address_after": "0x7f75a0011b90",
+          "address_before": "0x7f75a0011b90",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "fast.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE F",
+      "work_prepared_marker": "WORK-PREPARED F",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED D consumed=14 written=3 ended=true out0=65 out1=66 out2=67",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          26,
+          88,
+          139844329029648
+        ],
+        [
+          "F",
+          26,
+          88,
+          139844329029648
+        ],
+        [
+          "A",
+          27,
+          158,
+          139844329029648
+        ],
+        [
+          "F",
+          27,
+          158,
+          139844329029648
+        ],
+        [
+          "A",
+          28,
+          158,
+          139844329029648
+        ],
+        [
+          "F",
+          28,
+          158,
+          139844329029648
+        ],
+        [
+          "A",
+          29,
+          162,
+          139844329029648
+        ],
+        [
+          "F",
+          29,
+          162,
+          139844329029648
+        ],
+        [
+          "A",
+          30,
+          172,
+          139844329029648
+        ],
+        [
+          "F",
+          30,
+          172,
+          139844329029648
+        ],
+        [
+          "A",
+          31,
+          170,
+          139844329029648
+        ],
+        [
+          "F",
+          31,
+          170,
+          139844329029648
+        ],
+        [
+          "A",
+          32,
+          160,
+          139844329029648
+        ],
+        [
+          "F",
+          32,
+          160,
+          139844329029648
+        ],
+        [
+          "A",
+          33,
+          156,
+          139844329029648
+        ],
+        [
+          "F",
+          33,
+          156,
+          139844329029648
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [
+        [
+          "A",
+          24,
+          14,
+          139844329037840
+        ],
+        [
+          "A",
+          25,
+          4,
+          139844329033744
+        ]
+      ],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115980,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "rlimit",
+      "logical_limit": 65536,
+      "logical_payload_after": 44110,
+      "logical_payload_before": 44110,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 1447,
+          "member": "raw/advance/B/checked/rlimit/D.alloc",
+          "sha256": "4a14e005fbd9ea1c0a2ceec4f69274053ac448169c150dfef4592ee203a89b3f"
+        },
+        "json": {
+          "bytes": 21072,
+          "member": "raw/advance/B/checked/rlimit/D.json",
+          "sha256": "fc9a032282b71e0635031744b03335c69abfc3b64823cf3f5ba80c4f1319f7b0"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/checked/rlimit/D.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 992,
+          "member": "raw/advance/B/checked/rlimit/D.stdout",
+          "sha256": "d9b3fa285f133957280315919d7e9eda99fdacb2a43ec89b574e9c25af7c1ce3"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "D",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f300b8ed010",
+          "address_after": "0x7f300b8ed010",
+          "address_before": "0x7f300b8ed010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "reader.ring",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.ring",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f300b8ea010",
+          "address_after": "0x7f300b8ea010",
+          "address_before": "0x7f300b8ea010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 1084,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 1084,
+          "name": "reader.literal_tree",
+          "released": true,
+          "requested_bytes": 8672,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.literal_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f300b8e9010",
+          "address_after": "0x7f300b8e9010",
+          "address_before": "0x7f300b8e9010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 128,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 128,
+          "name": "reader.distance_tree",
+          "released": true,
+          "requested_bytes": 1024,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.distance_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f300b8e8010",
+          "address_after": "0x7f300b8e8010",
+          "address_before": "0x7f300b8e8010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 166,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 166,
+          "name": "reader.aux_tree",
+          "released": true,
+          "requested_bytes": 1328,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.aux_tree",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f300b8e7010",
+          "address_after": "0x7f300b8e7010",
+          "address_before": "0x7f300b8e7010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 318,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 318,
+          "name": "reader.lengths",
+          "released": true,
+          "requested_bytes": 318,
+          "same_address_live_before_and_after_advance": true,
+          "site": "reader.lengths",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "READ-DONE D",
+      "work_prepared_marker": "READ-PREPARED D",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED S output_size=12 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          18,
+          102,
+          140305195278352
+        ],
+        [
+          "F",
+          18,
+          102,
+          140305195278352
+        ],
+        [
+          "A",
+          19,
+          152,
+          140305195278352
+        ],
+        [
+          "F",
+          19,
+          152,
+          140305195278352
+        ],
+        [
+          "A",
+          20,
+          152,
+          140305195278352
+        ],
+        [
+          "F",
+          20,
+          152,
+          140305195278352
+        ],
+        [
+          "A",
+          21,
+          162,
+          140305195278352
+        ],
+        [
+          "F",
+          21,
+          162,
+          140305195278352
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115985,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "rlimit",
+      "logical_limit": 1048576,
+      "logical_payload_after": 65542,
+      "logical_payload_before": 65542,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 877,
+          "member": "raw/advance/B/checked/rlimit/S.alloc",
+          "sha256": "0793d8f08fed30ef446884494b3d62c7c80754e73b678346e560fe8c916e0807"
+        },
+        "json": {
+          "bytes": 13487,
+          "member": "raw/advance/B/checked/rlimit/S.json",
+          "sha256": "89e287fe3096e8cbd5efbfcabb5f2b7004e4d4e811050a8d086944300ea9b65d"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/checked/rlimit/S.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 518,
+          "member": "raw/advance/B/checked/rlimit/S.stdout",
+          "sha256": "3c812d59bb60e6b0a515da768af98f4894ca4b25a9cbe7ef130da76f0b7b280a"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "S",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7f9b5953c010",
+          "address_after": "0x7f9b5953c010",
+          "address_before": "0x7f9b5953c010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "store.data",
+          "released": true,
+          "requested_bytes": 32768,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7f9b59533010",
+          "address_after": "0x7f9b59533010",
+          "address_before": "0x7f9b59533010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "store.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "store.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE S",
+      "work_prepared_marker": "WORK-PREPARED S",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "advance": {
+        "line": "ADVANCED F output_size=9 block_count=0",
+        "verified": true
+      },
+      "allocator_activity_after_advance": [
+        [
+          "A",
+          22,
+          100,
+          140696586846224
+        ],
+        [
+          "F",
+          22,
+          100,
+          140696586846224
+        ],
+        [
+          "A",
+          23,
+          152,
+          140696586846224
+        ],
+        [
+          "F",
+          23,
+          152,
+          140696586846224
+        ],
+        [
+          "A",
+          24,
+          164,
+          140696586846224
+        ],
+        [
+          "F",
+          24,
+          164,
+          140696586846224
+        ],
+        [
+          "A",
+          25,
+          162,
+          140696586846224
+        ],
+        [
+          "F",
+          25,
+          162,
+          140696586846224
+        ],
+        [
+          "A",
+          26,
+          154,
+          140696586846224
+        ],
+        [
+          "F",
+          26,
+          154,
+          140696586846224
+        ],
+        [
+          "A",
+          27,
+          160,
+          140696586846224
+        ],
+        [
+          "F",
+          27,
+          160,
+          140696586846224
+        ]
+      ],
+      "allocator_activity_during_advance": [],
+      "allocator_activity_prepare": [],
+      "backend": "own-default",
+      "backend_evidence": {
+        "backend": "own-default",
+        "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+        "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+      },
+      "child_pid": 115990,
+      "compiler": "66b077bf",
+      "exit_code": 0,
+      "family": "checked",
+      "limit": "rlimit",
+      "logical_limit": 1048576,
+      "logical_payload_after": 753670,
+      "logical_payload_before": 753670,
+      "raw_artifacts": {
+        "alloc": {
+          "bytes": 1177,
+          "member": "raw/advance/B/checked/rlimit/F.alloc",
+          "sha256": "cb7ad4cb94a32aa80956e70db3c4b8e29208df443e535e2f76346c9bdba36e92"
+        },
+        "json": {
+          "bytes": 17803,
+          "member": "raw/advance/B/checked/rlimit/F.json",
+          "sha256": "4e9a7b74dbb2235dc39564f02cc37c421d2a6c510d41f133e7d146dccb2ddf34"
+        },
+        "stderr": {
+          "bytes": 0,
+          "member": "raw/advance/B/checked/rlimit/F.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 799,
+          "member": "raw/advance/B/checked/rlimit/F.stdout",
+          "sha256": "7612ec7ebde5f7f97cbae7ebeeaef7fd8b935f816f52b2eb7af77dabdcd585ad"
+        }
+      },
+      "reserve_64gib_present": false,
+      "route": "F",
+      "site_backing_stable_across_advance": true,
+      "sites": [
+        {
+          "acquired": true,
+          "address": "0x7ff67a152010",
+          "address_after": "0x7ff67a152010",
+          "address_before": "0x7ff67a152010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.data",
+          "released": true,
+          "requested_bytes": 65536,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.data",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7ff67961c010",
+          "address_after": "0x7ff67961c010",
+          "address_before": "0x7ff67961c010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32768,
+          "element_width": 4,
+          "element_width_source": "mem.SizeOf",
+          "len": 32768,
+          "name": "fast.tokens",
+          "released": true,
+          "requested_bytes": 131072,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.tokens",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7ff67959b010",
+          "address_after": "0x7ff67959b010",
+          "address_before": "0x7ff67959b010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 65536,
+          "element_width": 8,
+          "element_width_source": "mem.SizeOf",
+          "len": 65536,
+          "name": "fast.index",
+          "released": true,
+          "requested_bytes": 524288,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.index",
+          "slab_class_bytes": null
+        },
+        {
+          "acquired": true,
+          "address": "0x7ff67a149010",
+          "address_after": "0x7ff67a149010",
+          "address_before": "0x7ff67a149010",
+          "allocator": "malloc-or-calloc",
+          "capacity": 32774,
+          "element_width": 1,
+          "element_width_source": "mem.SizeOf",
+          "len": 32774,
+          "name": "fast.queue",
+          "released": true,
+          "requested_bytes": 32774,
+          "same_address_live_before_and_after_advance": true,
+          "site": "fast.queue",
+          "slab_class_bytes": null
+        }
+      ],
+      "work_done_marker": "WORK-DONE F",
+      "work_prepared_marker": "WORK-PREPARED F",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    }
+  ],
+  "product": "21d076782fa7366942353c1609618c8b67202fbd",
+  "runs": 24,
+  "schema": "compression-memory-advance-c66-v2",
+  "source_tree": "ccfea930d10c9d0f1ac21b13c909d3853d2548ec"
+}

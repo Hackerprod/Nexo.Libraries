@@ -1,0 +1,65 @@
+{
+  "schema": "memory-advance-backend-c66-v1",
+  "workers": [
+    {
+      "backend": "c-gcc-default",
+      "build_options": [
+        "build",
+        "--no-hot",
+        "--stack",
+        "8"
+      ],
+      "cc_override": null,
+      "compiler_revision": "bc58b9b",
+      "name": "advance-bc58b9b",
+      "readelf_file": "backend/advance-bc58b9b.readelf.txt",
+      "readelf_sha256": "30377085373105175007353fafe8ea2f0f392dc85a78dedb3965d797c293aef5",
+      "worker_sha256": "6be49540abe7ddb6a5c6cc93e79414375fa4f98114c753ea60743894103d2eea"
+    },
+    {
+      "backend": "own-default",
+      "build_options": [
+        "build",
+        "--no-hot",
+        "--stack",
+        "8"
+      ],
+      "cc_override": null,
+      "compiler_revision": "66b077bf",
+      "name": "advance-66b077bf-own",
+      "readelf_file": "backend/advance-66b077bf-own.readelf.txt",
+      "readelf_sha256": "d7fa891dda0bc56ba237dd9ce707bfc7cd61e7d5d22b128e7e953842818dfafd",
+      "worker_sha256": "cac63461e76464a767a374fa48fcddec702f9691cbcef839bc14b41accbc5970"
+    },
+    {
+      "backend": "own-default",
+      "build_options": [
+        "build",
+        "--no-hot",
+        "--stack",
+        "8"
+      ],
+      "cc_override": null,
+      "compiler_revision": "66b077bf",
+      "name": "noop-66b077bf-own",
+      "readelf_file": "backend/noop-66b077bf-own.readelf.txt",
+      "readelf_sha256": "0447bfe9987439c320950e230679836462ead935a119b8bc61d54088dc5c5244",
+      "worker_sha256": "89c705d03b45a667917087ec4a9f2c315d6e872afee83c560116749941591e6b"
+    },
+    {
+      "backend": "c-gcc-override",
+      "build_options": [
+        "build",
+        "--no-hot",
+        "--stack",
+        "8"
+      ],
+      "cc_override": "gcc",
+      "compiler_revision": "66b077bf",
+      "name": "noop-66b077bf-cc-gcc",
+      "readelf_file": "backend/noop-66b077bf-cc-gcc.readelf.txt",
+      "readelf_sha256": "84a45f40529b16faea5ed9c1376a9890040ac68b78e157019c3eaee5d90a9872",
+      "worker_sha256": "01fb4768388fd7f9b81b39d35ffcb853d4ed149f33b8db34d8effca78f84b6d3"
+    }
+  ]
+}
