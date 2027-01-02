@@ -1,0 +1,7 @@
+fn ProbePrivateField() -> Result<(), I64> {
+    var decoder = compression.NewDecoder(compression.Format.Zlib, compression.Mode.First,
+        compression.DefaultLimits()).OrErr(0)?;
+    let inner = decoder.reader;
+    Drop(inner);
+    return Ok(());
+}
