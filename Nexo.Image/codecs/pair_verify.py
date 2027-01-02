@@ -1,6 +1,8 @@
 """Comprueba los seis grafos congelados de Image 0.3.0 con Compression 0.1/0.2."""
 import argparse
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tomllib
 
@@ -70,6 +72,13 @@ def validate(root: Path, profile: str) -> None:
         lock = tomllib.loads((cwd / 'nexo.lock').read_text())
         require(lock == {'format': 1, 'package': want_lock_packages},
                 f'{relative}: nexo.lock differs from {profile}')
+        env = os.environ.copy()
+        env['NEXO_CACHE'] = 'no'
+        checked = subprocess.run(['nexo', 'lock', '--check'], cwd=cwd,
+                                 text=True, capture_output=True, env=env)
+        require(checked.returncode == 0,
+                f'{relative}: physical nexo lock --check failed ({checked.returncode}): '
+                f'{checked.stdout}{checked.stderr}')
         print(f'PASS {profile} {relative}', flush=True)
 
 

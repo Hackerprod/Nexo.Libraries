@@ -21,6 +21,19 @@ fn IsError<T>(result: move Result<T, Error>, expected: view Error) {
     }
 }
 
+fn Guarded(input: view Slice<U8>) -> Bytes {
+    var out = core.FillList(U8(165), Len(input) + 32);
+    for i in 0..<Len(input) {
+        out[16 + i] = input[i];
+    }
+    return out;
+}
+
+fn CheckGuards(data: view Slice<U8>, active: view I64) {
+    AssertEq(data[0..<16], core.FillList(U8(165), 16));
+    AssertEq(data[16 + active..<32 + active], core.FillList(U8(165), 16));
+}
+
 fn Q(kind: view Kind, at: view I64, pixel: view I64, field: view Field) -> Error {
     return Error(kind, Some(qoi.Format()), at, pixel, field, 0);
 }
@@ -39,38 +52,46 @@ fn QoiRgba() -> Bytes {
 
 fn TestPairQ1() {
     let raw: Bytes = [18, 52, 86];
+    var guardedRaw = Guarded(raw);
     let layout = test.Value(image.Tight<Rgb8>(1, 1));
-    let source = test.Value(layout.Bind(raw));
+    let source = test.Value(layout.Bind(guardedRaw[16..<19]));
     let expected = QoiRgb();
     var storage = core.FillList(U8(165), 58);
     let written = test.Value(codecs.EncodeInto(source, qoi.Srgb(), edit storage[16..<42]));
     AssertEq(written, 26);
-    AssertEq(storage[0..<16], core.FillList(U8(165), 16));
     AssertEq(storage[16..<42], expected);
-    AssertEq(storage[42..<58], core.FillList(U8(165), 16));
+    CheckGuards(storage, 26);
+    CheckGuards(guardedRaw, 3);
     var short = core.FillList(U8(165), 57);
     let before = short;
     IsError(codecs.EncodeInto(source, qoi.Srgb(), edit short[16..<41]), Error(Kind.Image(image.Error.BufferTooShort), Some(qoi.Format()), 3, -1, Field.FileSize, 0));
     AssertEq(short, before);
+    let guardedWire = Guarded(expected);
+    var decoded = core.FillList(U8(165), 36);
     let target = test.Value(image.Tight<Rgba8>(1, 1));
-    var decoded: Bytes = [165, 165, 165, 165];
-    test.Value(codecs.DecodeInto(expected, target, edit decoded));
-    AssertEq(decoded, [18, 52, 86, 255]);
+    test.Value(codecs.DecodeInto(guardedWire[16..<42], target, edit decoded[16..<20]));
+    AssertEq(decoded[16..<20], [18, 52, 86, 255]);
+    CheckGuards(decoded, 4);
+    CheckGuards(guardedWire, 26);
 }
 
 fn TestPairQ2() {
     let wire = QoiRgba();
     let target = test.Value(image.Tight<Rgba8>(1, 1));
-    var decoded: Bytes = [165, 165, 165, 165];
-    test.Value(codecs.DecodeInto(wire, target, edit decoded));
-    AssertEq(decoded, [17, 34, 51, 68]);
+    let guardedWire = Guarded(wire);
+    var decoded = core.FillList(U8(165), 36);
+    test.Value(codecs.DecodeInto(guardedWire[16..<43], target, edit decoded[16..<20]));
+    AssertEq(decoded[16..<20], [17, 34, 51, 68]);
+    CheckGuards(decoded, 4);
+    CheckGuards(guardedWire, 27);
     for n in 0..<27 {
-        let mut = wire[0..<n];
+        var guardedPrefix = Guarded(wire[0..<n]);
         var dst = core.FillList(U8(165), 36);
         let before = dst;
         let expected = if n < 4 then Error(Kind.Truncated, None, n, -1, Field.Signature, 0) else if n < 8 then Q(Kind.Truncated, n, -1, Field.Width) else if n < 12 then Q(Kind.Truncated, n, -1, Field.Height) else if n == 12 then Q(Kind.Truncated, n, -1, Field.Channels) else if n == 13 then Q(Kind.Truncated, n, -1, Field.ColorSpace) else if n < 19 then Q(Kind.Truncated, n, 0, Field.Operation) else Q(Kind.Truncated, n, -1, Field.Marker);
-        IsError(codecs.DecodeInto(mut, target, edit dst[16..<20]), expected);
+        IsError(codecs.DecodeInto(guardedPrefix[16..<16 + n], target, edit dst[16..<20]), expected);
         AssertEq(dst, before);
+        CheckGuards(guardedPrefix, n);
     }
 }
 
@@ -80,18 +101,22 @@ fn Bmp24() -> Bytes {
 
 fn TestPairB1() {
     let raw: Bytes = [18, 52, 86];
+    var guardedRaw = Guarded(raw);
     let shape = test.Value(image.Tight<Rgb8>(1, 1));
-    let source = test.Value(shape.Bind(raw));
+    let source = test.Value(shape.Bind(guardedRaw[16..<19]));
     let expected = Bmp24();
     var file = core.FillList(U8(165), 90);
     let count = test.Value(codecs.EncodeInto(source, bmp.Bgr24(codecs.Order.TopDown), edit file[16..<74]));
     AssertEq(count, 58);
     AssertEq(file[16..<74], expected);
-    AssertEq(file[0..<16], core.FillList(U8(165), 16));
-    AssertEq(file[74..<90], core.FillList(U8(165), 16));
-    var decoded: Bytes = [165, 165, 165, 165];
-    test.Value(codecs.DecodeInto(expected, test.Value(image.Tight<Rgba8>(1, 1)), edit decoded));
-    AssertEq(decoded, [18, 52, 86, 255]);
+    CheckGuards(file, 58);
+    CheckGuards(guardedRaw, 3);
+    let guardedWire = Guarded(expected);
+    var decoded = core.FillList(U8(165), 36);
+    test.Value(codecs.DecodeInto(guardedWire[16..<74], test.Value(image.Tight<Rgba8>(1, 1)), edit decoded[16..<20]));
+    AssertEq(decoded[16..<20], [18, 52, 86, 255]);
+    CheckGuards(decoded, 4);
+    CheckGuards(guardedWire, 58);
 }
 
 fn Bmp565() -> Bytes {
@@ -100,8 +125,9 @@ fn Bmp565() -> Bytes {
 
 fn TestPairB2() {
     let raw: Bytes = [255, 0, 0];
+    var guardedRaw = Guarded(raw);
     let shape = test.Value(image.Tight<Rgb8>(1, 1));
-    let source = test.Value(shape.Bind(raw));
+    let source = test.Value(shape.Bind(guardedRaw[16..<19]));
     let expected = Bmp565();
     var short = core.FillList(U8(165), 101);
     let before = short;
@@ -111,11 +137,14 @@ fn TestPairB2() {
     let count = test.Value(codecs.EncodeInto(source, bmp.Rgb565(bmp.Precision.Round, codecs.Order.TopDown), edit file[16..<86]));
     AssertEq(count, 70);
     AssertEq(file[16..<86], expected);
-    AssertEq(file[0..<16], core.FillList(U8(165), 16));
-    AssertEq(file[86..<102], core.FillList(U8(165), 16));
-    var decoded: Bytes = [165, 165, 165, 165];
-    test.Value(codecs.DecodeInto(expected, test.Value(image.Tight<Rgba8>(1, 1)), edit decoded));
-    AssertEq(decoded, [255, 0, 0, 255]);
+    CheckGuards(file, 70);
+    CheckGuards(guardedRaw, 3);
+    let guardedWire = Guarded(expected);
+    var decoded = core.FillList(U8(165), 36);
+    test.Value(codecs.DecodeInto(guardedWire[16..<86], test.Value(image.Tight<Rgba8>(1, 1)), edit decoded[16..<20]));
+    AssertEq(decoded[16..<20], [255, 0, 0, 255]);
+    CheckGuards(decoded, 4);
+    CheckGuards(guardedWire, 70);
 }
 
 fn BmpV5() -> Bytes {
@@ -157,18 +186,28 @@ fn BmpV5() -> Bytes {
 
 fn TestPairB3() {
     let wire = BmpV5();
+    let guardedWire = Guarded(wire);
     let target = test.Value(image.Tight<Rgba8>(1, 1));
     var decoded = core.FillList(U8(165), 36);
-    test.Value(codecs.DecodeInto(wire, target, edit decoded[16..<20]));
+    test.Value(codecs.DecodeInto(guardedWire[16..<158], target, edit decoded[16..<20]));
     AssertEq(decoded[16..<20], [17, 34, 51, 68]);
-    AssertEq(decoded[0..<16], core.FillList(U8(165), 16));
-    AssertEq(decoded[20..<36], core.FillList(U8(165), 16));
+    CheckGuards(decoded, 4);
+    CheckGuards(guardedWire, 142);
     for n in [56, 139, 140, 141] {
-        let mut = wire[0..<n];
+        var guardedPrefix = Guarded(wire[0..<n]);
         var dst = core.FillList(U8(165), 36);
         let before = dst;
         let expected = if n == 56 then B(Kind.Truncated, n, -1, Field.Dib) else B(Kind.Truncated, n, 0, Field.Raster);
-        IsError(codecs.DecodeInto(mut, target, edit dst[16..<20]), expected);
+        IsError(codecs.DecodeInto(guardedPrefix[16..<16 + n], target, edit dst[16..<20]), expected);
         AssertEq(dst, before);
+        CheckGuards(guardedPrefix, n);
     }
+}
+
+fn Main() {
+    TestPairQ1();
+    TestPairQ2();
+    TestPairB1();
+    TestPairB2();
+    TestPairB3();
 }

@@ -14,6 +14,8 @@ La versión 0.3.0 añade el paquete opcional [`codecs`](codecs/README.md) para *
 
 Los [ejemplos de aplicación](examples/flow/README.md) incluyen una máscara por índices, un atlas de paso impar, presentación UI, edición, exportación de tensores y un conversor con memoria acotada. Consulta la [guía de formatos](codecs/README.md) para elegir perfiles y límites, abrir y guardar imágenes o conservar los fragmentos de entrada pendientes. La salida por bloques se considera provisional hasta confirmar el fin del archivo.
 
+Para comprobar la pareja actual BMP/QOI con Compression 0.2.0, desde `Nexo.Image/codecs` ejecuta `python3 -B pair_verify.py --profile pair`. Para una exportación histórica de `4b106d596b30fe6e8f5576d7a9dccdbd8a33837d` con Compression 0.1.0 de `142e0be56c4ead06e9ec0c28fc455f3c37dfa58b`, pasa su raíz `Nexo.Image` con `--profile historical --root <exportación>/Nexo.Image`. El verificador compara TOML y bloqueos y ejecuta `nexo lock --check` en cada una de las seis raíces sin escribirlos.
+
 Para migrar una aplicación, ajusta su restricción de versión, conserva el nombre `image`, ejecuta `nexo lock` y revisa `nexo lock --check`. No hace falta importar los códecs en un proyecto que sólo procese píxeles. Para ejecutar las pruebas recursivas de este repositorio se necesitan las carpetas hermanas `Nexo.UI` y `Nexo.Compression` con las versiones indicadas. Cada versión anterior a 1.0 tiene su propio alcance de compatibilidad.
 
 ## Crear una miniatura
