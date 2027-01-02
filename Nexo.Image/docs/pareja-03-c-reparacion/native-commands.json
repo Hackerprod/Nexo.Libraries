@@ -1,0 +1,126 @@
+[
+  {
+    "cwd": "<base>/client",
+    "display_command": "nexo lock",
+    "graph": "<historica>",
+    "normalized_argv": [
+      "nexo",
+      "lock"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "todo est\u00e1 como en nexo.lock\n",
+    "step": "lock"
+  },
+  {
+    "cwd": "<base>/client",
+    "display_command": "nexo check --json",
+    "graph": "<historica>",
+    "normalized_argv": [
+      "nexo",
+      "check",
+      "--json"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "[]\n",
+    "step": "check"
+  },
+  {
+    "affinity": "0,1",
+    "cwd": "<base>/client",
+    "display_command": "taskset -c 0,1 nexo build main.n -o <base>/base-pair-matrix --no-hot --stack 8 --map-path <base>=project",
+    "graph": "<historica>",
+    "normalized_argv": [
+      "nexo",
+      "build",
+      "main.n",
+      "-o",
+      "<base>/base-pair-matrix",
+      "--no-hot",
+      "--stack",
+      "8",
+      "--map-path",
+      "<base>=project"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "",
+    "step": "build"
+  },
+  {
+    "affinity": "0,1",
+    "cwd": "<base>/client",
+    "display_command": "taskset -c 0,1 <base>/base-pair-matrix",
+    "graph": "<historica>",
+    "normalized_argv": [
+      "<base>/base-pair-matrix"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "",
+    "step": "native-run"
+  },
+  {
+    "cwd": "<pair>/client",
+    "display_command": "nexo lock",
+    "graph": "<pareja>",
+    "normalized_argv": [
+      "nexo",
+      "lock"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "todo est\u00e1 como en nexo.lock\n",
+    "step": "lock"
+  },
+  {
+    "cwd": "<pair>/client",
+    "display_command": "nexo check --json",
+    "graph": "<pareja>",
+    "normalized_argv": [
+      "nexo",
+      "check",
+      "--json"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "[]\n",
+    "step": "check"
+  },
+  {
+    "affinity": "0,1",
+    "cwd": "<pair>/client",
+    "display_command": "taskset -c 0,1 nexo build main.n -o <pair>/pair-pair-matrix --no-hot --stack 8 --map-path <pair>=project",
+    "graph": "<pareja>",
+    "normalized_argv": [
+      "nexo",
+      "build",
+      "main.n",
+      "-o",
+      "<pair>/pair-pair-matrix",
+      "--no-hot",
+      "--stack",
+      "8",
+      "--map-path",
+      "<pair>=project"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "",
+    "step": "build"
+  },
+  {
+    "affinity": "0,1",
+    "cwd": "<pair>/client",
+    "display_command": "taskset -c 0,1 <pair>/pair-pair-matrix",
+    "graph": "<pareja>",
+    "normalized_argv": [
+      "<pair>/pair-pair-matrix"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "",
+    "step": "native-run"
+  }
+]

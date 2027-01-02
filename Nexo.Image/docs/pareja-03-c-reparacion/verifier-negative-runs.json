@@ -1,0 +1,158 @@
+[
+  {
+    "case": "wrong_version",
+    "display_command": "python3 -B codecs/pair_verify.py --profile pair --root <caso>/Nexo.Image",
+    "exit": 1,
+    "lock_count": 6,
+    "locks_after": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "locks_before": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "optimized": false,
+    "preserved": true,
+    "stderr": "FAIL codecs: physical nexo lock --check failed (1): error[NX-E1311]: se pide `compression` 0.2.0 y en ../../Nexo.Compression est\u00e1 la 0.1.0\n  --> nexo.toml:8:60\n  |\n8 | compression = { path = \"../../Nexo.Compression\", version = \"0.2.0\" }\n  |                                                            ^^^^^^^\n  = ayuda: cambia la que pides o usa una carpeta que la tenga\n\n1 error\n\n",
+    "stdout": ""
+  },
+  {
+    "case": "wrong_version",
+    "display_command": "python3 -O -B codecs/pair_verify.py --profile pair --root <caso>/Nexo.Image",
+    "exit": 1,
+    "lock_count": 6,
+    "locks_after": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "locks_before": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "optimized": true,
+    "preserved": true,
+    "stderr": "FAIL codecs: physical nexo lock --check failed (1): error[NX-E1311]: se pide `compression` 0.2.0 y en ../../Nexo.Compression est\u00e1 la 0.1.0\n  --> nexo.toml:8:60\n  |\n8 | compression = { path = \"../../Nexo.Compression\", version = \"0.2.0\" }\n  |                                                            ^^^^^^^\n  = ayuda: cambia la que pides o usa una carpeta que la tenga\n\n1 error\n\n",
+    "stdout": ""
+  },
+  {
+    "case": "missing",
+    "display_command": "python3 -B codecs/pair_verify.py --profile pair --root <caso>/Nexo.Image",
+    "exit": 1,
+    "lock_count": 6,
+    "locks_after": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "locks_before": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "optimized": false,
+    "preserved": true,
+    "stderr": "FAIL codecs: physical nexo lock --check failed (1): error[NX-E1321]: no existe la carpeta de `compression`: ../../Nexo.Compression\n  --> nexo.toml:8:24\n  |\n8 | compression = { path = \"../../Nexo.Compression\", version = \"0.2.0\" }\n  |                        ^^^^^^^^^^^^^^^^^^^^^^^^\n  = ayuda: la ruta parte de la carpeta de este `nexo.toml`\n\n1 error\n\n",
+    "stdout": ""
+  },
+  {
+    "case": "missing",
+    "display_command": "python3 -O -B codecs/pair_verify.py --profile pair --root <caso>/Nexo.Image",
+    "exit": 1,
+    "lock_count": 6,
+    "locks_after": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "locks_before": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "optimized": true,
+    "preserved": true,
+    "stderr": "FAIL codecs: physical nexo lock --check failed (1): error[NX-E1321]: no existe la carpeta de `compression`: ../../Nexo.Compression\n  --> nexo.toml:8:24\n  |\n8 | compression = { path = \"../../Nexo.Compression\", version = \"0.2.0\" }\n  |                        ^^^^^^^^^^^^^^^^^^^^^^^^\n  = ayuda: la ruta parte de la carpeta de este `nexo.toml`\n\n1 error\n\n",
+    "stdout": ""
+  },
+  {
+    "case": "modified_same_version",
+    "display_command": "python3 -B codecs/pair_verify.py --profile pair --root <caso>/Nexo.Image",
+    "exit": 1,
+    "lock_count": 6,
+    "locks_after": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "locks_before": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "optimized": false,
+    "preserved": true,
+    "stderr": "FAIL codecs: physical nexo lock --check failed (1): compression 0.2.0: su c\u00f3digo ha cambiado\n\n",
+    "stdout": ""
+  },
+  {
+    "case": "modified_same_version",
+    "display_command": "python3 -O -B codecs/pair_verify.py --profile pair --root <caso>/Nexo.Image",
+    "exit": 1,
+    "lock_count": 6,
+    "locks_after": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "locks_before": {
+      "Nexo.Image/codecs/bench/nexo/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/nexo.lock": "1f78c2c1aa83aa69f6a5c05816022c68277165302b487bad05cdda27a128df3a",
+      "Nexo.Image/codecs/tests/external/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/codecs/tests/nexo.lock": "45232ad372631195fa9db30f89ab651fb33f522e888b5abde93e018e11be89c3",
+      "Nexo.Image/codecs/tests/space/nexo.lock": "5b517ecff02f44fcbf66b76655386c9db2c18fc5c9af8ca5648d56b1567fd57d",
+      "Nexo.Image/examples/flow/nexo.lock": "ebce7bbf831fc46a35baff1c06cde2dd8e64cb9d9e1df188506d4d08d8bdc1ee"
+    },
+    "optimized": true,
+    "preserved": true,
+    "stderr": "FAIL codecs: physical nexo lock --check failed (1): compression 0.2.0: su c\u00f3digo ha cambiado\n\n",
+    "stdout": ""
+  }
+]

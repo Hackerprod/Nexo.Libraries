@@ -1,0 +1,44 @@
+{
+  "commands": [
+    {
+      "argv": "NEXO_CACHE=no taskset -c 0,1 nexo fmt codecs/tests/external/pair.n --check",
+      "cwd": "<pareja>/Nexo.Image",
+      "returncode": 0,
+      "stdout": "1 archivo, 0 sin formato\n"
+    },
+    {
+      "argv": "NEXO_CACHE=no taskset -c 0,1 nexo test --json codecs/tests/external/pair.n --filter TestPair",
+      "cwd": "<pareja>/Nexo.Image",
+      "normalization": "Se omitieron \u00fanicamente campos autom\u00e1ticos ms; no se midi\u00f3 ni compar\u00f3 duraci\u00f3n.",
+      "returncode": 0,
+      "stdout": "{\"errors\":[],\"failed\":0,\"passed\":5,\"tests\":[{\"column\":4,\"fails\":null,\"failure\":null,\"file\":\"codecs/tests/external/pair.n\",\"line\":53,\"name\":\"TestPairQ1\",\"passed\":true,\"stderr\":\"\",\"stdout\":\"\"},{\"column\":4,\"fails\":null,\"failure\":null,\"file\":\"codecs/tests/external/pair.n\",\"line\":78,\"name\":\"TestPairQ2\",\"passed\":true,\"stderr\":\"\",\"stdout\":\"\"},{\"column\":4,\"fails\":null,\"failure\":null,\"file\":\"codecs/tests/external/pair.n\",\"line\":102,\"name\":\"TestPairB1\",\"passed\":true,\"stderr\":\"\",\"stdout\":\"\"},{\"column\":4,\"fails\":null,\"failure\":null,\"file\":\"codecs/tests/external/pair.n\",\"line\":126,\"name\":\"TestPairB2\",\"passed\":true,\"stderr\":\"\",\"stdout\":\"\"},{\"column\":4,\"fails\":null,\"failure\":null,\"file\":\"codecs/tests/external/pair.n\",\"line\":187,\"name\":\"TestPairB3\",\"passed\":true,\"stderr\":\"\",\"stdout\":\"\"}],\"warnings\":[]}\n"
+    },
+    {
+      "argv": "NEXO_CACHE=no taskset -c 0,1 nexo test --json codecs/tests/external/main.n --filter TestBlue",
+      "cwd": "<pareja>/Nexo.Image",
+      "normalization": "Se omitieron \u00fanicamente campos autom\u00e1ticos ms; no se midi\u00f3 ni compar\u00f3 duraci\u00f3n.",
+      "returncode": 0,
+      "stdout": "{\"errors\":[],\"failed\":0,\"passed\":1,\"tests\":[{\"column\":4,\"fails\":null,\"failure\":null,\"file\":\"codecs/tests/external/main.n\",\"line\":45,\"name\":\"TestBlue\",\"passed\":true,\"stderr\":\"\",\"stdout\":\"\"}],\"warnings\":[]}\n"
+    },
+    {
+      "argv": "NEXO_CACHE=no taskset -c 0,1 nexo test --doc --json codecs/tests/README.md",
+      "cwd": "<pareja>/Nexo.Image",
+      "normalization": "Se omitieron \u00fanicamente campos autom\u00e1ticos ms; no se midi\u00f3 ni compar\u00f3 duraci\u00f3n.",
+      "returncode": 0,
+      "stdout": "{\"errors\":[],\"failed\":0,\"passed\":1,\"tests\":[{\"column\":1,\"fails\":null,\"failure\":null,\"file\":\"codecs/tests/README.md\",\"line\":49,\"name\":\"codecs/tests/README.md:49\",\"passed\":true,\"stderr\":\"\",\"stdout\":\"2 false 12 true\\n\"}],\"warnings\":[]}\n"
+    }
+  ],
+  "cut": "1961817daebfd4502bbe628ae51549f2cbb4783e",
+  "native_wrapper": {
+    "api": "RunPairMatrix",
+    "manifest_template": "native-nexo.toml.in",
+    "note": "<raiz> reemplaza al \u00e1rbol Image de cada grafo. El manifiesto solo se materializa en una ra\u00edz temporal.",
+    "pair_module_has_main": false,
+    "separate_module": true,
+    "source": "native-main.n.in"
+  },
+  "source": {
+    "path": "codecs/tests/external/pair.n",
+    "sha256": "85b2d905577805dc59e851dbc3f3ecd261296b66d664c69b6a5015ae4c3f582b"
+  }
+}
