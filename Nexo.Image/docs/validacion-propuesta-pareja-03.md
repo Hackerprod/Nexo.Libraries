@@ -1,5 +1,31 @@
 # Nexo.Image 0.3.0 con Compression 0.2.0 · revisión independiente de la propuesta
 
+## Dictamen de la enmienda
+
+**B · FAIL** para `235a289ed1a3cebab280051816fae2e0de508b2b`, 2 de enero de 2027. La enmienda identifica correctamente los tres árboles, los seis grafos, las dos palabras QOI, las rutas BMP enmascaradas y la comparación de memoria cargable. También delimita los PASS que pueden reutilizarse. Quedan tres correcciones de receta y de aceptación. El primer dictamen queda íntegro más abajo.
+
+1. **Separar las órdenes por tipo de archivo y paquete.** En la copia candidata comprobé que `nexo fmt nexo.toml --check` devuelve 1 y `NX-E0002` en `[package]`. Nexo 0.9 formatea fuentes `.n`. Funcionó `nexo fmt codecs.n --check` como control de sintaxis de la orden. Aplicar el formato a una lista explícita de archivos `.n` nuevos o modificados, y analizar TOML con `tomllib`, comparar estructuras y ejecutar `nexo lock --check` en las seis raíces. Los dos TOML de `codecs` se leyeron correctamente de esa forma. Además, `nexo test --json codecs.n` dio código 2 y cero pruebas. La raíz `codecs` puede acreditar `check`, API, costes, confianza, lock y sus ejemplos acotados, sin exigirle un test inexistente. Si se seleccionan pruebas de consumidores, señalar archivo, filtro y contador antes de C. En la copia candidata comprobé `nexo test --json main.n --filter TestBlue` y `nexo test --doc --json README.md` desde `codecs/tests/external`. Cada orden pasó exactamente un caso. La receta debe usar archivos explícitos también si elige otros consumidores. [Guía de Nexo](https://github.com/Hackerprod/Nexo/blob/bc58b9b20bae1bdea09893579591d61b54f5f867/compilador/GUIA.md)
+2. **Fijar los oráculos y los contratos de reserva de las rutas realmente ejecutadas.** Usar `DecodeInto` y `EncodeInto` con destino prestado para las guardas y para evaluar `no_alloc` en las llamadas Q1–B3 que correspondan. Las rutas propias `Decode`, `DecodeAs` y `Encode`, usadas por el consumidor externo existente, conservan el contrato de reserva aprobado y pueden servir de control funcional. La lectura de archivos o la preparación del respaldo en el conductor queda fuera de ese contrato. Un wrapper de `EncodeInto` en un cliente externo obtuvo `never`, `verified`, máximo 0 y las cuatro promesas. Probar Q1 con destino de 25 bytes y B2 con 69, un byte menos de lo necesario, rodeando cada corte con guardas de 16 bytes y comparando el respaldo completo. Ambos casos pasaron en 0.1.0 y 0.2.0 y devolvieron `Error(Kind.Image(image.Error.BufferTooShort), Some(formato), 3, -1, Field.FileSize, 0)`, con el formato respectivo. Para fijar los archivos completos, elegir en B1/B2 el orden superior primero y declarar los campos de relleno. En Q2 elegir espacio 0 y en B3 fijar el identificador de color a sRGB `0x73524742` en offset 70 y los demás campos no enumerados a cero. Contrasté Q2 y B3 en los dos clientes nativos ya construidos, sin repetir campañas. Los diagnósticos exactos para formalizar como oráculo están en la tabla siguiente. [API de códecs](../codecs/codecs.n) · [Consumidor externo](../codecs/tests/external/main.n)
+3. **Nombrar entradas de verificación que acaben antes del recorrido histórico.** En el árbol histórico, ya comprobé desde `codecs/tests` la orden `python3 -B -c "import gate; gate.validate_packages('codecs')"` y desde `codecs/bench` la orden `python3 -B -c "import build; build.dependencies()"`. Pueden ampliarse a las seis raíces mediante un bucle explícito sobre `validate_packages`. El modo de pareja o su sustituto debe exponer una orden igualmente acotada para verificar los seis grafos y devolver 0 con los pines correctos y un fallo con la configuración cruzada. Para el original histórico usar las dos funciones aisladas y verificar la procedencia de los archivos, o auditar por huella si se conserva intacto. Invocar `gate.py` sin modo ejecuta `verify()`, que recorre los siete proyectos, format, tests y documentación e incluye `tests/io`. La receta debe excluir esa invocación y la construcción o ejecución del banco completo. [Verificador de contratos](../codecs/tests/gate.py) · [Verificador del banco](../codecs/bench/build.py)
+
+En los rechazos de la tabla, `Kind=Truncated`, `Byte` es la longitud de la entrada y `Detail=0`. No se creó salida. Ambos archivos completos devolvieron `11 22 33 44`.
+
+| Caso y longitud del prefijo | Format | Pixel | Field |
+|---|---|---:|---|
+| Q2, 0–3 | `None` | −1 | `Signature` |
+| Q2, 4–7 | QOI | −1 | `Width` |
+| Q2, 8–11 | QOI | −1 | `Height` |
+| Q2, 12 | QOI | −1 | `Channels` |
+| Q2, 13 | QOI | −1 | `ColorSpace` |
+| Q2, 14–18 | QOI | 0 | `Operation` |
+| Q2, 19–26 | QOI | −1 | `Marker` |
+| B3, 56 | BMP | −1 | `Dib` |
+| B3, 139–141 | BMP | 0 | `Raster` |
+
+El rechazo del formateador sobre TOML es el comportamiento esperado de la CLI histórica. Las verificaciones adicionales no revelaron un defecto de API o lenguaje. Este dictamen se limita a la viabilidad y precisión de la propuesta.
+
+## Primer dictamen
+
 **B · FAIL** para `dc4dbfb58044a9acac4172cbad41e94ab78f9413`, 2 de enero de 2027. La pareja resuelve y supera las sondas dirigidas con Nexo `bc58b9b`. La propuesta deja sin resolver verificadores de uso documentado, especifica una lectura QOI inexistente y omite recorridos de píxeles BMP que sí pasan por la dependencia. Los cambios requeridos más abajo corresponden a la propuesta. La autorización de C queda pendiente de un nuevo dictamen de B.
 
 ## Base comprobada
