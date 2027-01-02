@@ -1,0 +1,14 @@
+use std.cli;
+use std.math;
+use std.parse;
+use std.test;
+
+fn Main() {
+    let n = test.Value(parse.I64(test.Value(cli.Require(0))));
+    var sum = 0.0;
+    for i in 0..<n {
+        let x = F64(i);
+        sum += x * 0.25 + 1.125;
+    }
+    Print(math.Bits(sum));
+}

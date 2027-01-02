@@ -1,0 +1,45 @@
+use std.cli;
+use std.math;
+use std.parse;
+use std.test;
+use nm.fixed.{Mat4, Vec4, FromRows4};
+
+fn Number(i: view I64) -> I64 {
+    return test.Value(parse.I64(test.Value(cli.Require(i))));
+}
+
+fn Matrix(x: view F64) -> Mat4 {
+    return FromRows4(
+        Vec4(x + 1.0, x + 2.0, x + 3.0, x + 4.0),
+        Vec4(x + 5.0, x + 6.0, x + 7.0, x + 8.0),
+        Vec4(x + 9.0, x + 10.0, x + 11.0, x + 12.0),
+        Vec4(x + 13.0, x + 14.0, x + 15.0, x + 16.0));
+}
+
+fn Main() {
+    let n = Number(0);
+    let mode = Number(1);
+    var sum = 0.0;
+    for r in 0..<n {
+        let x = F64(r % 7) * 0.125;
+        let a = Matrix(x);
+        let b = Matrix(x + 0.5);
+        if mode == 0 {
+            let c = a * b;
+            for v in c.ToArray() {
+                sum += v;
+            }
+        } else {
+            for i in 0..<4 {
+                for j in 0..<4 {
+                    var value = 0.0;
+                    for k in 0..<4 {
+                        value += a.Get(i, k).Or(0.0) * b.Get(k, j).Or(0.0);
+                    }
+                    sum += value;
+                }
+            }
+        }
+    }
+    Print(math.Bits(sum));
+}
