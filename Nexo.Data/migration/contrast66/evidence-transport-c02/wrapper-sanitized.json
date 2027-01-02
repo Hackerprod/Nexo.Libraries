@@ -1,0 +1,38 @@
+{
+  "command": [
+    "taskset",
+    "-c",
+    "0,2",
+    "python3",
+    "-B",
+    "$DATA_WORKTREE/Nexo.Data/migration/contrast66/run_m_transports.py",
+    "--inputs",
+    "$DATA_INPUTS",
+    "--evidence",
+    "$AGENT_TMP/m-transports-c03/results",
+    "--base-original",
+    "$BASE_M_ORIGINAL",
+    "--base-integrated",
+    "$BASE_M_INTEGRATED",
+    "--pin-original",
+    "$PIN_M_ORIGINAL",
+    "--pin-integrated",
+    "$PIN_M_INTEGRATED",
+    "--timeout",
+    "300"
+  ],
+  "end_utc": "2027-01-02T16:36:46.046375914Z",
+  "monitor_command_file": "private wrapper invocation retained in temporary evidence",
+  "runner_sha256": "ef2d87bea3a1d937c4a6af90dd7b6f71be859dee9e52d3b3ad08f8176b7b9a2c",
+  "schema": "nexo-data-transport-wrapper-sanitized-v1",
+  "start_utc": "2027-01-02T16:30:54.076711836Z",
+  "status": "0",
+  "wrapper_stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "wrapper_stdout": {
+    "bytes": 66,
+    "sha256": "7750dc1ee927e3be5d767e1b8487253e965d767280872489518aa97a15bb5836"
+  }
+}

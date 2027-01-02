@@ -1,0 +1,26 @@
+{
+  "attempt_id": "c02-invalid-fifo-stdout-pipe",
+  "command": [
+    "python3",
+    "-B",
+    "$DATA_WORKTREE/Nexo.Data/migration/contrast66/run_m_transports.py",
+    "--inputs",
+    "$DATA_INPUTS",
+    "--evidence",
+    "$AGENT_TMP/m-transports-c02",
+    "--base-original",
+    "$BASE_M_ORIGINAL",
+    "--base-integrated",
+    "$BASE_M_INTEGRATED",
+    "--pin-original",
+    "$PIN_M_ORIGINAL",
+    "--pin-integrated",
+    "$PIN_M_INTEGRATED"
+  ],
+  "exit_codes": "not recorded; this attempt was stopped before final manifest",
+  "raw_attempt_record": "$AGENT_TMP/m-transports-c02/attempt-record.json",
+  "raw_partial_captures": "$AGENT_TMP/m-transports-c02",
+  "reason": "B-PASS requires stdout in raw PTY for FIFO query transport; this attempt used PIPE.",
+  "schema": "nexo-data-transport-invalid-attempt-v1",
+  "stdout_mode_for_fifo": "PIPE (invalid)"
+}
