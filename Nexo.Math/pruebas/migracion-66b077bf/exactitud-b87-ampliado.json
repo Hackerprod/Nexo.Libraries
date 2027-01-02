@@ -1,0 +1,187 @@
+{
+  "estado": "verificado",
+  "nexomath_lock": "sha256:51c2a34a14fdf1a2ab7d5ab6f315a06da846a6b5f6cba676580aa810c348666b",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "semilla_fronteras": 20261230,
+  "semilla_qr": 793789,
+  "semilla_columnas": 511679,
+  "semilla_colas": 907579,
+  "semilla_colas_densas": 1193,
+  "sha256": "52d6a31863befcc77cad183b014452db37fc85617987841ce9c2499bd7b3816a",
+  "pequeños": "b52212ffcfb16fe667156223485fe415e7146b939cb94358ddde7ba3b8d21ba4",
+  "casos": 21361,
+  "casos_pequeños": 1942,
+  "familias": {
+    "D2 determinante extremo": 1000,
+    "D3 norma extrema": 1000,
+    "D1 ajuste extremo": 1000,
+    "D4 pivote, rango y proyección": 15778,
+    "D5 reflectores de colas subnormales": 2583
+  },
+  "fronteras": {
+    "D4 familias": {
+      "rango escalado": 2520,
+      "pivote escalado": 420,
+      "proyección": 504,
+      "cancelación": 540,
+      "columna casi proporcional": 80,
+      "normas contiguas": 1200,
+      "columnas giradas": 4480,
+      "columnas giradas con carga": 3584,
+      "perturbación oblicua": 800,
+      "perturbación oblicua con carga": 640,
+      "perturbación axial": 200,
+      "perturbación axial con carga": 160,
+      "bloque extremo": 200,
+      "densa rectangular": 120,
+      "Hadamard": 180,
+      "dependencia": 150
+    },
+    "D4 ajustes": {
+      "Error.RankDeficient(1)": 7068,
+      "Fit": 8226,
+      "Error.OutOfRange": 114,
+      "Error.RankDeficient(2)": 70,
+      "Error.RankDeficient(3)": 130,
+      "Error.RankDeficient(4)": 70,
+      "Error.RankDeficient(6)": 20,
+      "Error.RankDeficient(8)": 20,
+      "Error.RankDeficient(7)": 60
+    },
+    "D5 familias": {
+      "cola axial": 864,
+      "colas encadenadas": 270,
+      "cola oblicua": 768,
+      "cola tardía": 105,
+      "cola densa": 576
+    },
+    "D5 ajustes": {
+      "Error.RankDeficient(1)": 2493,
+      "Error.RankDeficient(2)": 15,
+      "Error.RankDeficient(3)": 15,
+      "Error.RankDeficient(5)": 15,
+      "Error.RankDeficient(8)": 15,
+      "Error.RankDeficient(12)": 15,
+      "Error.RankDeficient(16)": 15
+    },
+    "D5 direcciones": 1860,
+    "D1 ajustes": {
+      "Fit": 1000
+    },
+    "D2 respecto a s/2": {
+      "mayor": 827,
+      "menor": 173
+    },
+    "D2 resultados": {
+      "OutOfRange": 317,
+      "bits": 683
+    },
+    "D3 normas": {
+      "finita": 693,
+      "infinito": 307
+    }
+  },
+  "salidas_pequeñas": {
+    "intérprete": "f6b65bbb3af9b89349f166cd8c839c6337a762cb13314f0a15cd3ed7cfec090e",
+    "normal": "f6b65bbb3af9b89349f166cd8c839c6337a762cb13314f0a15cd3ed7cfec090e",
+    "debug": "f6b65bbb3af9b89349f166cd8c839c6337a762cb13314f0a15cd3ed7cfec090e"
+  },
+  "salida": "d7c7fd1131cbb69b13f948c423da706ff3952a6cecdb1774cdad57ce73ad4be5",
+  "peores": {
+    "D3 norma relativa": {
+      "caso": 1000,
+      "fracción": 0.0,
+      "error": "0.0",
+      "límite": "3.552713678800501e-15"
+    },
+    "QR extremo ortogonalidad": {
+      "caso": 16741,
+      "fracción": 0.006724834442138672,
+      "error": "3.8226258096407672582e-16",
+      "límite": "5.684341886080802e-14"
+    },
+    "QR extremo reconstrucción": {
+      "caso": 2333,
+      "fracción": 0.9260349857524119,
+      "error": "2.2876103665492580307e-324",
+      "límite": "2.4703282292197132235e-324"
+    },
+    "QR extremo solución": {
+      "caso": 18365,
+      "fracción": 0.0467202725216418,
+      "error": "7.372574772901430151e-18",
+      "límite": "1.5780247791761703987e-16"
+    },
+    "QR extremo residuo": {
+      "caso": 2856,
+      "fracción": 0.003516888447856486,
+      "error": "4.940656458412465442e-324",
+      "límite": "1.404837410019005351e-321"
+    },
+    "D5 dirección de Q": {
+      "caso": 18778,
+      "fracción": 0.0013020833333333333,
+      "error": "1.1102230246251565404e-16",
+      "límite": "8.526512829121202e-14"
+    },
+    "D5 diagonal de R": {
+      "caso": 18778,
+      "fracción": 0.0,
+      "error": "0.0",
+      "límite": "8.526512829121202e-14"
+    }
+  },
+  "mal_condicionados": [],
+  "órdenes": [
+    [
+      "nexo",
+      "lock",
+      "--check"
+    ],
+    [
+      "nexo",
+      "check"
+    ],
+    [
+      "nexo",
+      "fmt",
+      ".",
+      "--check"
+    ],
+    [
+      "nexo",
+      "run",
+      "--no-hot",
+      ".",
+      "$OUT/pequeños.bin"
+    ],
+    [
+      "nexo",
+      "build",
+      "--no-hot",
+      "-o",
+      "$OUT/normal"
+    ],
+    [
+      "$OUT/normal",
+      "$OUT/pequeños.bin"
+    ],
+    [
+      "nexo",
+      "build",
+      "--no-hot",
+      "--debug",
+      "-o",
+      "$OUT/debug"
+    ],
+    [
+      "$OUT/debug",
+      "$OUT/pequeños.bin"
+    ],
+    [
+      "$OUT/normal",
+      "$OUT/corpus.bin"
+    ]
+  ]
+}

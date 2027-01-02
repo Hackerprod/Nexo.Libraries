@@ -1,0 +1,52 @@
+{
+  "caso_abs": {
+    "source_sha256": "8dcd33959e76b1221e722d52fdfd9e0b46dc889cb4d5f00d44f49b2d5186fe32",
+    "expression": "math.Bits(math.Abs(math.FromBits(9223372036854775808)))",
+    "expected_by_0_10": "0 (positive zero)",
+    "target_66": {
+      "interpreter": {
+        "rc": 0,
+        "stdout": "0\n",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "native_default": {
+        "rc": 0,
+        "stdout": "0\n",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "native_cc_gcc": {
+        "rc": 0,
+        "stdout": "0\n",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    "base_b87": {
+      "interpreter": {
+        "rc": 0,
+        "stdout": "9223372036854775808\n",
+        "sha256": "83acd6ec9b70e1b3d1bf22d3451ebba0ea14c2de3fc46dcc761886521b339147"
+      },
+      "native_default": {
+        "rc": 0,
+        "stdout": "9223372036854775808\n",
+        "sha256": "83acd6ec9b70e1b3d1bf22d3451ebba0ea14c2de3fc46dcc761886521b339147"
+      }
+    },
+    "interpretacion": "Diferencia documentada de std.math.Abs en Nexo 0.10. El contrato de Math exige norma cero positiva y permanece satisfecho."
+  },
+  "trust": {
+    "b87_stdout_sha256": "fac04645b8671d62fe3290090ec98b704663fc1749423a73457d2716451bfbe8",
+    "66_stdout_sha256": "a4d5b42a3a83a1ccf5133ea20a52e7ed4780ea11a03742f14bfb37f99decb705",
+    "base_internal_leaves": 6,
+    "target_internal_leaves": 7,
+    "added_leaf": "float_unsign",
+    "origin": "std/math.n: Abs llama a Unsign, extern float_unsign",
+    "documented_change": "NOVEDADES.md de Nexo 0.10 declara Abs(-0.0) = +0.0"
+  },
+  "identical_outputs": {
+    "check_costs_sha256": "f27cbce9e3563ad060c8998b8f59ee71ca69ef1c02b74aebf93a1e945b450598",
+    "doc_json_sha256": "98570e6a4bd6f01a6ebb5ed612f42cd5d90be7ff8b139f2340a2b173da907b8c",
+    "lock_check_sha256": "d91019bc7732968b979865e9ed94f55aa24f78a643680eaedb1bb86d71410cb6",
+    "fmt_stdout_sha256": "b705612be707765fc41c02474911d0ec424daa7f73bf31f07c003ff86f70b620"
+  }
+}
