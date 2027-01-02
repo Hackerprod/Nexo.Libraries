@@ -1,0 +1,504 @@
+// CSV incremental con esquema explícito, bloques propietarios y operaciones entre bloques.
+
+mod engine;
+
+@derive(PartialEq, Format)
+pub enum Kind {
+    Int,
+    Real,
+    Flag,
+    Text
+}
+
+@derive(PartialEq, Format)
+pub struct Field {
+    pub Name: String;
+    pub Kind: Kind;
+    pub Nullable: Bool;
+}
+
+@derive(PartialEq, Format)
+pub enum Op {
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    IsNull,
+    IsNotNull
+}
+
+@derive(PartialEq, Format)
+pub enum Value {
+    Null,
+    Int(I64),
+    Real(F64),
+    Text(String),
+    Flag(Bool)
+}
+
+@derive(PartialEq, Format)
+pub struct Predicate {
+    pub Name: String;
+    pub Op: Op;
+    pub Value: Value;
+}
+
+@derive(PartialEq, Format)
+pub struct SortKey {
+    pub Name: String;
+    pub Descending: Bool;
+    pub NullsFirst: Bool;
+}
+
+@derive(PartialEq, Format)
+pub struct Options {
+    pub Header: Bool;
+    pub Separator: U8;
+    pub NullToken: Option<String>;
+    pub AllowBom: Bool;
+}
+
+@derive(PartialEq, Format)
+pub struct Limits {
+    pub MaxColumns: I64;
+    pub MaxPredicates: I64;
+    pub MaxFieldBytes: I64;
+    pub MaxRecordBytes: I64;
+    pub BatchRows: I64;
+    pub BatchBytes: I64;
+    pub MaxGroups: I64;
+    pub MaxGroupBytes: I64;
+    pub MaxSortRows: I64;
+    pub MaxSortBytes: I64;
+    pub MaxOutputBytes: I64;
+}
+
+// Cabecera obligatoria, coma, sin token nulo y una marca UTF-8 inicial opcional.
+pub fn DefaultOptions() -> Options with no_alloc, no_block, no_io, no_suspend {
+    return Options(true, 44, None, true);
+}
+
+// Cada valor se puede reducir hasta uno. BatchRows y BatchBytes son objetivos por bloque.
+pub fn DefaultLimits() -> Limits with no_alloc, no_block, no_io, no_suspend {
+    return Limits(1024, 64, 1048576, 4194304, 8192, 4194304, 1000000, 134217728, 8000000, 536870912, 67108864);
+}
+
+@derive(PartialEq, Format)
+pub enum Code {
+    BadOptions,
+    BadSchema,
+    UnknownColumn,
+    DuplicateColumn,
+    TypeMismatch,
+    BadPredicate,
+    BadOrder,
+    UnexpectedBom,
+    UnexpectedQuote,
+    TrailingText,
+    BareCr,
+    UnclosedQuote,
+    InvalidUtf8,
+    MissingHeader,
+    HeaderMismatch,
+    WrongWidth,
+    NullRequired,
+    InvalidValue,
+    OutOfRange,
+    ColumnLimit,
+    FieldLimit,
+    RecordLimit,
+    GroupLimit,
+    GroupBytesLimit,
+    SortLimit,
+    SortBytesLimit,
+    OutputLimit,
+    InvalidState,
+    IndexOutOfRange,
+    SchemaMismatch,
+    Overflow,
+    UnrepresentableNull
+}
+
+// Offset en bytes desde cero. Línea física, registro y columna CSV desde uno.
+@derive(PartialEq, Format)
+pub struct Error {
+    pub Code: Code;
+    pub Detail: String;
+    pub Offset: Option<I64>;
+    pub Line: Option<I64>;
+    pub Record: Option<I64>;
+    pub Column: Option<I64>;
+    pub Name: Option<String>;
+    pub Limit: Option<I64>;
+}
+
+fn TestDefaults() {
+    AssertEq(DefaultOptions(), Options(true, 44, None, true));
+    AssertEq(DefaultLimits().BatchRows, 8192);
+}
+
+// Bloque independiente del lector y de los bytes de entrada.
+pub struct Batch {
+    block: engine.table.Block;
+}
+
+extend Batch {
+    pub fn Fields(self: view) -> List<Field> with no_block, no_io, no_suspend {
+        return self.block.Fields;
+    }
+
+    pub fn Len(self: view) -> I64 with no_alloc, no_block, no_io, no_suspend {
+        return self.block.Rows;
+    }
+
+    pub fn Index(self: view, name: view String) -> Result<I64, Error> with no_block, no_io, no_suspend {
+        return engine.plan.Index(self.block.Fields, name);
+    }
+
+    pub fn Int(self: view, row: view I64, col: view I64) -> Result<Option<I64>, Error> with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Int)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].Ints[row]));
+    }
+
+    pub fn Real(self: view, row: view I64, col: view I64) -> Result<Option<F64>, Error> with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Real)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].Reals[row]));
+    }
+
+    pub fn Flag(self: view, row: view I64, col: view I64) -> Result<Option<Bool>, Error> with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Flag)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].Flags[row]));
+    }
+
+    // Texto propio. Para no copiar, usar TextBytes mientras viva el bloque.
+    pub fn Text(self: view, row: view I64, col: view I64) -> Result<Option<String>, Error> with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Text)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].View(row).ToText().OrErr(engine.Problem(Code.InvalidUtf8, "Texto inválido."))?));
+    }
+
+    pub fn TextBytes(self: view, row: view I64, col: view I64) -> Result<Option<Slice<U8>>, Error> from(self) with no_block, no_io, no_suspend {
+        if not self.block.Check(row, col, Kind.Text)? {
+            return Ok(None);
+        }
+        return Ok(Some(self.block.Columns[col].View(row)));
+    }
+
+    // Filtra en orden de entrada y proyecta en el orden solicitado.
+    pub fn Select(self: view, projection: view List<String>, predicates: view List<Predicate>, limits: view Limits) -> Result<Batch, Error> with no_block, no_io, no_suspend {
+        let scan = engine.plan.Build(self.block.Fields, projection, predicates, limits, 0)?;
+        return Ok(Batch(self.block.Select(scan)?));
+    }
+}
+
+// Se consume solo el prefijo indicado. Reenviar el resto de la vista.
+pub struct Step {
+    pub Consumed: I64;
+    pub Block: Option<Batch>;
+}
+
+pub struct Reader {
+    machine: engine.csv.Machine;
+    active: Bool;
+}
+
+// Un lector por archivo. Las listas vacías conservan todos los campos y todas las filas.
+pub fn NewCsv(fields: view List<Field>, projection: view List<String>, predicates: view List<Predicate>, options: view Options, limits: view Limits) -> Result<Reader, Error> with no_block, no_io, no_suspend {
+    var bytes = 0;
+    engine.plan.Dialect(options, edit bytes)?;
+    let scan = engine.plan.Build(fields, projection, predicates, limits, bytes)?;
+    return Ok(Reader(engine.csv.New(move scan, options, limits), true));
+}
+
+extend Reader {
+    pub fn Fields(self: view) -> List<Field> with no_block, no_io, no_suspend {
+        return self.machine.Fields();
+    }
+
+    fn Take(self: edit) -> Option<Batch> {
+        if self.machine.Ready {
+            return Some(Batch(edit self.machine.Take()));
+        }
+        return None;
+    }
+
+    // Un fragmento vacío no indica el final. Cualquier error invalida el lector.
+    pub fn Feed(self: edit, bytes: view Slice<U8>) -> Result<Step, Error> with no_block, no_io, no_suspend {
+        if not self.active {
+            return Err(engine.Closed());
+        }
+        self.active = false;
+        let count = edit self.machine.Feed(bytes)?;
+        self.active = true;
+        return Ok(Step(count, edit self.Take()));
+    }
+
+    // Valida el cierre y entrega las filas pendientes una sola vez.
+    pub fn Finish(self: edit) -> Result<Option<Batch>, Error> with no_block, no_io, no_suspend {
+        if not self.active {
+            return Err(engine.Closed());
+        }
+        self.active = false;
+        edit self.machine.Finish()?;
+        return Ok(edit self.Take());
+    }
+}
+
+// LF tras cada registro. includeHeader controla la salida con independencia de options.Header.
+pub fn EncodeCsv(batch: view Batch, options: view Options, includeHeader: view Bool, limits: view Limits) -> Result<Bytes, Error> with no_io, no_block, no_suspend {
+    return engine.writer.Encode(batch.block, options, includeHeader, limits);
+}
+
+// Grupos por orden de primera aparición. El estado aumenta con la cardinalidad.
+pub struct Groups {
+    reducer: engine.groups.Reducer;
+    active: Bool;
+}
+
+// Claves enteras, de texto o booleanas. Sin claves se crea un grupo global.
+pub fn NewGroups(fields: view List<Field>, keys: view List<String>, measure: view String, limits: view Limits) -> Result<Groups, Error> with no_block, no_io, no_suspend {
+    return Ok(Groups(engine.groups.New(fields, keys, measure, limits)?, true));
+}
+
+extend Groups {
+    // La suma se comprueba en orden de entrada, incluso entre bloques.
+    pub fn Add(self: edit, batch: view Batch) -> Result<(), Error> with no_suspend {
+        if not self.active {
+            return Err(engine.Closed());
+        }
+        self.active = false;
+        edit self.reducer.Add(batch.block)?;
+        self.active = true;
+        return Ok(());
+    }
+
+    // Claves seguidas de count, valid_count, sum, min y max.
+    pub fn Finish(self: edit) -> Result<Batch, Error> with no_block, no_suspend, no_io {
+        if not self.active {
+            return Err(engine.Closed());
+        }
+        self.active = false;
+        return Ok(Batch(edit self.reducer.Finish()));
+    }
+}
+
+pub struct Sorter {
+    ranker: engine.sort.Ranker;
+    sealed: Bool;
+    failed: Bool;
+}
+
+// None conserva todas las filas. Some(k) conserva como máximo las k mejores.
+pub fn NewSort(fields: view List<Field>, order: view List<SortKey>, take: view Option<I64>, limits: view Limits) -> Result<Sorter, Error> with no_io, no_block, no_suspend {
+    return Ok(Sorter(engine.sort.New(fields, order, take, limits)?, false, false));
+}
+
+extend Sorter {
+    // Consume el bloque. Sus reservas sobrantes no quedan retenidas.
+    pub fn Add(self: edit, batch: move Batch) -> Result<(), Error> with no_block, no_suspend, no_io {
+        if self.failed or self.sealed {
+            self.failed = true;
+            return Err(engine.Closed());
+        }
+        self.failed = true;
+        edit self.ranker.Add(batch.block)?;
+        self.failed = false;
+        return Ok(());
+    }
+
+    // Calcula el orden global una vez cerrado el flujo de entrada.
+    pub fn Seal(self: edit) -> Result<(), Error> with no_block, no_suspend, no_io {
+        if self.failed or self.sealed {
+            self.failed = true;
+            return Err(engine.Closed());
+        }
+        edit self.ranker.Seal();
+        self.sealed = true;
+        return Ok(());
+    }
+
+    // Entrega bloques propietarios. None es repetible al agotarse.
+    pub fn Next(self: edit) -> Result<Option<Batch>, Error> with no_block, no_suspend, no_io {
+        if self.failed or not self.sealed {
+            self.failed = true;
+            return Err(engine.Closed());
+        }
+        self.failed = true;
+        let next = edit self.ranker.Next()?;
+        self.failed = false;
+        match move next {
+            Some(move block) => {
+                return Ok(Some(Batch(move block)));
+            },
+            None => {
+                return Ok(None);
+            }
+        }
+    }
+}
+
+// Se concatena a una copia del módulo raíz. Ninguna sonda sale en la API.
+
+use std.cli;
+use std.time;
+use std.test;
+use std.parse;
+
+fn PairBlock(fields: view List<Field>, start: view I64, count: view I64, reserve: view I64) -> Batch {
+    var block = engine.table.Empty(fields);
+    for j in 0..<2 {
+        edit block.Columns[j].Ints.Reserve(reserve);
+    }
+    for i in 0..<count {
+        edit block.Columns[0].AddInt(i,true,(start + i) % 17);
+        edit block.Columns[1].AddInt(i,true,start+i);
+    }
+    block.Rows = count;
+    return Batch(move block);
+}
+
+fn Full(mode: view String) -> Result<(),Error> {
+    let fields = [Field("key",Kind.Int,false),Field("id",Kind.Int,false)];
+    let limits = DefaultLimits();
+    var sorter = NewSort(fields,[SortKey("key",false,false)],None,limits)?;
+    let length = if mode == "dense" then 4096 else 1;
+    var peak = 0;
+    for i in 0..<4096 / length {
+        if mode == "reader" {
+            var r = NewCsv(fields,[],[],Options(false,44,None,true),limits)?;
+            Drop(edit r.Feed("{i % 17},{i}".ToBytes())?);
+            let tail = edit r.Finish()?;
+            match move tail {
+                Some(move b) => { edit sorter.Add(move b)?; },
+                None => { Fail("Falta fila."); }
+            }
+        } else if mode == "sparse" {
+            let input = PairBlock(fields,i,32,32);
+            let sparse = input.Select([],[Predicate("id",Op.Eq,Value.Int(i))],limits)?;
+            edit sorter.Add(move sparse)?;
+        } else {
+            edit sorter.Add(PairBlock(fields,i*length,length,8192))?;
+        }
+        let capacity = sorter.ranker.CapacityBytes();
+        if capacity > peak { peak = capacity; }
+        test.Check(capacity <= 2*66*(i+1)*length+4608);
+    }
+    let before = sorter.ranker.CapacityBytes();
+    edit sorter.Seal()?;
+    let after = sorter.ranker.CapacityBytes();
+    test.Check(after <= 545280);
+    let next = edit sorter.Next()?;
+    match next {
+        Some(block) => {
+            AssertEq(block.Len(),4096);
+            var row = 0;
+            for key in 0..<17 {
+                var id = key;
+                while id < 4096 {
+                    AssertEq(block.Int(row,1)?,Some(id));
+                    row += 1;
+                    id += 17;
+                }
+            }
+            AssertEq(row,4096);
+        },
+        None => { Fail("Falta resultado."); }
+    }
+    Print("{mode} {peak} {before} {after}");
+    return Ok(());
+}
+
+fn Heap(mode: view String) -> Result<(),Error> {
+    let fields = [Field("id",Kind.Int,false),Field("x",Kind.Text,false)];
+    var sorter = NewSort(fields,[SortKey("id",true,false)],Some(4),DefaultLimits())?;
+    let long = "z".Repeat(262144);
+    var peak = 0;
+    var last = 0;
+    for i in 1..=4096 {
+        let id = if mode == "heap" then i else 4097-i;
+        var block = engine.table.Empty(fields);
+        edit block.Columns[0].AddInt(0,true,id);
+        edit block.Columns[1].Mark(0,true);
+        edit block.Columns[1].Bytes.AppendText(if id <= 4 then long else "x");
+        edit block.Columns[1].EndText()?;
+        block.Rows = 1;
+        edit sorter.Add(Batch(move block))?;
+        let measured = sorter.ranker.HeapSize();
+        test.Check(measured[0] <= 4);
+        test.Check(measured[2] <= 2*measured[1]+64*measured[0]);
+        if i >= 8 {
+            AssertEq(measured[0],4);
+            AssertEq(measured[1],4);
+            test.Check(measured[2] <= 264);
+        }
+        last = measured[2];
+        if last > peak { peak = last; }
+    }
+    edit sorter.Seal()?;
+    let next = edit sorter.Next()?;
+    match next {
+        Some(b) => {
+            AssertEq(b.Len(),4);
+            for i in 0..<4 {
+                AssertEq(b.Int(i,0)?,Some(4096-i));
+                AssertEq(b.Text(i,1)?,Some("x"));
+            }
+        },
+        None => { Fail("Falta salida."); }
+    }
+    Print("{mode} {peak} {last}");
+    return Ok(());
+}
+
+fn Long(size: view I64, discard: view Bool) -> Result<(),Error> {
+    let prefix = if discard then "x," else "";
+    let input = "{prefix}{"a".Repeat(size)}\n".ToBytes();
+    var fields = [Field("selected",Kind.Text,false)];
+    if discard { edit fields.Push(Field("ignored",Kind.Text,false)); }
+    var reader = NewCsv(fields,["selected"],[],Options(false,44,None,true),DefaultLimits())?;
+    let t = time.Ticks();
+    for i in 0..<input.Len() {
+        let step = edit reader.Feed(input[i..<i+1])?;
+        AssertEq(step.Consumed,1);
+        test.Check(step.Block.IsNone());
+    }
+    let tail = edit reader.Finish()?;
+    let elapsed = time.Ticks()-t;
+    match tail {
+        Some(b) => {
+            let expected = if discard then "x" else "a".Repeat(size);
+            AssertEq(b.Text(0,0)?,Some(expected));
+            AssertEq(b.block.Columns[0].Bytes.Len(),expected.ByteLen());
+        },
+        None => { Fail("Falta texto."); }
+    }
+    // Resultado del mismo error en la versión normal y en la instrumentada.
+    var error = NewCsv(fields,["selected"],[],Options(false,44,None,true),DefaultLimits())?;
+    match edit error.Feed("x\"".ToBytes()) {
+        Err(e) => { AssertEq(e.Code,Code.UnexpectedQuote); AssertEq(e.Offset,Some(1)); },
+        Ok(_) => { Fail("Falta diagnóstico."); }
+    }
+    Print("long {size} {discard} {elapsed}");
+    // AUDIT
+    return Ok(());
+}
+
+fn Main() -> Result<(),Error> {
+    let mode = cli.Get(0).Or("");
+    if mode == "long" {
+        for size in [65536,131072,262144,524288] { Long(size,false)?; }
+        Long(1048576,true)?;
+        return Ok(());
+    }
+    if mode == "heap" or mode == "reverse" { return Heap(mode); }
+    return Full(mode);
+}

@@ -1,0 +1,1181 @@
+{
+  "binaries": {
+    "A-C1": {
+      "bytes": 378728,
+      "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+    },
+    "A-C2one": {
+      "bytes": 378728,
+      "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+    },
+    "A-integrated": {
+      "bytes": 421880,
+      "sha256": "9c24c2285de10030790533ce8dead4ff105f279ed9db8c21e675dbddb49b6070"
+    },
+    "A-original": {
+      "bytes": 346344,
+      "sha256": "9def01952cabda6596ca65f816e31ef33131f3ded326bf26366d132505ba49f9"
+    },
+    "B-C1": {
+      "bytes": 402056,
+      "sha256": "068c9306bc501c88782aa3ba94eb73d1b309f85ba7a40b90fcbf00e6c4371565"
+    },
+    "B-C2one": {
+      "bytes": 402056,
+      "sha256": "068c9306bc501c88782aa3ba94eb73d1b309f85ba7a40b90fcbf00e6c4371565"
+    },
+    "B-integrated": {
+      "bytes": 479880,
+      "sha256": "0d515803bb3d44ecca7938e3ff89e0fd784f9b22d289efcee684855516b3df24"
+    },
+    "B-original": {
+      "bytes": 377480,
+      "sha256": "728cea6c4905400658651beb71b98e9e57dc49f1e369d98ebf8447d911be5dba"
+    }
+  },
+  "cases": [
+    {
+      "channel": "file",
+      "program": "C1",
+      "rows": 6400,
+      "workers": 1
+    },
+    {
+      "channel": "file",
+      "program": "C2one",
+      "rows": 6400,
+      "workers": 1
+    },
+    {
+      "channel": "pipe",
+      "program": "M-original",
+      "rows": 6400,
+      "workers": 1
+    },
+    {
+      "channel": "pipe",
+      "program": "M-integrated",
+      "rows": 6400,
+      "workers": 1
+    },
+    {
+      "channel": "pty",
+      "program": "M-original",
+      "rows": 6400,
+      "workers": 1
+    },
+    {
+      "channel": "pty",
+      "program": "M-integrated",
+      "rows": 6400,
+      "workers": 1
+    }
+  ],
+  "formal_timing": false,
+  "launcher": {
+    "bytes": 3913,
+    "sha256": "03faaa03fb45a80a365d1cd1f175dfbceae0f53ef12e4b878746985f5c5d2dc8"
+  },
+  "meter": {
+    "bytes": 3123,
+    "sha256": "354253c57c7c02b2af91e21bd31b72f62916d765e61223e68795136d89aad407"
+  },
+  "purpose": "actual C/M output and sample_once schema validation at 6,400 rows",
+  "records": [
+    {
+      "case": "C1-6400-1-file",
+      "sample": {
+        "binary_after": {
+          "bytes": 378728,
+          "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+        },
+        "binary_before": {
+          "bytes": 378728,
+          "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+        },
+        "cell": {
+          "channel": "file",
+          "program": "C1",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "C1",
+          "$DATA_INPUTS/csv-6400/shards",
+          "$SAMPLE_DIR/output",
+          "1"
+        ],
+        "exact": true,
+        "launcher": {
+          "application_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "application_stderr_path": "application.stdout.err",
+          "application_stdout": {
+            "bytes": 62,
+            "sha256": "55da8783e96aa31ea4b0f1cdf887d873e951f177dc734bc92c570e227153d7ea"
+          },
+          "application_stdout_path": "application.stdout",
+          "launcher": {
+            "answers_ns": null,
+            "cpu_s": 0.012733,
+            "elapsed_ns": 14487161,
+            "eof_ns": null,
+            "lines": 0,
+            "ready_ns": null,
+            "rss_kib": 9088,
+            "status": 0
+          },
+          "launcher_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "launcher_stdout": {
+            "bytes": 140,
+            "sha256": "816adb7cab1a7097c0ac66aaf9a264a1045e371801dc8b99cd0ac877efb30b38"
+          },
+          "status": 0,
+          "wall_wrapper_ns": 122005958
+        },
+        "matched_oracle": true,
+        "matched_summary": null,
+        "metrics": {
+          "cpu_s": 0.012733,
+          "operation_ns": 8297537,
+          "rss_kib": 9088,
+          "wall_ns": 14487161
+        },
+        "oracle": {
+          "bytes": 90,
+          "sha256": "fbdea51096a1b8967dfb8474c574aaeb33ac294c15da754651100263159eda96"
+        },
+        "output": {
+          "bytes": 90,
+          "sha256": "fbdea51096a1b8967dfb8474c574aaeb33ac294c15da754651100263159eda96"
+        },
+        "output_match_basis": "byte-exact-output-against-oracle",
+        "side": "A",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "application.stdout.err",
+        "stdout": {
+          "bytes": 62,
+          "sha256": "55da8783e96aa31ea4b0f1cdf887d873e951f177dc734bc92c570e227153d7ea"
+        },
+        "stdout_path": "application.stdout",
+        "witness": "witnesses/C1-6400-A.output.gz",
+        "witness_identity": {
+          "bytes": 80,
+          "sha256": "ca0943deaacb172a4383c18b673b7271cf8c5ac82adf90b01929271ded160bc3"
+        }
+      },
+      "side": "A"
+    },
+    {
+      "case": "C1-6400-1-file",
+      "sample": {
+        "binary_after": {
+          "bytes": 402056,
+          "sha256": "068c9306bc501c88782aa3ba94eb73d1b309f85ba7a40b90fcbf00e6c4371565"
+        },
+        "binary_before": {
+          "bytes": 402056,
+          "sha256": "068c9306bc501c88782aa3ba94eb73d1b309f85ba7a40b90fcbf00e6c4371565"
+        },
+        "cell": {
+          "channel": "file",
+          "program": "C1",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "C1",
+          "$DATA_INPUTS/csv-6400/shards",
+          "$SAMPLE_DIR/output",
+          "1"
+        ],
+        "exact": true,
+        "launcher": {
+          "application_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "application_stderr_path": "application.stdout.err",
+          "application_stdout": {
+            "bytes": 63,
+            "sha256": "27c5c31180b08610c0000d90428db62b8d221be75aa1491a195567461a91283a"
+          },
+          "application_stdout_path": "application.stdout",
+          "launcher": {
+            "answers_ns": null,
+            "cpu_s": 0.018099999999999998,
+            "elapsed_ns": 19467354,
+            "eof_ns": null,
+            "lines": 0,
+            "ready_ns": null,
+            "rss_kib": 9088,
+            "status": 0
+          },
+          "launcher_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "launcher_stdout": {
+            "bytes": 152,
+            "sha256": "81c18ce2ecf286f5f2de651d22e68c25ff20fb1e30740ef50ab0b922b5fcb54b"
+          },
+          "status": 0,
+          "wall_wrapper_ns": 120242580
+        },
+        "matched_oracle": true,
+        "matched_summary": null,
+        "metrics": {
+          "cpu_s": 0.018099999999999998,
+          "operation_ns": 13840958,
+          "rss_kib": 9088,
+          "wall_ns": 19467354
+        },
+        "oracle": {
+          "bytes": 90,
+          "sha256": "fbdea51096a1b8967dfb8474c574aaeb33ac294c15da754651100263159eda96"
+        },
+        "output": {
+          "bytes": 90,
+          "sha256": "fbdea51096a1b8967dfb8474c574aaeb33ac294c15da754651100263159eda96"
+        },
+        "output_match_basis": "byte-exact-output-against-oracle",
+        "side": "B",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "application.stdout.err",
+        "stdout": {
+          "bytes": 63,
+          "sha256": "27c5c31180b08610c0000d90428db62b8d221be75aa1491a195567461a91283a"
+        },
+        "stdout_path": "application.stdout",
+        "witness": "witnesses/C1-6400-B.output.gz",
+        "witness_identity": {
+          "bytes": 80,
+          "sha256": "ca0943deaacb172a4383c18b673b7271cf8c5ac82adf90b01929271ded160bc3"
+        }
+      },
+      "side": "B"
+    },
+    {
+      "case": "C2one-6400-1-file",
+      "sample": {
+        "binary_after": {
+          "bytes": 378728,
+          "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+        },
+        "binary_before": {
+          "bytes": 378728,
+          "sha256": "5930f15a712e4b10cd8152da906ed99fc6299e6cfdc50073cbe48d6602779b83"
+        },
+        "cell": {
+          "channel": "file",
+          "program": "C2one",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "C2one",
+          "$DATA_INPUTS/csv-6400/one.csv",
+          "$SAMPLE_DIR/output",
+          "1"
+        ],
+        "exact": true,
+        "launcher": {
+          "application_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "application_stderr_path": "application.stdout.err",
+          "application_stdout": {
+            "bytes": 62,
+            "sha256": "4132ab37faca47b58a9a4c96646da8f1e577da20af28c672667e81f41032056b"
+          },
+          "application_stdout_path": "application.stdout",
+          "launcher": {
+            "answers_ns": null,
+            "cpu_s": 0.007209999999999999,
+            "elapsed_ns": 7801958,
+            "eof_ns": null,
+            "lines": 0,
+            "ready_ns": null,
+            "rss_kib": 9088,
+            "status": 0
+          },
+          "launcher_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "launcher_stdout": {
+            "bytes": 151,
+            "sha256": "d2c373be9722893f2394623013ad4112496d7d1a9f826302ecdbc4b5c6adb851"
+          },
+          "status": 0,
+          "wall_wrapper_ns": 124472202
+        },
+        "matched_oracle": true,
+        "matched_summary": null,
+        "metrics": {
+          "cpu_s": 0.007209999999999999,
+          "operation_ns": 4658133,
+          "rss_kib": 9088,
+          "wall_ns": 7801958
+        },
+        "oracle": {
+          "bytes": 28093,
+          "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+        },
+        "output": {
+          "bytes": 28093,
+          "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+        },
+        "output_match_basis": "byte-exact-output-against-oracle",
+        "side": "A",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "application.stdout.err",
+        "stdout": {
+          "bytes": 62,
+          "sha256": "4132ab37faca47b58a9a4c96646da8f1e577da20af28c672667e81f41032056b"
+        },
+        "stdout_path": "application.stdout",
+        "witness": "witnesses/C2one-6400-A.output.gz",
+        "witness_identity": {
+          "bytes": 7951,
+          "sha256": "e28e891a20338d21d180d3a4bb4d25a72ad9909e493a7e1f8fb3544528f8c96d"
+        }
+      },
+      "side": "A"
+    },
+    {
+      "case": "C2one-6400-1-file",
+      "sample": {
+        "binary_after": {
+          "bytes": 402056,
+          "sha256": "068c9306bc501c88782aa3ba94eb73d1b309f85ba7a40b90fcbf00e6c4371565"
+        },
+        "binary_before": {
+          "bytes": 402056,
+          "sha256": "068c9306bc501c88782aa3ba94eb73d1b309f85ba7a40b90fcbf00e6c4371565"
+        },
+        "cell": {
+          "channel": "file",
+          "program": "C2one",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "C2one",
+          "$DATA_INPUTS/csv-6400/one.csv",
+          "$SAMPLE_DIR/output",
+          "1"
+        ],
+        "exact": true,
+        "launcher": {
+          "application_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "application_stderr_path": "application.stdout.err",
+          "application_stdout": {
+            "bytes": 63,
+            "sha256": "deb3fb5ba2e3dea4f5abe65f0677d1e9a5fafab3184103db061254c681bd2a27"
+          },
+          "application_stdout_path": "application.stdout",
+          "launcher": {
+            "answers_ns": null,
+            "cpu_s": 0.018214,
+            "elapsed_ns": 36774981,
+            "eof_ns": null,
+            "lines": 0,
+            "ready_ns": null,
+            "rss_kib": 9088,
+            "status": 0
+          },
+          "launcher_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "launcher_stdout": {
+            "bytes": 140,
+            "sha256": "a408a7dc1b7ecef2b5536263d100db162f7400d8c216f8d46e67322ceb070659"
+          },
+          "status": 0,
+          "wall_wrapper_ns": 430693003
+        },
+        "matched_oracle": true,
+        "matched_summary": null,
+        "metrics": {
+          "cpu_s": 0.018214,
+          "operation_ns": 11682523,
+          "rss_kib": 9088,
+          "wall_ns": 36774981
+        },
+        "oracle": {
+          "bytes": 28093,
+          "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+        },
+        "output": {
+          "bytes": 28093,
+          "sha256": "00fb02150361b5bed5db56fa5f18bfebc924f9eaf7b8d7fcdaaac1a67b20f8a5"
+        },
+        "output_match_basis": "byte-exact-output-against-oracle",
+        "side": "B",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "application.stdout.err",
+        "stdout": {
+          "bytes": 63,
+          "sha256": "deb3fb5ba2e3dea4f5abe65f0677d1e9a5fafab3184103db061254c681bd2a27"
+        },
+        "stdout_path": "application.stdout",
+        "witness": "witnesses/C2one-6400-B.output.gz",
+        "witness_identity": {
+          "bytes": 7951,
+          "sha256": "e28e891a20338d21d180d3a4bb4d25a72ad9909e493a7e1f8fb3544528f8c96d"
+        }
+      },
+      "side": "B"
+    },
+    {
+      "case": "M-original-6400-1-pipe",
+      "sample": {
+        "binary_after": {
+          "bytes": 346344,
+          "sha256": "9def01952cabda6596ca65f816e31ef33131f3ded326bf26366d132505ba49f9"
+        },
+        "binary_before": {
+          "bytes": 346344,
+          "sha256": "9def01952cabda6596ca65f816e31ef33131f3ded326bf26366d132505ba49f9"
+        },
+        "cell": {
+          "channel": "pipe",
+          "program": "M-original",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "$DATA_INPUTS/mixed-6400/shards",
+          "$DATA_INPUTS/mixed-6400/queries.jsonl",
+          "1",
+          "batch"
+        ],
+        "exact": true,
+        "launcher": {
+          "meter": {
+            "GiB": 0.024,
+            "consultas": 0.011,
+            "cpu": 0.19,
+            "estado": 0,
+            "exe": "m-original-pretrace",
+            "filas": 1200,
+            "hilos": 1,
+            "kind": "batch",
+            "listo": 0.192,
+            "salida": "09e4cd0d72dc1073",
+            "total": 0.203
+          },
+          "status": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 197,
+            "sha256": "e8f7efe1a0f38aa3dd81344a5eb2c778ef9e13cfd494ca7168a40aa2df75c6e4"
+          },
+          "wall_wrapper_ns": 337438395
+        },
+        "matched_oracle": null,
+        "matched_summary": true,
+        "metrics": {
+          "answers_ns": 11000000,
+          "cpu_s": 0.19,
+          "operation_ns": null,
+          "ready_ns": 192000000,
+          "rss_kib": 25165.824,
+          "wall_ns": 203000000
+        },
+        "oracle": {
+          "bytes": 414762,
+          "sha256": "09e4cd0d72dc107318c282875a3f30441643fc7e6df9390aba066991885b2d08"
+        },
+        "output": null,
+        "output_match_basis": "meter-16-hex-prefix-and-1200-row-count; C02 separately verifies complete bytes",
+        "side": "A",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "meter.stderr",
+        "stdout": {
+          "bytes": 197,
+          "sha256": "e8f7efe1a0f38aa3dd81344a5eb2c778ef9e13cfd494ca7168a40aa2df75c6e4"
+        },
+        "stdout_path": "meter.stdout",
+        "witness": null,
+        "witness_identity": null
+      },
+      "side": "A"
+    },
+    {
+      "case": "M-original-6400-1-pipe",
+      "sample": {
+        "binary_after": {
+          "bytes": 377480,
+          "sha256": "728cea6c4905400658651beb71b98e9e57dc49f1e369d98ebf8447d911be5dba"
+        },
+        "binary_before": {
+          "bytes": 377480,
+          "sha256": "728cea6c4905400658651beb71b98e9e57dc49f1e369d98ebf8447d911be5dba"
+        },
+        "cell": {
+          "channel": "pipe",
+          "program": "M-original",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "$DATA_INPUTS/mixed-6400/shards",
+          "$DATA_INPUTS/mixed-6400/queries.jsonl",
+          "1",
+          "batch"
+        ],
+        "exact": true,
+        "launcher": {
+          "meter": {
+            "GiB": 0.023,
+            "consultas": 0.007,
+            "cpu": 0.04,
+            "estado": 0,
+            "exe": "original",
+            "filas": 1200,
+            "hilos": 1,
+            "kind": "batch",
+            "listo": 0.032,
+            "salida": "09e4cd0d72dc1073",
+            "total": 0.039
+          },
+          "status": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 186,
+            "sha256": "cf048804ecfe6f0485c6cebeafb97ff868c2b76cfb4afa4a74f6db3c66110fed"
+          },
+          "wall_wrapper_ns": 134633868
+        },
+        "matched_oracle": null,
+        "matched_summary": true,
+        "metrics": {
+          "answers_ns": 7000000,
+          "cpu_s": 0.04,
+          "operation_ns": null,
+          "ready_ns": 32000000,
+          "rss_kib": 24117.248,
+          "wall_ns": 39000000
+        },
+        "oracle": {
+          "bytes": 414762,
+          "sha256": "09e4cd0d72dc107318c282875a3f30441643fc7e6df9390aba066991885b2d08"
+        },
+        "output": null,
+        "output_match_basis": "meter-16-hex-prefix-and-1200-row-count; C02 separately verifies complete bytes",
+        "side": "B",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "meter.stderr",
+        "stdout": {
+          "bytes": 186,
+          "sha256": "cf048804ecfe6f0485c6cebeafb97ff868c2b76cfb4afa4a74f6db3c66110fed"
+        },
+        "stdout_path": "meter.stdout",
+        "witness": null,
+        "witness_identity": null
+      },
+      "side": "B"
+    },
+    {
+      "case": "M-integrated-6400-1-pipe",
+      "sample": {
+        "binary_after": {
+          "bytes": 421880,
+          "sha256": "9c24c2285de10030790533ce8dead4ff105f279ed9db8c21e675dbddb49b6070"
+        },
+        "binary_before": {
+          "bytes": 421880,
+          "sha256": "9c24c2285de10030790533ce8dead4ff105f279ed9db8c21e675dbddb49b6070"
+        },
+        "cell": {
+          "channel": "pipe",
+          "program": "M-integrated",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "$DATA_INPUTS/mixed-6400/shards",
+          "$DATA_INPUTS/mixed-6400/queries.jsonl",
+          "1",
+          "batch"
+        ],
+        "exact": true,
+        "launcher": {
+          "meter": {
+            "GiB": 0.024,
+            "consultas": 0.01,
+            "cpu": 0.07,
+            "estado": 0,
+            "exe": "m-integrated-pretrace",
+            "filas": 1200,
+            "hilos": 1,
+            "kind": "batch",
+            "listo": 0.063,
+            "salida": "09e4cd0d72dc1073",
+            "total": 0.073
+          },
+          "status": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 198,
+            "sha256": "8f119ddc9c4bfecb6f2edbe90f31beaae22786b85ddb512e0dd92a008a976b35"
+          },
+          "wall_wrapper_ns": 174095541
+        },
+        "matched_oracle": null,
+        "matched_summary": true,
+        "metrics": {
+          "answers_ns": 10000000,
+          "cpu_s": 0.07,
+          "operation_ns": null,
+          "ready_ns": 63000000,
+          "rss_kib": 25165.824,
+          "wall_ns": 73000000
+        },
+        "oracle": {
+          "bytes": 414762,
+          "sha256": "09e4cd0d72dc107318c282875a3f30441643fc7e6df9390aba066991885b2d08"
+        },
+        "output": null,
+        "output_match_basis": "meter-16-hex-prefix-and-1200-row-count; C02 separately verifies complete bytes",
+        "side": "A",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "meter.stderr",
+        "stdout": {
+          "bytes": 198,
+          "sha256": "8f119ddc9c4bfecb6f2edbe90f31beaae22786b85ddb512e0dd92a008a976b35"
+        },
+        "stdout_path": "meter.stdout",
+        "witness": null,
+        "witness_identity": null
+      },
+      "side": "A"
+    },
+    {
+      "case": "M-integrated-6400-1-pipe",
+      "sample": {
+        "binary_after": {
+          "bytes": 479880,
+          "sha256": "0d515803bb3d44ecca7938e3ff89e0fd784f9b22d289efcee684855516b3df24"
+        },
+        "binary_before": {
+          "bytes": 479880,
+          "sha256": "0d515803bb3d44ecca7938e3ff89e0fd784f9b22d289efcee684855516b3df24"
+        },
+        "cell": {
+          "channel": "pipe",
+          "program": "M-integrated",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "$DATA_INPUTS/mixed-6400/shards",
+          "$DATA_INPUTS/mixed-6400/queries.jsonl",
+          "1",
+          "batch"
+        ],
+        "exact": true,
+        "launcher": {
+          "meter": {
+            "GiB": 0.024,
+            "consultas": 0.009,
+            "cpu": 0.05,
+            "estado": 0,
+            "exe": "integrated",
+            "filas": 1200,
+            "hilos": 1,
+            "kind": "batch",
+            "listo": 0.046,
+            "salida": "09e4cd0d72dc1073",
+            "total": 0.057
+          },
+          "status": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 188,
+            "sha256": "eb117d0dfb88e0cc053ed4a97191ee3e50754c90c18f84945d6dffce6a516d11"
+          },
+          "wall_wrapper_ns": 232332958
+        },
+        "matched_oracle": null,
+        "matched_summary": true,
+        "metrics": {
+          "answers_ns": 9000000,
+          "cpu_s": 0.05,
+          "operation_ns": null,
+          "ready_ns": 46000000,
+          "rss_kib": 25165.824,
+          "wall_ns": 57000000
+        },
+        "oracle": {
+          "bytes": 414762,
+          "sha256": "09e4cd0d72dc107318c282875a3f30441643fc7e6df9390aba066991885b2d08"
+        },
+        "output": null,
+        "output_match_basis": "meter-16-hex-prefix-and-1200-row-count; C02 separately verifies complete bytes",
+        "side": "B",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "meter.stderr",
+        "stdout": {
+          "bytes": 188,
+          "sha256": "eb117d0dfb88e0cc053ed4a97191ee3e50754c90c18f84945d6dffce6a516d11"
+        },
+        "stdout_path": "meter.stdout",
+        "witness": null,
+        "witness_identity": null
+      },
+      "side": "B"
+    },
+    {
+      "case": "M-original-6400-1-pty",
+      "sample": {
+        "binary_after": {
+          "bytes": 346344,
+          "sha256": "9def01952cabda6596ca65f816e31ef33131f3ded326bf26366d132505ba49f9"
+        },
+        "binary_before": {
+          "bytes": 346344,
+          "sha256": "9def01952cabda6596ca65f816e31ef33131f3ded326bf26366d132505ba49f9"
+        },
+        "cell": {
+          "channel": "pty",
+          "program": "M-original",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "batch",
+          "--data",
+          "$DATA_INPUTS/mixed-6400/shards",
+          "--queries",
+          "$DATA_INPUTS/mixed-6400/queries.jsonl",
+          "--threads",
+          "1"
+        ],
+        "exact": true,
+        "launcher": {
+          "application_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "application_stderr_path": "application.stdout.err",
+          "application_stdout": {
+            "bytes": 414815,
+            "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+          },
+          "application_stdout_path": "application.stdout",
+          "launcher": {
+            "answers_ns": 98955702,
+            "cpu_s": 0.129277,
+            "elapsed_ns": 175529096,
+            "eof_ns": 175321617,
+            "lines": 1201,
+            "ready_ns": 76320287,
+            "rss_kib": 24816,
+            "status": 0
+          },
+          "launcher_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "launcher_stdout": {
+            "bytes": 158,
+            "sha256": "1f3d7cc18d24a1e8c83874c5c6441915c261098599e5de3d21b27546d8790b97"
+          },
+          "status": 0,
+          "wall_wrapper_ns": 256472383
+        },
+        "matched_oracle": true,
+        "matched_summary": null,
+        "metrics": {
+          "answers_ns": 98955702,
+          "cpu_s": 0.129277,
+          "operation_ns": null,
+          "ready_ns": 76320287,
+          "rss_kib": 24816,
+          "wall_ns": 175529096
+        },
+        "oracle": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "output": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "output_match_basis": "byte-exact-output-against-oracle",
+        "side": "A",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "application.stdout.err",
+        "stdout": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "stdout_path": "application.stdout",
+        "witness": null,
+        "witness_identity": null
+      },
+      "side": "A"
+    },
+    {
+      "case": "M-original-6400-1-pty",
+      "sample": {
+        "binary_after": {
+          "bytes": 377480,
+          "sha256": "728cea6c4905400658651beb71b98e9e57dc49f1e369d98ebf8447d911be5dba"
+        },
+        "binary_before": {
+          "bytes": 377480,
+          "sha256": "728cea6c4905400658651beb71b98e9e57dc49f1e369d98ebf8447d911be5dba"
+        },
+        "cell": {
+          "channel": "pty",
+          "program": "M-original",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "batch",
+          "--data",
+          "$DATA_INPUTS/mixed-6400/shards",
+          "--queries",
+          "$DATA_INPUTS/mixed-6400/queries.jsonl",
+          "--threads",
+          "1"
+        ],
+        "exact": true,
+        "launcher": {
+          "application_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "application_stderr_path": "application.stdout.err",
+          "application_stdout": {
+            "bytes": 414815,
+            "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+          },
+          "application_stdout_path": "application.stdout",
+          "launcher": {
+            "answers_ns": 19783596,
+            "cpu_s": 0.044799,
+            "elapsed_ns": 52509449,
+            "eof_ns": 52301770,
+            "lines": 1201,
+            "ready_ns": 32162945,
+            "rss_kib": 24668,
+            "status": 0
+          },
+          "launcher_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "launcher_stdout": {
+            "bytes": 156,
+            "sha256": "be9889a74348d89c7dbb5eebcc8e5c7780cb6ae7bccf3e4dda1dfcd8dab0a89a"
+          },
+          "status": 0,
+          "wall_wrapper_ns": 116004634
+        },
+        "matched_oracle": true,
+        "matched_summary": null,
+        "metrics": {
+          "answers_ns": 19783596,
+          "cpu_s": 0.044799,
+          "operation_ns": null,
+          "ready_ns": 32162945,
+          "rss_kib": 24668,
+          "wall_ns": 52509449
+        },
+        "oracle": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "output": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "output_match_basis": "byte-exact-output-against-oracle",
+        "side": "B",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "application.stdout.err",
+        "stdout": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "stdout_path": "application.stdout",
+        "witness": null,
+        "witness_identity": null
+      },
+      "side": "B"
+    },
+    {
+      "case": "M-integrated-6400-1-pty",
+      "sample": {
+        "binary_after": {
+          "bytes": 421880,
+          "sha256": "9c24c2285de10030790533ce8dead4ff105f279ed9db8c21e675dbddb49b6070"
+        },
+        "binary_before": {
+          "bytes": 421880,
+          "sha256": "9c24c2285de10030790533ce8dead4ff105f279ed9db8c21e675dbddb49b6070"
+        },
+        "cell": {
+          "channel": "pty",
+          "program": "M-integrated",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "batch",
+          "--data",
+          "$DATA_INPUTS/mixed-6400/shards",
+          "--queries",
+          "$DATA_INPUTS/mixed-6400/queries.jsonl",
+          "--threads",
+          "1"
+        ],
+        "exact": true,
+        "launcher": {
+          "application_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "application_stderr_path": "application.stdout.err",
+          "application_stdout": {
+            "bytes": 414815,
+            "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+          },
+          "application_stdout_path": "application.stdout",
+          "launcher": {
+            "answers_ns": 29065810,
+            "cpu_s": 0.053640999999999994,
+            "elapsed_ns": 66700851,
+            "eof_ns": 66451199,
+            "lines": 1201,
+            "ready_ns": 36290057,
+            "rss_kib": 24964,
+            "status": 0
+          },
+          "launcher_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "launcher_stdout": {
+            "bytes": 168,
+            "sha256": "a29809bdb941abfe1b9e047681bddfe13b18b9c7299e2b396cc28e1de7e37536"
+          },
+          "status": 0,
+          "wall_wrapper_ns": 230051577
+        },
+        "matched_oracle": true,
+        "matched_summary": null,
+        "metrics": {
+          "answers_ns": 29065810,
+          "cpu_s": 0.053640999999999994,
+          "operation_ns": null,
+          "ready_ns": 36290057,
+          "rss_kib": 24964,
+          "wall_ns": 66700851
+        },
+        "oracle": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "output": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "output_match_basis": "byte-exact-output-against-oracle",
+        "side": "A",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "application.stdout.err",
+        "stdout": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "stdout_path": "application.stdout",
+        "witness": null,
+        "witness_identity": null
+      },
+      "side": "A"
+    },
+    {
+      "case": "M-integrated-6400-1-pty",
+      "sample": {
+        "binary_after": {
+          "bytes": 479880,
+          "sha256": "0d515803bb3d44ecca7938e3ff89e0fd784f9b22d289efcee684855516b3df24"
+        },
+        "binary_before": {
+          "bytes": 479880,
+          "sha256": "0d515803bb3d44ecca7938e3ff89e0fd784f9b22d289efcee684855516b3df24"
+        },
+        "cell": {
+          "channel": "pty",
+          "program": "M-integrated",
+          "rows": 6400,
+          "workers": 1
+        },
+        "command": [
+          "$EXECUTABLE",
+          "batch",
+          "--data",
+          "$DATA_INPUTS/mixed-6400/shards",
+          "--queries",
+          "$DATA_INPUTS/mixed-6400/queries.jsonl",
+          "--threads",
+          "1"
+        ],
+        "exact": true,
+        "launcher": {
+          "application_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "application_stderr_path": "application.stdout.err",
+          "application_stdout": {
+            "bytes": 414815,
+            "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+          },
+          "application_stdout_path": "application.stdout",
+          "launcher": {
+            "answers_ns": 41963272,
+            "cpu_s": 0.07488,
+            "elapsed_ns": 89518037,
+            "eof_ns": 89221976,
+            "lines": 1201,
+            "ready_ns": 44551890,
+            "rss_kib": 24832,
+            "status": 0
+          },
+          "launcher_stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "launcher_stdout": {
+            "bytes": 155,
+            "sha256": "68d969467e369d88470e91c4afcd0e7966926e9773605d633c6bf50c0c86715c"
+          },
+          "status": 0,
+          "wall_wrapper_ns": 188274253
+        },
+        "matched_oracle": true,
+        "matched_summary": null,
+        "metrics": {
+          "answers_ns": 41963272,
+          "cpu_s": 0.07488,
+          "operation_ns": null,
+          "ready_ns": 44551890,
+          "rss_kib": 24832,
+          "wall_ns": 89518037
+        },
+        "oracle": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "output": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "output_match_basis": "byte-exact-output-against-oracle",
+        "side": "B",
+        "status": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_path": "application.stdout.err",
+        "stdout": {
+          "bytes": 414815,
+          "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+        },
+        "stdout_path": "application.stdout",
+        "witness": null,
+        "witness_identity": null
+      },
+      "side": "B"
+    }
+  ],
+  "schema": "nexo-data-sample-once-preflight-v1",
+  "statistics_computed": false,
+  "timeout_seconds": 300
+}

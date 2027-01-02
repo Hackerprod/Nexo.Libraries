@@ -1,0 +1,27 @@
+// Candidato mínimo sin Nexo.Data para revisar anexiones de un byte y su control.
+use std.cli;
+use std.parse;
+use std.test;
+
+fn Probe(size: view I64, mode: view String) -> Result<(), I64> {
+    let expected = "a".Repeat(size);
+    let input = expected.ToBytes();
+    var bytes: Bytes = [];
+    if mode == "append" {
+        for i in 0..<input.Len() {
+            edit bytes.Append(input[i..<i + 1]);
+        }
+    }
+    let output = if mode == "append" then bytes.ToText().Or("") else input.ToText().Or("");
+    AssertEq(output, expected);
+    Print("{mode} {size} {output.ByteLen()} true");
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    let args = cli.Args();
+    if args.Len() != 2 { return Err(-9301); }
+    let size = parse.I64(args[0])?;
+    if args[1] != "append" and args[1] != "control" { return Err(-9301); }
+    return Probe(size, args[1]);
+}

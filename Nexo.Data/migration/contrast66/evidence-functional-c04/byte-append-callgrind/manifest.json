@@ -1,0 +1,316 @@
+{
+  "binaries": {
+    "pin-gcc": {
+      "bytes": 61872,
+      "sha256": "79189331843f77151568b0afa55b0e34bef07dc0cc8f7eedb7d92fb1ea8af7e6"
+    },
+    "pin-own": {
+      "bytes": 53928,
+      "sha256": "d0bfb9755f8510ced33ce20d4dc6dbf6077abdee8037e188b640227f04b9f249"
+    }
+  },
+  "captures": [
+    {
+      "Ir_summary": 4146857,
+      "Ir_totals": 4146857,
+      "binary": {
+        "bytes": 53928,
+        "sha256": "d0bfb9755f8510ced33ce20d4dc6dbf6077abdee8037e188b640227f04b9f249"
+      },
+      "command": [
+        "valgrind",
+        "--enable-debuginfod=no",
+        "--extra-debuginfo-path=$DEBUG",
+        "--tool=callgrind",
+        "--callgrind-out-file=$OUT/pin-own-65536-append.callgrind",
+        "$PIN_OWN_BINARY",
+        "65536",
+        "append"
+      ],
+      "mode": "append",
+      "profile": {
+        "bytes": 98228,
+        "sha256": "6d58abcaa6c6c3bb08697a045cd09691c197510aa0d77dce82958cf0cfd5596a"
+      },
+      "side": "pin-own",
+      "size": 65536,
+      "status": 0,
+      "stderr": {
+        "bytes": 525,
+        "sha256": "8fc55b814c56b64ab1c87463331cadb74357cab810ed3d7c80f9c1436aabbe76"
+      },
+      "stdout": {
+        "bytes": 24,
+        "sha256": "9bb450396558164c85c3c96758d3e7b5e00b08cab0819f825e1165dd19425e0f"
+      }
+    },
+    {
+      "Ir_summary": 1079234,
+      "Ir_totals": 1079234,
+      "binary": {
+        "bytes": 61872,
+        "sha256": "79189331843f77151568b0afa55b0e34bef07dc0cc8f7eedb7d92fb1ea8af7e6"
+      },
+      "command": [
+        "valgrind",
+        "--enable-debuginfod=no",
+        "--extra-debuginfo-path=$DEBUG",
+        "--tool=callgrind",
+        "--callgrind-out-file=$OUT/pin-gcc-65536-append.callgrind",
+        "$PIN_GCC_BINARY",
+        "65536",
+        "append"
+      ],
+      "mode": "append",
+      "profile": {
+        "bytes": 93634,
+        "sha256": "24d68419c43df8faa538af1e4b26cf908ddf39d38fca5721d63e7dd72b74dca3"
+      },
+      "side": "pin-gcc",
+      "size": 65536,
+      "status": 0,
+      "stderr": {
+        "bytes": 525,
+        "sha256": "7525a600b2da54992b42878c0276e00816695bfa27a4d9d17b4fe1b40ede1de7"
+      },
+      "stdout": {
+        "bytes": 24,
+        "sha256": "9bb450396558164c85c3c96758d3e7b5e00b08cab0819f825e1165dd19425e0f"
+      }
+    },
+    {
+      "Ir_summary": 404924,
+      "Ir_totals": 404924,
+      "binary": {
+        "bytes": 53928,
+        "sha256": "d0bfb9755f8510ced33ce20d4dc6dbf6077abdee8037e188b640227f04b9f249"
+      },
+      "command": [
+        "valgrind",
+        "--enable-debuginfod=no",
+        "--extra-debuginfo-path=$DEBUG",
+        "--tool=callgrind",
+        "--callgrind-out-file=$OUT/pin-own-65536-control.callgrind",
+        "$PIN_OWN_BINARY",
+        "65536",
+        "control"
+      ],
+      "mode": "control",
+      "profile": {
+        "bytes": 96594,
+        "sha256": "2e783c4bb18e706672cd8a699dd6ed0a3615dee04c63d7da2c332c471f6ebf5a"
+      },
+      "side": "pin-own",
+      "size": 65536,
+      "status": 0,
+      "stderr": {
+        "bytes": 523,
+        "sha256": "f2e587c5023303be78df5f21f676b81c910acd4a85154f21917d497330c8107e"
+      },
+      "stdout": {
+        "bytes": 25,
+        "sha256": "dc913aeda81b10ac65cacc9f100eb79368d3307115d4de69bd6e0fa59cb74b23"
+      }
+    },
+    {
+      "Ir_summary": 351497,
+      "Ir_totals": 351497,
+      "binary": {
+        "bytes": 61872,
+        "sha256": "79189331843f77151568b0afa55b0e34bef07dc0cc8f7eedb7d92fb1ea8af7e6"
+      },
+      "command": [
+        "valgrind",
+        "--enable-debuginfod=no",
+        "--extra-debuginfo-path=$DEBUG",
+        "--tool=callgrind",
+        "--callgrind-out-file=$OUT/pin-gcc-65536-control.callgrind",
+        "$PIN_GCC_BINARY",
+        "65536",
+        "control"
+      ],
+      "mode": "control",
+      "profile": {
+        "bytes": 92323,
+        "sha256": "dbbfbfbe6b393f68fefd561b571c994773666ab0685ec981e8b989bc6d2219d6"
+      },
+      "side": "pin-gcc",
+      "size": 65536,
+      "status": 0,
+      "stderr": {
+        "bytes": 523,
+        "sha256": "9ab162152bafd24ec36669e8d33b824935e942ed8fe11c54562512d64e69efc1"
+      },
+      "stdout": {
+        "bytes": 25,
+        "sha256": "dc913aeda81b10ac65cacc9f100eb79368d3307115d4de69bd6e0fa59cb74b23"
+      }
+    },
+    {
+      "Ir_summary": 8125024,
+      "Ir_totals": 8125024,
+      "binary": {
+        "bytes": 53928,
+        "sha256": "d0bfb9755f8510ced33ce20d4dc6dbf6077abdee8037e188b640227f04b9f249"
+      },
+      "command": [
+        "valgrind",
+        "--enable-debuginfod=no",
+        "--extra-debuginfo-path=$DEBUG",
+        "--tool=callgrind",
+        "--callgrind-out-file=$OUT/pin-own-131072-append.callgrind",
+        "$PIN_OWN_BINARY",
+        "131072",
+        "append"
+      ],
+      "mode": "append",
+      "profile": {
+        "bytes": 97972,
+        "sha256": "f0caead97677f043931e3fe2c4bd831760fffc219add7aa0f1f2dbf9adf0efb8"
+      },
+      "side": "pin-own",
+      "size": 131072,
+      "status": 0,
+      "stderr": {
+        "bytes": 526,
+        "sha256": "e7f481a14f898b11419c428d17174a7caf692f0ef17f99e1128ed9cc74564867"
+      },
+      "stdout": {
+        "bytes": 26,
+        "sha256": "e5640decbf165f346cef927d91047687b97c775e314200ab0bd326b57c739a1f"
+      }
+    },
+    {
+      "Ir_summary": 2044213,
+      "Ir_totals": 2044213,
+      "binary": {
+        "bytes": 61872,
+        "sha256": "79189331843f77151568b0afa55b0e34bef07dc0cc8f7eedb7d92fb1ea8af7e6"
+      },
+      "command": [
+        "valgrind",
+        "--enable-debuginfod=no",
+        "--extra-debuginfo-path=$DEBUG",
+        "--tool=callgrind",
+        "--callgrind-out-file=$OUT/pin-gcc-131072-append.callgrind",
+        "$PIN_GCC_BINARY",
+        "131072",
+        "append"
+      ],
+      "mode": "append",
+      "profile": {
+        "bytes": 93503,
+        "sha256": "d89aa57cebb4a94c18c7ef2cab8269da8808d950993f7567f3a71ed7e8bc7172"
+      },
+      "side": "pin-gcc",
+      "size": 131072,
+      "status": 0,
+      "stderr": {
+        "bytes": 526,
+        "sha256": "15c4a18bb26243e996e6239482eed9df26eb215993c3e602a99017078b1d6fb3"
+      },
+      "stdout": {
+        "bytes": 26,
+        "sha256": "e5640decbf165f346cef927d91047687b97c775e314200ab0bd326b57c739a1f"
+      }
+    },
+    {
+      "Ir_summary": 582415,
+      "Ir_totals": 582415,
+      "binary": {
+        "bytes": 53928,
+        "sha256": "d0bfb9755f8510ced33ce20d4dc6dbf6077abdee8037e188b640227f04b9f249"
+      },
+      "command": [
+        "valgrind",
+        "--enable-debuginfod=no",
+        "--extra-debuginfo-path=$DEBUG",
+        "--tool=callgrind",
+        "--callgrind-out-file=$OUT/pin-own-131072-control.callgrind",
+        "$PIN_OWN_BINARY",
+        "131072",
+        "control"
+      ],
+      "mode": "control",
+      "profile": {
+        "bytes": 96090,
+        "sha256": "a35b76c16061d98c285dc7f649d0af2a22af7b964eab4a758af54f4755c086b1"
+      },
+      "side": "pin-own",
+      "size": 131072,
+      "status": 0,
+      "stderr": {
+        "bytes": 524,
+        "sha256": "47e1d0cb69e925868973a93d6483432da98997df6ed7a28187f4fb4bd09a73bb"
+      },
+      "stdout": {
+        "bytes": 27,
+        "sha256": "bda11e587cefca3d15ccade9320d025f91bd9e96cda2fac1004def7d4c81ce1b"
+      }
+    },
+    {
+      "Ir_summary": 530450,
+      "Ir_totals": 530450,
+      "binary": {
+        "bytes": 61872,
+        "sha256": "79189331843f77151568b0afa55b0e34bef07dc0cc8f7eedb7d92fb1ea8af7e6"
+      },
+      "command": [
+        "valgrind",
+        "--enable-debuginfod=no",
+        "--extra-debuginfo-path=$DEBUG",
+        "--tool=callgrind",
+        "--callgrind-out-file=$OUT/pin-gcc-131072-control.callgrind",
+        "$PIN_GCC_BINARY",
+        "131072",
+        "control"
+      ],
+      "mode": "control",
+      "profile": {
+        "bytes": 91812,
+        "sha256": "a03b1528735414e9b92bc26fd2bb29c17ad4f3ae0b379e31b9a6c766953f30d9"
+      },
+      "side": "pin-gcc",
+      "size": 131072,
+      "status": 0,
+      "stderr": {
+        "bytes": 524,
+        "sha256": "60cfc8817305703d5fb13691889bd6a1c6d3de0d6982998e927899f80f52b9d7"
+      },
+      "stdout": {
+        "bytes": 27,
+        "sha256": "bda11e587cefca3d15ccade9320d025f91bd9e96cda2fac1004def7d4c81ce1b"
+      }
+    }
+  ],
+  "compiler": {
+    "bytes": 15172264,
+    "sha256": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7"
+  },
+  "events": [
+    "Ir"
+  ],
+  "formal_timing": false,
+  "modes": [
+    "append",
+    "control"
+  ],
+  "schema": "nexo-data-byte-append-callgrind-v1",
+  "scope": "single-byte append to Bytes vs no-append control; no Data dependency",
+  "side_order": [
+    "pin-own",
+    "pin-gcc"
+  ],
+  "sizes": [
+    65536,
+    131072
+  ],
+  "source": {
+    "bytes": 865,
+    "sha256": "a0288a94f8d6758b7a43fcd450efbc6f93a1de45fcbacf156cd610440823ca75"
+  },
+  "valgrind": {
+    "bytes": 528,
+    "sha256": "4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9"
+  }
+}

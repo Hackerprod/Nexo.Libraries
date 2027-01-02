@@ -1,0 +1,316 @@
+// Los planes conservan índices. Los nombres solo se resuelven al construirlos.
+
+use package.engine;
+use package.Error;
+use package.Code;
+use package.Field;
+use package.Kind;
+use package.Options;
+use package.Limits;
+use package.Op;
+use package.Predicate;
+use package.Value;
+use std.math;
+
+const budget: I64 = comptime 1048576;
+
+pub struct TestAt {
+    pub Index: I64;
+    pub Op: Op;
+    pub Value: Value;
+}
+
+pub struct Scan {
+    pub Input: List<Field>;
+    pub Output: List<Field>;
+    pub Indices: List<I64>;
+    pub Tests: List<TestAt>;
+}
+
+pub fn AddSize(bytes: edit I64, extra: view I64) -> Result<(), Error> with no_io, no_block, no_suspend {
+    if extra > budget - bytes {
+        return Err(engine.Quota(Code.BadOptions, budget));
+    }
+    bytes += extra;
+    return Ok(());
+}
+
+pub fn Dialect(options: view Options, bytes: edit I64) -> Result<(), Error> with no_io, no_block, no_suspend {
+    let s = options.Separator;
+    if s != 44 and s != 59 and s != 9 and s != 124 {
+        return Err(engine.Problem(Code.BadOptions, "Separador no admitido."));
+    }
+    match options.NullToken {
+        Some(token) => {
+            AddSize(edit bytes, token.ByteLen())?;
+            if HasBom(token) or NeedsQuote(token, s) {
+                return Err(engine.Problem(Code.BadOptions, "El token nulo debe poder escribirse sin comillas."));
+            }
+        },
+        None => {}
+    }
+    return Ok(());
+}
+
+pub fn HasBom(s: view String) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    return s.ByteLen() >= 3 and s.ByteAt(0) == 239 and s.ByteAt(1) == 187 and s.ByteAt(2) == 191;
+}
+
+pub fn NeedsQuote(s: view String, separator: view U8) -> Bool with no_alloc, no_io, no_block, no_suspend {
+    for at in 0..<s.ByteLen() {
+        let b = s.ByteAt(at);
+        if b == separator or b == 34 or b == 13 or b == 10 {
+            return true;
+        }
+    }
+    return false;
+}
+
+fn Within(value: view I64, max: view I64) -> Bool {
+    return value >= 1 and value <= max;
+}
+
+pub fn Config(l: view Limits) -> Result<(), Error> with no_io, no_block, no_suspend {
+    let m = package.DefaultLimits();
+    if not Within(l.MaxColumns, m.MaxColumns) or not Within(l.MaxPredicates, m.MaxPredicates) or not Within(l.MaxFieldBytes, m.MaxFieldBytes) or not Within(l.MaxRecordBytes, m.MaxRecordBytes) or not Within(l.BatchBytes, m.BatchBytes) or not Within(l.BatchRows, m.BatchRows) or not Within(l.MaxGroups, m.MaxGroups) or not Within(l.MaxGroupBytes, m.MaxGroupBytes) or not Within(l.MaxSortRows, m.MaxSortRows) or not Within(l.MaxSortBytes, m.MaxSortBytes) or not Within(l.MaxOutputBytes, m.MaxOutputBytes) {
+        return Err(engine.Problem(Code.BadOptions, "Límite fuera del intervalo permitido."));
+    }
+    return Ok(());
+}
+
+pub fn Schema(fields: view List<Field>, limits: view Limits, bytes: edit I64) -> Result<(), Error> with no_io, no_block, no_suspend {
+    Config(limits)?;
+    for field in fields {
+        AddSize(edit bytes, field.Name.ByteLen())?;
+    }
+    if fields.Len() == 0 or fields.Len() > limits.MaxColumns {
+        return Err(engine.Quota(Code.BadSchema, limits.MaxColumns));
+    }
+    for field in fields {
+        if field.Name.ByteLen() == 0 {
+            return Err(engine.Problem(Code.BadSchema, "Nombre de columna vacío."));
+        }
+    }
+    return Ok(());
+}
+
+pub fn Index(fields: view List<Field>, name: view String) -> Result<I64, Error> with no_io, no_block, no_suspend {
+    for i in 0..<fields.Len() {
+        if fields[i].Name == name {
+            return Ok(i);
+        }
+    }
+    return Err(engine.Problem(Code.UnknownColumn, "No existe la columna solicitada."));
+}
+
+pub fn Duplicate() -> Error with no_io, no_block, no_suspend {
+    return engine.Problem(Code.DuplicateColumn, "Nombre de columna repetido.");
+}
+
+pub fn Distinct(fields: view List<Field>, indices: view List<I64>) -> Result<(), Error> with no_io, no_block, no_suspend {
+    for i in 0..<fields.Len() {
+        for j in 0..<i {
+            if fields[j].Name == fields[i].Name {
+                return Err(Duplicate());
+            }
+        }
+    }
+    for i in 0..<indices.Len() {
+        for j in 0..<i {
+            if indices[i] == indices[j] {
+                return Err(Duplicate());
+            }
+        }
+    }
+    return Ok(());
+}
+
+pub fn Own(fields: view List<Field>) -> List<Field> with no_io, no_block, no_suspend {
+    var out: List<Field> = [];
+    edit out.Reserve(fields.Len());
+    for f in fields {
+        edit out.Push(Field(f.Name.Compact(), f.Kind, f.Nullable));
+    }
+    return move out;
+}
+
+pub fn Mismatch() -> Error with no_io, no_block, no_suspend {
+    return engine.Problem(Code.TypeMismatch, "Tipo incompatible con el de la columna.");
+}
+
+fn LiteralSize(literal: view Value) -> I64 {
+    match literal {
+        Value.Null => {
+            return 0;
+        },
+        Value.Flag(_) => {
+            return 1;
+        },
+        Value.Text(s) => {
+            return s.ByteLen();
+        },
+        _ => {
+            return 8;
+        }
+    }
+}
+
+fn SameKind(literal: view Value, kind: view Kind) -> Bool {
+    match literal {
+        Value.Text(_) => {
+            return kind == Kind.Text;
+        },
+        Value.Int(_) => {
+            return kind == Kind.Int;
+        },
+        Value.Real(_) => {
+            return kind == Kind.Real;
+        },
+        Value.Flag(_) => {
+            return kind == Kind.Flag;
+        },
+        Value.Null => {
+            return true;
+        }
+    }
+}
+
+fn Literal(literal: view Value) -> Value {
+    match literal {
+        Value.Text(s) => {
+            return Value.Text(s.Compact());
+        },
+        _ => {
+            return literal;
+        }
+    }
+}
+
+pub fn Build(fields: view List<Field>, projection: view List<String>, predicates: view List<Predicate>, limits: view Limits, metadata: view I64) -> Result<Scan, Error> with no_io, no_block, no_suspend {
+    var bytes = metadata;
+    for name in projection {
+        AddSize(edit bytes, name.ByteLen())?;
+    }
+    for p in predicates {
+        AddSize(edit bytes, p.Name.ByteLen())?;
+        AddSize(edit bytes, LiteralSize(p.Value))?;
+    }
+    Schema(fields, limits, edit bytes)?;
+    if projection.Len() > limits.MaxColumns {
+        return Err(engine.Quota(Code.BadSchema, limits.MaxColumns));
+    }
+    var indices: List<I64> = [];
+    if projection.IsEmpty() {
+        for i in 0..<fields.Len() {
+            edit indices.Push(i);
+        }
+    } else {
+        for name in projection {
+            edit indices.Push(Index(fields, name)?);
+        }
+    }
+    for p in predicates {
+        Drop(Index(fields, p.Name)?);
+    }
+    Distinct(fields, indices)?;
+    for p in predicates {
+        let index = Index(fields, p.Name)?;
+        if not SameKind(p.Value, fields[index].Kind) {
+            return Err(Mismatch());
+        }
+    }
+    if predicates.Len() > limits.MaxPredicates {
+        return Err(engine.Quota(Code.BadPredicate, limits.MaxPredicates));
+    }
+    var tests: List<TestAt> = [];
+    for p in predicates {
+        let nullCheck = p.Op == Op.IsNull or p.Op == Op.IsNotNull;
+        if nullCheck != (p.Value == Value.Null) {
+            return Err(engine.Problem(Code.BadPredicate, "Operador y literal incompatibles."));
+        }
+        match p.Value {
+            Value.Real(n) => {
+                if not math.IsFinite(n) {
+                    return Err(engine.Problem(Code.BadPredicate, "Literal no finito."));
+                }
+            },
+            _ => {}
+        }
+        edit tests.Push(TestAt(Index(fields, p.Name)?, p.Op, Literal(p.Value)));
+    }
+    let input = Own(fields);
+    var output: List<Field> = [];
+    for i in indices {
+        edit output.Push(input[i]);
+    }
+    return Ok(Scan(move input, move output, move indices, move tests));
+}
+
+pub fn Compare(a: view I64, b: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if a < b then -1 else if a > b then 1 else 0;
+}
+
+pub fn CompareReal(a: view F64, b: view F64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return if a < b then -1 else if a > b then 1 else 0;
+}
+
+pub fn CompareBytes(a: view Slice<U8>, b: view Slice<U8>) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    for j in 0..<Len(a) {
+        if j >= Len(b) {
+            return 1;
+        }
+        if a[j] != b[j] {
+            return if a[j] < b[j] then -1 else 1;
+        }
+    }
+    return Compare(Len(a), Len(b));
+}
+
+pub fn Satisfies(test: view TestAt, valid: view Bool, integer: view I64, real: view F64, s: view String) -> Bool with no_io, no_block, no_suspend {
+    if test.Op == Op.IsNull {
+        return not valid;
+    }
+    if not valid or test.Op == Op.IsNotNull {
+        return valid;
+    }
+    let relation = match test.Value {
+        Value.Null => {
+            value: 0;
+        },
+        Value.Int(n) => {
+            value: Compare(integer, n);
+        },
+        Value.Real(n) => {
+            value: CompareReal(real, n);
+        },
+        Value.Flag(flag) => {
+            value: Compare(integer, if flag then 1 else 0);
+        },
+        Value.Text(t) => {
+            value: if s < t then -1 else if s == t then 0 else 1;
+        }
+    };
+    match test.Op {
+        Op.Eq => {
+            return relation == 0;
+        },
+        Op.Ne => {
+            return relation != 0;
+        },
+        Op.Lt => {
+            return relation < 0;
+        },
+        Op.Le => {
+            return relation <= 0;
+        },
+        Op.Gt => {
+            return relation > 0;
+        },
+        Op.Ge => {
+            return relation >= 0;
+        },
+        _ => {
+            return false;
+        }
+    }
+}

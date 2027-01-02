@@ -1,0 +1,381 @@
+{
+  "cases": [
+    {
+      "case": "control-no-injection",
+      "command": [
+        "$STRACE",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-P",
+        "$CASE_DIR/control-no-injection.output",
+        "-o",
+        "$CASE_DIR/control-no-injection.strace",
+        "$DATA_BENCH",
+        "C3",
+        "$CASE_DIR/fixture",
+        "$CASE_DIR/control-no-injection.output",
+        "1"
+      ],
+      "control_complete": true,
+      "files": {
+        "output": "control-no-injection.output",
+        "stderr": "control-no-injection.stderr",
+        "stdout": "control-no-injection.stdout",
+        "trace": "control-no-injection.strace"
+      },
+      "injected_events": [],
+      "injection_confirmed": null,
+      "injection_trace_verified": null,
+      "injections": [],
+      "output": {
+        "bytes": 65560,
+        "sha256": "e40c96362f7906deae88d6c27ae2df94fc17ea552645f10298a6969dbe3bbcb3"
+      },
+      "side": "pin-cc-gcc",
+      "status": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 63,
+        "sha256": "e16345dee5eba37b2b0f538ae846d56dd4dca84281f7369adda0a0287222bc51"
+      },
+      "target_syscalls": [
+        "98406 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/control-no-injection.output>, \"\"..., 65536) = 65536",
+        "98406 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/control-no-injection.output>) = 0",
+        "98406 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/control-no-injection.output>, \"\"..., 24) = 24",
+        "98406 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/control-no-injection.output>) = 0"
+      ],
+      "trace": {
+        "bytes": 1183,
+        "sha256": "852307594f515abdca6f1958dda55c1d21f9e2d140b5bbc6b7e1d6ca5ce61941"
+      }
+    },
+    {
+      "case": "finish-eio",
+      "command": [
+        "$STRACE",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=close:error=EIO:when=1",
+        "-P",
+        "$CASE_DIR/finish-eio.output",
+        "-o",
+        "$CASE_DIR/finish-eio.strace",
+        "$DATA_BENCH",
+        "C3",
+        "$CASE_DIR/fixture",
+        "$CASE_DIR/finish-eio.output",
+        "1"
+      ],
+      "control_complete": null,
+      "files": {
+        "output": "finish-eio.output",
+        "stderr": "finish-eio.stderr",
+        "stdout": "finish-eio.stdout",
+        "trace": "finish-eio.strace"
+      },
+      "injected_events": [
+        "98411 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/finish-eio.output>) = -1 EIO (Input/output error) (INJECTED)"
+      ],
+      "injection_confirmed": true,
+      "injection_trace_verified": true,
+      "injections": [
+        "close:error=EIO:when=1"
+      ],
+      "output": {
+        "bytes": 65536,
+        "sha256": "5a7163bddea78d93b1bd7c36634c45d7e621425234e87d2289c8ce5310ff0cfd"
+      },
+      "side": "pin-cc-gcc",
+      "status": 1,
+      "stderr": {
+        "bytes": 136,
+        "sha256": "69be2331006055053265f20198ae9ce59c958f9dd3d7cf80404fc6895bfb70ce"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "target_syscalls": [
+        "98411 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/finish-eio.output>, \"\"..., 65536) = 65536",
+        "98411 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/finish-eio.output>) = -1 EIO (Input/output error) (INJECTED)"
+      ],
+      "trace": {
+        "bytes": 591,
+        "sha256": "161b23c165dae3127c9b8b8cfbda72be8b440e9c70fc96e95d706f21c2d71ce5"
+      }
+    },
+    {
+      "case": "write1-enospc-close-eio",
+      "command": [
+        "$STRACE",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=write:error=ENOSPC:when=1",
+        "-e",
+        "inject=close:error=EIO:when=1",
+        "-P",
+        "$CASE_DIR/write1-enospc-close-eio.output",
+        "-o",
+        "$CASE_DIR/write1-enospc-close-eio.strace",
+        "$DATA_BENCH",
+        "C3",
+        "$CASE_DIR/fixture",
+        "$CASE_DIR/write1-enospc-close-eio.output",
+        "1"
+      ],
+      "control_complete": null,
+      "files": {
+        "output": "write1-enospc-close-eio.output",
+        "stderr": "write1-enospc-close-eio.stderr",
+        "stdout": "write1-enospc-close-eio.stdout",
+        "trace": "write1-enospc-close-eio.strace"
+      },
+      "injected_events": [
+        "98416 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/write1-enospc-close-eio.output>, \"\"..., 65536) = -1 ENOSPC (No space left on device) (INJECTED)",
+        "98416 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/write1-enospc-close-eio.output>) = -1 EIO (Input/output error) (INJECTED)"
+      ],
+      "injection_confirmed": true,
+      "injection_trace_verified": true,
+      "injections": [
+        "write:error=ENOSPC:when=1",
+        "close:error=EIO:when=1"
+      ],
+      "output": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "side": "pin-cc-gcc",
+      "status": 1,
+      "stderr": {
+        "bytes": 146,
+        "sha256": "33497b967cacb6125f881cd12d1ec9932e09d4e5c10e9e49e960088afd888497"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "target_syscalls": [
+        "98416 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/write1-enospc-close-eio.output>, \"\"..., 65536) = -1 ENOSPC (No space left on device) (INJECTED)",
+        "98416 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/write1-enospc-close-eio.output>) = -1 EIO (Input/output error) (INJECTED)"
+      ],
+      "trace": {
+        "bytes": 684,
+        "sha256": "d6d759e2a19a3f59b5aa0ff48c25fbeaefe744863804ddea6445b913129c8fa4"
+      }
+    },
+    {
+      "case": "write2-eio",
+      "command": [
+        "$STRACE",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=write:error=EIO:when=2",
+        "-P",
+        "$CASE_DIR/write2-eio.output",
+        "-o",
+        "$CASE_DIR/write2-eio.strace",
+        "$DATA_BENCH",
+        "C3",
+        "$CASE_DIR/fixture",
+        "$CASE_DIR/write2-eio.output",
+        "1"
+      ],
+      "control_complete": null,
+      "files": {
+        "output": "write2-eio.output",
+        "stderr": "write2-eio.stderr",
+        "stdout": "write2-eio.stdout",
+        "trace": "write2-eio.strace"
+      },
+      "injected_events": [
+        "98421 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio.output>, \"\"..., 24) = -1 EIO (Input/output error) (INJECTED)"
+      ],
+      "injection_confirmed": true,
+      "injection_trace_verified": true,
+      "injections": [
+        "write:error=EIO:when=2"
+      ],
+      "output": {
+        "bytes": 65536,
+        "sha256": "5a7163bddea78d93b1bd7c36634c45d7e621425234e87d2289c8ce5310ff0cfd"
+      },
+      "side": "pin-cc-gcc",
+      "status": 1,
+      "stderr": {
+        "bytes": 136,
+        "sha256": "ebd93d0e4eefcf426ad7d6e68590d9c369d022d5d20189ac0ac56b7136d8be19"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "target_syscalls": [
+        "98421 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio.output>, \"\"..., 65536) = 65536",
+        "98421 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio.output>) = 0",
+        "98421 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio.output>, \"\"..., 24) = -1 EIO (Input/output error) (INJECTED)",
+        "98421 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio.output>) = 0"
+      ],
+      "trace": {
+        "bytes": 1139,
+        "sha256": "28d83585273f5c95e3ee8fbb26760f0f699a305a88ed8d94d075e2bfac891c54"
+      }
+    },
+    {
+      "case": "write2-eio-close2-enospc",
+      "command": [
+        "$STRACE",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=write:error=EIO:when=2",
+        "-e",
+        "inject=close:error=ENOSPC:when=2",
+        "-P",
+        "$CASE_DIR/write2-eio-close2-enospc.output",
+        "-o",
+        "$CASE_DIR/write2-eio-close2-enospc.strace",
+        "$DATA_BENCH",
+        "C3",
+        "$CASE_DIR/fixture",
+        "$CASE_DIR/write2-eio-close2-enospc.output",
+        "1"
+      ],
+      "control_complete": null,
+      "files": {
+        "output": "write2-eio-close2-enospc.output",
+        "stderr": "write2-eio-close2-enospc.stderr",
+        "stdout": "write2-eio-close2-enospc.stdout",
+        "trace": "write2-eio-close2-enospc.strace"
+      },
+      "injected_events": [
+        "98426 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio-close2-enospc.output>, \"\"..., 24) = -1 EIO (Input/output error) (INJECTED)",
+        "98426 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio-close2-enospc.output>) = -1 ENOSPC (No space left on device) (INJECTED)"
+      ],
+      "injection_confirmed": true,
+      "injection_trace_verified": true,
+      "injections": [
+        "write:error=EIO:when=2",
+        "close:error=ENOSPC:when=2"
+      ],
+      "output": {
+        "bytes": 65536,
+        "sha256": "5a7163bddea78d93b1bd7c36634c45d7e621425234e87d2289c8ce5310ff0cfd"
+      },
+      "side": "pin-cc-gcc",
+      "status": 1,
+      "stderr": {
+        "bytes": 150,
+        "sha256": "2a7f9975b9c7055e2406d8cfa7e3bee87867549a7ebcf8b2abeb706877ac79b9"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "target_syscalls": [
+        "98426 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio-close2-enospc.output>, \"\"..., 65536) = 65536",
+        "98426 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio-close2-enospc.output>) = 0",
+        "98426 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio-close2-enospc.output>, \"\"..., 24) = -1 EIO (Input/output error) (INJECTED)",
+        "98426 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/write2-eio-close2-enospc.output>) = -1 ENOSPC (No space left on device) (INJECTED)"
+      ],
+      "trace": {
+        "bytes": 1296,
+        "sha256": "a686fb2d55f19a924e5c0f721d2016023252d6c2eb9d247e7f1d777e81c5e3ec"
+      }
+    },
+    {
+      "case": "close2-eio",
+      "command": [
+        "$STRACE",
+        "-f",
+        "-qq",
+        "-yy",
+        "-s",
+        "0",
+        "-e",
+        "trace=openat,read,write,close",
+        "-e",
+        "inject=close:error=EIO:when=2",
+        "-P",
+        "$CASE_DIR/close2-eio.output",
+        "-o",
+        "$CASE_DIR/close2-eio.strace",
+        "$DATA_BENCH",
+        "C3",
+        "$CASE_DIR/fixture",
+        "$CASE_DIR/close2-eio.output",
+        "1"
+      ],
+      "control_complete": null,
+      "files": {
+        "output": "close2-eio.output",
+        "stderr": "close2-eio.stderr",
+        "stdout": "close2-eio.stdout",
+        "trace": "close2-eio.strace"
+      },
+      "injected_events": [
+        "98431 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/close2-eio.output>) = -1 EIO (Input/output error) (INJECTED)"
+      ],
+      "injection_confirmed": true,
+      "injection_trace_verified": true,
+      "injections": [
+        "close:error=EIO:when=2"
+      ],
+      "output": {
+        "bytes": 65560,
+        "sha256": "e40c96362f7906deae88d6c27ae2df94fc17ea552645f10298a6969dbe3bbcb3"
+      },
+      "side": "pin-cc-gcc",
+      "status": 1,
+      "stderr": {
+        "bytes": 136,
+        "sha256": "33b5def5f6d2e9166372114a5a4b384ebc8380b1d49b1454b3f7250666a49283"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "target_syscalls": [
+        "98431 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/close2-eio.output>, \"\"..., 65536) = 65536",
+        "98431 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/close2-eio.output>) = 0",
+        "98431 write(3<$AGENT_TMP/io-pin-cc-gcc-c04/close2-eio.output>, \"\"..., 24) = 24",
+        "98431 close(3<$AGENT_TMP/io-pin-cc-gcc-c04/close2-eio.output>) = -1 EIO (Input/output error) (INJECTED)"
+      ],
+      "trace": {
+        "bytes": 1140,
+        "sha256": "3f7edafc586a8a9c94fee97cf9ac9eea3b7c6a9a17ac7cca429d436de590af1e"
+      }
+    }
+  ],
+  "schema": "nexo-data-io-fault-v2"
+}

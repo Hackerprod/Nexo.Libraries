@@ -1,0 +1,380 @@
+data.n
+  79: `DefaultOptions` no reserva memoria (comprobado)
+  84: `DefaultLimits` no reserva memoria (comprobado)
+  137: `TestDefaults` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  148: `Batch.Fields` puede reservar en 1 sitio; como mucho 1 reserva por llamada
+      149:16 puede copiar una lista
+  152: `Batch.Len` no reserva memoria (comprobado)
+  156: `Batch.Index` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  160: `Batch.Int` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  167: `Batch.Real` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  174: `Batch.Flag` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  182: `Batch.Text` puede reservar en 1 sitio
+      186:24 llama a `Slice<U8>.ToText`, que puede crear un texto
+  189: `Batch.TextBytes` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  197: `Batch.Select` puede reservar en 2 sitios
+      198:20 llama a `Build`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      199:25 llama a `Block.Select`, que llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+  215: `NewCsv` puede reservar en 2 sitios
+      218:16 llama a `Build`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      219:22 llama a `New`, que llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+  223: `Reader.Fields` puede reservar en 1 sitio; como mucho 1 reserva por llamada
+      224:16 llama a `Machine.Fields`, que puede copiar una lista, en engine/csv.n:509
+  227: `Reader.Take` puede reservar en 1 sitio
+      229:36 llama a `Machine.Take`, que llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  235: `Reader.Feed` puede reservar en 2 sitios
+      240:26 llama a `Machine.Feed`, que llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse
+      242:36 llama a `Reader.Take`, que llama a `Machine.Take`, que llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+  246: `Reader.Finish` puede reservar en 2 sitios
+      251:14 llama a `Machine.Finish`, que llama a `Machine.PartialBom`, que llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse
+      252:24 llama a `Reader.Take`, que llama a `Machine.Take`, que llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+  257: `EncodeCsv` puede reservar en 1 sitio
+      258:12 llama a `Encode`, que llama a `Emit`, que llama a `List<U8>.Push`, que puede ampliar una lista; puede repetirse
+  268: `NewGroups` puede reservar en 1 sitio
+      269:22 llama a `New`, que puede crear una lista, en engine/groups.n:86; puede repetirse
+  274: `Groups.Add` puede reservar en 1 sitio
+      279:14 llama a `Reducer.Add`, que llama a `Reducer.Position`, que llama a `Map<I64, I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`
+  285: `Groups.Finish` puede reservar en 1 sitio
+      290:30 llama a `Reducer.Finish`, que llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+  301: `NewSort` puede reservar en 1 sitio
+      302:22 llama a `New`, que llama a `List<Criterion>.Push`, que puede ampliar una lista; puede repetirse
+  307: `Sorter.Add` puede reservar en 1 sitio
+      313:14 llama a `Ranker.Add`, que llama a `Ranker.CopyIntegers`, que llama a `List<I64>.Append`, que puede ampliar una lista; puede repetirse
+  319: `Sorter.Seal` puede reservar en 1 sitio
+      324:14 llama a `Ranker.Seal`, que llama a `List<I64>.Reserve`, que puede ampliar una lista; puede repetirse
+  330: `Sorter.Next` puede reservar en 1 sitio
+      336:25 llama a `Ranker.Next`, que llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+
+engine.n
+  6: `engine.Problem` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  10: `engine.Quota` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  14: `engine.Overflow` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  18: `engine.Closed` no reserva memoria (comprobado)
+      cumple `no_alloc`
+
+engine/plan.n
+  30: `engine.plan.AddSize` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  38: `engine.plan.Dialect` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  55: `engine.plan.HasBom` no reserva memoria (comprobado)
+  59: `engine.plan.NeedsQuote` no reserva memoria (comprobado)
+  69: `engine.plan.Within` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  73: `engine.plan.Config` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  81: `engine.plan.Schema` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  97: `engine.plan.Index` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  106: `engine.plan.Duplicate` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  110: `engine.plan.Distinct` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  128: `engine.plan.Own` puede reservar en 3 sitios
+      130:10 llama a `List<Field>.Reserve`, que puede ampliar una lista
+      132:14 llama a `List<Field>.Push`, que puede ampliar una lista; puede repetirse
+      132:29 llama a `String.Compact`, que puede crear un texto; puede repetirse
+  137: `engine.plan.Mismatch` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  141: `engine.plan.LiteralSize` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  158: `engine.plan.SameKind` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  178: `engine.plan.Literal` puede reservar en 1 sitio
+      181:31 llama a `String.Compact`, que puede crear un texto
+      cumple `no_io`, `no_block`, `no_suspend`
+  189: `engine.plan.Build` puede reservar en 6 sitios
+      205:18 llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      209:18 llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      239:14 llama a `List<TestAt>.Push`, que puede ampliar una lista; puede repetirse
+      239:62 llama a `Literal`, que llama a `String.Compact`, que puede crear un texto; puede repetirse
+      241:17 llama a `Own`, que llama a `List<Field>.Reserve`, que puede ampliar una lista; puede repetirse
+      244:14 llama a `List<Field>.Push`, que puede ampliar una lista; puede repetirse
+  249: `engine.plan.Compare` no reserva memoria (comprobado)
+  253: `engine.plan.CompareReal` no reserva memoria (comprobado)
+  257: `engine.plan.CompareBytes` no reserva memoria (comprobado)
+  269: `engine.plan.Satisfies` no reserva memoria (comprobado)
+      cumple `no_alloc`
+
+engine/table.n
+  26: `engine.table.Empty` puede reservar en 4 sitios
+      28:10 llama a `List<Column>.Reserve`, que puede ampliar una lista
+      32:18 llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse
+      34:14 llama a `List<Column>.Push`, que puede ampliar una lista; puede repetirse
+      36:18 puede copiar una lista
+  40: `engine.table.Column.Valid` no reserva memoria (comprobado)
+  44: `engine.table.Column.View` no reserva memoria (comprobado)
+  48: `engine.table.Column.Size` no reserva memoria (comprobado)
+  55: `engine.table.Column.Mark` puede reservar en 1 sitio; como mucho 1 reserva por llamada
+      57:18 llama a `List<U8>.Push`, que puede ampliar una lista
+  64: `engine.table.Column.AddInt` puede reservar en 2 sitios; como mucho 2 reservas por llamada
+      65:14 llama a `Column.Mark`, que llama a `List<U8>.Push`, que puede ampliar una lista
+      66:14 llama a `List<I64>.Push`, que puede ampliar una lista
+  70: `engine.table.Column.EndText` puede reservar en 1 sitio; como mucho 1 reserva por llamada
+      73:22 llama a `List<U32>.Push`, que puede ampliar una lista
+  82: `engine.table.Column.CopyFrom` puede reservar en 6 sitios; como mucho 6 reservas por llamada
+      83:14 llama a `Column.Mark`, que llama a `List<U8>.Push`, que puede ampliar una lista
+      86:22 llama a `List<I64>.Push`, que puede ampliar una lista
+      89:22 llama a `List<Bool>.Push`, que puede ampliar una lista
+      92:22 llama a `List<F64>.Push`, que puede ampliar una lista
+      95:22 llama a `List<U8>.Append`, que puede ampliar una lista
+      96:22 llama a `Column.EndText`, que llama a `List<U32>.Push`, que puede ampliar una lista
+  102: `engine.table.Column.Matches` puede reservar en 1 sitio
+      109:59 llama a `Slice<U8>.ToText`, que puede crear un texto
+      cumple `no_io`, `no_block`, `no_suspend`
+  125: `engine.table.Block.Check` no reserva memoria (comprobado)
+      cumple `no_alloc`
+  135: `engine.table.Block.RowSize` no reserva memoria (comprobado)
+  143: `engine.table.Block.CopyFrom` puede reservar en 1 sitio
+      146:18 llama a `Column.CopyFrom`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+  152: `engine.table.Block.Select` puede reservar en 3 sitios
+      153:19 llama a `Empty`, que puede copiar una lista, en la línea 36; puede repetirse
+      157:24 llama a `Column.Matches`, que llama a `Slice<U8>.ToText`, que puede crear un texto; puede repetirse
+      165:26 llama a `Column.CopyFrom`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+
+engine/csv.n
+  39: `engine.csv.Span.Text` puede reservar en 2 sitios
+      40:17 llama a `String.SliceBytes`, que puede crear un texto
+      42:20 llama a `String.Replace`, que puede crear un texto; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  66: `engine.csv.Start` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  70: `engine.csv.PlainEnd` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  83: `engine.csv.Cursor.At` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  89: `engine.csv.Cursor.Here` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  93: `engine.csv.Cursor.CellError` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  98: `engine.csv.Cursor.RowError` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  102: `engine.csv.Cursor.CrError` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  106: `engine.csv.Cursor.EndField` puede reservar en 1 sitio; como mucho 1 reserva por llamada
+      109:14 llama a `List<Span>.Push`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  116: `engine.csv.Cursor.Advance` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  135: `engine.csv.Cursor.Plain` puede reservar en 1 sitio
+      185:18 llama a `List<Span>.Push`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  200: `engine.csv.Cursor.Scan` puede reservar en 3 sitios
+      203:25 llama a `Cursor.Plain`, que llama a `List<Span>.Push`, que puede ampliar una lista; puede repetirse
+      229:22 llama a `Cursor.EndField`, que llama a `List<Span>.Push`, que puede ampliar una lista; puede repetirse
+      243:22 llama a `Cursor.EndField`, que llama a `List<Span>.Push`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  299: `engine.csv.Conversion` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  303: `engine.csv.Equals` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  315: `engine.csv.Convert` puede reservar en 4 sitios
+      351:19 llama a `NumberAt`, que llama a `ValueOf`, que llama a `Nearest`, que puede crear un texto; puede repetirse
+      366:25 llama a `Span.Text`, que llama a `String.SliceBytes`, que puede crear un texto; puede repetirse
+      375:15 llama a `F64`, que llama a `ToF64`, que llama a `ValueOf`, que llama a `Nearest`, que puede crear un texto; puede repetirse
+      375:25 llama a `Span.Text`, que llama a `String.SliceBytes`, que puede crear un texto; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  387: `engine.csv.Matches` puede reservar en 1 sitio
+      392:24 llama a `Span.Text`, que llama a `String.SliceBytes`, que puede crear un texto; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  405: `engine.csv.Append` puede reservar en 8 sitios
+      406:10 llama a `Column.Mark`, que llama a `List<U8>.Push`, que puede ampliar una lista
+      409:18 llama a `List<I64>.Push`, que puede ampliar una lista
+      412:18 llama a `List<Bool>.Push`, que puede ampliar una lista
+      415:18 llama a `List<F64>.Push`, que puede ampliar una lista
+      420:26 llama a `List<U8>.AppendText`, que puede crear un texto
+      420:50 llama a `Span.Text`, que llama a `String.SliceBytes`, que puede crear un texto; puede repetirse
+      422:26 llama a `List<U8>.AppendText`, que puede crear un texto
+      425:18 llama a `Column.EndText`, que llama a `List<U32>.Push`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  431: `engine.csv.Decode` puede reservar en 6 sitios
+      432:24 llama a `Slice<U8>.ToText`, que puede crear un texto
+      439:20 llama a `Slice<U8>.ToText`, que puede crear un texto; puede repetirse
+      451:16 llama a `Span.Text`, que llama a `String.SliceBytes`, que puede crear un texto; puede repetirse
+      463:26 llama a `Convert`, que llama a `Span.Text`, que llama a `String.SliceBytes`, que puede crear un texto; puede repetirse
+      472:8 llama a `Matches`, que llama a `Span.Text`, que llama a `String.SliceBytes`, que puede crear un texto; puede repetirse
+      475:13 llama a `Append`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  495: `engine.csv.New` puede reservar en 2 sitios
+      496:17 llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+      500:34 llama a `String.Compact`, que puede crear un texto
+  508: `engine.csv.Machine.Fields` puede reservar en 1 sitio; como mucho 1 reserva por llamada
+      509:16 puede copiar una lista
+  513: `engine.csv.Machine.PartialBom` puede reservar en 2 sitios
+      518:23 llama a `Cursor.Scan`, que llama a `Cursor.Plain`, que llama a `List<Span>.Push`, que puede ampliar una lista; puede repetirse
+      519:18 llama a `List<U8>.Append`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  525: `engine.csv.Machine.Bom` puede reservar en 1 sitio
+      529:29 llama a `Machine.PartialBom`, que llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  547: `engine.csv.Machine.EndRecord` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  562: `engine.csv.Machine.Feed` puede reservar en 5 sitios
+      565:18 llama a `Machine.Bom`, que llama a `Machine.PartialBom`, que llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse
+      572:29 llama a `Cursor.Scan`, que llama a `Cursor.Plain`, que llama a `List<Span>.Push`, que puede ampliar una lista; puede repetirse
+      575:17 llama a `Decode`, que llama a `Slice<U8>.ToText`, que puede crear un texto; puede repetirse
+      578:26 llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse
+      583:17 llama a `Decode`, que llama a `Slice<U8>.ToText`, que puede crear un texto; puede repetirse
+  594: `engine.csv.Machine.Finish` puede reservar en 3 sitios
+      595:14 llama a `Machine.PartialBom`, que llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse
+      603:18 llama a `Cursor.EndField`, que llama a `List<Span>.Push`, que puede ampliar una lista
+      604:13 llama a `Decode`, que llama a `Slice<U8>.ToText`, que puede crear un texto; puede repetirse
+  614: `engine.csv.Machine.Take` puede reservar en 1 sitio
+      616:41 llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+
+engine/writer.n
+  13: `engine.writer.Format` puede reservar en 3 sitios
+      16:20 llama a `FromI64`, que puede pasar un valor a texto
+      19:20 llama a `General`, que puede unir textos en uno nuevo; puede repetirse
+      25:20 llama a `Slice<U8>.ToText`, que puede crear un texto
+      cumple `no_io`, `no_block`, `no_suspend`
+  30: `engine.writer.NeedQuotes` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  42: `engine.writer.Field` puede reservar en 5 sitios
+      64:14 llama a `List<U8>.Push`, que puede ampliar una lista
+      68:22 llama a `List<U8>.AppendText`, que puede crear un texto; puede repetirse
+      72:14 llama a `List<U8>.AppendText`, que puede crear un texto
+      73:14 llama a `List<U8>.Push`, que puede ampliar una lista
+      75:14 llama a `List<U8>.AppendText`, que puede crear un texto
+      cumple `no_io`, `no_block`, `no_suspend`
+  80: `engine.writer.Emit` puede reservar en 5 sitios
+      90:18 llama a `List<U8>.Push`, que puede ampliar una lista; puede repetirse
+      98:21 llama a `Field`, que llama a `List<U8>.Push`, que puede ampliar una lista; puede repetirse
+      102:63 llama a `Format`, que llama a `FromI64`, que puede pasar un valor a texto; puede repetirse
+      103:13 llama a `Field`, que llama a `List<U8>.Push`, que puede ampliar una lista; puede repetirse
+      109:10 llama a `List<U8>.Push`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  113: `engine.writer.Encode` puede reservar en 2 sitios
+      119:9 llama a `Emit`, que llama a `List<U8>.Push`, que puede ampliar una lista; puede repetirse
+      122:9 llama a `Emit`, que llama a `List<U8>.Push`, que puede ampliar una lista; puede repetirse
+
+engine/groups.n
+  29: `engine.groups.Initial` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  34: `engine.groups.Stats.Update` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  65: `engine.groups.New` puede reservar en 7 sitios
+      77:14 llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      81:17 llama a `Own`, que llama a `List<Field>.Reserve`, que puede ampliar una lista; puede repetirse
+      84:14 llama a `List<Field>.Push`, que puede ampliar una lista; puede repetirse
+      86:56 crea una lista
+      87:14 llama a `List<Field>.Push`, que puede ampliar una lista; puede repetirse
+      99:67 llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+      105:14 llama a `List<Stats>.Push`, que puede ampliar una lista
+  110: `engine.groups.ReadKey` puede reservar en 1 sitio
+      122:29 llama a `Slice<U8>.ToText`, que puede crear un texto
+      cumple `no_io`, `no_block`, `no_suspend`
+  131: `engine.groups.Reducer.Create` puede reservar en 2 sitios
+      146:18 llama a `Column.CopyFrom`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      148:14 llama a `List<Stats>.Push`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  152: `engine.groups.Reducer.Position` puede reservar en 8 sitios
+      160:38 llama a `Reducer.Create`, que llama a `List<Stats>.Push`, que puede ampliar una lista; puede repetirse
+      172:30 llama a `Reducer.Create`, que llama a `List<Stats>.Push`, que puede ampliar una lista; puede repetirse
+      176:22 llama a `Map<I64, I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      178:18 llama a `Map<I64, I64>.Set`, que llama a `Map<I64, I64>.Add`, que puede ampliar una lista; puede repetirse
+      183:18 llama a `List<Key>.Push`, que puede ampliar una lista; puede repetirse
+      183:30 llama a `ReadKey`, que llama a `Slice<U8>.ToText`, que puede crear un texto; puede repetirse
+      191:26 llama a `Reducer.Create`, que llama a `List<Stats>.Push`, que puede ampliar una lista; puede repetirse
+      192:14 llama a `Map<List<Key>, I64>.Set`, que llama a `Map<List<Key>, I64>.Add`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  196: `engine.groups.Reducer.Add` puede reservar en 1 sitio
+      202:33 llama a `Reducer.Position`, que llama a `Map<I64, I64>.Reserve`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`
+  208: `engine.groups.Reducer.Finish` puede reservar en 6 sitios
+      212:18 llama a `Column.AddInt`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      213:18 llama a `Column.AddInt`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      214:18 llama a `Column.AddInt`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      215:18 llama a `Column.AddInt`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      216:18 llama a `Column.AddInt`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      222:42 llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+
+engine/sort.n
+  28: `engine.sort.At` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  46: `engine.sort.Present` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  60: `engine.sort.Compare` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  85: `engine.sort.CopyCandidate` puede reservar en 3 sitios
+      88:10 llama a `List<Cell>.Reserve`, que puede ampliar una lista
+      93:18 llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse
+      95:14 llama a `List<Cell>.Push`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  101: `engine.sort.Candidate.At` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  106: `engine.sort.Candidate.Emit` puede reservar en 6 sitios
+      110:18 llama a `Column.Mark`, que llama a `List<U8>.Push`, que puede ampliar una lista; puede repetirse
+      113:26 llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      116:26 llama a `List<Bool>.Push`, que puede ampliar una lista; puede repetirse
+      119:26 llama a `List<F64>.Push`, que puede ampliar una lista; puede repetirse
+      122:26 llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse
+      123:26 llama a `Column.EndText`, que llama a `List<U32>.Push`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  132: `engine.sort.Preferred` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  142: `engine.sort.Beats` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  153: `engine.sort.Rise` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  165: `engine.sort.Sink` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  192: `engine.sort.New` puede reservar en 3 sitios
+      213:14 llama a `List<Criterion>.Push`, que puede ampliar una lista; puede repetirse
+      226:47 llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+      226:59 llama a `Own`, que llama a `List<Field>.Reserve`, que puede ampliar una lista; puede repetirse
+  229: `engine.sort.Cost` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  245: `engine.sort.Pair.Compare` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_suspend`
+  256: `engine.sort.Descending.Compare` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_suspend`
+  261: `engine.sort.IntegerPass` puede reservar en 6 sitios
+      276:14 llama a `List<Descending>.Reserve`, que puede ampliar una lista
+      278:18 llama a `List<Descending>.Push`, que puede ampliar una lista; puede repetirse
+      280:14 llama a `Slice<Descending>.Sort`, que puede ampliar una lista
+      287:10 llama a `List<Pair>.Reserve`, que puede ampliar una lista
+      289:14 llama a `List<Pair>.Push`, que puede ampliar una lista; puede repetirse
+      291:10 llama a `Slice<Pair>.Sort`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  297: `engine.sort.Before` no reserva memoria (comprobado)
+      cumple `no_alloc`, `no_io`, `no_block`, `no_suspend`
+  312: `engine.sort.Merge` puede reservar en 1 sitio; como mucho 1 reserva por llamada
+      314:17 puede copiar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  342: `engine.sort.Ranker.CopyIntegers` puede reservar en 2 sitios
+      353:18 llama a `List<I64>.Append`, que puede ampliar una lista; puede repetirse
+      354:18 llama a `List<U8>.Append`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  362: `engine.sort.Ranker.Append` puede reservar en 1 sitio
+      368:14 llama a `Block.CopyFrom`, que llama a `Column.CopyFrom`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      cumple `no_io`, `no_block`, `no_suspend`
+  372: `engine.sort.Ranker.Consider` puede reservar en 2 sitios
+      379:25 llama a `CopyCandidate`, que llama a `List<Cell>.Reserve`, que puede ampliar una lista; puede repetirse
+      384:18 llama a `List<Candidate>.Push`, que puede ampliar una lista
+      cumple `no_io`, `no_block`, `no_suspend`
+  391: `engine.sort.Ranker.Add` puede reservar en 3 sitios
+      396:55 llama a `Ranker.CopyIntegers`, que llama a `List<I64>.Append`, que puede ampliar una lista; puede repetirse
+      405:26 llama a `Ranker.Consider`, que llama a `List<Candidate>.Push`, que puede ampliar una lista; puede repetirse
+      408:26 llama a `Ranker.Append`, que llama a `Block.CopyFrom`, que llama a `Column.CopyFrom`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+  416: `engine.sort.Ranker.Seal` puede reservar en 4 sitios
+      418:14 llama a `List<I64>.Reserve`, que puede ampliar una lista
+      420:18 llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      436:17 llama a `IntegerPass`, que llama a `List<Descending>.Reserve`, que puede ampliar una lista; puede repetirse
+      439:13 llama a `Merge`, que puede copiar una lista, en la línea 314
+  443: `engine.sort.Ranker.Next` puede reservar en 3 sitios
+      447:19 llama a `Empty`, que puede copiar una lista, en engine/table.n:36; puede repetirse
+      453:17 llama a `Candidate.Emit`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse
+      456:22 llama a `Block.CopyFrom`, que llama a `Column.CopyFrom`, que llama a `List<I64>.Push`, que puede ampliar una lista; puede repetirse

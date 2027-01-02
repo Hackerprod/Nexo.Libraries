@@ -64,3 +64,7 @@ Para verificar el C3 de 6.400.000 filas guardado como gzip, el oráculo es el ar
       --gzip-sha256 a4b939ec3aadddcdcc386de91c0c36199dc756aa7c0255a833ffddf04317e930
 
 El runner guarda los C3 grandes bajo el directorio dado a `--large-output-dir`; por eso el gzip real de este ejemplo está en `$AGENT_TMP/csv-large/base-6400000-C3-1.output.gz`. El manifiesto usa `$AGENT_TMP/<nombre>` como etiqueta simbólica para esa ubicación. Los valores `--gzip-sha256` deben copiarse del índice C01 para cada archivo concreto. Para recuperar fuentes del M original, se fija 4badaa41 y se validan los SHA de otra.n y medir.py registrados en corte-funcional-01.md antes de adaptar. La validación independiente D sigue pendiente.
+
+## Cortes funcionales posteriores
+
+El corte [C02](corte-funcional-02.md) conserva el transporte M corregido, con PTY crudo para consultas FIFO y canales separados de tubería y archivo. [C03](evidence-functional-c03/README.md) conserva precisión, contratos y E/S, incluidos los corpus completos y sus negativos. [C04](corte-recursos-procesos-c04.md) añade recursos, errores concurrentes, perfiles de instrucciones y preflights del medidor/instrumento; enlaza el diagnóstico mínimo separado en [issue #102](https://github.com/Hackerprod/Nexo/issues/102). C04 no contiene una serie formal de tiempos. La guía del mínimo documenta resultados nativos y Callgrind; C/D sigue pendiente de autorización formal.

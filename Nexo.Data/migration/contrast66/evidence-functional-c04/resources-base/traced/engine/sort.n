@@ -1,0 +1,483 @@
+// Orden lexicográfico estable. En el montículo queda arriba el peor candidato.
+
+use package.engine;
+use package.engine.plan;
+use package.engine.table;
+use package.Field;
+use package.Kind;
+use package.SortKey;
+use package.Limits;
+use package.Code;
+use package.Error;
+
+struct Criterion {
+    index: I64;
+    kind: Kind;
+    descending: Bool;
+    nullsFirst: Bool;
+}
+
+// Una referencia dura solo una comparación. El texto nunca se guarda prestado.
+struct Ref {
+    valid: Bool;
+    integer: I64;
+    real: F64;
+    text: Slice<U8>;
+}
+
+fn At(c: view table.Column, row: view I64) -> Ref from(c) {
+    let valid = c.Valid(row);
+    match c.Kind {
+        Kind.Text => {
+            return Ref(valid, 0, 0.0, c.View(row));
+        },
+        Kind.Real => {
+            return Ref(valid, 0, c.Reals[row], c.Bytes[0..<0]);
+        },
+        Kind.Int => {
+            return Ref(valid, c.Ints[row], 0.0, c.Bytes[0..<0]);
+        },
+        Kind.Flag => {
+            return Ref(valid, if c.Flags[row] then 1 else 0, 0.0, c.Bytes[0..<0]);
+        }
+    }
+}
+
+fn Present(kind: view Kind, a: view Ref, b: view Ref) -> I64 {
+    match kind {
+        Kind.Real => {
+            return plan.CompareReal(a.real, b.real);
+        },
+        Kind.Text => {
+            return plan.CompareBytes(a.text, b.text);
+        },
+        _ => {
+            return plan.Compare(a.integer, b.integer);
+        }
+    }
+}
+
+fn Compare(key: view Criterion, a: view Ref, b: view Ref) -> I64 {
+    if a.valid != b.valid {
+        return if a.valid == key.nullsFirst then 1 else -1;
+    }
+    if not a.valid {
+        return 0;
+    }
+    return if key.descending then Present(key.kind, b, a) else Present(key.kind, a, b);
+}
+
+struct Cell {
+    valid: Bool;
+    integer: I64;
+    real: F64;
+    start: I64;
+    end: I64;
+}
+
+struct Candidate {
+    ordinal: I64;
+    cells: List<Cell>;
+    text: Bytes;
+    cost: I64;
+}
+
+fn CopyCandidate(batch: view table.Block, row: view I64, ordinal: view I64, cost: view I64) -> Candidate {
+    var cells: List<Cell> = [];
+    var text: Bytes = [];
+    edit cells.Reserve(batch.Columns.Len());
+    for col in batch.Columns {
+        let field = At(col, row);
+        let start = text.Len();
+        if Len(field.text) > 0 {
+            edit text.Append(field.text);
+        }
+        edit cells.Push(Cell(field.valid, field.integer, field.real, start, text.Len()));
+    }
+    return Candidate(ordinal, move cells, move text, cost);
+}
+
+extend Candidate {
+    fn At(self: view, index: view I64) -> Ref from(self) {
+        let c = self.cells[index];
+        return Ref(c.valid, c.integer, c.real, self.text[c.start..<c.end]);
+    }
+
+    fn Emit(self: view, out: edit table.Block) -> Result<(), Error> {
+        let row = out.Rows;
+        for j in 0..<self.cells.Len() {
+            let c = self.cells[j];
+            edit out.Columns[j].Mark(row, c.valid);
+            match out.Fields[j].Kind {
+                Kind.Int => {
+                    edit out.Columns[j].Ints.Push(c.integer);
+                },
+                Kind.Flag => {
+                    edit out.Columns[j].Flags.Push(c.integer == 1);
+                },
+                Kind.Real => {
+                    edit out.Columns[j].Reals.Push(c.real);
+                },
+                Kind.Text => {
+                    edit out.Columns[j].Bytes.Append(self.text[c.start..<c.end]);
+                    edit out.Columns[j].EndText()?;
+                }
+            }
+        }
+        out.Rows += 1;
+        return Ok(());
+    }
+}
+
+fn Preferred(keys: view List<Criterion>, a: view Candidate, b: view Candidate) -> Bool {
+    for key in keys {
+        let cmp = Compare(key, a.At(key.index), b.At(key.index));
+        if cmp != 0 {
+            return cmp < 0;
+        }
+    }
+    return a.ordinal < b.ordinal;
+}
+
+fn Beats(keys: view List<Criterion>, batch: view table.Block, row: view I64, root: view Candidate) -> Bool {
+    for key in keys {
+        let cmp = Compare(key, At(batch.Columns[key.index], row), root.At(key.index));
+        if cmp != 0 {
+            return cmp < 0;
+        }
+    }
+    // La fila nueva siempre llegó más tarde.
+    return false;
+}
+
+fn Rise(heap: edit List<Candidate>, keys: view List<Criterion>) {
+    var child = heap.Len() - 1;
+    while child > 0 {
+        let parent = (child - 1) / 2;
+        if not Preferred(keys, heap[parent], heap[child]) {
+            break;
+        }
+        Swap(edit heap, parent, child);
+        child = parent;
+    }
+}
+
+fn Sink(heap: edit List<Candidate>, keys: view List<Criterion>) {
+    var i = 0;
+    while 2 * i + 1 < heap.Len() {
+        var worse = 2 * i + 1;
+        if worse + 1 < heap.Len() and Preferred(keys, heap[worse], heap[worse + 1]) {
+            worse += 1;
+        }
+        if not Preferred(keys, heap[i], heap[worse]) {
+            break;
+        }
+        Swap(edit heap, i, worse);
+        i = worse;
+    }
+}
+
+pub struct Ranker {
+    keys: List<Criterion>;
+    limits: Limits;
+    take: Option<I64>;
+    values: table.Block;
+    heap: List<Candidate>;
+    logical: I64;
+    seen: I64;
+    positions: List<I64>;
+    next: I64;
+}
+
+pub fn New(fields: view List<Field>, order: view List<SortKey>, take: view Option<I64>, limits: view Limits) -> Result<Ranker, Error> with no_io, no_block, no_suspend {
+    var metadata = 0;
+    for key in order {
+        plan.AddSize(edit metadata, key.Name.ByteLen())?;
+    }
+    plan.Schema(fields, limits, edit metadata)?;
+    for key in order {
+        Drop(plan.Index(fields, key.Name)?);
+    }
+    plan.Distinct(fields, [])?;
+    if order.Len() < 1 or order.Len() > 8 {
+        return Err(engine.Problem(Code.BadOrder, "El orden exige entre una y ocho claves."));
+    }
+    var keys: List<Criterion> = [];
+    for key in order {
+        let i = plan.Index(fields, key.Name)?;
+        for other in keys {
+            if other.index == i {
+                return Err(engine.Problem(Code.BadOrder, "Criterio de orden repetido."));
+            }
+        }
+        edit keys.Push(Criterion(i, fields[i].Kind, key.Descending, key.NullsFirst));
+    }
+    match take {
+        Some(k) => {
+            if k < 0 {
+                return Err(engine.Problem(Code.BadOrder, "Cantidad negativa."));
+            }
+            if k > limits.MaxSortRows {
+                return Err(engine.Quota(Code.SortLimit, limits.MaxSortRows));
+            }
+        },
+        None => {}
+    }
+    return Ok(Ranker(move keys, limits, take, table.Empty(plan.Own(fields)), [], 0, 0, [], 0));
+}
+
+fn Cost(batch: view table.Block, row: view I64, available: view I64, limit: view I64) -> Result<I64, Error> {
+    let cost = batch.RowSize(row).TryAdd(48).OrErr(engine.Overflow())?;
+    if cost > available {
+        return Err(engine.Quota(Code.SortBytesLimit, limit));
+    }
+    return Ok(cost);
+}
+
+// Decorar índices permite que Sort compare enteros contiguos sin copiar columnas.
+// Se conserva el orden de las claves de menor prioridad al ordenar la siguiente.
+struct Pair {
+    value: I64;
+    row: I64;
+}
+
+impl Order for Pair {
+    fn Compare(self: view, other: view Pair) -> I64 with no_io, no_block {
+        return plan.Compare(self.value, other.value);
+    }
+}
+
+// El sentido pertenece a la pasada entera. Cada elemento necesita dos I64.
+struct Descending {
+    pair: Pair;
+}
+
+impl Order for Descending {
+    fn Compare(self: view, other: view Descending) -> I64 with no_io, no_block {
+        return plan.Compare(other.pair.value, self.pair.value);
+    }
+}
+
+fn IntegerPass(indices: edit List<I64>, values: view List<I64>, descending: view Bool) {
+    var sorted = true;
+    for i in 1..<indices.Len() {
+        let a = values[indices[i - 1]];
+        let b = values[indices[i]];
+        if (descending and a < b) or (not descending and a > b) {
+            sorted = false;
+            break;
+        }
+    }
+    if sorted {
+        return;
+    }
+    if descending {
+        var pairs: List<Descending> = [];
+        edit pairs.Reserve(indices.Len());
+        for index in indices {
+            edit pairs.Push(Descending(Pair(values[index], index)));
+        }
+        edit pairs.Sort();
+        for i in 0..<indices.Len() {
+            indices[i] = pairs[i].pair.row;
+        }
+        return;
+    }
+    var pairs: List<Pair> = [];
+    edit pairs.Reserve(indices.Len());
+    for index in indices {
+        edit pairs.Push(Pair(values[index], index));
+    }
+    edit pairs.Sort();
+    for i in 0..<indices.Len() {
+        indices[i] = pairs[i].row;
+    }
+}
+
+fn Before(keys: view List<Criterion>, values: view table.Block, heap: view List<Candidate>, a: view I64, b: view I64) -> Bool {
+    if not heap.IsEmpty() {
+        return Preferred(keys, heap[a], heap[b]);
+    }
+    for key in keys {
+        let cmp = Compare(key, At(values.Columns[key.index], a), At(values.Columns[key.index], b));
+        if cmp != 0 {
+            return cmp < 0;
+        }
+    }
+    return a < b;
+}
+
+// Para texto, reales y nulos la mezcla solo mueve ordinales. Nunca materializa
+// una clave de texto por comparación ni una copia temporal de cada candidato.
+fn Merge(indices: edit List<I64>, keys: view List<Criterion>, values: view table.Block, heap: view List<Candidate>) {
+    let count = indices.Len();
+    var other = indices;
+    var width = 1;
+    while width < count {
+        var start = 0;
+        while start < count {
+            let middle = if start + width < count then start + width else count;
+            let end = if middle + width < count then middle + width else count;
+            var left = start;
+            var right = middle;
+            for j in start..<end {
+                if left < middle and (right >= end or Before(keys, values, heap, indices[left], indices[right])) {
+                    other[j] = indices[left];
+                    left += 1;
+                } else {
+                    other[j] = indices[right];
+                    right += 1;
+                }
+            }
+            start = end;
+        }
+        other = Replace(edit indices, move other);
+        width *= 2;
+    }
+}
+
+extend Ranker {
+    // Un bloque numérico alineado puede copiar todos sus vectores por tramos.
+    // Si una cuota se acerca, Append decide el primer error fila por fila.
+    fn CopyIntegers(self: edit, batch: view table.Block) -> Bool {
+        let bytes = 48 + 9 * batch.Columns.Len();
+        if self.values.Rows % 8 != 0 or batch.Rows > self.limits.MaxSortRows - self.values.Rows or batch.Rows > (self.limits.MaxSortBytes - self.logical) / bytes {
+            return false;
+        }
+        for c in batch.Columns {
+            if c.Kind != Kind.Int {
+                return false;
+            }
+        }
+        for i in 0..<batch.Columns.Len() {
+            edit self.values.Columns[i].Ints.Append(batch.Columns[i].Ints);
+            edit self.values.Columns[i].Bits.Append(batch.Columns[i].Bits);
+        }
+        self.values.Rows += batch.Rows;
+        self.seen += batch.Rows;
+        self.logical += bytes * batch.Rows;
+        return true;
+    }
+
+    fn Append(self: edit, batch: view table.Block, row: view I64) -> Result<(), Error> {
+        if self.values.Rows >= self.limits.MaxSortRows {
+            return Err(engine.Quota(Code.SortLimit, self.limits.MaxSortRows));
+        }
+        let cost = Cost(batch, row, self.limits.MaxSortBytes - self.logical, self.limits.MaxSortBytes)?;
+        self.logical += cost;
+        edit self.values.CopyFrom(batch, row)?;
+        return Ok(());
+    }
+
+    fn Consider(self: edit, batch: view table.Block, row: view I64, k: view I64) -> Result<(), Error> {
+        let full = self.heap.Len() == k;
+        if full and not Beats(self.keys, batch, row, self.heap[0]) {
+            return Ok(());
+        }
+        let kept = if full then self.logical - self.heap[0].cost else self.logical;
+        let cost = Cost(batch, row, self.limits.MaxSortBytes - kept, self.limits.MaxSortBytes)?;
+        let candidate = CopyCandidate(batch, row, self.seen, cost);
+        if full {
+            self.heap[0] = move candidate;
+            Sink(edit self.heap, self.keys);
+        } else {
+            edit self.heap.Push(move candidate);
+            Rise(edit self.heap, self.keys);
+        }
+        self.logical = kept + cost;
+        return Ok(());
+    }
+
+    pub fn Add(self: edit, batch: view table.Block) -> Result<(), Error> with no_block, no_suspend, no_io {
+        if batch.Fields != self.values.Fields {
+            return Err(engine.Problem(Code.SchemaMismatch, "Esquema de clasificación distinto."));
+        }
+        let take = self.take;
+        if take == Some(0) or (take.IsNone() and edit self.CopyIntegers(batch)) {
+            return Ok(());
+        }
+        for row in 0..<batch.Rows {
+            if self.seen == 9223372036854775807 {
+                return Err(engine.Overflow());
+            }
+            match take {
+                Some(k) => {
+                    edit self.Consider(batch, row, k)?;
+                },
+                None => {
+                    edit self.Append(batch, row)?;
+                }
+            }
+            self.seen += 1;
+        }
+        return Ok(());
+    }
+
+    pub fn Seal(self: edit) with no_block, no_suspend, no_io {
+        let count = if self.take.IsSome() then self.heap.Len() else self.values.Rows;
+        edit self.positions.Reserve(count);
+        for i in 0..<count {
+            edit self.positions.Push(i);
+        }
+        if count < 2 {
+            return;
+        }
+        var integers = self.take.IsNone();
+        for key in self.keys {
+            if key.kind != Kind.Int or self.values.Fields[key.index].Nullable {
+                integers = false;
+            }
+        }
+        if integers {
+            var j = self.keys.Len();
+            while j > 0 {
+                j -= 1;
+                let key = self.keys[j];
+                IntegerPass(edit self.positions, self.values.Columns[key.index].Ints, key.descending);
+            }
+        } else {
+            Merge(edit self.positions, self.keys, self.values, self.heap);
+        }
+    }
+
+    pub fn Next(self: edit) -> Result<Option<table.Block>, Error> with no_block, no_suspend, no_io {
+        if self.next == self.positions.Len() {
+            return Ok(None);
+        }
+        var out = table.Empty(self.values.Fields);
+        var size = 0;
+        while self.next < self.positions.Len() and out.Rows < self.limits.BatchRows and size < self.limits.BatchBytes {
+            let row = self.positions[self.next];
+            if self.take.IsSome() {
+                size += self.heap[row].cost - 48;
+                self.heap[row].Emit(edit out)?;
+            } else {
+                size += self.values.RowSize(row);
+                edit out.CopyFrom(self.values, row)?;
+            }
+            self.next += 1;
+        }
+        return Ok(Some(move out));
+    }
+}
+
+extend Ranker {
+    pub fn CapacityBytes(self: view) -> I64 with no_io,no_block,no_suspend {
+        var result = 8 * self.positions.Capacity();
+        for col in self.values.Columns {
+            result += 8*(col.Ints.Capacity()+col.Reals.Capacity()) + col.Flags.Capacity();
+            result += col.Bytes.Capacity() + col.Bits.Capacity() + 4*col.Offsets.Capacity();
+        }
+        return result;
+    }
+
+    pub fn HeapSize(self: view) -> Array<I64,length:3> with no_io,no_block,no_suspend {
+        var capacity = 0;
+        var live = 0;
+        for item in self.heap {
+            capacity += item.text.Capacity();
+            live += item.text.Len();
+        }
+        return [self.heap.Len(),live,capacity];
+    }
+}

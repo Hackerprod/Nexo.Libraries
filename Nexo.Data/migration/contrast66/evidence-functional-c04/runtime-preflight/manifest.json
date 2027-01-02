@@ -1,0 +1,141 @@
+{
+  "formal_timing": false,
+  "inputs": {
+    "M": {
+      "bytes": 414815,
+      "sha256": "5722895c0ae16cef7d6d29323bddc1ae5657e85ef90b4381c4ff98db5de67e07"
+    },
+    "queries": {
+      "bytes": 94441,
+      "sha256": "056291285a521e126e61e57357363158d909860c266a22ed1645bad759c1e306"
+    },
+    "query_count": 1200,
+    "ready_line": "{\"ready\":true,\"records\":6400,\"json\":3200,\"csv\":3200}"
+  },
+  "launcher": {
+    "bytes": 3913,
+    "sha256": "03faaa03fb45a80a365d1cd1f175dfbceae0f53ef12e4b878746985f5c5d2dc8"
+  },
+  "meter": {
+    "bytes": 3123,
+    "sha256": "354253c57c7c02b2af91e21bd31b72f62916d765e61223e68795136d89aad407"
+  },
+  "records": [
+    {
+      "case": "meter-true",
+      "command": [
+        "$PYTHON",
+        "-I",
+        "-S",
+        "$MEDIR",
+        "/bin/true",
+        "$DATA/shards",
+        "$DATA/queries.jsonl",
+        "1",
+        "batch"
+      ],
+      "result": {
+        "GiB": 0.012,
+        "consultas": 0.0,
+        "cpu": 0.0,
+        "estado": 0,
+        "exe": "true",
+        "filas": 0,
+        "hilos": 1,
+        "kind": "batch",
+        "listo": 0.002,
+        "salida": "e3b0c44298fc1c14",
+        "total": 0.002
+      },
+      "status": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 176,
+        "sha256": "b42192b04efde6c5826f932f82797cbc9c551ac23c793d97b26d491dba6fd631"
+      }
+    },
+    {
+      "capture": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "case": "launcher-file",
+      "command": [
+        "$PYTHON",
+        "-I",
+        "-S",
+        "$LAUNCHER",
+        "$CAPTURE",
+        "file",
+        "300",
+        "",
+        "/bin/true"
+      ],
+      "result": {
+        "answers_ns": null,
+        "cpu_s": 0.001003,
+        "elapsed_ns": 1404764,
+        "eof_ns": null,
+        "lines": 0,
+        "ready_ns": null,
+        "rss_kib": 9088,
+        "status": 0
+      },
+      "status": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 139,
+        "sha256": "49e6167d29fade5e4ea7f512dbe2c8549353dd0c5bb38c0ce6ac49d817248057"
+      }
+    },
+    {
+      "capture": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "case": "launcher-tty",
+      "command": [
+        "$PYTHON",
+        "-I",
+        "-S",
+        "$LAUNCHER",
+        "$CAPTURE",
+        "tty",
+        "300",
+        "",
+        "/bin/true"
+      ],
+      "result": {
+        "answers_ns": null,
+        "cpu_s": 0.001428,
+        "elapsed_ns": 2021754,
+        "eof_ns": 1730229,
+        "lines": 0,
+        "ready_ns": null,
+        "rss_kib": 9088,
+        "status": 0
+      },
+      "status": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 142,
+        "sha256": "f759c07f5820508bfc7da93bae17f347485968d0a17457ad5d64c1f56f44b039"
+      }
+    }
+  ],
+  "schema": "nexo-data-runtime-preflight-v1",
+  "timeout_seconds": 300,
+  "true": {
+    "bytes": 43432,
+    "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+  }
+}
