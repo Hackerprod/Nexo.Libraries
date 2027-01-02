@@ -1,0 +1,131 @@
+use std.core;
+use std.test;
+use codecs;
+use codecs.bmp;
+use codecs.qoi;
+use codecs.Error;
+use codecs.Field;
+use codecs.Kind;
+use image;
+
+fn EncodeChecked(pixels: view image.View<image.Rgb8>, spec: view codecs.Spec, dst: edit Slice<U8>) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    return codecs.EncodeInto(pixels, spec, edit dst);
+}
+
+fn DecodeChecked(wire: view Slice<U8>, layout: view image.Layout<image.Rgba8>, dst: edit Slice<U8>) -> Result<codecs.Info, Error> with no_alloc, no_io, no_block, no_suspend {
+    return codecs.DecodeInto(wire, layout, edit dst);
+}
+
+fn Backing(length: view I64) -> Bytes {
+    var bytes = core.FillList(U8(91), length + 32);
+    for i in 0..<16 {
+        bytes[i] = U8(161 + i);
+        bytes[length + 16 + i] = U8(240 - i);
+    }
+    return bytes;
+}
+
+fn PutSource(data: view Slice<U8>) -> Bytes {
+    var backing = Backing(data.Len());
+    for i in 0..<data.Len() {
+        backing[16 + i] = data[i];
+    }
+    return backing;
+}
+
+fn Guarded(encoded: view Bytes, expected: view Slice<U8>) {
+    let want = PutSource(expected);
+    AssertEq(encoded, want);
+}
+
+fn MatchesError<T>(actual: move Result<T, Error>, expected: view Error) {
+    match move actual {
+        Ok(_) => { Fail("se aceptó un caso que debía fallar"); },
+        Err(observed) => { AssertEq(observed, expected); }
+    }
+}
+
+fn Decoded(wire: view Slice<U8>, expected: view Slice<U8>) {
+    let input = PutSource(wire);
+    let inputBefore = PutSource(wire);
+    var output = Backing(4);
+    let layout = test.Value(image.Tight<image.Rgba8>(1, 1));
+    test.Value(DecodeChecked(input[16..<16 + wire.Len()], layout, edit output[16..<20]));
+    Guarded(output, expected);
+    AssertEq(input, inputBefore);
+}
+
+fn Rejected(wire: view Slice<U8>, length: view I64, error: view Error) {
+    let prefix = wire[0..<length];
+    let input = PutSource(prefix);
+    let inputBefore = PutSource(prefix);
+    var output = Backing(4);
+    let outputBefore = Backing(4);
+    let layout = test.Value(image.Tight<image.Rgba8>(1, 1));
+    MatchesError(DecodeChecked(input[16..<16 + length], layout, edit output[16..<20]), error);
+    AssertEq(output, outputBefore);
+    AssertEq(input, inputBefore);
+}
+
+fn Encoded(rgb: view Bytes, spec: view codecs.Spec, wire: view Bytes, expected: view Bytes, short: view Option<Error>) {
+    let layout = test.Value(image.Tight<image.Rgb8>(1, 1));
+    let pixels = test.Value(layout.Bind(rgb));
+    let length = wire.Len();
+    var output = Backing(length);
+    AssertEq(test.Value(EncodeChecked(pixels, spec, edit output[16..<16 + length])), length);
+    Guarded(output, wire);
+    match short {
+        None => {},
+        Some(error) => {
+            var dst = Backing(length - 1);
+            let before = Backing(length - 1);
+            MatchesError(EncodeChecked(pixels, spec, edit dst[16..<15 + length]), error);
+            AssertEq(dst, before);
+        }
+    }
+    Decoded(output[16..<16 + length], expected);
+}
+
+fn TestDeltaQ1() {
+    let wire: Bytes = @Q1_wire@;
+    let pixel: Bytes = @Q1_pixel@;
+    let input: Bytes = [18, 52, 86];
+    Encoded(input, qoi.Srgb(), wire, pixel, Some(@Q1_error@));
+}
+
+fn TestDeltaQ2() {
+    let wire: Bytes = @Q2_wire@;
+    let pixel: Bytes = @Q2_pixel@;
+    Decoded(wire, pixel);
+@Q2_rejects@
+}
+
+fn TestDeltaB1() {
+    let wire: Bytes = @B1_wire@;
+    let pixel: Bytes = @B1_pixel@;
+    let input: Bytes = [18, 52, 86];
+    Encoded(input, bmp.Bgr24(codecs.Order.TopDown), wire, pixel, None);
+}
+
+fn TestDeltaB2() {
+    let wire: Bytes = @B2_wire@;
+    let pixel: Bytes = @B2_pixel@;
+    let input: Bytes = [255, 0, 0];
+    Encoded(input, bmp.Rgb565(bmp.Precision.Round, codecs.Order.TopDown), wire, pixel, Some(@B2_error@));
+}
+
+fn TestDeltaB3() {
+    let wire: Bytes = @B3_wire@;
+    let pixel: Bytes = @B3_pixel@;
+    Decoded(wire, pixel);
+@B3_rejects@
+}
+
+fn Main() {
+    TestDeltaQ1();
+    TestDeltaQ2();
+    TestDeltaB1();
+    TestDeltaB2();
+    TestDeltaB3();
+    Print("Q1 Q2 B1 B2 B3");
+}

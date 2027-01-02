@@ -1,0 +1,1512 @@
+{
+  "contracts": {
+    "base": {
+      "owned": {
+        "Decode": {
+          "name": "Decode",
+          "file": "codecs.n",
+          "line": 475,
+          "column": 8,
+          "start": 15512,
+          "end": 15518,
+          "allocates": "maybe",
+          "certainty": "estimated",
+          "max_allocations": null,
+          "allocations": [
+            {
+              "file": "codecs.n",
+              "line": 476,
+              "column": 12,
+              "start": 15703,
+              "end": 15743,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": true,
+              "calls": [
+                "DecodeAs<Rgba8>",
+                "Owned",
+                "List<U8>.TryReserve"
+              ],
+              "origin": null,
+              "message": "llama a `DecodeAs<Rgba8>`, que llama a `Owned`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse"
+            }
+          ],
+          "keeps": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "promises": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "uses": []
+        },
+        "DecodeAs": {
+          "name": "DecodeAs",
+          "file": "codecs.n",
+          "line": 454,
+          "column": 8,
+          "start": 14496,
+          "end": 14504,
+          "allocates": "maybe",
+          "certainty": "estimated",
+          "max_allocations": null,
+          "allocations": [
+            {
+              "file": "codecs.n",
+              "line": 463,
+              "column": 16,
+              "start": 15091,
+              "end": 15178,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": false,
+              "calls": [
+                "Owned",
+                "List<U8>.TryReserve"
+              ],
+              "origin": null,
+              "message": "llama a `Owned`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista"
+            }
+          ],
+          "keeps": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "promises": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "uses": [
+            {
+              "types": "Rgba8",
+              "allocates": "maybe"
+            }
+          ]
+        },
+        "Encode": {
+          "name": "Encode",
+          "file": "codecs.n",
+          "line": 593,
+          "column": 8,
+          "start": 21201,
+          "end": 21207,
+          "allocates": "maybe",
+          "certainty": "estimated",
+          "max_allocations": null,
+          "allocations": [
+            {
+              "file": "codecs.n",
+              "line": 601,
+              "column": 16,
+              "start": 21671,
+              "end": 21749,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": false,
+              "calls": [
+                "Owned",
+                "List<U8>.TryReserve"
+              ],
+              "origin": null,
+              "message": "llama a `Owned`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista"
+            }
+          ],
+          "keeps": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "promises": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "uses": []
+        },
+        "Owned": {
+          "name": "Owned",
+          "file": "codecs.n",
+          "line": 444,
+          "column": 4,
+          "start": 14165,
+          "end": 14170,
+          "allocates": "maybe",
+          "certainty": "estimated",
+          "max_allocations": null,
+          "allocations": [
+            {
+              "file": "codecs.n",
+              "line": 446,
+              "column": 11,
+              "start": 14298,
+              "end": 14316,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": false,
+              "calls": [
+                "List<U8>.TryReserve"
+              ],
+              "origin": null,
+              "message": "llama a `List<U8>.TryReserve`, que puede ampliar una lista"
+            },
+            {
+              "file": "codecs.n",
+              "line": 448,
+              "column": 14,
+              "start": 14367,
+              "end": 14379,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": true,
+              "calls": [
+                "List<U8>.Push"
+              ],
+              "origin": null,
+              "message": "llama a `List<U8>.Push`, que puede ampliar una lista; puede repetirse"
+            }
+          ],
+          "keeps": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "promises": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "uses": []
+        }
+      },
+      "costs": {
+        "count": 144,
+        "selection": {
+          "DecodeInto": {
+            "name": "DecodeInto",
+            "file": "codecs.n",
+            "line": 480,
+            "column": 8,
+            "start": 15835,
+            "end": 15845,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "EncodeInto": {
+            "name": "EncodeInto",
+            "file": "codecs.n",
+            "line": 607,
+            "column": 8,
+            "start": 21925,
+            "end": 21935,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          }
+        }
+      },
+      "compression costs": {
+        "count": 102,
+        "selection": {
+          "binary.ReadLittleU16": {
+            "name": "binary.ReadLittleU16",
+            "file": "binary.n",
+            "line": 13,
+            "column": 8,
+            "start": 338,
+            "end": 351,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.ReadLittleU32": {
+            "name": "binary.ReadLittleU32",
+            "file": "binary.n",
+            "line": 23,
+            "column": 8,
+            "start": 777,
+            "end": 790,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.ReadBigU32": {
+            "name": "binary.ReadBigU32",
+            "file": "binary.n",
+            "line": 28,
+            "column": 8,
+            "start": 1074,
+            "end": 1084,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.WriteLittleU16": {
+            "name": "binary.WriteLittleU16",
+            "file": "binary.n",
+            "line": 33,
+            "column": 8,
+            "start": 1368,
+            "end": 1382,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.WriteLittleU32": {
+            "name": "binary.WriteLittleU32",
+            "file": "binary.n",
+            "line": 47,
+            "column": 8,
+            "start": 1901,
+            "end": 1915,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.WriteBigU32": {
+            "name": "binary.WriteBigU32",
+            "file": "binary.n",
+            "line": 56,
+            "column": 8,
+            "start": 2275,
+            "end": 2286,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          }
+        }
+      },
+      "D matrix check delta.n --costs --json": {
+        "count": 15,
+        "selection": {
+          "DecodeChecked": {
+            "name": "DecodeChecked",
+            "file": "delta.n",
+            "line": 15,
+            "column": 4,
+            "start": 363,
+            "end": 376,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "EncodeChecked": {
+            "name": "EncodeChecked",
+            "file": "delta.n",
+            "line": 11,
+            "column": 4,
+            "start": 140,
+            "end": 153,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          }
+        }
+      }
+    },
+    "pair": {
+      "owned": {
+        "Decode": {
+          "name": "Decode",
+          "file": "codecs.n",
+          "line": 475,
+          "column": 8,
+          "start": 15512,
+          "end": 15518,
+          "allocates": "maybe",
+          "certainty": "estimated",
+          "max_allocations": null,
+          "allocations": [
+            {
+              "file": "codecs.n",
+              "line": 476,
+              "column": 12,
+              "start": 15703,
+              "end": 15743,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": true,
+              "calls": [
+                "DecodeAs<Rgba8>",
+                "Owned",
+                "List<U8>.TryReserve"
+              ],
+              "origin": null,
+              "message": "llama a `DecodeAs<Rgba8>`, que llama a `Owned`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista; puede repetirse"
+            }
+          ],
+          "keeps": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "promises": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "uses": []
+        },
+        "DecodeAs": {
+          "name": "DecodeAs",
+          "file": "codecs.n",
+          "line": 454,
+          "column": 8,
+          "start": 14496,
+          "end": 14504,
+          "allocates": "maybe",
+          "certainty": "estimated",
+          "max_allocations": null,
+          "allocations": [
+            {
+              "file": "codecs.n",
+              "line": 463,
+              "column": 16,
+              "start": 15091,
+              "end": 15178,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": false,
+              "calls": [
+                "Owned",
+                "List<U8>.TryReserve"
+              ],
+              "origin": null,
+              "message": "llama a `Owned`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista"
+            }
+          ],
+          "keeps": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "promises": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "uses": [
+            {
+              "types": "Rgba8",
+              "allocates": "maybe"
+            }
+          ]
+        },
+        "Encode": {
+          "name": "Encode",
+          "file": "codecs.n",
+          "line": 593,
+          "column": 8,
+          "start": 21201,
+          "end": 21207,
+          "allocates": "maybe",
+          "certainty": "estimated",
+          "max_allocations": null,
+          "allocations": [
+            {
+              "file": "codecs.n",
+              "line": 601,
+              "column": 16,
+              "start": 21671,
+              "end": 21749,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": false,
+              "calls": [
+                "Owned",
+                "List<U8>.TryReserve"
+              ],
+              "origin": null,
+              "message": "llama a `Owned`, que llama a `List<U8>.TryReserve`, que puede ampliar una lista"
+            }
+          ],
+          "keeps": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "promises": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "uses": []
+        },
+        "Owned": {
+          "name": "Owned",
+          "file": "codecs.n",
+          "line": 444,
+          "column": 4,
+          "start": 14165,
+          "end": 14170,
+          "allocates": "maybe",
+          "certainty": "estimated",
+          "max_allocations": null,
+          "allocations": [
+            {
+              "file": "codecs.n",
+              "line": 446,
+              "column": 11,
+              "start": 14298,
+              "end": 14316,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": false,
+              "calls": [
+                "List<U8>.TryReserve"
+              ],
+              "origin": null,
+              "message": "llama a `List<U8>.TryReserve`, que puede ampliar una lista"
+            },
+            {
+              "file": "codecs.n",
+              "line": 448,
+              "column": 14,
+              "start": 14367,
+              "end": 14379,
+              "kind": "grow_list",
+              "certainty": "estimated",
+              "repeats": true,
+              "calls": [
+                "List<U8>.Push"
+              ],
+              "origin": null,
+              "message": "llama a `List<U8>.Push`, que puede ampliar una lista; puede repetirse"
+            }
+          ],
+          "keeps": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "promises": [
+            "no_io",
+            "no_block",
+            "no_suspend"
+          ],
+          "uses": []
+        }
+      },
+      "costs": {
+        "count": 144,
+        "selection": {
+          "DecodeInto": {
+            "name": "DecodeInto",
+            "file": "codecs.n",
+            "line": 480,
+            "column": 8,
+            "start": 15835,
+            "end": 15845,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "EncodeInto": {
+            "name": "EncodeInto",
+            "file": "codecs.n",
+            "line": 607,
+            "column": 8,
+            "start": 21925,
+            "end": 21935,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          }
+        }
+      },
+      "compression costs": {
+        "count": 119,
+        "selection": {
+          "binary.ReadLittleU16": {
+            "name": "binary.ReadLittleU16",
+            "file": "binary.n",
+            "line": 13,
+            "column": 8,
+            "start": 338,
+            "end": 351,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.ReadLittleU32": {
+            "name": "binary.ReadLittleU32",
+            "file": "binary.n",
+            "line": 23,
+            "column": 8,
+            "start": 777,
+            "end": 790,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.ReadBigU32": {
+            "name": "binary.ReadBigU32",
+            "file": "binary.n",
+            "line": 28,
+            "column": 8,
+            "start": 1074,
+            "end": 1084,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.WriteLittleU16": {
+            "name": "binary.WriteLittleU16",
+            "file": "binary.n",
+            "line": 33,
+            "column": 8,
+            "start": 1368,
+            "end": 1382,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.WriteLittleU32": {
+            "name": "binary.WriteLittleU32",
+            "file": "binary.n",
+            "line": 47,
+            "column": 8,
+            "start": 1901,
+            "end": 1915,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "binary.WriteBigU32": {
+            "name": "binary.WriteBigU32",
+            "file": "binary.n",
+            "line": 56,
+            "column": 8,
+            "start": 2275,
+            "end": 2286,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          }
+        }
+      },
+      "D matrix check delta.n --costs --json": {
+        "count": 15,
+        "selection": {
+          "DecodeChecked": {
+            "name": "DecodeChecked",
+            "file": "delta.n",
+            "line": 15,
+            "column": 4,
+            "start": 363,
+            "end": 376,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          },
+          "EncodeChecked": {
+            "name": "EncodeChecked",
+            "file": "delta.n",
+            "line": 11,
+            "column": 4,
+            "start": 140,
+            "end": 153,
+            "allocates": "never",
+            "certainty": "verified",
+            "max_allocations": 0,
+            "allocations": [],
+            "keeps": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "promises": [
+              "no_alloc",
+              "no_io",
+              "no_block",
+              "no_suspend"
+            ],
+            "uses": []
+          }
+        }
+      }
+    }
+  },
+  "elf": [
+    {
+      "label": "C reconstructed ELF",
+      "profiles": [
+        {
+          "path": "base/base.bin",
+          "sha256": "1caa8cb10a143119fda1b6fc23e7c931518149cac47522194015d048f8826ac4",
+          "entry": 13440,
+          "size": 128560,
+          "loads": [
+            {
+              "type": 1,
+              "flags": 4,
+              "offset": 0,
+              "vaddr": 0,
+              "paddr": 0,
+              "file_size": 4064,
+              "mem_size": 4064,
+              "alignment": 4096,
+              "sha256": "22c9fe0e6456d4a8510a4417430a4e7db3e78c7cfb645f802c9942f6b105fc87"
+            },
+            {
+              "type": 1,
+              "flags": 5,
+              "offset": 4096,
+              "vaddr": 4096,
+              "paddr": 4096,
+              "file_size": 102017,
+              "mem_size": 102017,
+              "alignment": 4096,
+              "sha256": "a4bfbc21f43fed41a64f38394e79c5818376a2e5183ecad8190fbfd2ea7193b2"
+            },
+            {
+              "type": 1,
+              "flags": 4,
+              "offset": 106496,
+              "vaddr": 106496,
+              "paddr": 106496,
+              "file_size": 7836,
+              "mem_size": 7836,
+              "alignment": 4096,
+              "sha256": "a3d6278422e92b9d865e93f8db8fd5c9fd84a87dbf2fb699b8b3dfe8f3ab46c4"
+            },
+            {
+              "type": 1,
+              "flags": 6,
+              "offset": 117840,
+              "vaddr": 117840,
+              "paddr": 117840,
+              "file_size": 1816,
+              "mem_size": 67504,
+              "alignment": 4096,
+              "sha256": "f667e03da0898e8e161f90d377d4c11b5b9423d39b3b56421e8000ea17928507"
+            }
+          ]
+        },
+        {
+          "path": "pair/pair.bin",
+          "sha256": "0bbcce2ef36fb859820ffc8930509f24cf9a28de145520e2bab3cfba4036680f",
+          "entry": 13440,
+          "size": 128560,
+          "loads": [
+            {
+              "type": 1,
+              "flags": 4,
+              "offset": 0,
+              "vaddr": 0,
+              "paddr": 0,
+              "file_size": 4064,
+              "mem_size": 4064,
+              "alignment": 4096,
+              "sha256": "22c9fe0e6456d4a8510a4417430a4e7db3e78c7cfb645f802c9942f6b105fc87"
+            },
+            {
+              "type": 1,
+              "flags": 5,
+              "offset": 4096,
+              "vaddr": 4096,
+              "paddr": 4096,
+              "file_size": 102017,
+              "mem_size": 102017,
+              "alignment": 4096,
+              "sha256": "a4bfbc21f43fed41a64f38394e79c5818376a2e5183ecad8190fbfd2ea7193b2"
+            },
+            {
+              "type": 1,
+              "flags": 4,
+              "offset": 106496,
+              "vaddr": 106496,
+              "paddr": 106496,
+              "file_size": 7836,
+              "mem_size": 7836,
+              "alignment": 4096,
+              "sha256": "a3d6278422e92b9d865e93f8db8fd5c9fd84a87dbf2fb699b8b3dfe8f3ab46c4"
+            },
+            {
+              "type": 1,
+              "flags": 6,
+              "offset": 117840,
+              "vaddr": 117840,
+              "paddr": 117840,
+              "file_size": 1816,
+              "mem_size": 67504,
+              "alignment": 4096,
+              "sha256": "f667e03da0898e8e161f90d377d4c11b5b9423d39b3b56421e8000ea17928507"
+            }
+          ]
+        }
+      ],
+      "program_headers": [
+        [
+          6,
+          4,
+          64,
+          64,
+          64,
+          784,
+          784,
+          8
+        ],
+        [
+          3,
+          4,
+          916,
+          916,
+          916,
+          28,
+          28,
+          1
+        ],
+        [
+          1,
+          4,
+          0,
+          0,
+          0,
+          4064,
+          4064,
+          4096
+        ],
+        [
+          1,
+          5,
+          4096,
+          4096,
+          4096,
+          102017,
+          102017,
+          4096
+        ],
+        [
+          1,
+          4,
+          106496,
+          106496,
+          106496,
+          7836,
+          7836,
+          4096
+        ],
+        [
+          1,
+          6,
+          117840,
+          117840,
+          117840,
+          1816,
+          67504,
+          4096
+        ],
+        [
+          2,
+          6,
+          118224,
+          118224,
+          118224,
+          480,
+          480,
+          8
+        ],
+        [
+          4,
+          4,
+          848,
+          848,
+          848,
+          32,
+          32,
+          8
+        ],
+        [
+          4,
+          4,
+          880,
+          880,
+          880,
+          36,
+          36,
+          4
+        ],
+        [
+          4,
+          4,
+          114300,
+          114300,
+          114300,
+          32,
+          32,
+          4
+        ],
+        [
+          1685382483,
+          4,
+          848,
+          848,
+          848,
+          32,
+          32,
+          8
+        ],
+        [
+          1685382480,
+          4,
+          110016,
+          110016,
+          110016,
+          740,
+          740,
+          4
+        ],
+        [
+          1685382481,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16
+        ],
+        [
+          1685382482,
+          4,
+          117840,
+          117840,
+          117840,
+          944,
+          944,
+          1
+        ]
+      ],
+      "changed_overlap_bytes": 115,
+      "changed_overlap_sections": [
+        ".strtab"
+      ],
+      "complete_size_equal": true,
+      "no_load_diff": true
+    },
+    {
+      "label": "D independent ELF",
+      "profiles": [
+        {
+          "path": "base/Nexo.Image/codecs/tests/external/delta.bin",
+          "sha256": "001f000044649e0cb2119bfaf37da5b1c923a490b2ab25d6d92de768d1af1451",
+          "entry": 19200,
+          "size": 158400,
+          "loads": [
+            {
+              "type": 1,
+              "flags": 4,
+              "offset": 0,
+              "vaddr": 0,
+              "paddr": 0,
+              "file_size": 4120,
+              "mem_size": 4120,
+              "alignment": 4096,
+              "sha256": "7a72e8d59247d7f960e08b46400b37baf8baa4f1cd0d31c5bc81dc4fe572c2bd"
+            },
+            {
+              "type": 1,
+              "flags": 5,
+              "offset": 8192,
+              "vaddr": 8192,
+              "paddr": 8192,
+              "file_size": 124245,
+              "mem_size": 124245,
+              "alignment": 4096,
+              "sha256": "09f4108942b2a211200821652ed1607f8e2d4616017764ea4bc7e655a818d9af"
+            },
+            {
+              "type": 1,
+              "flags": 4,
+              "offset": 135168,
+              "vaddr": 135168,
+              "paddr": 135168,
+              "file_size": 9636,
+              "mem_size": 9636,
+              "alignment": 4096,
+              "sha256": "7060cc6053b366fd6ae37d9d7f6359a14022ae138b935c87b7983fa4c1f949c2"
+            },
+            {
+              "type": 1,
+              "flags": 6,
+              "offset": 146512,
+              "vaddr": 150608,
+              "paddr": 150608,
+              "file_size": 1816,
+              "mem_size": 67504,
+              "alignment": 4096,
+              "sha256": "8cb08078a865422cea3f4536e77dcc4a7fcdef66473436ac66c91a786e24cc3c"
+            }
+          ]
+        },
+        {
+          "path": "pair/Nexo.Image/codecs/tests/external/delta.bin",
+          "sha256": "c3b3d1b6d99b255042f7453eb75ddf7d307cef989ea14aa80307b681a0d35732",
+          "entry": 19200,
+          "size": 158400,
+          "loads": [
+            {
+              "type": 1,
+              "flags": 4,
+              "offset": 0,
+              "vaddr": 0,
+              "paddr": 0,
+              "file_size": 4120,
+              "mem_size": 4120,
+              "alignment": 4096,
+              "sha256": "7a72e8d59247d7f960e08b46400b37baf8baa4f1cd0d31c5bc81dc4fe572c2bd"
+            },
+            {
+              "type": 1,
+              "flags": 5,
+              "offset": 8192,
+              "vaddr": 8192,
+              "paddr": 8192,
+              "file_size": 124245,
+              "mem_size": 124245,
+              "alignment": 4096,
+              "sha256": "09f4108942b2a211200821652ed1607f8e2d4616017764ea4bc7e655a818d9af"
+            },
+            {
+              "type": 1,
+              "flags": 4,
+              "offset": 135168,
+              "vaddr": 135168,
+              "paddr": 135168,
+              "file_size": 9636,
+              "mem_size": 9636,
+              "alignment": 4096,
+              "sha256": "7060cc6053b366fd6ae37d9d7f6359a14022ae138b935c87b7983fa4c1f949c2"
+            },
+            {
+              "type": 1,
+              "flags": 6,
+              "offset": 146512,
+              "vaddr": 150608,
+              "paddr": 150608,
+              "file_size": 1816,
+              "mem_size": 67504,
+              "alignment": 4096,
+              "sha256": "8cb08078a865422cea3f4536e77dcc4a7fcdef66473436ac66c91a786e24cc3c"
+            }
+          ]
+        }
+      ],
+      "program_headers": [
+        [
+          6,
+          4,
+          64,
+          64,
+          64,
+          784,
+          784,
+          8
+        ],
+        [
+          3,
+          4,
+          916,
+          916,
+          916,
+          28,
+          28,
+          1
+        ],
+        [
+          1,
+          4,
+          0,
+          0,
+          0,
+          4120,
+          4120,
+          4096
+        ],
+        [
+          1,
+          5,
+          8192,
+          8192,
+          8192,
+          124245,
+          124245,
+          4096
+        ],
+        [
+          1,
+          4,
+          135168,
+          135168,
+          135168,
+          9636,
+          9636,
+          4096
+        ],
+        [
+          1,
+          6,
+          146512,
+          150608,
+          150608,
+          1816,
+          67504,
+          4096
+        ],
+        [
+          2,
+          6,
+          146896,
+          150992,
+          150992,
+          480,
+          480,
+          8
+        ],
+        [
+          4,
+          4,
+          848,
+          848,
+          848,
+          32,
+          32,
+          8
+        ],
+        [
+          4,
+          4,
+          880,
+          880,
+          880,
+          36,
+          36,
+          4
+        ],
+        [
+          4,
+          4,
+          144772,
+          144772,
+          144772,
+          32,
+          32,
+          4
+        ],
+        [
+          1685382483,
+          4,
+          848,
+          848,
+          848,
+          32,
+          32,
+          8
+        ],
+        [
+          1685382480,
+          4,
+          139380,
+          139380,
+          139380,
+          916,
+          916,
+          4
+        ],
+        [
+          1685382481,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16
+        ],
+        [
+          1685382482,
+          4,
+          146512,
+          150608,
+          150608,
+          944,
+          944,
+          1
+        ]
+      ],
+      "changed_overlap_bytes": 123,
+      "changed_overlap_sections": [
+        ".strtab"
+      ],
+      "complete_size_equal": true,
+      "no_load_diff": true
+    }
+  ],
+  "rss": [
+    {
+      "label": "base D ELF execute",
+      "cwd": "base/Nexo.Image/codecs/tests/external",
+      "argv": [
+        "./delta.bin"
+      ],
+      "code": 0,
+      "stdout": "Q1 Q2 B1 B2 B3\n",
+      "stderr": "",
+      "maxrss_kib": 12928,
+      "affinity": [
+        0,
+        1
+      ],
+      "rlimit_as": [
+        -1,
+        -1
+      ],
+      "rlimit_stack": [
+        8388608,
+        -1
+      ]
+    },
+    {
+      "label": "base D baseline execute",
+      "cwd": "base/Nexo.Image/codecs/tests/external",
+      "argv": [
+        "./empty.bin"
+      ],
+      "code": 0,
+      "stdout": "",
+      "stderr": "",
+      "maxrss_kib": 12928,
+      "affinity": [
+        0,
+        1
+      ],
+      "rlimit_as": [
+        -1,
+        -1
+      ],
+      "rlimit_stack": [
+        8388608,
+        -1
+      ]
+    },
+    {
+      "label": "pair D ELF execute",
+      "cwd": "pair/Nexo.Image/codecs/tests/external",
+      "argv": [
+        "./delta.bin"
+      ],
+      "code": 0,
+      "stdout": "Q1 Q2 B1 B2 B3\n",
+      "stderr": "",
+      "maxrss_kib": 12928,
+      "affinity": [
+        0,
+        1
+      ],
+      "rlimit_as": [
+        -1,
+        -1
+      ],
+      "rlimit_stack": [
+        8388608,
+        -1
+      ]
+    },
+    {
+      "label": "pair D baseline execute",
+      "cwd": "pair/Nexo.Image/codecs/tests/external",
+      "argv": [
+        "./empty.bin"
+      ],
+      "code": 0,
+      "stdout": "",
+      "stderr": "",
+      "maxrss_kib": 12928,
+      "affinity": [
+        0,
+        1
+      ],
+      "rlimit_as": [
+        -1,
+        -1
+      ],
+      "rlimit_stack": [
+        8388608,
+        -1
+      ]
+    }
+  ]
+}
