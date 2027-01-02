@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "routes": [
+    {
+      "side": "base",
+      "executable": "operations",
+      "source": "bench/operations.n",
+      "source_sha256": "5e6d506eb22f9dbaa541cbd67a00fa2c617ee81d5faef079a73c4bd411561a20",
+      "generator": "base-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/operations.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "C",
+      "backend_compiler": "gcc",
+      "backend_version": "GCC: (Debian 14.2.0-19) 14.2.0",
+      "elf_section_headers": 32,
+      "elf_comment": "GCC: (Debian 14.2.0-19) 14.2.0"
+    },
+    {
+      "side": "base",
+      "executable": "primitives",
+      "source": "bench/primitives.n",
+      "source_sha256": "306734a3a907fdc481d81212140e48431f01319de920cbbab15470d9a0971927",
+      "generator": "base-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/primitives.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "C",
+      "backend_compiler": "gcc",
+      "backend_version": "GCC: (Debian 14.2.0-19) 14.2.0",
+      "elf_section_headers": 32,
+      "elf_comment": "GCC: (Debian 14.2.0-19) 14.2.0"
+    },
+    {
+      "side": "base",
+      "executable": "langarena",
+      "source": "bench/main.n",
+      "source_sha256": "8d4b42a7dc528198ec921fa379c45081f35d43b677672414f27bac2830a40270",
+      "generator": "base-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/main.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "C",
+      "backend_compiler": "gcc",
+      "backend_version": "GCC: (Debian 14.2.0-19) 14.2.0",
+      "elf_section_headers": 32,
+      "elf_comment": "GCC: (Debian 14.2.0-19) 14.2.0"
+    },
+    {
+      "side": "candidate",
+      "executable": "operations",
+      "source": "bench/operations.n",
+      "source_sha256": "5e6d506eb22f9dbaa541cbd67a00fa2c617ee81d5faef079a73c4bd411561a20",
+      "generator": "own-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/operations.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "own",
+      "backend_compiler": null,
+      "backend_version": null,
+      "elf_section_headers": 0,
+      "elf_comment": null
+    },
+    {
+      "side": "candidate",
+      "executable": "primitives",
+      "source": "bench/primitives.n",
+      "source_sha256": "306734a3a907fdc481d81212140e48431f01319de920cbbab15470d9a0971927",
+      "generator": "own-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/primitives.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "own",
+      "backend_compiler": null,
+      "backend_version": null,
+      "elf_section_headers": 0,
+      "elf_comment": null
+    },
+    {
+      "side": "candidate",
+      "executable": "langarena",
+      "source": "bench/main.n",
+      "source_sha256": "8d4b42a7dc528198ec921fa379c45081f35d43b677672414f27bac2830a40270",
+      "generator": "own-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/main.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "own",
+      "backend_compiler": null,
+      "backend_version": null,
+      "elf_section_headers": 0,
+      "elf_comment": null
+    }
+  ]
+}

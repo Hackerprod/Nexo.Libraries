@@ -1,0 +1,1502 @@
+{
+  "schema": 1,
+  "worker_cpu": 2,
+  "product_tree": "062e14463a1a2f614f000d8031d3a6fb7f1a790c",
+  "base_compiler": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+  "candidate_compiler": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+  "default_generators": {
+    "base": "base-default",
+    "candidate": "own-default"
+  },
+  "functional_operations": {
+    "total": 215,
+    "nexo": 197,
+    "pcre_only": 18
+  },
+  "operation_timing": [
+    {
+      "rule": {
+        "label_regex": "^count\\.log\\..+$",
+        "reason": "13 named log patterns",
+        "source": {
+          "path": "original.log",
+          "size_bytes": 7152839,
+          "sha256": "138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67"
+        }
+      },
+      "labels": [
+        "count.log.errors",
+        "count.log.bots",
+        "count.log.suspicious",
+        "count.log.ips",
+        "count.log.api_calls",
+        "count.log.post_requests",
+        "count.log.auth_attempts",
+        "count.log.methods",
+        "count.log.emails",
+        "count.log.passwords",
+        "count.log.tokens",
+        "count.log.sessions",
+        "count.log.peak_hours"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^compile\\.(?:errors|template|class256|alt512)$",
+        "size_bytes": null
+      },
+      "labels": [
+        "compile.errors",
+        "compile.template",
+        "compile.class256",
+        "compile.alt512"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^(?:exists|find)\\.(?:begin|end|missing)\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      "labels": [
+        "exists.begin.4096",
+        "find.begin.4096",
+        "exists.end.4096",
+        "find.end.4096",
+        "exists.missing.4096",
+        "find.missing.4096",
+        "exists.begin.8388608",
+        "find.begin.8388608",
+        "exists.end.8388608",
+        "find.end.8388608",
+        "exists.missing.8388608",
+        "find.missing.8388608"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^(?:count|ranges|list)\\.(?:letters|dot|words)\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      "labels": [
+        "count.letters.4096",
+        "ranges.letters.4096",
+        "list.letters.4096",
+        "count.dot.4096",
+        "ranges.dot.4096",
+        "list.dot.4096",
+        "count.words.4096",
+        "ranges.words.4096",
+        "list.words.4096",
+        "count.letters.8388608",
+        "ranges.letters.8388608",
+        "count.dot.8388608",
+        "ranges.dot.8388608",
+        "count.words.8388608",
+        "ranges.words.8388608"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^list\\.(?:letters|dot|words)\\.1048576$",
+        "size_bytes": [
+          1048576
+        ],
+        "reason": "8 MiB output cap exceeded for list rows"
+      },
+      "labels": [
+        "list.letters.1048576",
+        "list.dot.1048576",
+        "list.words.1048576"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^adverse\\.(?:nested|alt|empty|suffix)\\.1048576$",
+        "size_bytes": [
+          1048576
+        ]
+      },
+      "labels": [
+        "adverse.nested.1048576",
+        "adverse.alt.1048576",
+        "adverse.empty.1048576",
+        "adverse.suffix.1048576"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^quadratic\\.1048576$",
+        "size_bytes": [
+          1048576
+        ],
+        "reason": "MaxWork rejection control"
+      },
+      "labels": [
+        "quadratic.1048576"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^captures\\.pairs\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      "labels": [
+        "captures.pairs.4096",
+        "captures.pairs.8388608"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^captures\\.template$",
+        "size_bytes": null
+      },
+      "labels": [
+        "captures.template"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^(?:literal|constant|format|map)\\.pairs\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      "labels": [
+        "literal.pairs.4096",
+        "format.pairs.4096",
+        "constant.pairs.4096",
+        "map.pairs.4096",
+        "literal.pairs.8388608",
+        "format.pairs.8388608",
+        "constant.pairs.8388608",
+        "map.pairs.8388608"
+      ]
+    },
+    {
+      "rule": {
+        "label_regex": "^(?:literal|constant|map)\\.template$",
+        "size_bytes": null
+      },
+      "labels": [
+        "literal.template",
+        "constant.template",
+        "map.template"
+      ]
+    }
+  ],
+  "operation_timing_cases": [
+    "count.log.errors",
+    "count.log.bots",
+    "count.log.suspicious",
+    "count.log.ips",
+    "count.log.api_calls",
+    "count.log.post_requests",
+    "count.log.auth_attempts",
+    "count.log.methods",
+    "count.log.emails",
+    "count.log.passwords",
+    "count.log.tokens",
+    "count.log.sessions",
+    "count.log.peak_hours",
+    "compile.errors",
+    "compile.template",
+    "compile.class256",
+    "compile.alt512",
+    "exists.begin.4096",
+    "find.begin.4096",
+    "exists.end.4096",
+    "find.end.4096",
+    "exists.missing.4096",
+    "find.missing.4096",
+    "exists.begin.8388608",
+    "find.begin.8388608",
+    "exists.end.8388608",
+    "find.end.8388608",
+    "exists.missing.8388608",
+    "find.missing.8388608",
+    "count.letters.4096",
+    "ranges.letters.4096",
+    "list.letters.4096",
+    "count.dot.4096",
+    "ranges.dot.4096",
+    "list.dot.4096",
+    "count.words.4096",
+    "ranges.words.4096",
+    "list.words.4096",
+    "count.letters.8388608",
+    "ranges.letters.8388608",
+    "count.dot.8388608",
+    "ranges.dot.8388608",
+    "count.words.8388608",
+    "ranges.words.8388608",
+    "list.letters.1048576",
+    "list.dot.1048576",
+    "list.words.1048576",
+    "adverse.nested.1048576",
+    "adverse.alt.1048576",
+    "adverse.empty.1048576",
+    "adverse.suffix.1048576",
+    "quadratic.1048576",
+    "captures.pairs.4096",
+    "captures.pairs.8388608",
+    "captures.template",
+    "literal.pairs.4096",
+    "format.pairs.4096",
+    "constant.pairs.4096",
+    "map.pairs.4096",
+    "literal.pairs.8388608",
+    "format.pairs.8388608",
+    "constant.pairs.8388608",
+    "map.pairs.8388608",
+    "literal.template",
+    "constant.template",
+    "map.template"
+  ],
+  "items": [
+    {
+      "case_id": "count.log.errors",
+      "kind": "time",
+      "group": "operations",
+      "index": 0
+    },
+    {
+      "case_id": "count.log.bots",
+      "kind": "time",
+      "group": "operations",
+      "index": 1
+    },
+    {
+      "case_id": "count.log.suspicious",
+      "kind": "time",
+      "group": "operations",
+      "index": 2
+    },
+    {
+      "case_id": "count.log.ips",
+      "kind": "time",
+      "group": "operations",
+      "index": 3
+    },
+    {
+      "case_id": "count.log.api_calls",
+      "kind": "time",
+      "group": "operations",
+      "index": 4
+    },
+    {
+      "case_id": "count.log.post_requests",
+      "kind": "time",
+      "group": "operations",
+      "index": 5
+    },
+    {
+      "case_id": "count.log.auth_attempts",
+      "kind": "time",
+      "group": "operations",
+      "index": 6
+    },
+    {
+      "case_id": "count.log.methods",
+      "kind": "time",
+      "group": "operations",
+      "index": 7
+    },
+    {
+      "case_id": "count.log.emails",
+      "kind": "time",
+      "group": "operations",
+      "index": 8
+    },
+    {
+      "case_id": "count.log.passwords",
+      "kind": "time",
+      "group": "operations",
+      "index": 9
+    },
+    {
+      "case_id": "count.log.tokens",
+      "kind": "time",
+      "group": "operations",
+      "index": 10
+    },
+    {
+      "case_id": "count.log.sessions",
+      "kind": "time",
+      "group": "operations",
+      "index": 11
+    },
+    {
+      "case_id": "count.log.peak_hours",
+      "kind": "time",
+      "group": "operations",
+      "index": 12
+    },
+    {
+      "case_id": "compile.errors",
+      "kind": "time",
+      "group": "operations",
+      "index": 13
+    },
+    {
+      "case_id": "compile.template",
+      "kind": "time",
+      "group": "operations",
+      "index": 14
+    },
+    {
+      "case_id": "compile.class256",
+      "kind": "time",
+      "group": "operations",
+      "index": 15
+    },
+    {
+      "case_id": "compile.alt512",
+      "kind": "time",
+      "group": "operations",
+      "index": 16
+    },
+    {
+      "case_id": "exists.begin.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 17
+    },
+    {
+      "case_id": "find.begin.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 18
+    },
+    {
+      "case_id": "exists.end.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 19
+    },
+    {
+      "case_id": "find.end.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 20
+    },
+    {
+      "case_id": "exists.missing.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 21
+    },
+    {
+      "case_id": "find.missing.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 22
+    },
+    {
+      "case_id": "exists.begin.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 23
+    },
+    {
+      "case_id": "find.begin.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 24
+    },
+    {
+      "case_id": "exists.end.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 25
+    },
+    {
+      "case_id": "find.end.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 26
+    },
+    {
+      "case_id": "exists.missing.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 27
+    },
+    {
+      "case_id": "find.missing.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 28
+    },
+    {
+      "case_id": "count.letters.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 29
+    },
+    {
+      "case_id": "ranges.letters.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 30
+    },
+    {
+      "case_id": "list.letters.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 31
+    },
+    {
+      "case_id": "count.dot.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 32
+    },
+    {
+      "case_id": "ranges.dot.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 33
+    },
+    {
+      "case_id": "list.dot.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 34
+    },
+    {
+      "case_id": "count.words.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 35
+    },
+    {
+      "case_id": "ranges.words.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 36
+    },
+    {
+      "case_id": "list.words.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 37
+    },
+    {
+      "case_id": "count.letters.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 38
+    },
+    {
+      "case_id": "ranges.letters.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 39
+    },
+    {
+      "case_id": "count.dot.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 40
+    },
+    {
+      "case_id": "ranges.dot.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 41
+    },
+    {
+      "case_id": "count.words.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 42
+    },
+    {
+      "case_id": "ranges.words.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 43
+    },
+    {
+      "case_id": "list.letters.1048576",
+      "kind": "time",
+      "group": "operations",
+      "index": 44
+    },
+    {
+      "case_id": "list.dot.1048576",
+      "kind": "time",
+      "group": "operations",
+      "index": 45
+    },
+    {
+      "case_id": "list.words.1048576",
+      "kind": "time",
+      "group": "operations",
+      "index": 46
+    },
+    {
+      "case_id": "adverse.nested.1048576",
+      "kind": "time",
+      "group": "operations",
+      "index": 47
+    },
+    {
+      "case_id": "adverse.alt.1048576",
+      "kind": "time",
+      "group": "operations",
+      "index": 48
+    },
+    {
+      "case_id": "adverse.empty.1048576",
+      "kind": "time",
+      "group": "operations",
+      "index": 49
+    },
+    {
+      "case_id": "adverse.suffix.1048576",
+      "kind": "time",
+      "group": "operations",
+      "index": 50
+    },
+    {
+      "case_id": "quadratic.1048576",
+      "kind": "time",
+      "group": "operations",
+      "index": 51
+    },
+    {
+      "case_id": "captures.pairs.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 52
+    },
+    {
+      "case_id": "captures.pairs.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 53
+    },
+    {
+      "case_id": "captures.template",
+      "kind": "time",
+      "group": "operations",
+      "index": 54
+    },
+    {
+      "case_id": "literal.pairs.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 55
+    },
+    {
+      "case_id": "format.pairs.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 56
+    },
+    {
+      "case_id": "constant.pairs.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 57
+    },
+    {
+      "case_id": "map.pairs.4096",
+      "kind": "time",
+      "group": "operations",
+      "index": 58
+    },
+    {
+      "case_id": "literal.pairs.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 59
+    },
+    {
+      "case_id": "format.pairs.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 60
+    },
+    {
+      "case_id": "constant.pairs.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 61
+    },
+    {
+      "case_id": "map.pairs.8388608",
+      "kind": "time",
+      "group": "operations",
+      "index": 62
+    },
+    {
+      "case_id": "literal.template",
+      "kind": "time",
+      "group": "operations",
+      "index": 63
+    },
+    {
+      "case_id": "constant.template",
+      "kind": "time",
+      "group": "operations",
+      "index": 64
+    },
+    {
+      "case_id": "map.template",
+      "kind": "time",
+      "group": "operations",
+      "index": 65
+    },
+    {
+      "case_id": "plain.bytes.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 66
+    },
+    {
+      "case_id": "resume.bytes.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 67
+    },
+    {
+      "case_id": "bounded.bytes.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 68
+    },
+    {
+      "case_id": "sparse.bytes.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 69
+    },
+    {
+      "case_id": "plain.native.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 70
+    },
+    {
+      "case_id": "resume.native.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 71
+    },
+    {
+      "case_id": "bounded.native.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 72
+    },
+    {
+      "case_id": "sparse.native.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 73
+    },
+    {
+      "case_id": "resume.slice.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 74
+    },
+    {
+      "case_id": "list.read.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 75
+    },
+    {
+      "case_id": "list.write.1048576",
+      "kind": "time",
+      "group": "primitives",
+      "index": 76
+    },
+    {
+      "case_id": "plain.bytes.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 77
+    },
+    {
+      "case_id": "resume.bytes.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 78
+    },
+    {
+      "case_id": "bounded.bytes.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 79
+    },
+    {
+      "case_id": "sparse.bytes.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 80
+    },
+    {
+      "case_id": "plain.native.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 81
+    },
+    {
+      "case_id": "resume.native.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 82
+    },
+    {
+      "case_id": "bounded.native.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 83
+    },
+    {
+      "case_id": "sparse.native.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 84
+    },
+    {
+      "case_id": "resume.slice.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 85
+    },
+    {
+      "case_id": "list.read.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 86
+    },
+    {
+      "case_id": "list.write.8388608",
+      "kind": "time",
+      "group": "primitives",
+      "index": 87
+    },
+    {
+      "case_id": "list.fill.8",
+      "kind": "time",
+      "group": "primitives",
+      "index": 88
+    },
+    {
+      "case_id": "list.push.8",
+      "kind": "time",
+      "group": "primitives",
+      "index": 89
+    },
+    {
+      "case_id": "list.fill.64",
+      "kind": "time",
+      "group": "primitives",
+      "index": 90
+    },
+    {
+      "case_id": "list.push.64",
+      "kind": "time",
+      "group": "primitives",
+      "index": 91
+    },
+    {
+      "case_id": "list.fill.16384",
+      "kind": "time",
+      "group": "primitives",
+      "index": 92
+    },
+    {
+      "case_id": "list.push.16384",
+      "kind": "time",
+      "group": "primitives",
+      "index": 93
+    },
+    {
+      "case_id": "run.log",
+      "kind": "time",
+      "group": "langarena",
+      "index": 94
+    },
+    {
+      "case_id": "run.template",
+      "kind": "time",
+      "group": "langarena",
+      "index": 95
+    }
+  ],
+  "rss_items": [
+    {
+      "case_id": "count.log.errors",
+      "kind": "rss",
+      "group": "operations",
+      "index": 96
+    },
+    {
+      "case_id": "count.log.bots",
+      "kind": "rss",
+      "group": "operations",
+      "index": 97
+    },
+    {
+      "case_id": "count.log.suspicious",
+      "kind": "rss",
+      "group": "operations",
+      "index": 98
+    },
+    {
+      "case_id": "count.log.ips",
+      "kind": "rss",
+      "group": "operations",
+      "index": 99
+    },
+    {
+      "case_id": "count.log.api_calls",
+      "kind": "rss",
+      "group": "operations",
+      "index": 100
+    },
+    {
+      "case_id": "count.log.post_requests",
+      "kind": "rss",
+      "group": "operations",
+      "index": 101
+    },
+    {
+      "case_id": "count.log.auth_attempts",
+      "kind": "rss",
+      "group": "operations",
+      "index": 102
+    },
+    {
+      "case_id": "count.log.methods",
+      "kind": "rss",
+      "group": "operations",
+      "index": 103
+    },
+    {
+      "case_id": "count.log.emails",
+      "kind": "rss",
+      "group": "operations",
+      "index": 104
+    },
+    {
+      "case_id": "count.log.passwords",
+      "kind": "rss",
+      "group": "operations",
+      "index": 105
+    },
+    {
+      "case_id": "count.log.tokens",
+      "kind": "rss",
+      "group": "operations",
+      "index": 106
+    },
+    {
+      "case_id": "count.log.sessions",
+      "kind": "rss",
+      "group": "operations",
+      "index": 107
+    },
+    {
+      "case_id": "count.log.peak_hours",
+      "kind": "rss",
+      "group": "operations",
+      "index": 108
+    },
+    {
+      "case_id": "compile.errors",
+      "kind": "rss",
+      "group": "operations",
+      "index": 109
+    },
+    {
+      "case_id": "compile.template",
+      "kind": "rss",
+      "group": "operations",
+      "index": 110
+    },
+    {
+      "case_id": "compile.class256",
+      "kind": "rss",
+      "group": "operations",
+      "index": 111
+    },
+    {
+      "case_id": "compile.alt512",
+      "kind": "rss",
+      "group": "operations",
+      "index": 112
+    },
+    {
+      "case_id": "exists.begin.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 113
+    },
+    {
+      "case_id": "find.begin.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 114
+    },
+    {
+      "case_id": "exists.end.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 115
+    },
+    {
+      "case_id": "find.end.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 116
+    },
+    {
+      "case_id": "exists.missing.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 117
+    },
+    {
+      "case_id": "find.missing.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 118
+    },
+    {
+      "case_id": "exists.begin.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 119
+    },
+    {
+      "case_id": "find.begin.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 120
+    },
+    {
+      "case_id": "exists.end.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 121
+    },
+    {
+      "case_id": "find.end.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 122
+    },
+    {
+      "case_id": "exists.missing.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 123
+    },
+    {
+      "case_id": "find.missing.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 124
+    },
+    {
+      "case_id": "count.letters.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 125
+    },
+    {
+      "case_id": "ranges.letters.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 126
+    },
+    {
+      "case_id": "list.letters.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 127
+    },
+    {
+      "case_id": "count.dot.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 128
+    },
+    {
+      "case_id": "ranges.dot.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 129
+    },
+    {
+      "case_id": "list.dot.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 130
+    },
+    {
+      "case_id": "count.words.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 131
+    },
+    {
+      "case_id": "ranges.words.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 132
+    },
+    {
+      "case_id": "list.words.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 133
+    },
+    {
+      "case_id": "count.letters.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 134
+    },
+    {
+      "case_id": "ranges.letters.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 135
+    },
+    {
+      "case_id": "count.dot.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 136
+    },
+    {
+      "case_id": "ranges.dot.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 137
+    },
+    {
+      "case_id": "count.words.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 138
+    },
+    {
+      "case_id": "ranges.words.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 139
+    },
+    {
+      "case_id": "list.letters.1048576",
+      "kind": "rss",
+      "group": "operations",
+      "index": 140
+    },
+    {
+      "case_id": "list.dot.1048576",
+      "kind": "rss",
+      "group": "operations",
+      "index": 141
+    },
+    {
+      "case_id": "list.words.1048576",
+      "kind": "rss",
+      "group": "operations",
+      "index": 142
+    },
+    {
+      "case_id": "adverse.nested.1048576",
+      "kind": "rss",
+      "group": "operations",
+      "index": 143
+    },
+    {
+      "case_id": "adverse.alt.1048576",
+      "kind": "rss",
+      "group": "operations",
+      "index": 144
+    },
+    {
+      "case_id": "adverse.empty.1048576",
+      "kind": "rss",
+      "group": "operations",
+      "index": 145
+    },
+    {
+      "case_id": "adverse.suffix.1048576",
+      "kind": "rss",
+      "group": "operations",
+      "index": 146
+    },
+    {
+      "case_id": "quadratic.1048576",
+      "kind": "rss",
+      "group": "operations",
+      "index": 147
+    },
+    {
+      "case_id": "captures.pairs.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 148
+    },
+    {
+      "case_id": "captures.pairs.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 149
+    },
+    {
+      "case_id": "captures.template",
+      "kind": "rss",
+      "group": "operations",
+      "index": 150
+    },
+    {
+      "case_id": "literal.pairs.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 151
+    },
+    {
+      "case_id": "format.pairs.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 152
+    },
+    {
+      "case_id": "constant.pairs.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 153
+    },
+    {
+      "case_id": "map.pairs.4096",
+      "kind": "rss",
+      "group": "operations",
+      "index": 154
+    },
+    {
+      "case_id": "literal.pairs.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 155
+    },
+    {
+      "case_id": "format.pairs.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 156
+    },
+    {
+      "case_id": "constant.pairs.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 157
+    },
+    {
+      "case_id": "map.pairs.8388608",
+      "kind": "rss",
+      "group": "operations",
+      "index": 158
+    },
+    {
+      "case_id": "literal.template",
+      "kind": "rss",
+      "group": "operations",
+      "index": 159
+    },
+    {
+      "case_id": "constant.template",
+      "kind": "rss",
+      "group": "operations",
+      "index": 160
+    },
+    {
+      "case_id": "map.template",
+      "kind": "rss",
+      "group": "operations",
+      "index": 161
+    },
+    {
+      "case_id": "plain.bytes.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 162
+    },
+    {
+      "case_id": "resume.bytes.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 163
+    },
+    {
+      "case_id": "bounded.bytes.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 164
+    },
+    {
+      "case_id": "sparse.bytes.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 165
+    },
+    {
+      "case_id": "plain.native.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 166
+    },
+    {
+      "case_id": "resume.native.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 167
+    },
+    {
+      "case_id": "bounded.native.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 168
+    },
+    {
+      "case_id": "sparse.native.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 169
+    },
+    {
+      "case_id": "resume.slice.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 170
+    },
+    {
+      "case_id": "list.read.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 171
+    },
+    {
+      "case_id": "list.write.1048576",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 172
+    },
+    {
+      "case_id": "plain.bytes.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 173
+    },
+    {
+      "case_id": "resume.bytes.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 174
+    },
+    {
+      "case_id": "bounded.bytes.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 175
+    },
+    {
+      "case_id": "sparse.bytes.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 176
+    },
+    {
+      "case_id": "plain.native.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 177
+    },
+    {
+      "case_id": "resume.native.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 178
+    },
+    {
+      "case_id": "bounded.native.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 179
+    },
+    {
+      "case_id": "sparse.native.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 180
+    },
+    {
+      "case_id": "resume.slice.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 181
+    },
+    {
+      "case_id": "list.read.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 182
+    },
+    {
+      "case_id": "list.write.8388608",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 183
+    },
+    {
+      "case_id": "list.fill.8",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 184
+    },
+    {
+      "case_id": "list.push.8",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 185
+    },
+    {
+      "case_id": "list.fill.64",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 186
+    },
+    {
+      "case_id": "list.push.64",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 187
+    },
+    {
+      "case_id": "list.fill.16384",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 188
+    },
+    {
+      "case_id": "list.push.16384",
+      "kind": "rss",
+      "group": "primitives",
+      "index": 189
+    },
+    {
+      "case_id": "run.log",
+      "kind": "rss",
+      "group": "langarena",
+      "index": 190
+    },
+    {
+      "case_id": "run.template",
+      "kind": "rss",
+      "group": "langarena",
+      "index": 191
+    }
+  ],
+  "data_manifest": "schedule-inputs.json",
+  "data_manifest_sha256": "374c4de2100ddf5b723ddd8427ac8139b7129c62227edcad229ab173c47c686d",
+  "primitive_cases": [
+    "plain.bytes.1048576",
+    "resume.bytes.1048576",
+    "bounded.bytes.1048576",
+    "sparse.bytes.1048576",
+    "plain.native.1048576",
+    "resume.native.1048576",
+    "bounded.native.1048576",
+    "sparse.native.1048576",
+    "resume.slice.1048576",
+    "list.read.1048576",
+    "list.write.1048576",
+    "plain.bytes.8388608",
+    "resume.bytes.8388608",
+    "bounded.bytes.8388608",
+    "sparse.bytes.8388608",
+    "plain.native.8388608",
+    "resume.native.8388608",
+    "bounded.native.8388608",
+    "sparse.native.8388608",
+    "resume.slice.8388608",
+    "list.read.8388608",
+    "list.write.8388608",
+    "list.fill.8",
+    "list.push.8",
+    "list.fill.64",
+    "list.push.64",
+    "list.fill.16384",
+    "list.push.16384"
+  ],
+  "primitive_engine_series": 56,
+  "langarena": {
+    "cases": [
+      "test.log",
+      "test.template",
+      "run.log",
+      "run.template"
+    ],
+    "large_cases": [
+      "run.log",
+      "run.template"
+    ],
+    "timing_pairs_each": 10,
+    "warmups": "the exact original main.n mode warmups per fresh process",
+    "checks": [
+      "13 per-round log counts",
+      "template replacement count per round",
+      "per-round rendered length",
+      "final output bytes",
+      "DJB2",
+      "input hashes"
+    ],
+    "source_hashes": {
+      "test": {
+        "log": "9131ae4bf74cf128ba2e1956ba1e425c6164c632f3078b006cef3113567d3a4e",
+        "tpl": "2d931961483e99d1814040864d6d3bb4f09e30ed23a20843ead22288a417fcb0",
+        "out": "096baaec8c96c0902aab5eac0c1a83fcd7b233c633c30b90847cb267ece39e7e"
+      },
+      "run": {
+        "log": "138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67",
+        "tpl": "b8c5d847fca3966e4489b949eebc53e5c72cf7ce349acd2c912d1b0aa6997d61",
+        "out": "c018229b55e96cb0923e17a502bf365c02d1e751dd4fc60f08466c000ffa0c89"
+      }
+    }
+  },
+  "protocol": {
+    "order_seed": 20270102,
+    "order": "balanced randomized AB/BA pairs, serial; a fresh process for each side and pair",
+    "warmups": 2,
+    "operation_target_ns": 140000000,
+    "minimum_valid_ns": 100000000,
+    "response_timeout_s": 90,
+    "langarena_timeout_s": 300,
+    "pairs": 10,
+    "rss_pairs": 10,
+    "rss_source": "wait4 ru_maxrss per process; KiB",
+    "time_and_rss": "separate evidence and separate decisions",
+    "discard": "retain complete invalid attempts and reason; no partial pair recovery; never repeat a valid series"
+  }
+}

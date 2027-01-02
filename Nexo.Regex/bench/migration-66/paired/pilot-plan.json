@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "name": "regex-66-deadline-pilot",
+  "source_tree": "062e14463a1a2f614f000d8031d3a6fb7f1a790c",
+  "base_compiler": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+  "candidate_compiler": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+  "cpu": 2,
+  "serial_workers": 1,
+  "separate_output_directory": true,
+  "cases": [
+    {
+      "case_id": "count.log.errors",
+      "group": "operations",
+      "time_pairs": 10,
+      "warmups": 2,
+      "target_ns": 140000000,
+      "min_ns": 100000000,
+      "timeout_s": 90
+    },
+    {
+      "case_id": "plain.bytes.1048576",
+      "group": "primitives",
+      "time_pairs": 10,
+      "warmups": 2,
+      "target_ns": 140000000,
+      "min_ns": 100000000,
+      "timeout_s": 90
+    },
+    {
+      "case_id": "run.log",
+      "group": "langarena",
+      "time_pairs": 10,
+      "warmups": "original mode",
+      "timeout_s": 300
+    },
+    {
+      "case_id": "run.template",
+      "group": "langarena",
+      "time_pairs": 10,
+      "warmups": "original mode",
+      "timeout_s": 300
+    }
+  ],
+  "rss_pairs_per_case": 10,
+  "ordering": "balanced seeded AB/BA; fresh process per side and pair",
+  "deadline_probe": "synthetic worker only; do not repeat prior 90 s check",
+  "report": "phase wall durations, valid/invalid complete series, calibrations, RSS; no speed claim or PASS",
+  "estimate_minutes": "20-40 provisional; not measured",
+  "resume": "only between series; partial pilot gets a new attempt directory"
+}

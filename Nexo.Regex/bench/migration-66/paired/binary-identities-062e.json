@@ -1,0 +1,202 @@
+{
+  "schema": 1,
+  "product_tree": "062e14463a1a2f614f000d8031d3a6fb7f1a790c",
+  "compilers": {
+    "base": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+    "candidate": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024"
+  },
+  "generator_routes": [
+    {
+      "side": "base",
+      "executable": "operations",
+      "source": "bench/operations.n",
+      "source_sha256": "5e6d506eb22f9dbaa541cbd67a00fa2c617ee81d5faef079a73c4bd411561a20",
+      "generator": "base-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/operations.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "C",
+      "backend_compiler": "gcc",
+      "backend_version": "GCC: (Debian 14.2.0-19) 14.2.0",
+      "elf_section_headers": 32,
+      "elf_comment": "GCC: (Debian 14.2.0-19) 14.2.0"
+    },
+    {
+      "side": "base",
+      "executable": "primitives",
+      "source": "bench/primitives.n",
+      "source_sha256": "306734a3a907fdc481d81212140e48431f01319de920cbbab15470d9a0971927",
+      "generator": "base-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/primitives.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "C",
+      "backend_compiler": "gcc",
+      "backend_version": "GCC: (Debian 14.2.0-19) 14.2.0",
+      "elf_section_headers": 32,
+      "elf_comment": "GCC: (Debian 14.2.0-19) 14.2.0"
+    },
+    {
+      "side": "base",
+      "executable": "langarena",
+      "source": "bench/main.n",
+      "source_sha256": "8d4b42a7dc528198ec921fa379c45081f35d43b677672414f27bac2830a40270",
+      "generator": "base-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/main.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "C",
+      "backend_compiler": "gcc",
+      "backend_version": "GCC: (Debian 14.2.0-19) 14.2.0",
+      "elf_section_headers": 32,
+      "elf_comment": "GCC: (Debian 14.2.0-19) 14.2.0"
+    },
+    {
+      "side": "candidate",
+      "executable": "operations",
+      "source": "bench/operations.n",
+      "source_sha256": "5e6d506eb22f9dbaa541cbd67a00fa2c617ee81d5faef079a73c4bd411561a20",
+      "generator": "own-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/operations.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "own",
+      "backend_compiler": null,
+      "backend_version": null,
+      "elf_section_headers": 0,
+      "elf_comment": null
+    },
+    {
+      "side": "candidate",
+      "executable": "primitives",
+      "source": "bench/primitives.n",
+      "source_sha256": "306734a3a907fdc481d81212140e48431f01319de920cbbab15470d9a0971927",
+      "generator": "own-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/primitives.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "own",
+      "backend_compiler": null,
+      "backend_version": null,
+      "elf_section_headers": 0,
+      "elf_comment": null
+    },
+    {
+      "side": "candidate",
+      "executable": "langarena",
+      "source": "bench/main.n",
+      "source_sha256": "8d4b42a7dc528198ec921fa379c45081f35d43b677672414f27bac2830a40270",
+      "generator": "own-default",
+      "overrides": {
+        "NEXO_PROPIO": null,
+        "NEXO_UNIT": null,
+        "NEXO_CC": null
+      },
+      "compiler_sha256": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7",
+      "build_argv": [
+        "nexo",
+        "build",
+        "--no-hot",
+        "bench/main.n",
+        "-o",
+        "<output>"
+      ],
+      "effective_generator": "own",
+      "backend_compiler": null,
+      "backend_version": null,
+      "elf_section_headers": 0,
+      "elf_comment": null
+    }
+  ],
+  "binaries_sha256": {
+    "base_ops": "e1ac55f4696ab3a0c80c609c4e2132202cc120b5dfcf523f945d263afee0cb5a",
+    "candidate_ops": "7480a3d8fe68aacbd3214bd213998f64c531fbd87f414309c89679b49c9b5c96",
+    "base_primitives": "6a4c8f26323010b2432f03e4ac5325ef68bee9f3648baf4a49bc1646ca3f272b",
+    "candidate_primitives": "c09c04f8b5516c1f6fd45ac50485178c2a93bc9257abdd9222be863501f5e254",
+    "base_langarena": "1331aa3e44f118d65fd62fa1496cf7c9447425439a681ff168d85aacc451b25f",
+    "candidate_langarena": "85295f6d9cf7e4e2635c16fff12cfab77b21fc8d1c67be9b50b594840b28b860",
+    "compiler_base": "87f8b50026e370da41108a7a4265f82686685b05f261f0960e5e201db4515d68",
+    "compiler_candidate": "7f3ced1d27223021e936a622c2617cc1e14f9b06f8c876dc09f5b57b75f435a7"
+  },
+  "tools_sha256": {
+    "worker": "fddbc84a209ac79ca2efb0f74af31e088d6cdbd95611ec201e38aca1a804f39e",
+    "collect": "dc2b5897e2a6ab3c021ea9915ef6d85853c83f07614624b4c7de16b94941ee70",
+    "schedule": "c7241aeda4669568529c621dd8f73517b1e406d4a59232589b2bd109f51f5eb4",
+    "journal": "1ef23ccff6e8bd39fc6b92a1ff34f70a5bf67bc49c7e36568eb7b900afc47835",
+    "recover": "71d72d5ddec009987d689394dbd33d2d448b42fc21055af3a3a5015d7ffb3773",
+    "verify": "987d4f7957968ea4a0598e59e54f88af330d8f65a4b52a81e44478f1e916aab2",
+    "campaign": "32cca8871ef71fa41908e06d486d2c453ef436f98dd6350421a9b0d836f639ea",
+    "confirm": "2e5cecf105a672fbf72f32a7b1cd338c9970a54f8febda694eb5b1ba132950c0",
+    "stats": "2ffc53a5bf0a52f8a8a51d01cf25e387c8d8f3ff58f20dfc3c42eef82901879e",
+    "identity": "16fb956d85216e78ecdcfb9402b08bbd08d54d52263045b192ef828d1e824594",
+    "seal": "7a9ac2b161ef5c1fd48b0d5e0010cc2859f520546c3d36c1210bacd1779aeb19",
+    "pilot": "e039d2b7966412a43ae813ede0d58bc24e9605f1df42e7785765feeda34ffe99",
+    "launch_pilot": "4941af8dccc53a25fa40c71ab5f432287d581738b929768cdfc745b5f35db7c7",
+    "measure": "9cb1c619970686daebfb46b813268b2f3a6726282a65354111886088d1a16fa4"
+  },
+  "elf_observation": {
+    "base": {
+      "section_headers": 32,
+      "comment": "GCC: (Debian 14.2.0-19) 14.2.0"
+    },
+    "candidate": {
+      "section_headers": 0,
+      "comment": null
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "identity": {
+    "product_tree": "string",
+    "base_compiler": "string",
+    "candidate_compiler": "string",
+    "base_binary_sha256": "sha256",
+    "candidate_binary_sha256": "sha256",
+    "effective_generators": [
+      "base-default",
+      "own-default"
+    ],
+    "source_manifest_sha256": "sha256",
+    "data_manifest_sha256": "sha256",
+    "cpu": 2,
+    "options": "object"
+  },
+  "series": {
+    "series_index": "int, contiguous from 0",
+    "case_id": "string",
+    "kind": [
+      "time",
+      "rss"
+    ],
+    "attempt": "int",
+    "valid": "bool",
+    "invalid_reason": "string|null",
+    "order": [
+      "AB",
+      "BA"
+    ],
+    "count": "int constant within valid attempt",
+    "opened_ns": "monotonic ns",
+    "closed_ns": "monotonic ns",
+    "warmups": {
+      "A": [
+        {
+          "ns": "int",
+          "result": "array"
+        }
+      ],
+      "B": [
+        {
+          "ns": "int",
+          "result": "array"
+        }
+      ]
+    },
+    "pairs": [
+      {
+        "index": "int",
+        "order": [
+          "AB",
+          "BA"
+        ],
+        "A": {
+          "ns": "int",
+          "result": "array",
+          "rss_kib": "int|null"
+        },
+        "B": {
+          "ns": "int",
+          "result": "array",
+          "rss_kib": "int|null"
+        }
+      }
+    ]
+  },
+  "acceptance": {
+    "time": "exactly 10 valid useful pairs; each side >=100000000 ns per useful batch",
+    "rss": "exactly 10 independent process pairs; positive wait4 maximum RSS KiB",
+    "warmups": "exactly 2 per side per fresh process",
+    "timeout": "operation response <=90 s; LangArena <=300 s"
+  },
+  "integrity": {
+    "line_log": "append-only JSONL; SHA256 chained over canonical JSON; seq and prior SHA verified",
+    "prefix": "head cursor + chain digest; closed prefix snapshot; torn tail rejected",
+    "failures": "stdout/stderr fragments and return/signal retained separately; invalid attempts never contribute",
+    "resume": "only at next complete series index, never inside an attempt"
+  }
+}

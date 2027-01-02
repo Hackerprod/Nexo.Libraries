@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "product_tree": "062e14463a1a2f614f000d8031d3a6fb7f1a790c",
+  "base_compiler": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+  "candidate_compiler": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+  "default_generators": {
+    "base": "base-default",
+    "candidate": "own-default"
+  },
+  "platform": "Linux x86_64",
+  "cpu_per_worker": 2,
+  "worker_concurrency": 1,
+  "cache": "NEXO_CACHE=no",
+  "protocol": {
+    "order_seed": 20270102,
+    "order": "balanced randomized AB/BA pairs, serial; a fresh process for each side and pair",
+    "warmups": 2,
+    "operation_target_ns": 140000000,
+    "minimum_valid_ns": 100000000,
+    "response_timeout_s": 90,
+    "langarena_timeout_s": 300,
+    "pairs": 10,
+    "rss_pairs": 10,
+    "rss_source": "wait4 ru_maxrss per process; KiB",
+    "time_and_rss": "separate evidence and separate decisions",
+    "discard": "retain complete invalid attempts and reason; no partial pair recovery; never repeat a valid series"
+  },
+  "langarena": {
+    "cases": [
+      "test.log",
+      "test.template",
+      "run.log",
+      "run.template"
+    ],
+    "large_cases": [
+      "run.log",
+      "run.template"
+    ],
+    "timing_pairs_each": 10,
+    "warmups": "the exact original main.n mode warmups per fresh process",
+    "checks": [
+      "13 per-round log counts",
+      "template replacement count per round",
+      "per-round rendered length",
+      "final output bytes",
+      "DJB2",
+      "input hashes"
+    ],
+    "source_hashes": {
+      "test": {
+        "log": "9131ae4bf74cf128ba2e1956ba1e425c6164c632f3078b006cef3113567d3a4e",
+        "tpl": "2d931961483e99d1814040864d6d3bb4f09e30ed23a20843ead22288a417fcb0",
+        "out": "096baaec8c96c0902aab5eac0c1a83fcd7b233c633c30b90847cb267ece39e7e"
+      },
+      "run": {
+        "log": "138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67",
+        "tpl": "b8c5d847fca3966e4489b949eebc53e5c72cf7ce349acd2c912d1b0aa6997d61",
+        "out": "c018229b55e96cb0923e17a502bf365c02d1e751dd4fc60f08466c000ffa0c89"
+      }
+    }
+  },
+  "operations": {
+    "functional_total": 215,
+    "functional_nexo": 197,
+    "pcre2_only": 18,
+    "timing_selectors": [
+      {
+        "label_regex": "^count\\.log\\..+$",
+        "reason": "13 named log patterns",
+        "source": {
+          "path": "original.log",
+          "size_bytes": 7152839,
+          "sha256": "138b682b88d3e6c68754da38dddbadfa2ec3817530fc13e1762dbc6e188b2e67"
+        }
+      },
+      {
+        "label_regex": "^compile\\.(?:errors|template|class256|alt512)$",
+        "size_bytes": null
+      },
+      {
+        "label_regex": "^(?:exists|find)\\.(?:begin|end|missing)\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      {
+        "label_regex": "^(?:count|ranges|list)\\.(?:letters|dot|words)\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      {
+        "label_regex": "^list\\.(?:letters|dot|words)\\.1048576$",
+        "size_bytes": [
+          1048576
+        ],
+        "reason": "8 MiB output cap exceeded for list rows"
+      },
+      {
+        "label_regex": "^adverse\\.(?:nested|alt|empty|suffix)\\.1048576$",
+        "size_bytes": [
+          1048576
+        ]
+      },
+      {
+        "label_regex": "^quadratic\\.1048576$",
+        "size_bytes": [
+          1048576
+        ],
+        "reason": "MaxWork rejection control"
+      },
+      {
+        "label_regex": "^captures\\.pairs\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      {
+        "label_regex": "^captures\\.template$",
+        "size_bytes": null
+      },
+      {
+        "label_regex": "^(?:literal|constant|format|map)\\.pairs\\.(?:4096|8388608)$",
+        "size_bytes": [
+          4096,
+          8388608
+        ]
+      },
+      {
+        "label_regex": "^(?:literal|constant|map)\\.template$",
+        "size_bytes": null
+      }
+    ],
+    "functional_run": "one new process and one request per Nexo row, discard internal ns, no calibration"
+  },
+  "primitives": {
+    "series": 56,
+    "size_bytes": [
+      1048576,
+      8388608
+    ],
+    "groups": [
+      "plain.bytes",
+      "resume.bytes",
+      "bounded.bytes",
+      "sparse.bytes",
+      "plain.native",
+      "resume.native",
+      "bounded.native",
+      "sparse.native",
+      "resume.slice",
+      "list.read",
+      "list.write",
+      "list.fill",
+      "list.push"
+    ],
+    "fresh_process_per_pair": true,
+    "checks": "each original numerical result; byte at end-exclusive bound excluded",
+    "logical_cases": 28,
+    "series_per_participant": 28
+  },
+  "memory_cases": [
+    "both large LangArena cases",
+    "retention and maximum output cases from operation selectors",
+    "all changed logical reserve categories"
+  ],
+  "diagnostic": {
+    "separate_from_primary": true,
+    "compiler": "66 with --cc gcc",
+    "trigger": "unexpected difference only",
+    "same": "source bytes, input bytes, limits, options except explicit generator choice"
+  },
+  "status": "static-plan-ready; no clocks/pilot started",
+  "approved_operation_labels": [
+    "count.log.errors",
+    "count.log.bots",
+    "count.log.suspicious",
+    "count.log.ips",
+    "count.log.api_calls",
+    "count.log.post_requests",
+    "count.log.auth_attempts",
+    "count.log.methods",
+    "count.log.emails",
+    "count.log.passwords",
+    "count.log.tokens",
+    "count.log.sessions",
+    "count.log.peak_hours",
+    "compile.errors",
+    "compile.template",
+    "compile.class256",
+    "compile.alt512",
+    "exists.begin.4096",
+    "find.begin.4096",
+    "exists.end.4096",
+    "find.end.4096",
+    "exists.missing.4096",
+    "find.missing.4096",
+    "exists.begin.8388608",
+    "find.begin.8388608",
+    "exists.end.8388608",
+    "find.end.8388608",
+    "exists.missing.8388608",
+    "find.missing.8388608",
+    "count.letters.4096",
+    "ranges.letters.4096",
+    "list.letters.4096",
+    "count.dot.4096",
+    "ranges.dot.4096",
+    "list.dot.4096",
+    "count.words.4096",
+    "ranges.words.4096",
+    "list.words.4096",
+    "count.letters.8388608",
+    "ranges.letters.8388608",
+    "count.dot.8388608",
+    "ranges.dot.8388608",
+    "count.words.8388608",
+    "ranges.words.8388608",
+    "list.letters.1048576",
+    "list.dot.1048576",
+    "list.words.1048576",
+    "adverse.nested.1048576",
+    "adverse.alt.1048576",
+    "adverse.empty.1048576",
+    "adverse.suffix.1048576",
+    "quadratic.1048576",
+    "captures.pairs.4096",
+    "captures.pairs.8388608",
+    "captures.template",
+    "literal.pairs.4096",
+    "format.pairs.4096",
+    "constant.pairs.4096",
+    "map.pairs.4096",
+    "literal.pairs.8388608",
+    "format.pairs.8388608",
+    "constant.pairs.8388608",
+    "map.pairs.8388608",
+    "literal.template",
+    "constant.template",
+    "map.template"
+  ]
+}
