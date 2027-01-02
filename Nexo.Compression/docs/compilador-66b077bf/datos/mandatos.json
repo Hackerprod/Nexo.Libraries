@@ -1,0 +1,182 @@
+[
+  {
+    "paso": "entorno-kernel",
+    "directorio": "<TRABAJO>",
+    "mandato": "uname -srm",
+    "codigo": 0,
+    "bytes_stdout": 21,
+    "sha256_stdout": "4045252d02da3a3a517b75f6d5b1a3a1bd777820da3449f7b63ca93f907e4443",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "entorno-glibc",
+    "directorio": "<TRABAJO>",
+    "mandato": "getconf GNU_LIBC_VERSION",
+    "codigo": 0,
+    "bytes_stdout": 11,
+    "sha256_stdout": "0584cb92f3422fd95c4a1d03a2843f3e844cfe5466619885dafbc31ebed1e323",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "entorno-pagina",
+    "directorio": "<TRABAJO>",
+    "mandato": "getconf PAGE_SIZE",
+    "codigo": 0,
+    "bytes_stdout": 5,
+    "sha256_stdout": "25ac87b7309b7946b51c32e824793ff48b56b735efa16875cf33e4ba67523d91",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "entorno-strace",
+    "directorio": "<TRABAJO>",
+    "mandato": "strace --version",
+    "codigo": 0,
+    "bytes_stdout": 327,
+    "sha256_stdout": "cd32bce250370753dc898d1a2e703c90aa433ef79267363e01d0a357432f7dba",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "entorno-gcc",
+    "directorio": "<TRABAJO>",
+    "mandato": "gcc --version",
+    "codigo": 0,
+    "bytes_stdout": 232,
+    "sha256_stdout": "4dc9a4e32fd9e06d42fb307688c59d6d889f0ff90ce034cbefed21b0d451fd81",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "entorno-utc",
+    "directorio": "<TRABAJO>",
+    "mandato": "date -u +%FT%TZ",
+    "codigo": 0,
+    "bytes_stdout": 21,
+    "sha256_stdout": "13a399a96acb5fc699abd4a64d03c2f717d611e5bd04cc337c52f8d235ebd3be",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "git-head-antes",
+    "directorio": "<NEXO>",
+    "mandato": "git rev-parse HEAD",
+    "codigo": 0,
+    "bytes_stdout": 41,
+    "sha256_stdout": "05c265322911bf36e65cfc37c258dc313c2da803254b300fe06b9849b9df920d",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "git-status-antes",
+    "directorio": "<NEXO>",
+    "mandato": "git status --porcelain=v1 --untracked-files=all",
+    "codigo": 0,
+    "bytes_stdout": 0,
+    "sha256_stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "git-fuente",
+    "directorio": "<NEXO>",
+    "mandato": "git show 66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024:compilador/contrato/valido/p05_bits_de_un_decimal_escrito.n",
+    "codigo": 0,
+    "bytes_stdout": 841,
+    "sha256_stdout": "ea8e5d93e757721f7b05e791226091317f198a6397c1d88414005e731e3d2ca0",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "nexo-version",
+    "directorio": "<TRABAJO>",
+    "mandato": "<NEXO>/compilador/hecho/nexo version --json",
+    "codigo": 0,
+    "bytes_stdout": 89,
+    "sha256_stdout": "0a7872635cc11c5b176d3abdcddd632f14b4e417de28a2fd5d9b357fbdd1b457",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "interprete-run",
+    "directorio": "<TRABAJO>",
+    "mandato": "strace -f -qq -s 8192 -e trace=execve,execveat -o <TRABAJO>/interprete-run.execve.raw <NEXO>/compilador/hecho/nexo run --no-hot p05_bits_de_un_decimal_escrito.n",
+    "codigo": 0,
+    "bytes_stdout": 123,
+    "sha256_stdout": "ee7a02d26ae7e3f1d5b84d049fd4bfc59180520c8e78b096e560dd03c77c1458",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "depuracion-build",
+    "directorio": "<TRABAJO>",
+    "mandato": "strace -f -qq -s 8192 -e trace=execve,execveat -o <TRABAJO>/depuracion-build.execve.raw <NEXO>/compilador/hecho/nexo build --debug --no-hot p05_bits_de_un_decimal_escrito.n -o depuracion-p05",
+    "codigo": 0,
+    "bytes_stdout": 0,
+    "sha256_stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "depuracion-elf",
+    "directorio": "<TRABAJO>",
+    "mandato": "readelf --wide -hlSd depuracion-p05",
+    "codigo": 0,
+    "bytes_stdout": 3928,
+    "sha256_stdout": "a7c70f35020ec3865410a30c1906c867d76ee76f99dca5015bc93c17d7e6ff8f",
+    "bytes_stderr": 59,
+    "sha256_stderr": "cd9c3f8726ac2a0147a9e4afce9271ccc9a5250823acc377bd1c47e1ff7830a5"
+  },
+  {
+    "paso": "depuracion-run",
+    "directorio": "<TRABAJO>",
+    "mandato": "./depuracion-p05",
+    "codigo": 0,
+    "bytes_stdout": 123,
+    "sha256_stdout": "ee7a02d26ae7e3f1d5b84d049fd4bfc59180520c8e78b096e560dd03c77c1458",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "produccion-build",
+    "directorio": "<TRABAJO>",
+    "mandato": "strace -f -qq -s 8192 -e trace=execve,execveat -o <TRABAJO>/produccion-build.execve.raw <NEXO>/compilador/hecho/nexo build --no-hot p05_bits_de_un_decimal_escrito.n -o produccion-p05",
+    "codigo": 0,
+    "bytes_stdout": 0,
+    "sha256_stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "produccion-elf",
+    "directorio": "<TRABAJO>",
+    "mandato": "readelf --wide -hlSd produccion-p05",
+    "codigo": 0,
+    "bytes_stdout": 2985,
+    "sha256_stdout": "606b2c5b2fb1e1561ff60db58e44e7d437ade2e52b43d154dad3cedc3c0b9c90",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "produccion-run",
+    "directorio": "<TRABAJO>",
+    "mandato": "./produccion-p05",
+    "codigo": 0,
+    "bytes_stdout": 123,
+    "sha256_stdout": "ee7a02d26ae7e3f1d5b84d049fd4bfc59180520c8e78b096e560dd03c77c1458",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "paso": "git-status-despues",
+    "directorio": "<NEXO>",
+    "mandato": "git status --porcelain=v1 --untracked-files=all",
+    "codigo": 0,
+    "bytes_stdout": 0,
+    "sha256_stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes_stderr": 0,
+    "sha256_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]
