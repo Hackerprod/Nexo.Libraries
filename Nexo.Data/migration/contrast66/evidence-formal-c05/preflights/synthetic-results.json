@@ -1,0 +1,2890 @@
+{
+  "all_negatives_rejected": true,
+  "negative_cases_by_role": {
+    "C": [
+      {
+        "case": "wrong_timeout",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: wrong full-cell timeout\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: wrong full-cell timeout\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: wrong full-cell timeout\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "wrong_order",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: pair order C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: pair order C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: pair order C1-6400-1-file\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "manifest_cell_order",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "manifest_duplicate_cell",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "plan_cell_order",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: ordered runner C/M matrix differs from fixed measurement plan\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: ordered runner C/M matrix differs from fixed measurement plan\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: ordered runner C/M matrix differs from fixed measurement plan\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "missing_cell",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: expected 33 cells\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: expected 33 cells\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: expected 33 cells\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "binary_identity",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: binary identity/drift C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: binary identity/drift C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: binary identity/drift C1-6400-1-file/0\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "capture_missing",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: missing sample stdout capture\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: missing sample stdout capture\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: missing sample stdout capture\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "rss_over_limit",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: launcher control payload mismatch C1-6400-1-file/before/A\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: launcher control payload mismatch C1-6400-1-file/before/A\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: launcher control payload mismatch C1-6400-1-file/before/A\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "sample_rss_over_limit",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: RSS ceiling C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: RSS ceiling C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: RSS ceiling C1-6400-1-file\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "timeout_status",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: sample failure C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: sample failure C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: sample failure C1-6400-1-file/0\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "instrument_identity",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: instrument identity drift C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: instrument identity drift C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: instrument identity drift C1-6400-1-file\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "content_mismatch",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: byte-exact output identity mismatch sample C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: byte-exact output identity mismatch sample C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: byte-exact output identity mismatch sample C1-6400-1-file/0\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "oracle_mismatch",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: CSV output/oracle identity warmup C1-6400-1-file/1\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: CSV output/oracle identity warmup C1-6400-1-file/1\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: CSV output/oracle identity warmup C1-6400-1-file/1\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "control_capture_mismatch",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: control launcher stdout capture identity mismatch\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: control launcher stdout capture identity mismatch\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: control launcher stdout capture identity mismatch\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "meter_short_hash_claimed_exact",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: sample failure original-6400-1-pipe/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: sample failure original-6400-1-pipe/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: sample failure original-6400-1-pipe/0\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "wrong_m_ready_scale",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: M ready line mismatch at scale 6400\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: M ready line mismatch at scale 6400\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: M ready line mismatch at scale 6400\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "wrong_m_query_count",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: M query count differs from 1200 at scale 6400\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: M query count differs from 1200 at scale 6400\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: M query count differs from 1200 at scale 6400\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "zero_time_unresolved",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: ratios/exclusion lists differ original-6400-1-pipe/ready_ns\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: ratios/exclusion lists differ original-6400-1-pipe/ready_ns\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: ratios/exclusion lists differ original-6400-1-pipe/ready_ns\n",
+            "stdout": ""
+          }
+        ]
+      }
+    ],
+    "D": [
+      {
+        "case": "wrong_timeout",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: wrong full-cell timeout\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: wrong full-cell timeout\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: wrong full-cell timeout\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "wrong_order",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: pair order C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: pair order C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: pair order C1-6400-1-file\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "manifest_cell_order",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "manifest_duplicate_cell",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: runner cell order differs from exact C matrix\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "plan_cell_order",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: ordered runner C/M matrix differs from fixed measurement plan\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: ordered runner C/M matrix differs from fixed measurement plan\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: ordered runner C/M matrix differs from fixed measurement plan\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "missing_cell",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: expected 33 cells\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: expected 33 cells\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: expected 33 cells\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "binary_identity",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: binary identity/drift C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: binary identity/drift C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: binary identity/drift C1-6400-1-file/0\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "capture_missing",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: missing sample stdout capture\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: missing sample stdout capture\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: missing sample stdout capture\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "rss_over_limit",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: launcher control payload mismatch C1-6400-1-file/before/A\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: launcher control payload mismatch C1-6400-1-file/before/A\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: launcher control payload mismatch C1-6400-1-file/before/A\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "sample_rss_over_limit",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: RSS ceiling C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: RSS ceiling C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: RSS ceiling C1-6400-1-file\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "timeout_status",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: sample failure C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: sample failure C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: sample failure C1-6400-1-file/0\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "instrument_identity",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: instrument identity drift C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: instrument identity drift C1-6400-1-file\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: instrument identity drift C1-6400-1-file\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "content_mismatch",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: byte-exact output identity mismatch sample C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: byte-exact output identity mismatch sample C1-6400-1-file/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: byte-exact output identity mismatch sample C1-6400-1-file/0\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "oracle_mismatch",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: CSV output/oracle identity warmup C1-6400-1-file/1\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: CSV output/oracle identity warmup C1-6400-1-file/1\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: CSV output/oracle identity warmup C1-6400-1-file/1\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "control_capture_mismatch",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: control launcher stdout capture identity mismatch\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: control launcher stdout capture identity mismatch\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: control launcher stdout capture identity mismatch\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "meter_short_hash_claimed_exact",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: sample failure original-6400-1-pipe/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: sample failure original-6400-1-pipe/0\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: sample failure original-6400-1-pipe/0\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "wrong_m_ready_scale",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: M ready line mismatch at scale 6400\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: M ready line mismatch at scale 6400\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: M ready line mismatch at scale 6400\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "wrong_m_query_count",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: M query count differs from 1200 at scale 6400\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: M query count differs from 1200 at scale 6400\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: M query count differs from 1200 at scale 6400\n",
+            "stdout": ""
+          }
+        ]
+      },
+      {
+        "case": "zero_time_unresolved",
+        "rejected_all_modes": true,
+        "runs": [
+          {
+            "command": [
+              "python3",
+              "-B",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-B",
+            "status": 1,
+            "stderr": "error: ratios/exclusion lists differ original-6400-1-pipe/ready_ns\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-O",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-O",
+            "status": 1,
+            "stderr": "error: ratios/exclusion lists differ original-6400-1-pipe/ready_ns\n",
+            "stdout": ""
+          },
+          {
+            "command": [
+              "python3",
+              "-OO",
+              "verify_measurement_series_c04fixed.py",
+              "--inputs",
+              "$INPUTS",
+              "--evidence",
+              "$EVIDENCE",
+              "--input-reference",
+              "$SYNTHETIC_REFERENCE",
+              "--binary-reference",
+              "$C01_BINARY_REFERENCE",
+              "--plan-source",
+              "$PLAN_SOURCE",
+              "--synthetic"
+            ],
+            "mode": "-OO",
+            "status": 1,
+            "stderr": "error: ratios/exclusion lists differ original-6400-1-pipe/ready_ns\n",
+            "stdout": ""
+          }
+        ]
+      }
+    ]
+  },
+  "schema": "nexo-data-measurement-preflight-c04fixed-v1",
+  "valid_fixtures": {
+    "C": {
+      "cells": 33,
+      "normal_o_and_oo": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "verify_measurement_series_c04fixed.py",
+            "--inputs",
+            "$INPUTS",
+            "--evidence",
+            "$EVIDENCE",
+            "--input-reference",
+            "$SYNTHETIC_REFERENCE",
+            "--binary-reference",
+            "$C01_BINARY_REFERENCE",
+            "--plan-source",
+            "$PLAN_SOURCE",
+            "--synthetic"
+          ],
+          "mode": "-B",
+          "status": 0,
+          "stderr": "",
+          "stdout": "PASS: verified 33 cells and 28 compressed output witnesses\n"
+        },
+        {
+          "command": [
+            "python3",
+            "-O",
+            "verify_measurement_series_c04fixed.py",
+            "--inputs",
+            "$INPUTS",
+            "--evidence",
+            "$EVIDENCE",
+            "--input-reference",
+            "$SYNTHETIC_REFERENCE",
+            "--binary-reference",
+            "$C01_BINARY_REFERENCE",
+            "--plan-source",
+            "$PLAN_SOURCE",
+            "--synthetic"
+          ],
+          "mode": "-O",
+          "status": 0,
+          "stderr": "",
+          "stdout": "PASS: verified 33 cells and 28 compressed output witnesses\n"
+        },
+        {
+          "command": [
+            "python3",
+            "-OO",
+            "verify_measurement_series_c04fixed.py",
+            "--inputs",
+            "$INPUTS",
+            "--evidence",
+            "$EVIDENCE",
+            "--input-reference",
+            "$SYNTHETIC_REFERENCE",
+            "--binary-reference",
+            "$C01_BINARY_REFERENCE",
+            "--plan-source",
+            "$PLAN_SOURCE",
+            "--synthetic"
+          ],
+          "mode": "-OO",
+          "status": 0,
+          "stderr": "",
+          "stdout": "PASS: verified 33 cells and 28 compressed output witnesses\n"
+        }
+      ]
+    },
+    "D": {
+      "cells": 33,
+      "normal_o_and_oo": [
+        {
+          "command": [
+            "python3",
+            "-B",
+            "verify_measurement_series_c04fixed.py",
+            "--inputs",
+            "$INPUTS",
+            "--evidence",
+            "$EVIDENCE",
+            "--input-reference",
+            "$SYNTHETIC_REFERENCE",
+            "--binary-reference",
+            "$C01_BINARY_REFERENCE",
+            "--plan-source",
+            "$PLAN_SOURCE",
+            "--synthetic"
+          ],
+          "mode": "-B",
+          "status": 0,
+          "stderr": "",
+          "stdout": "PASS: verified 33 cells and 28 compressed output witnesses\n"
+        },
+        {
+          "command": [
+            "python3",
+            "-O",
+            "verify_measurement_series_c04fixed.py",
+            "--inputs",
+            "$INPUTS",
+            "--evidence",
+            "$EVIDENCE",
+            "--input-reference",
+            "$SYNTHETIC_REFERENCE",
+            "--binary-reference",
+            "$C01_BINARY_REFERENCE",
+            "--plan-source",
+            "$PLAN_SOURCE",
+            "--synthetic"
+          ],
+          "mode": "-O",
+          "status": 0,
+          "stderr": "",
+          "stdout": "PASS: verified 33 cells and 28 compressed output witnesses\n"
+        },
+        {
+          "command": [
+            "python3",
+            "-OO",
+            "verify_measurement_series_c04fixed.py",
+            "--inputs",
+            "$INPUTS",
+            "--evidence",
+            "$EVIDENCE",
+            "--input-reference",
+            "$SYNTHETIC_REFERENCE",
+            "--binary-reference",
+            "$C01_BINARY_REFERENCE",
+            "--plan-source",
+            "$PLAN_SOURCE",
+            "--synthetic"
+          ],
+          "mode": "-OO",
+          "status": 0,
+          "stderr": "",
+          "stdout": "PASS: verified 33 cells and 28 compressed output witnesses\n"
+        }
+      ]
+    }
+  }
+}
