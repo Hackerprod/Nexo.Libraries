@@ -1,9 +1,35 @@
 {
-  "source_member": "eio/close-1508.c",
-  "source_sha256": "054bcfe473c4734220b6d3f542686f681d13bbcf721cbee5d421a3e298e461f6",
-  "argv": ["gcc", "-shared", "-fPIC", "-O2", "close-1508.c", "-o", "close-hook.so"],
-  "binary_sha256": "c6b1641889a138da4fa7361ce80bbdb839b2528c96cddc3fe8a4b84655425b7b",
   "binary_in_capsule": false,
-  "private_binary_reference": "<TMP_C>/eio/close-hook.so",
-  "purpose": "Execute SYS_close and then return EIO in that same interposer call."
+  "compile_argv": [
+    "gcc",
+    "-shared",
+    "-fPIC",
+    "-O2",
+    "close-1508.c",
+    "-o",
+    "close-hook.so"
+  ],
+  "expected_binary_sha256": "c6b1641889a138da4fa7361ce80bbdb839b2528c96cddc3fe8a4b84655425b7b",
+  "historical_binary_reference": "<TMP_C>/eio/close-hook.so",
+  "observed_alternative": {
+    "argv": [
+      "gcc",
+      "-shared",
+      "-fPIC",
+      "-O2",
+      "probes/close.c",
+      "-o",
+      "close-hook.so"
+    ],
+    "binary_sha256": "a7e10a35dce5386869e5db76a29b86aef46f65125fa72d165d0ef7658748b605",
+    "same_bytes_as_historical": false
+  },
+  "purpose": "Execute SYS_close and then return EIO in that same interposer call.",
+  "reproducible_command": [
+    "cp",
+    "probes/close.c",
+    "$WORK/close-1508.c"
+  ],
+  "source_member": "eio/close-1508.c",
+  "source_sha256": "054bcfe473c4734220b6d3f542686f681d13bbcf721cbee5d421a3e298e461f6"
 }
