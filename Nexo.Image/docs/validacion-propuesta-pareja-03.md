@@ -1,5 +1,17 @@
 # Nexo.Image 0.3.0 con Compression 0.2.0 · revisión independiente de la propuesta
 
+## Dictamen de cierre de la revisión
+
+**B · PASS** para `a81b3ab45a7d762def1717954c0434645bfd954e`, 2 de enero de 2027. Queda aprobada para C la propuesta de integración de Compression 0.2.0 en los códecs opcionales BMP/QOI de Image 0.3.0 con Nexo `bc58b9b20bae1bdea09893579591d61b54f5f867`. Los dos dictámenes anteriores se conservan íntegros. Este PASS acredita la receta y sus criterios de aceptación. El código y los resultados de C deberán recibir su propio dictamen de D. [Propuesta aprobada](propuesta-pareja-03.md)
+
+- La receta distingue las fuentes Nexo y TOML, enumera los seis grafos y elimina la prueba vacía en la raíz `codecs`. La prueba `TestBlue` y el ejemplo documental se seleccionan por archivo y cada uno tiene contador esperado de uno. Coinciden con las órdenes comprobadas en la revisión anterior.
+- La matriz usa `DecodeInto` y `EncodeInto` para comprobar ausencia de reservas y guardas, conserva el contrato de las rutas propietarias y fija todos los bytes y diagnósticos públicos de Q1–B3. Incluye los dos destinos cortos y el respaldo íntegro, además de la sonda aislada de los seis auxiliares. El proceso de preparar y leer archivos queda fuera del contrato de esas llamadas. Las comprobaciones de segmentos cargables y reservas permiten atribuir las diferencias observadas al cambio de dependencia.
+- El validador previsto `pair_verify.py` compara manifiestos, versiones, rutas, aristas y checksums de seis raíces en ambos perfiles. Acepta el perfil correcto, rechaza el cruzado y conserva los locks. Las funciones históricas se pueden ejecutar de forma aislada desde sus directorios fijados. La validación de la pareja usa la nueva entrada acotada y conserva los instrumentos y registros de las dos campañas en sus revisiones.
+
+Dos precisiones de ejecución preservan el grafo y las extracciones que se comparan. Ejecutar Q1–B3 desde el cliente externo con sus dependencias actuales y H1 desde un paquete de prueba temporal que declare Compression directamente. Contabilizar cinco pruebas públicas y una auxiliar en sus respectivas órdenes. Comprobé con el compilador fijado una prueba seleccionada por archivo y filtro en el cliente externo y una prueba de lectura, escritura y rechazo con centinela desde un paquete separado. El bloqueo del cliente externo continuó válido. Para validar `4b106d5` con `pair_verify.py`, invocar el archivo desde la revisión de C y pasarle la raíz de la extracción histórica como entrada, por ejemplo mediante `--root`. La misma entrada permite seleccionar la candidata con `--profile pair`. Las guías de C deben documentar ambas órdenes y el lugar final del script.
+
+D comprobará el SHA exacto de C con su propia extracción, ejecución y contrastes de oráculo. Los PASS separados, los datos históricos y sus campañas se reutilizan solo en los alcances ya aprobados. Este dictamen carece de mediciones nuevas de CPU o RSS. La integración quedará cerrada con el D-PASS de la pareja.
+
 ## Dictamen de la enmienda
 
 **B · FAIL** para `235a289ed1a3cebab280051816fae2e0de508b2b`, 2 de enero de 2027. La enmienda identifica correctamente los tres árboles, los seis grafos, las dos palabras QOI, las rutas BMP enmascaradas y la comparación de memoria cargable. También delimita los PASS que pueden reutilizarse. Quedan tres correcciones de receta y de aceptación. El primer dictamen queda íntegro más abajo.
