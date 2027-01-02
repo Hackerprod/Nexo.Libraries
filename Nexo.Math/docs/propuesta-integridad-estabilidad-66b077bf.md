@@ -1,6 +1,6 @@
 # Propuesta A4 para integridad del instrumento de estabilidad Math 66
 
-**Alcance.** Esta propuesta estática prepara una futura revisión del instrumento tras los cuatro hallazgos sintéticos de D y atiende el B-FAIL documental sobre A4 original, SHA-256 `c5cf134af7e7b20f8f43029fd4b46421742a8aff824422e5903ea69087fc18fa`. No cambia producto, entorno, datos, casos, métrica, umbrales ni dictámenes históricos. No habilita piloto ni campaña. El C3 existente conserva su identidad y su D-FAIL. El objetivo futuro es que una ejecución completa y auditable pueda distinguir evidencia estable de evidencia incompleta antes de solicitar una ventana formal.
+**Alcance.** Esta propuesta estática prepara una futura revisión del instrumento tras los cuatro hallazgos sintéticos de D y atiende el B-FAIL documental sobre A4 original, SHA-256 `c5cf134af7e7b20f8f43029fd4b46421742a8aff824422e5903ea69087fc18fa`, y la única observación pendiente sobre la enmienda previa, SHA-256 `f0b9691cdb8ce1b469bd736d90502751552e7b28134873d371bf5477769947f7`. No cambia producto, entorno, datos, casos, métrica, umbrales ni dictámenes históricos. No habilita piloto ni campaña. El C3 existente conserva su identidad y su D-FAIL. El objetivo futuro es que una ejecución completa y auditable pueda distinguir evidencia estable de evidencia incompleta antes de solicitar una ventana formal.
 
 Se preservan sin editar `propuesta-estabilidad-66b077bf.md`, sus validaciones, C3, sus salidas, y `validacion-estabilidad-66b077bf-d.md`. La relación histórica queda explícita: A3 obtuvo B-PASS para el protocolo de calibración y C3 obtuvo D-FAIL por estabilidad; esta A4 atiende integridad del instrumento y no revoca ninguno de esos resultados. El criterio de estabilidad sigue siendo lote calibrado con mínimo de 500.000.000 ns, cada útil de al menos 100.000.000 ns y MAD/mediana ≤5 % por participante. No se relajan ni recalibran estos umbrales.
 
@@ -63,7 +63,8 @@ Las pruebas usan invocaciones falsas y datos pequeños o extremos. No cargan ni 
 | 45 o 59 útiles de un grupo compiladores que exige 60, con una posición duplicada y una ausente | Rechazo del calendario y cobertura aunque el total local parezca cercano |
 | Reordenar una posición, usar orden no fijado, ronda repetida, participante extra o lote útil cambiado | Rechazo antes de declarar grupo estable |
 | Bloque `[0, 1000]` con invocación `[1100, 1700]` y `ns=500`, aunque la duración padre sea 600; dos invocaciones `[100, 700]` y `[200, 800]` con `ns=400` cada una | Rechazo por invocación fuera del bloque y por solapamiento en ejecución validada y relectura |
-| Calentamientos reordenados o con repeticiones distintas de 2, intento con lote par creciente distinto del calculado, lote calculado en el máximo común `M=2.147.483.646` y lote calculado `M+2` | Se rechazan los calentamientos y lote par distinto; `M` pasa si resulta exactamente de la fórmula y `M+2` se bloquea antes de invocar |
+| Calentamientos reordenados o con repeticiones distintas de 2 e intento con lote par creciente distinto del calculado | Se rechazan los calentamientos y el lote calculado de forma independiente por no coincidir con el propuesto |
+| Prueba aritmética aislada, antes de invocar o calcular palabra de control: `r=2147483640`, `t_fast=499999999`; y en un caso separado `r=2147483642`, `t_fast=499999999`, con `M=2147483646` | La primera pareja calcula exactamente `M`; la segunda calcula `M+2=2147483648` y se bloquea por exceder el máximo común |
 | Afinidad o `cpu.max` cambia entre bloques y se mantiene constante dentro del siguiente; control binario divergente; identidad cambia entre ancla inicial y final | Fallo aunque cada bloque local parezca estable |
 | Retorno cero con palabra de control distinta, o hash crudo que no coincide con los bytes releídos | Rechazo por reconstrucción independiente del control e identidad |
 | Cierre de invocación por excepción de contexto con padre vivo, pérdida del lanzador, pérdida del monitor, y pérdida de ambos supervisores | Padre o supervisor superviviente cierra como abortado; si no queda observador, relectura marca apertura sin cierre/manifiesto ausente como incompleto |
@@ -71,10 +72,13 @@ Las pruebas usan invocaciones falsas y datos pequeños o extremos. No cargan ni 
 | Un intento confirma 500.000.000 ns y aparece un intento quinto o útil previo | Rechazo por secuencia inválida |
 | Quince enteros con mediana 1.000.000.000 y MAD 50.000.000, luego mediana igual y MAD 50.000.001 | El límite impar exacto pasa; un ns de MAD por encima falla, sin `float` |
 | Treinta enteros, 15 en `10^16 − d` y 15 en `10^16 + d`. Con `d=500.000.000.000.000` pasa y con `d=500.000.000.000.001` falla | La mediana y MAD pares exactas se obtienen antes de serializar; se reproduce la rama que falló en D |
-| Vector par cuya mediana es fraccionaria, con MAD exacta justo en el límite y otro vector un ns de MAD por encima | El límite pasa y el superior falla usando racionales exactos |
+| `[900000001, 1000000000, 1000000001, 1100000000]` | Mediana `2000000001/2`, MAD `50000000`. Pasa, ya que `20 × MAD ≤ mediana` |
+| `[900000000, 1000000000, 1000000001, 1100000001]` | Mediana `2000000001/2`, MAD `100000001/2`. Falla, ya que `20 × MAD > mediana` |
 | 15 valores iguales a `100.000.000 ns`, luego uno a `99.999.999 ns` | Primero pasa el mínimo de duración; segundo falla aunque MAD sea cero |
 | Dos procesos, salida normal 143 y terminación por SIGTERM con lanzador histórico | Ambos se guardan como 143 ambiguo y se rechazan sin atribución inventada |
 | Resumen recalculado distinto de resumen guardado, falta cierre, hash erróneo o JSON truncado | Relectura inconclusa o fallida, nunca apta |
+
+Las desviaciones ordenadas del segundo vector son `1/2`, `1/2`, `200000001/2` y `200000001/2`. La media de las dos centrales es `(1/2 + 200000001/2) / 2 = 100000001/2`.
 
 La cobertura completa se prueba con configuraciones sintéticas de cardinalidad pequeña para el mecanismo y un contrato de cobertura real inyectado sin abrir ejecutables. Se debe probar aparte que el preflight rechaza 22 o 24 casos, QR distinto de tres, programa ausente y selección piloto reordenada. Las pruebas no fabrican un PASS del banco ni editan datos reales.
 
@@ -99,4 +103,4 @@ Esta enmienda, su implementación, las sondas sintéticas y la relectura de C3 s
 
 ## Estado de esta entrega
 
-Esta propuesta modifica solo el instrumento futuro descrito aquí. No incluye código, pruebas ejecutadas, mediciones ni cambios en producto. Se entrega a B para revisión documental independiente. La validación técnica está pendiente.
+Esta segunda enmienda conserva los positivos impares y el extremo par de 30 valores, corrige el caso de mediana fraccionaria con dos vectores enteros factibles y separa los bordes aritméticos `M` y `M+2` de cualquier invocación. Esta propuesta modifica solo el instrumento futuro descrito aquí. No incluye código, pruebas ejecutadas, mediciones ni cambios en producto. Se entrega a B para revisión documental independiente. La validación técnica está pendiente.
