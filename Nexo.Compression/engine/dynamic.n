@@ -1,6 +1,8 @@
 // Construcción incremental de los dos árboles de un bloque dinámico.
 
 use std.core;
+use package.InitError;
+use package.engine.TryFill;
 use package.Error;
 use package.Kind;
 use package.engine.bits;
@@ -31,7 +33,19 @@ pub struct Tables {
 }
 
 pub fn NewTables() -> Tables with no_io, no_block, no_suspend {
-    return Tables(huffman.NewTree(9, 286), huffman.NewTree(6, 32), huffman.NewTree(7, 19), core.FillList(U8(0), 318), Stage.Literals, 0, 0, 0, 0, 0);
+    return InitTables(huffman.NewTree(9, 286), huffman.NewTree(6, 32), huffman.NewTree(7, 19), core.FillList(U8(0), 318));
+}
+
+pub fn TryNewTables() -> Result<Tables, InitError> with no_io, no_block, no_suspend {
+    let literals = huffman.TryNewTree(9, 286)?;
+    let distances = huffman.TryNewTree(6, 32)?;
+    let auxiliary = huffman.TryNewTree(7, 19)?;
+    let lengths = TryFill(U8(0), 318)?;
+    return Ok(InitTables(move literals, move distances, move auxiliary, move lengths));
+}
+
+fn InitTables(literals: move huffman.Tree, distances: move huffman.Tree, auxiliary: move huffman.Tree, lengths: move Bytes) -> Tables with no_alloc, no_io, no_block, no_suspend {
+    return Tables(move literals, move distances, move auxiliary, move lengths, Stage.Literals, 0, 0, 0, 0, 0);
 }
 
 extend Tables {

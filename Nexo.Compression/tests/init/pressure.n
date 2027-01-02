@@ -1,0 +1,164 @@
+// Hijo sin salida para tests/init/pressure.py. Antes de preparar la lista
+// retenida ya se han leído todas las opciones de la prueba.
+use std.env;
+use compression;
+use compression.{Format, InitError, Limits, Mode, Status, Strategy};
+
+@derive(PartialEq)
+enum State {
+    Reader,
+    Store,
+    Fast
+}
+
+fn StrategyFor(state: view State) -> Strategy {
+    return if state == State.Store then Strategy.Store else Strategy.Fast;
+}
+
+fn Acquire(state: view State, limits: view Limits) -> Result<(), InitError> {
+    if state == State.Reader {
+        Drop(compression.TryNewDecoder(Format.Zlib, Mode.First, limits)?);
+    } else {
+        Drop(compression.TryNewEncoder(Format.Zlib, StrategyFor(state), limits)?);
+    }
+    return Ok(());
+}
+
+// Simula dos búferes ya adquiridos por el cliente de PNG. Si el estado
+// falla, el retorno temprano debe liberar también estos dos dueños.
+fn Client(state: view State, limits: view Limits) -> Result<(), InitError> {
+    var output: Bytes = [];
+    var row: Bytes = [];
+    (edit output.TryReserve(65536)).OrErr(InitError.InvalidArgument)?;
+    (edit row.TryReserve(1025)).OrErr(InitError.InvalidArgument)?;
+    Acquire(state, limits)?;
+    if output.Capacity() < 65536 or row.Capacity() < 1025 {
+        return Err(InitError.InvalidArgument);
+    }
+    return Ok(());
+}
+
+fn Rebuild(state: view State) -> Result<(), I64> {
+    let limits = compression.DefaultLimits();
+    let fixed: Array<U8, length: 9> = [120, 1, 115, 4, 0, 0, 66, 0, 66];
+    let stored: Array<U8, length: 12> = [120, 1, 1, 1, 0, 254, 255, 65, 0, 66, 0, 66];
+    var dst: Array<U8, length: 12> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    if state == State.Reader {
+        var reader = compression.TryNewDecoder(Format.Zlib, Mode.First, limits).OrErr(30)?;
+        let step = (edit reader.Feed(fixed, edit dst)).OrErr(31)?;
+        if step != compression.Step(9, 1, Status.End) or dst[0] != 65 {
+            return Err(32);
+        }
+    } else {
+        let src: Array<U8, length: 1> = [65];
+        var writer = compression.TryNewEncoder(Format.Zlib, StrategyFor(state), limits).OrErr(33)?;
+        let head = (edit writer.Feed(src, edit dst)).OrErr(34)?;
+        let tail = (edit writer.Finish(edit dst[head.Written..<12])).OrErr(35)?;
+        let size = if state == State.Store then 12 else 9;
+        if head.Consumed != 1 or head.Status != Status.NeedInput or tail.Consumed != 0 or tail.Status != Status.End or head.Written + tail.Written != size {
+            return Err(36);
+        }
+        for i in 0..<size {
+            let byte = if state == State.Store then stored[i] else fixed[i];
+            if dst[i] != byte {
+                return Err(37);
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn Negative(i: view I64) -> Limits {
+    var limits = compression.DefaultLimits();
+    if i == 0 {
+        limits.MaxInput = -1;
+    } else if i == 1 {
+        limits.MaxOutput = -1;
+    } else if i == 2 {
+        limits.MaxBlocks = -1;
+    } else if i == 3 {
+        limits.MaxMembers = -1;
+    } else {
+        limits.MaxHeader = -1;
+    }
+    return limits;
+}
+
+fn Reject(state: view State, client: view Bool) -> Result<(), I64> {
+    let limits = compression.DefaultLimits();
+    for _ in 0..<4 {
+        let result = if client then Client(state, limits) else Acquire(state, limits);
+        match result {
+            Err(InitError.ReserveFailed) => {},
+            Err(InitError.InvalidArgument) => {
+                return Err(41);
+            },
+            Ok(_) => {
+                return Err(42);
+            }
+        }
+    }
+    return Ok(());
+}
+
+fn Main() -> Result<(), I64> {
+    let mode = env.Get("MODE").Or("");
+    if mode.ByteLen() < 2 {
+        return Err(43);
+    }
+    let state = if mode.StartsWith("D") then State.Reader else if mode.StartsWith("S") then State.Store else State.Fast;
+    let client = mode.EndsWith("+");
+    let reject = client or mode.EndsWith("!");
+    let task = I64(mode.ByteAt(1));
+    var held: Bytes = [];
+    edit held.TryReserve(39313408)?;
+    let cap = held.Capacity();
+    if mode == "hold" {
+        // Solo el arranque y la reserva retenida.
+    } else if mode == "probe" {
+        var extra: Bytes = [];
+        if (edit extra.TryReserve(44110)) != Err(-9901) {
+            return Err(40);
+        }
+    } else if reject {
+        Reject(state, client)?;
+    } else if task >= 48 and task <= 52 {
+        if Acquire(state, Negative(task - 48)) != Err(InitError.InvalidArgument) {
+            return Err(44);
+        }
+    } else {
+        let max = 9223372036854775807;
+        let limits = if mode.EndsWith("z") then Limits(0, 0, 0, 0, 0) else if mode.EndsWith("m") then Limits(max, max, max, max, max) else compression.DefaultLimits();
+        if mode.EndsWith("c") {
+            Client(state, limits).OrErr(45)?;
+        } else {
+            Acquire(state, limits).OrErr(46)?;
+        }
+    }
+    if cap < 39313408 or held.Capacity() != cap or held.Len() != 0 {
+        return Err(47);
+    }
+    Drop(held);
+    if reject {
+        return Rebuild(state);
+    }
+    return Ok(());
+}
+
+fn TestInitLimits() {
+    for state in [State.Reader, State.Store, State.Fast] {
+        for i in 0..<5 {
+            AssertEq(Acquire(state, Negative(i)), Err(InitError.InvalidArgument));
+        }
+        let max = 9223372036854775807;
+        AssertEq(Acquire(state, Limits(0, 0, 0, 0, 0)), Ok(()));
+        AssertEq(Acquire(state, Limits(max, max, max, max, max)), Ok(()));
+    }
+}
+
+fn TestInitZlib() -> Result<(), I64> {
+    for state in [State.Reader, State.Store, State.Fast] {
+        Rebuild(state)?;
+    }
+    return Ok(());
+}

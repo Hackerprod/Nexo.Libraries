@@ -1,18 +1,22 @@
 # Reproducir las pruebas
 
-En la raíz de `Nexo.Compression`, con Nexo 0.9.0 de la revisión `4badaa41`, ejecutar lo siguiente. Las pruebas Nexo y los ejemplos de documentación funcionan sin red y sin instalar los oráculos. Los lotes adicionales se probaron en Linux con Python 3.12.14, Go 1.27.5 y GNU gzip 1.13.
+En la raíz de `Nexo.Compression`, con Nexo 0.9.0 de la revisión `bc58b9b20bae1bdea09893579591d61b54f5f867`, ejecutar lo siguiente. Las pruebas Nexo y los ejemplos de documentación funcionan sin red y sin instalar los oráculos. Los lotes adicionales se probaron en Linux con Python 3.12.14, Go 1.27.5 y GNU gzip 1.13.
 
 ```sh
 nexo check
-nexo check --costs
+nexo check --costs --json
+nexo check --trust
 nexo test
 nexo test --doc
 nexo fmt . --check
-(cd tests/stream && nexo lock --check)
-(cd examples/consumer && nexo lock --check)
+for client in tests/stream examples/consumer bench/nexo; do
+    (cd "$client" && nexo lock --check && nexo build --no-hot)
+done
 python3 -B tests/matrix.py
 python3 -B tests/readers.py
 ```
+
+La [guía de 0.2.0](init/README.md) añade el contraste de API y efectos, la migración de bloqueos, las once posiciones de fallo y la comparación paso a paso de ambas familias con los oráculos. El [banco de constructores](../bench/init/README.md) comprueba también la capacidad y las reservas en cada avance.
 
 - `vectors.n` fija vectores binarios, sumas, estados, límites y desplazamientos. `idat.n` comprueba el CRC de dos fragmentos y pasa los datos de ambos a un solo lector zlib. La salida esperada son las filas filtradas. El ejemplo limita la suma de los datos IDAT y exige la longitud exacta al terminar.
 - `streams.py` construye por campos los bloques y sus respuestas esperadas. `wrappers.py` genera envolturas, incluidas cabeceras opcionales y errores aislados. `matrix.py` ejecuta [el consumidor compilado](stream/README.md) con todas las biparticiones y prefijos de los vectores de hasta 160 bytes, salidas de 1, 2, 7, 257 y 258 bytes y cortes pseudoaleatorios para los grandes. Compara los diagnósticos completos entre cortes, comprueba los prefijos y permite terminar en un miembro gzip completo. Los topes de cada lote evitan que una espera o una expansión excesiva pase inadvertida.
