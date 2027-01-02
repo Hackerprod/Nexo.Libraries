@@ -1,0 +1,110 @@
+{
+  "estado": "preflight funcional listo; no se ejecutó cronometraje",
+  "casos": {
+    "principal": 20,
+    "qr": 3,
+    "total": 23,
+    "manifest_sha256": {
+      "principal": "5bf758d727f91aebe4c4dd83661cfd7f534116e3e32b1ded3ed08e6c019964b3",
+      "qr": "23c5ab41e09d956196c8711824480a3c6948e5d362a0b0373b67cfb70133a02f"
+    }
+  },
+  "generadores": {
+    "X": "b87 con GCC, compilado con --no-hot --cc gcc",
+    "Y": "66 con generador de producción predeterminado, compilado con --no-hot",
+    "diagnostico": "66 --cc gcc solo ante una diferencia, fuera de las cifras primarias"
+  },
+  "serie_compiladores": {
+    "orden": "XYYX en rondas impares; YXXY en rondas pares",
+    "bloques": 15,
+    "muestras_por_lado": 30,
+    "denominador": "X=b87",
+    "razon_primaria": "t66/tb87 = mediana(Y)/mediana(X)",
+    "razon_pareada": "en cada bloque, dos cocientes Y/X y su media geométrica; publicar razones por pareja y medianas por posición y bloque"
+  },
+  "serie_eigen": {
+    "orden_por_ronda": [
+      [
+        "66",
+        "b87",
+        "Eigen"
+      ],
+      [
+        "b87",
+        "Eigen",
+        "66"
+      ],
+      [
+        "Eigen",
+        "66",
+        "b87"
+      ]
+    ],
+    "bloques": 15,
+    "razones": [
+      "t66/tEigen",
+      "tb87/tEigen"
+    ],
+    "razon_pareada": "cocientes 66/Eigen y b87/Eigen en cada ronda, más sus medianas"
+  },
+  "serie_nalgebra": {
+    "orden_por_ronda": [
+      [
+        "66",
+        "b87",
+        "nalgebra"
+      ],
+      [
+        "b87",
+        "nalgebra",
+        "66"
+      ],
+      [
+        "nalgebra",
+        "66",
+        "b87"
+      ]
+    ],
+    "bloques": 15,
+    "razones": [
+      "t66/tnalgebra",
+      "tb87/tnalgebra"
+    ],
+    "razon_pareada": "cocientes 66/nalgebra y b87/nalgebra en cada ronda, más sus medianas"
+  },
+  "calentamientos": 2,
+  "calibracion": {
+    "repeticiones": "cantidad común y par para todos los programas dentro de cada caso/serie",
+    "objetivo_ms": 125,
+    "umbral_minimo_ms": 100,
+    "repita_calibracion": "subir repeticiones comunes x1.5 hasta que todos los programas superen 100 ms; conservar cada intento"
+  },
+  "muestras": {
+    "utiles": 3450,
+    "calentamientos": 368,
+    "calibraciones_minimas": 184,
+    "invocaciones_minimas": 4002,
+    "formula": "23 × (4 × 15 + 2 × 3 × 15) = 3.450 útiles; 23 × (2+3+3) × 2 = 368 calentamientos"
+  },
+  "control_y_salida": {
+    "preflight": "cada programa/caso corre con cero repeticiones contra el oráculo; preflight.json registra SHA-256 de cada stdout y sumas por banco",
+    "muestra": "captura stdout y stderr completos; extrae ns y palabra de control; compara control esperado por programa/caso/repeticiones; guarda SHA-256 y resultado antes de continuar",
+    "desviacion": "guardar salida y código íntegros, marcar serie incompleta y no adaptar datos ni código"
+  },
+  "memoria_y_contexto": {
+    "rss": "wait4 propio conserva ru_maxrss KiB, user_us y system_us por invocación",
+    "contexto": "antes/después de cada bloque registrar /proc/stat por CPU, steal, carga, afinidad, cgroup cpu.stat/cpu.max y PSI host/cgroup si está disponible"
+  },
+  "fallos_de_serie": "muestra <100 ms o MAD relativa >5 % marca la serie para repetición completa con la misma configuración en un directorio nuevo; conservar todos los intentos, sin reemplazar filas ni repetir una sola observación",
+  "duracion_estimada": "mínimo aproximado 5 min 45 s de muestras útiles, más calibraciones; reservar 10–12 min para C y otra ventana equivalente para D",
+  "ejecucion": "taskset -c 2,3 python3 serie.py --config CONFIG --wait4 WAIT4 --out SALIDA --cpu 2. Para repetir, ejecutar el conjunto completo con SALIDA nueva. --simulate no lanza binarios ni duerme.",
+  "backend_y_dependencias": "preflight.json fija ocho SHA de ejecutables, 23 entradas, hashes de stdout con cero repeticiones y sumas de control. El medidor wait4 tiene hash independiente.",
+  "herramientas": {
+    "preflight.py": "b8f47d2252b70fcf735f0552ed5dfe616fb2b7c2ed53e2bd53bc77bb422f8e47",
+    "serie.py": "67ffd536804d339c490c5fdce15ac9755824031e944773352ac12217d0c01807",
+    "wait4.c": "d04eda6d1c0004a76d682f8381dcb5418af9a84f61743ede20a721e19227adc7",
+    "wait4_binario_preflight": "a9145918e9535879aec4b64313b4c2bed1a4f0892d213e3217d25a9552c05986",
+    "preflight.json": "96c1ff85da0cb8b52ce3b12a74b2209ff01f955dc370ac74e71061657d24741c",
+    "simulacion.json": "4de229892b70c5e367c5e4e19faed61c159990c6a78f8f0ae93c011c689371c1"
+  }
+}
