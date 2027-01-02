@@ -1,40 +1,106 @@
 {
-  "note": "Captured before the Math CPU window; output-boundary cases remain pending.",
-  "input_limit": [
-    {
-      "input": "raw-exact.bin",
-      "input_bytes": 67108864,
-      "input_sha256": "220b2b954766ab44b7e2dc80b676b80365128e3a1c21284c7b0c18b2068a596b",
-      "valid_raw_stream": true,
-      "output": "OK 67103744",
-      "rc": 0,
-      "compilers": ["bc58b9b"]
+  "api_scope": "The recorded input/output frontier results use the whole-file API: fs.ReadBytes followed by compression.Decode.",
+  "client_reproduction": {
+    "base_worker_sha256": "fe23b796793d315e73ec0351dabe56f9ef8feb04508dfa7c9d1928cf2b5cdb17",
+    "lock_sha256_both": "aa1002a5e0ea029942f7ec229ac2bc2a0808d9c0cb62dcc7a143031b54211d11",
+    "package_name_rule": "Nexo rejected hyphens in package names (NX-E0002); underscore names worked. Local path dependency without version was accepted.",
+    "pin_worker_sha256": "4e231bfd3a587c42f6f06a1b82337707fbd4bc1e3602e9c829bcc5e90bad7033",
+    "status": "both lock/build recipes executed; both workers ran all four whole-file boundary fixtures"
+  },
+  "formal_timing": "not opened",
+  "incremental_api": {
+    "destination_bytes": 1048576,
+    "formal_timing": "not opened",
+    "input_delivery": "fs.ReadBytes loads full fixture; Feed then receives 65,536-byte chunks; this does not measure streaming file-read memory",
+    "output_limit_error": "Both compilers report Kind.OutputLimit Byte=260918 Bit=5; successful-step consumed total is 260822 and is recorded separately.",
+    "runs": "limits/stream-boundaries.json; limits/stream-integrity.json",
+    "status": "decoder chunk boundary, progress, NeedInput/NeedOutput, and output-prefix byte integrity verified on both compilers"
+  },
+  "input_limit": {
+    "earlier_plus6_fixture": {
+      "bytes": 67108870,
+      "runs": "Both compilers returned INPUT_LIMIT 67108864; retained as a distinct +6 control.",
+      "sha256": "613756534b231be11ff7386e58075cd5392ab7215a949940db568578f1c2ed96"
     },
-    {
-      "input": "raw-valid-plus1.bin",
-      "input_bytes": 67108870,
-      "bytes_over_limit": 6,
-      "input_sha256": "613756534b231be11ff7386e58075cd5392ab7215a949940db568578f1c2ed96",
-      "valid_raw_stream": true,
-      "output": "INPUT_LIMIT 67108864",
-      "rc": 0,
-      "compilers": ["bc58b9b", "66b077bf"]
+    "exact_plus1": {
+      "bytes": 67108865,
+      "construction": "Keep 1024 stored blocks; grow final block 1023 from LEN 61439 to 61440 and update NLEN.",
+      "decoded_bytes": 67103745,
+      "runs": {
+        "66b077bf": {
+          "rc": 0,
+          "stdout": "INPUT_LIMIT 67108864"
+        },
+        "bc58b9b": {
+          "rc": 0,
+          "stdout": "INPUT_LIMIT 67108864"
+        }
+      },
+      "sha256": "f0b3d9d027c0430fbaa55795a764489cf817f9d88dfed6e030f78bb5a26256b6",
+      "valid_raw_eof_oracle": true
     },
-    {
-      "input": "raw-plus1.bin",
-      "input_bytes": 67108865,
-      "input_sha256": "f430ee23e2515fcac583a2df9c8af2c15dfcc2bc900d57e47305dbfef68c226a",
-      "valid_raw_stream": false,
-      "output": "OTHER Kind.TrailingData 67108864",
-      "rc": 1,
-      "compilers": ["bc58b9b"],
-      "classification": "Fixture control only: appended byte was trailing data, not an input-limit case."
+    "inclusive": {
+      "bytes": 67108864,
+      "decoded_bytes": 67103744,
+      "runs": {
+        "66b077bf": {
+          "rc": 0,
+          "stdout": "OK 67103744"
+        },
+        "bc58b9b": {
+          "rc": 0,
+          "stdout": "OK 67103744"
+        }
+      },
+      "sha256": "220b2b954766ab44b7e2dc80b676b80365128e3a1c21284c7b0c18b2068a596b",
+      "valid_raw_eof_oracle": true
+    },
+    "trailing_byte_fixture": {
+      "bytes": 67108865,
+      "classification": "An appended byte after DEFLATE EOF returns TrailingData; not a valid +1 limit case.",
+      "valid_raw_eof_oracle": false
     }
-  ],
+  },
   "output_limit": {
-    "max_output_bytes": 268435456,
-    "zlib_exact_input": {"bytes": 260923, "sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20"},
-    "zlib_plus1_input": {"bytes": 260923, "sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457"},
-    "status": "pending: construct a valid raw stream of exactly 67,108,865 input bytes and confirm the inclusive 67,108,864-byte boundary in both compilers; output boundary also pending"
+    "inclusive": {
+      "decoded_bytes": 268435456,
+      "input_bytes": 260923,
+      "input_sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20",
+      "runs": {
+        "66b077bf": {
+          "rc": 0,
+          "stdout": "OK 268435456"
+        },
+        "bc58b9b": {
+          "rc": 0,
+          "stdout": "OK 268435456"
+        }
+      },
+      "valid_zlib_eof_oracle": true
+    },
+    "initial_harness_mismatch": "A first expectation incorrectly treated Byte as MaxOutput (268435456). Both actual runs returned OUTPUT_LIMIT 260918; the mismatch is preserved separately as a harness expectation correction.",
+    "plus1": {
+      "byte_semantics": "Error.Byte is the input cursor, not the output count.",
+      "decoded_bytes": 268435457,
+      "independent_cursor_oracle": {
+        "compressed_prefix_bytes": 260918,
+        "decoded_bytes_after_next_compressed_byte": 268435457,
+        "decoded_bytes_at_prefix": 268435328,
+        "eof_after_complete_stream": true
+      },
+      "input_bytes": 260923,
+      "input_sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457",
+      "runs": {
+        "66b077bf": {
+          "rc": 0,
+          "stdout": "OUTPUT_LIMIT 260918"
+        },
+        "bc58b9b": {
+          "rc": 0,
+          "stdout": "OUTPUT_LIMIT 260918"
+        }
+      },
+      "valid_zlib_eof_oracle": true
+    }
   }
 }

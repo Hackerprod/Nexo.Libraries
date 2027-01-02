@@ -1,0 +1,151 @@
+{
+  "independent_oracle": {
+    "algorithm": "uint32 FNV-1a: h=(h xor 65)*16777619 modulo 2^32",
+    "all_streams_eof": true,
+    "decoder": "Python zlib decompressobj",
+    "digest_oracle_source": "probes/fnv-a-oracle.c",
+    "expected_prefixes": {
+      "268336160": "2831074917",
+      "268435456": "3508313541",
+      "67103744": "3605608901"
+    },
+    "fnv_build": {
+      "argv": [
+        "gcc",
+        "-O2",
+        "probes/fnv-a-oracle.c",
+        "-o",
+        "<TMP_C>/limits66/fnv-a-oracle-v1"
+      ],
+      "binary_kept_private": true,
+      "binary_sha256": "bc5921704175f7c54ac935724ab339d744f062a37df3ab9e23b30f8ef5430aeb",
+      "gcc": "Debian 14.2.0-19 (14.2.0)",
+      "source_sha256": "26fc03f8c1e5e286f95dd035d59b5acfbd1eae37a89ddb0690143e57524fd14b"
+    },
+    "matched_all_eight_compiler_fixture_runs": true,
+    "raw_exact_output_bytes": 67103744,
+    "raw_exact_output_pattern": "all A",
+    "raw_plus1_output_bytes": 67103745,
+    "raw_plus1_pattern": "67,103,744 A bytes followed by NUL",
+    "zlib_exact_output_bytes": 268435456,
+    "zlib_exact_output_pattern": "all A",
+    "zlib_plus1_output_bytes": 268435457,
+    "zlib_plus1_output_pattern": "all A"
+  },
+  "input_delivery": "fs.ReadBytes loads full fixture; decoder receives Feed chunks of 65,536 bytes",
+  "output_buffer_bytes": 1048576,
+  "runs": [
+    {
+      "compiler": "bc58b9b",
+      "fixture": "raw-exact.bin",
+      "fixture_bytes": 67108864,
+      "fixture_sha256": "220b2b954766ab44b7e2dc80b676b80365128e3a1c21284c7b0c18b2068a596b",
+      "kind": "input",
+      "rc": 0,
+      "revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "source": "limits/incremental-digest.n",
+      "source_sha256": "d03fbc94c30e9a1ff97025bbfe47bd47c2963cfb5c46b66adffc563b3c06511a",
+      "stderr": "",
+      "stdout": "OK consumed=67108864 written=67103744 need_input=1024 need_output=0 end=true fnv=3605608901\n",
+      "worker_sha256": "0e7a190152ae33f33f14d2c1576cdf42cc1217b4cad374c9b6cb40bbf8d6b005"
+    },
+    {
+      "compiler": "bc58b9b",
+      "fixture": "raw-exact-plus1.bin",
+      "fixture_bytes": 67108865,
+      "fixture_sha256": "f0b3d9d027c0430fbaa55795a764489cf817f9d88dfed6e030f78bb5a26256b6",
+      "kind": "input",
+      "rc": 0,
+      "revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "source": "limits/incremental-digest.n",
+      "source_sha256": "d03fbc94c30e9a1ff97025bbfe47bd47c2963cfb5c46b66adffc563b3c06511a",
+      "stderr": "",
+      "stdout": "ERR Kind.InputLimit 67108864 0 0 consumed=67108864 written=67103744 need_input=1024 need_output=0 fnv=3605608901\n",
+      "worker_sha256": "0e7a190152ae33f33f14d2c1576cdf42cc1217b4cad374c9b6cb40bbf8d6b005"
+    },
+    {
+      "compiler": "bc58b9b",
+      "fixture": "zlib-exact.bin",
+      "fixture_bytes": 260923,
+      "fixture_sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20",
+      "kind": "output",
+      "rc": 0,
+      "revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "source": "limits/incremental-digest.n",
+      "source_sha256": "d03fbc94c30e9a1ff97025bbfe47bd47c2963cfb5c46b66adffc563b3c06511a",
+      "stderr": "",
+      "stdout": "OK consumed=260923 written=268435456 need_input=4 need_output=255 end=true fnv=3508313541\n",
+      "worker_sha256": "0e7a190152ae33f33f14d2c1576cdf42cc1217b4cad374c9b6cb40bbf8d6b005"
+    },
+    {
+      "compiler": "bc58b9b",
+      "fixture": "zlib-plus1.bin",
+      "fixture_bytes": 260923,
+      "fixture_sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457",
+      "kind": "output",
+      "rc": 0,
+      "revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "source": "limits/incremental-digest.n",
+      "source_sha256": "d03fbc94c30e9a1ff97025bbfe47bd47c2963cfb5c46b66adffc563b3c06511a",
+      "stderr": "",
+      "stdout": "ERR Kind.OutputLimit 260918 5 0 consumed=260822 written=268336160 need_input=3 need_output=255 fnv=2831074917\n",
+      "worker_sha256": "0e7a190152ae33f33f14d2c1576cdf42cc1217b4cad374c9b6cb40bbf8d6b005"
+    },
+    {
+      "compiler": "66b077bf",
+      "fixture": "raw-exact.bin",
+      "fixture_bytes": 67108864,
+      "fixture_sha256": "220b2b954766ab44b7e2dc80b676b80365128e3a1c21284c7b0c18b2068a596b",
+      "kind": "input",
+      "rc": 0,
+      "revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "source": "limits/incremental-digest.n",
+      "source_sha256": "d03fbc94c30e9a1ff97025bbfe47bd47c2963cfb5c46b66adffc563b3c06511a",
+      "stderr": "",
+      "stdout": "OK consumed=67108864 written=67103744 need_input=1024 need_output=0 end=true fnv=3605608901\n",
+      "worker_sha256": "c9ebe9d0d6cde66b9ef2e09e925139b6bb956fb2a3d7e8fe57bf116f60ca411f"
+    },
+    {
+      "compiler": "66b077bf",
+      "fixture": "raw-exact-plus1.bin",
+      "fixture_bytes": 67108865,
+      "fixture_sha256": "f0b3d9d027c0430fbaa55795a764489cf817f9d88dfed6e030f78bb5a26256b6",
+      "kind": "input",
+      "rc": 0,
+      "revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "source": "limits/incremental-digest.n",
+      "source_sha256": "d03fbc94c30e9a1ff97025bbfe47bd47c2963cfb5c46b66adffc563b3c06511a",
+      "stderr": "",
+      "stdout": "ERR Kind.InputLimit 67108864 0 0 consumed=67108864 written=67103744 need_input=1024 need_output=0 fnv=3605608901\n",
+      "worker_sha256": "c9ebe9d0d6cde66b9ef2e09e925139b6bb956fb2a3d7e8fe57bf116f60ca411f"
+    },
+    {
+      "compiler": "66b077bf",
+      "fixture": "zlib-exact.bin",
+      "fixture_bytes": 260923,
+      "fixture_sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20",
+      "kind": "output",
+      "rc": 0,
+      "revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "source": "limits/incremental-digest.n",
+      "source_sha256": "d03fbc94c30e9a1ff97025bbfe47bd47c2963cfb5c46b66adffc563b3c06511a",
+      "stderr": "",
+      "stdout": "OK consumed=260923 written=268435456 need_input=4 need_output=255 end=true fnv=3508313541\n",
+      "worker_sha256": "c9ebe9d0d6cde66b9ef2e09e925139b6bb956fb2a3d7e8fe57bf116f60ca411f"
+    },
+    {
+      "compiler": "66b077bf",
+      "fixture": "zlib-plus1.bin",
+      "fixture_bytes": 260923,
+      "fixture_sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457",
+      "kind": "output",
+      "rc": 0,
+      "revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "source": "limits/incremental-digest.n",
+      "source_sha256": "d03fbc94c30e9a1ff97025bbfe47bd47c2963cfb5c46b66adffc563b3c06511a",
+      "stderr": "",
+      "stdout": "ERR Kind.OutputLimit 260918 5 0 consumed=260822 written=268336160 need_input=3 need_output=255 fnv=2831074917\n",
+      "worker_sha256": "c9ebe9d0d6cde66b9ef2e09e925139b6bb956fb2a3d7e8fe57bf116f60ca411f"
+    }
+  ]
+}

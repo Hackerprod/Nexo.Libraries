@@ -1,0 +1,46 @@
+use std.core;
+use std.env;
+use std.fs;
+use compression;
+use compression.{Format, Mode, Status};
+fn Main() -> Result<(), I64> {
+    let src = fs.ReadBytes("input")?;
+    let mode = env.Get("KIND").Or("");
+    var limits = compression.DefaultLimits();
+    let format = if mode == "output" then Format.Zlib else Format.Raw;
+    if mode == "input" { limits.MaxInput = 67108864; }
+    else if mode == "output" { limits.MaxOutput = 268435456; }
+    else { return Err(-3); }
+    var decoder = compression.NewDecoder(format, Mode.Whole, limits).OrErr(-4)?;
+    var dst = core.FillList(U8(0), 1048576);
+    var at = 0;
+    var chunk_end = 0;
+    var pending_output = false;
+    var finishing = false;
+    var done = false;
+    var written_total = 0;
+    var need_input = 0;
+    var need_output = 0;
+    var digest = U32(2166136261);
+    while not done {
+        if not finishing and not pending_output and at == chunk_end {
+            if at == Len(src) { finishing = true; }
+            else { chunk_end = if Len(src) - at > 65536 then at + 65536 else Len(src); }
+        }
+        match if finishing then edit decoder.Finish(edit dst) else edit decoder.Feed(src[at..<chunk_end], edit dst) {
+            Ok(step) => {
+                at += step.Consumed;
+                written_total += step.Written;
+                for i in 0..<step.Written {
+                    digest = digest.BitXor(U32(dst[i])).WrappingMul(16777619);
+                }
+                if step.Status == Status.NeedOutput { need_output += 1; pending_output = true; }
+                else if step.Status == Status.NeedInput { need_input += 1; pending_output = false; }
+                else { done = step.Status == Status.End; pending_output = false; }
+            },
+            Err(e) => { Print("ERR {e.Kind} {e.Byte} {e.Bit} {e.Member} consumed={at} written={written_total} need_input={need_input} need_output={need_output} fnv={digest}"); return Ok(()); }
+        }
+    }
+    Print("OK consumed={at} written={written_total} need_input={need_input} need_output={need_output} end={done} fnv={digest}");
+    return Ok(());
+}

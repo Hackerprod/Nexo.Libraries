@@ -1,0 +1,81 @@
+{
+  "oracle": [
+    {
+      "decoded_bytes": 268435456,
+      "eof": true,
+      "expected_decoded_bytes": 268435456,
+      "input": "zlib-exact.bin",
+      "input_bytes": 260923,
+      "input_sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20",
+      "unconsumed_tail_bytes": 0,
+      "unused_data_bytes": 0
+    },
+    {
+      "decoded_bytes": 268435457,
+      "eof": true,
+      "expected_decoded_bytes": 268435457,
+      "input": "zlib-plus1.bin",
+      "input_bytes": 260923,
+      "input_sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457",
+      "unconsumed_tail_bytes": 0,
+      "unused_data_bytes": 0
+    }
+  ],
+  "prefix_oracle": {
+    "decoded_bytes_after_next_byte": 268435457,
+    "decoded_bytes_at_prefix": 268435328,
+    "eof_after_full_stream": true,
+    "explanation": "Error.Byte is an input cursor; the first compressed byte that triggers output beyond MaxOutput is at offset 260918.",
+    "input_bytes_before_next_token": 260918
+  },
+  "runs": [
+    {
+      "case": "inclusive",
+      "compiler": "bc58b9b",
+      "expected_byte": null,
+      "expected_kind": "success",
+      "input_bytes": 260923,
+      "input_sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20",
+      "observed": "OK 268435456",
+      "rc": 0,
+      "stdout_bytes": 13,
+      "stdout_sha256": "a2f6e9f4868db589e50e879e493a0eaf497568d08efd806f0e3a359972e76d28"
+    },
+    {
+      "case": "plus1",
+      "compiler": "bc58b9b",
+      "expected_byte": 260918,
+      "expected_kind": "OutputLimit",
+      "input_bytes": 260923,
+      "input_sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457",
+      "observed": "OUTPUT_LIMIT 260918",
+      "rc": 0,
+      "stdout_bytes": 20,
+      "stdout_sha256": "152b6c5f3d71be9874d194f5ddf837f226bb7fdf0723994b8a6aa1b934b61b63"
+    },
+    {
+      "case": "inclusive",
+      "compiler": "66b077bf",
+      "expected_byte": null,
+      "expected_kind": "success",
+      "input_bytes": 260923,
+      "input_sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20",
+      "observed": "OK 268435456",
+      "rc": 0,
+      "stdout_bytes": 13,
+      "stdout_sha256": "a2f6e9f4868db589e50e879e493a0eaf497568d08efd806f0e3a359972e76d28"
+    },
+    {
+      "case": "plus1",
+      "compiler": "66b077bf",
+      "expected_byte": 260918,
+      "expected_kind": "OutputLimit",
+      "input_bytes": 260923,
+      "input_sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457",
+      "observed": "OUTPUT_LIMIT 260918",
+      "rc": 0,
+      "stdout_bytes": 20,
+      "stdout_sha256": "152b6c5f3d71be9874d194f5ddf837f226bb7fdf0723994b8a6aa1b934b61b63"
+    }
+  ]
+}

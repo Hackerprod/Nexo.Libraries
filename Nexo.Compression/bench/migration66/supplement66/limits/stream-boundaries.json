@@ -1,0 +1,139 @@
+{
+  "oracle": {
+    "cursor_bit_not_independently_resolved": true,
+    "cursor_byte": 260918,
+    "fixtures": "raw exact/+1 have valid raw EOF; zlib exact/+1 have valid zlib EOF",
+    "source": "independent zlib output-boundaries oracle"
+  },
+  "runs": [
+    {
+      "argv": [
+        "<TMP_C>/limits66/incremental-build-v1/bc58b9b.worker"
+      ],
+      "compiler": "bc58b9b",
+      "fixture": "raw-exact.bin",
+      "fixture_bytes": 67108864,
+      "fixture_sha256": "220b2b954766ab44b7e2dc80b676b80365128e3a1c21284c7b0c18b2068a596b",
+      "kind": "input",
+      "rc": 0,
+      "revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "source_sha256": "309709b589eca4b48ed32f06c8d907019b2a88856d72516c2d14a8623ad496b2",
+      "stderr": "",
+      "stdout": "OK consumed=67108864 written=67103744 need_input=1024 need_output=0 end=true\n",
+      "worker_sha256": "669a3dac6148b614a129136485e7653d1d3f2884e74e201948a18a64d08c1ffe"
+    },
+    {
+      "argv": [
+        "<TMP_C>/limits66/incremental-build-v1/bc58b9b.worker"
+      ],
+      "compiler": "bc58b9b",
+      "fixture": "raw-exact-plus1.bin",
+      "fixture_bytes": 67108865,
+      "fixture_sha256": "f0b3d9d027c0430fbaa55795a764489cf817f9d88dfed6e030f78bb5a26256b6",
+      "kind": "input",
+      "rc": 0,
+      "revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "source_sha256": "309709b589eca4b48ed32f06c8d907019b2a88856d72516c2d14a8623ad496b2",
+      "stderr": "",
+      "stdout": "ERR Kind.InputLimit 67108864 0 0 consumed=67108864 written=67103744 need_input=1024 need_output=0\n",
+      "worker_sha256": "669a3dac6148b614a129136485e7653d1d3f2884e74e201948a18a64d08c1ffe"
+    },
+    {
+      "argv": [
+        "<TMP_C>/limits66/incremental-build-v1/bc58b9b.worker"
+      ],
+      "compiler": "bc58b9b",
+      "fixture": "zlib-exact.bin",
+      "fixture_bytes": 260923,
+      "fixture_sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20",
+      "kind": "output",
+      "rc": 0,
+      "revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "source_sha256": "309709b589eca4b48ed32f06c8d907019b2a88856d72516c2d14a8623ad496b2",
+      "stderr": "",
+      "stdout": "OK consumed=260923 written=268435456 need_input=4 need_output=255 end=true\n",
+      "worker_sha256": "669a3dac6148b614a129136485e7653d1d3f2884e74e201948a18a64d08c1ffe"
+    },
+    {
+      "argv": [
+        "<TMP_C>/limits66/incremental-build-v1/bc58b9b.worker"
+      ],
+      "compiler": "bc58b9b",
+      "fixture": "zlib-plus1.bin",
+      "fixture_bytes": 260923,
+      "fixture_sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457",
+      "kind": "output",
+      "rc": 0,
+      "revision": "bc58b9b20bae1bdea09893579591d61b54f5f867",
+      "source_sha256": "309709b589eca4b48ed32f06c8d907019b2a88856d72516c2d14a8623ad496b2",
+      "stderr": "",
+      "stdout": "ERR Kind.OutputLimit 260918 5 0 consumed=260822 written=268336160 need_input=3 need_output=255\n",
+      "worker_sha256": "669a3dac6148b614a129136485e7653d1d3f2884e74e201948a18a64d08c1ffe"
+    },
+    {
+      "argv": [
+        "<TMP_C>/limits66/incremental-build-v1/66b077bf.worker"
+      ],
+      "compiler": "66b077bf",
+      "fixture": "raw-exact.bin",
+      "fixture_bytes": 67108864,
+      "fixture_sha256": "220b2b954766ab44b7e2dc80b676b80365128e3a1c21284c7b0c18b2068a596b",
+      "kind": "input",
+      "rc": 0,
+      "revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "source_sha256": "309709b589eca4b48ed32f06c8d907019b2a88856d72516c2d14a8623ad496b2",
+      "stderr": "",
+      "stdout": "OK consumed=67108864 written=67103744 need_input=1024 need_output=0 end=true\n",
+      "worker_sha256": "0b8e1e3c173c954d631b59a719b6e577510e5d8a7a19b344da845dcbfaa6bd95"
+    },
+    {
+      "argv": [
+        "<TMP_C>/limits66/incremental-build-v1/66b077bf.worker"
+      ],
+      "compiler": "66b077bf",
+      "fixture": "raw-exact-plus1.bin",
+      "fixture_bytes": 67108865,
+      "fixture_sha256": "f0b3d9d027c0430fbaa55795a764489cf817f9d88dfed6e030f78bb5a26256b6",
+      "kind": "input",
+      "rc": 0,
+      "revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "source_sha256": "309709b589eca4b48ed32f06c8d907019b2a88856d72516c2d14a8623ad496b2",
+      "stderr": "",
+      "stdout": "ERR Kind.InputLimit 67108864 0 0 consumed=67108864 written=67103744 need_input=1024 need_output=0\n",
+      "worker_sha256": "0b8e1e3c173c954d631b59a719b6e577510e5d8a7a19b344da845dcbfaa6bd95"
+    },
+    {
+      "argv": [
+        "<TMP_C>/limits66/incremental-build-v1/66b077bf.worker"
+      ],
+      "compiler": "66b077bf",
+      "fixture": "zlib-exact.bin",
+      "fixture_bytes": 260923,
+      "fixture_sha256": "b9b087b8acb50ee5b18b6fdd9e87d4f81de4cdc74820e85c7cf45f4b3e3c1c20",
+      "kind": "output",
+      "rc": 0,
+      "revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "source_sha256": "309709b589eca4b48ed32f06c8d907019b2a88856d72516c2d14a8623ad496b2",
+      "stderr": "",
+      "stdout": "OK consumed=260923 written=268435456 need_input=4 need_output=255 end=true\n",
+      "worker_sha256": "0b8e1e3c173c954d631b59a719b6e577510e5d8a7a19b344da845dcbfaa6bd95"
+    },
+    {
+      "argv": [
+        "<TMP_C>/limits66/incremental-build-v1/66b077bf.worker"
+      ],
+      "compiler": "66b077bf",
+      "fixture": "zlib-plus1.bin",
+      "fixture_bytes": 260923,
+      "fixture_sha256": "52fa16ae60a9673e4165fb0c42d3394fab09d5d510dfd4be3fee5ef65d0f7457",
+      "kind": "output",
+      "rc": 0,
+      "revision": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+      "source_sha256": "309709b589eca4b48ed32f06c8d907019b2a88856d72516c2d14a8623ad496b2",
+      "stderr": "",
+      "stdout": "ERR Kind.OutputLimit 260918 5 0 consumed=260822 written=268336160 need_input=3 need_output=255\n",
+      "worker_sha256": "0b8e1e3c173c954d631b59a719b6e577510e5d8a7a19b344da845dcbfaa6bd95"
+    }
+  ],
+  "scope": "incremental API; input is read with fs.ReadBytes then fed in 64 KiB chunks; destination 1 MiB"
+}
