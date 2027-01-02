@@ -1,0 +1,57 @@
+# Cierre conjunto de Image 0.3.0 y Compression 0.2.0
+
+**Propuesta de A para revisión independiente de B.** Esta comprobación cierra una única diferencia del producto ya aprobado: la dependencia optativa `compression` del paquete `codecs` pasa de 0.1.0 a 0.2.0. Image sigue en 0.3.0. El compilador, las fuentes BMP/QOI y los contratos de formato permanecen fijados en la base `bc58b9b20bae1bdea09893579591d61b54f5f867`. Este cierre no autoriza una migración nueva ni PNG.
+
+Los PASS separados que motivan el alcance son Image D-PASS `4b106d5` sobre `9b17bcf`, y Compression D-PASS `21d0767` sobre `669502c`. Ambos verificaron el mismo compilador `bc58b9b20bae1bdea09893579591d61b54f5f867`. Sus pruebas de producto, compilador y configuración idénticos se reutilizan como evidencia histórica, sin volver a correrlas ni mezclar esos dictámenes con el nuevo cierre. Este dictamen nuevo solo puede acreditar la integración del nuevo pin de dependencia en los códecs opcionales.
+
+## Fuentes primarias consultadas
+
+| Fuente | Lección para este cierre | Límite de aplicación |
+|---|---|---|
+| [Guía de paquetes de Nexo en bc58b9b](https://github.com/Hackerprod/Nexo/blob/bc58b9b20bae1bdea09893579591d61b54f5f867/compilador/GUIA.md#proyectos-y-paquetes) | Una dependencia local expresa su ruta y versión exacta. `nexo.lock` registra versión, ruta y huella. `nexo lock --check` permite confirmar que el árbol coincide sin escribir. | No asumir reglas de la guía de otra revisión del compilador. |
+| [Contrato D13 de paquetes de Nexo en 66b077bf](https://github.com/Hackerprod/Nexo/blob/66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024/compilador/CONTRATO.md) | El compilador objetivo trata cada paquete local como una dependencia declarada, rechaza revisiones incompatibles y oculta módulos privados. | El objetivo de este cierre sigue siendo bc58b9b. El contrato 66b077bf no se ejecuta ni se adopta aquí. |
+| [Módulo `binary.n` de Compression 0.2.0 en `21d0767`](https://github.com/Hackerprod/Nexo.Libraries/blob/21d0767/Nexo.Compression/binary.n) y [el mismo módulo en `669502c`](https://github.com/Hackerprod/Nexo.Libraries/blob/669502c/Nexo.Compression/binary.n) | El archivo usado por BMP/QOI conserva las operaciones tipadas de lectura y escritura endian. Los dos archivos tienen SHA-256 `1a61a88402a817a897cd803cd01bf08ee11cbf6b619575d2094c42a6ef80e6a7`. | La coincidencia del módulo no prueba por sí sola que manifiestos, cierres de paquetes ni compilación del consumidor funcionen. |
+| [Especificación QOI 1.0](https://qoiformat.org/qoi-specification.pdf) y [cabeceras BMP de Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapfileheader), [INFO](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader) y [V5](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapv5header) | Fijan la lectura/escritura de campos de cabecera y marcadores que ejercitan las llamadas endian del módulo. Sirven para elegir bytes de oráculo y casos de truncamiento. | No se amplía admisión de formatos ni se redefine ningún perfil. |
+| [RFC 1951](https://www.rfc-editor.org/rfc/rfc1951.txt) | Describe DEFLATE, pero su API de alto nivel no es llamada por BMP ni QOI. La utilidad aquí es confirmar que no corresponde añadir rutas de compresión de píxeles a este cierre. | Sin PNG, zlib, gzip ni llamadas a `Decoder`, `Encoder`, `Crc32` o `Adler32` en la ruta validada. |
+
+## Producto, manifiestos y consumidores
+
+En `Nexo.Image/codecs/nexo.toml`, actualizar la versión exacta declarada de `compression` a `0.2.0`, manteniendo `image = 0.3.0` y sus rutas. No tocar `Nexo.Image/nexo.toml`, `image.n`, los módulos BMP/QOI ni la biblioteca Compression.
+
+Regenerar únicamente los bloqueos que realmente incluyen `codecs` y Compression en su grafo. Revisar `Nexo.Image/codecs/nexo.lock`, `Nexo.Image/codecs/tests/nexo.lock`, `Nexo.Image/codecs/tests/external/nexo.lock`, `Nexo.Image/codecs/tests/space/nexo.lock` y `Nexo.Image/codecs/bench/nexo/nexo.lock`. El consumidor `Nexo.Image/examples/flow` también depende de `codecs` y debe obtener la nueva identidad transitiva en su bloqueo. Confirmar con la salida de `nexo lock --check` qué archivos de estos corresponden a manifiestos activos y no editar bloqueos que no incluyan `compression`. No cambiar `Cargo.lock` de los oráculos externos.
+
+Los bloqueos deben identificar Compression 0.2.0 por la huella que calcule el compilador sobre ese árbol local. Registrar antes y después los SHA-256 de manifiestos y bloqueos, las versiones, las rutas, la lista de dependencias transitivas y el diff. No copiar la huella histórica de otro árbol ni editar el campo checksum a mano. La dependencia sigue optativa porque vive solo en el paquete `codecs`; los consumidores de `image` sin códecs no deben adquirir Compression.
+
+## Superficie binaria realmente usada
+
+La ruta de BMP importa `compression.binary.ReadLittleU16`, `ReadLittleU32`, `WriteLittleU16` y `WriteLittleU32` mediante `codecs/internal/fields.n`. La ruta QOI importa `ReadBigU32` y `WriteBigU32` mediante `codecs/internal/qoiformat.n`. Cada llamada traduce `OutOfRange` a un error interno `InvalidState` porque sus búferes fijos deben tener tamaño validado por el códec. La interfaz pública de `codecs.Error` no filtra el tipo de error de Compression.
+
+En la revisión propuesta, comprobar firmas, tipos, efectos y visibilidad de esas seis operaciones con `nexo doc --json` sobre `compression.binary` y `codecs`, además de `check --costs --json`. Comparar contra el registro publicado del producto 0.3.0. No relajar `no_alloc, no_io, no_block, no_suspend`; no exponer `compression.binary` desde la fachada pública de `codecs`; no añadir APIs nuevas. Si las firmas o efectos cambiaron, detener la integración y enviar a B el diff antes de ampliar el plan.
+
+## Errores, seguridad y alcance funcional
+
+Usar un conjunto pequeño de entradas con oráculo independiente y bytes completos conocidos. Cubrir BMP de 40 bytes de cabecera, BMP V5 con máscaras, dimensiones/campos límite válidos y campos truncados antes y dentro de cada palabra leída; cubrir QOI con cabecera RGB y RGBA válida, dimensiones de borde, truncamiento en cada uno de los tres U32 BE y marcador final completo/incompleto. Verificar bytes de salida completos, no solo dimensiones, y preservar centinelas al escribir en búferes con guarda. En cada rechazo verificar clase y posición del error de `codecs`, ausencia de pánico, ausencia de escritura fuera del intervalo y respaldo inalterado donde lo promete la API. Incluir los casos ya existentes de perfiles, límites, final físico y representabilidad como lectura de registros históricos, no como una segunda campaña.
+
+Seguridad de entrada: confirmar que no se reserva según dimensiones antes de las validaciones ya definidas, que los offsets se comprueban, que la lectura de un campo corto no traspasa el búfer y que el error del auxiliar no expone campos arbitrarios. No ejecutar fuzzing ni enumeraciones históricas completas de BMP/QOI para una actualización de pin, salvo que una diferencia concreta aparezca. Una discrepancia se reduce primero a un caso nuevo mínimo con salida esperada y observada. El producto permanece Nexo puro y la dependencia opcional.
+
+## Controles heredados de la rama 07
+
+Revisé por `git show` la propuesta de códecs, el protocolo de medición, el banco BMP/QOI y sus registros de control en `origin/migracion/image-07ac8865`. De ellos sirven para este cierre la separación A/B/C/D, los consumidores externos como prueba de visibilidad y resolución, la verificación de bytes completos y centinelas, y los manifiestos con huellas de fuentes, herramientas, datos y ejecutables. Los controles del banco antiguo sirven para diseñar una comparación dirigida si se autoriza, pero sus números y campañas son históricos. No son aprobación de este pin de Compression 0.2.0 y no se vuelven a ejecutar. No se recupera ninguna migración de compilador de esa rama.
+
+## Plan de C y D
+
+**C** trabaja en copia limpia del corte de Image 0.3.0. Confirma las identidades completas de Image, Compression 0.2.0 y Nexo bc58b9b; actualiza el manifiesto y bloqueos transitivos; ejecuta solo comprobaciones nuevas de `codecs` y los consumidores afectados. Guarda las órdenes, salidas completas y códigos de retorno, huellas de fuentes/ejecutables y el diff de manifiestos y locks junto al SHA exacto de C. No modifica la biblioteca Compression ni los archivos que sustentaron los PASS anteriores.
+
+**D** parte de extracción independiente del SHA publicado de C, usa su propia carpeta de temporales y el mismo ejecutable Nexo bc58b9b verificado por SHA. Comprueba que no hay cambios ajenos en producto, y audita cada lock con `nexo lock --check`. Repite `check`, `check --costs --json`, `check --trust --json`, `test`, `test --doc`, `fmt . --check` solo en `codecs` y en los consumidores del grafo que cambió. Comprueba de forma negativa que el árbol antiguo con pin 0.1.0 no satisface la declaración 0.2.0. Ejecuta los casos dirigidos de cabecera, errores de límites y consumidor externo de esta propuesta. El dictamen de D debe declarar PASS o FAIL para el SHA íntegro de C, la identidad exacta del compilador y cada configuración, dejando claro que es un cierre de integración de dependencia y no otro PASS de Image 0.3.0 ni Compression 0.2.0.
+
+No volver a correr en C ni D las matrices completas de transformaciones de Image, el corpus/diferencial completo de Compression, las series de interoperabilidad BMP/QOI ya aprobadas, la presión de memoria de Compression 0.2.0, ni los bancos generales de CPU/RSS de los dos paquetes. La identidad completa de código, compilador y configuración de esos controles no cambió. Reutilizar sus expedientes por SHA y citar sus límites, sin volver a calificarlos como evidencia nueva.
+
+## Tiempo y memoria afectados
+
+La revisión del módulo `binary.n` coincide byte por byte entre `669502c` y `21d0767`. Por tanto no hay una ruta de algoritmo nueva; la única variación de producto es resolución e identidad de paquete. No repetir bancos generales ni comparar bibliotecas de imagen o compresión completas.
+
+Si el coordinador abre una ventana de CPU, hacer una comparación pareada mínima sobre la misma máquina, Nexo bc58b9b, datos, fuentes de códec y opciones. Comparar la base con Compression 0.1.0 y la candidata con 0.2.0 únicamente para lectura y escritura de cabeceras BMP y QOI. Incluir coste de arranque/resolución del consumidor separado del intervalo repetido de campos; medir ambos en procesos independientes y publicar todas las muestras, mediana, dispersión y órdenes. Para memoria registrar RSS/pico y memoria anónima durante esos mismos casos, con baseline del proceso consumidor sin operación. Si la resolución de reloj o el ruido no permiten separar el costo, declararlo inconcluyente. No abrir ni ejecutar esta ventana sin autorización expresa.
+
+## Acreditación y salida
+
+C y D entregan un manifiesto reproducible con SHA de cada archivo fuente de códec, los dos manifiestos, todos los locks activos, datos y ejecutables; SHA completo de C; SHA y versión del compilador; comandos y salidas; resumen de errores y de compatibilidad de API; y, solo si se autorizó, registros de tiempo/memoria dirigidos. Guardar informes de C y D separados y sin reemplazar los dictámenes históricos. El cierre termina solo con D-PASS para el SHA de C y queda limitado al cambio de la dependencia optativa de los códecs BMP/QOI.
