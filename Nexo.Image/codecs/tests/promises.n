@@ -1,0 +1,88 @@
+use std.core;
+// El mismo cliente genérico comprueba la frontera entre destinos y resultados propios.
+use image;
+use image.Pixel8;
+use codecs;
+use std.test;
+
+struct Sample {
+    k: U8;
+}
+
+impl Pixel8 for Sample {
+    fn Kind() -> image.Format with no_alloc, no_io, no_block, no_suspend {
+        return image.Format.Gray8;
+    }
+    fn Pack(self: view) -> Array<U8, length: 4> with no_alloc, no_io, no_block, no_suspend {
+        return [self.k, 0, 0, 0];
+    }
+    fn Unpack(raw: view Array<U8, length: 4>) -> Sample with no_alloc, no_io, no_block, no_suspend {
+        return Sample(raw[0]);
+    }
+}
+
+fn Fixed<P: image.Pixel8 and Copy and SuspendSafe>(src: view image.View<P>, wire: view Slice<U8>, file: edit Slice<U8>, pixels: edit Slice<U8>, spec: view codecs.Spec) -> Result<I64, codecs.Error> with no_alloc, no_io, no_block, no_suspend {
+    var limits = codecs.DefaultLimits();
+    limits.MaxOwned = 0;
+    let info = codecs.Verify<P>(wire, limits)?;
+    let target = info.Layout<P>()?;
+    let _decoded = codecs.DecodeInto(wire, target, edit pixels, limits)?;
+    let shape = codecs.Plan<P>(1, 1, spec, limits)?;
+    let n = codecs.Measure(src, spec, limits)?;
+    let count = codecs.EncodeInto(src, spec, edit file, limits)?;
+    var r = codecs.NewReader(limits)?;
+    let step = edit r.Header(wire)?;
+    var d = move r.Open<P>()?;
+    let read = edit d.Feed(wire[step.Consumed..<Len(wire)], edit pixels)?;
+    let remainder = step.Consumed + read.Consumed;
+    let tail = edit d.Feed(wire[remainder..<Len(wire)], edit pixels)?;
+    let end = edit d.Finish(edit pixels)?;
+    var w = codecs.NewEncoder<P>(1, 1, spec, limits)?;
+    let row = src.Row(0).OrErr(codecs.Error(codecs.Kind.InvalidState, None, 0, -1, codecs.Field.None, 0))?;
+    let first = edit w.Feed(row, edit file)?;
+    let last = edit w.Finish(edit file[first.Written..<Len(file)])?;
+    if shape.RasterBytes() != Len(row) or count != n or remainder + tail.Consumed != Len(wire) or read.Written != Len(row) or end.Status != codecs.Status.End or last.Status != codecs.Status.End or first.Written + last.Written != n {
+        Fail("Cuenta inesperada");
+    }
+    return Ok(n);
+}
+
+fn Owned<P: image.Pixel8 and Copy and SuspendSafe>(src: view image.View<P>, spec: view codecs.Spec) -> Result<Bytes, codecs.Error> with no_io, no_block, no_suspend {
+    let wire = codecs.Encode(src, spec)?;
+    let decoded = codecs.DecodeAs<P>(wire)?;
+    return Ok(move decoded.IntoBytes());
+}
+
+fn Check<P: image.Pixel8 and Copy and SuspendSafe>(b: view I64) {
+    let raw: Bytes = [71, 71, 71, 71];
+    let layout = test.Value(image.Tight<P>(1, 1));
+    let v = test.Value(layout.Bind(raw));
+    let spec = codecs.qoi.Srgb();
+    let wire = test.Value(codecs.Encode(v, spec));
+    var dst: Array<U8, length: 48> = core.FillArray(U8(88));
+    var px: Array<U8, length: 4> = [88, 88, 88, 88];
+    let n = test.Value(Fixed(v, wire, edit dst, edit px, spec));
+    AssertEq(n, Len(wire));
+    for i in 0..<n {
+        AssertEq(dst[i], wire[i]);
+    }
+    AssertEq(dst[n], U8(88));
+    let out = test.Value(Owned(v, spec));
+    AssertEq(Len(out), b);
+    for i in 0..<4 {
+        if i < b {
+            AssertEq(px[i], out[i]);
+            AssertEq(px[i], U8(71));
+        } else {
+            AssertEq(px[i], U8(88));
+        }
+    }
+}
+
+pub fn TestPromises() with unrestricted {
+    Check<image.Gray8>(1);
+    Check<image.GrayAlpha8>(2);
+    Check<image.Rgb8>(3);
+    Check<image.Rgba8>(4);
+    Check<Sample>(1);
+}

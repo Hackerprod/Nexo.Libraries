@@ -1,0 +1,178 @@
+// Validación de la parte fija, extensiones y tabla de BMP.
+use image;
+use package.Error;
+use package.Kind;
+use package.Field;
+use package.Order;
+use package.internal.fields;
+use package.internal.header.State;
+use package.internal.masks;
+use package.internal.Ceil;
+
+pub fn File(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let size = fields.Word(s.Fixed, 2)?;
+    if size < 18 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.FileSize));
+    }
+    if fields.Word(s.Fixed, 6)? != 0 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Reserved));
+    }
+    let off = fields.Word(s.Fixed, 10)?;
+    if off < 18 or off > size {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Offset));
+    }
+    s.Info.frame.HeaderBytes = off;
+    s.Info.frame.MinFileBytes = size;
+    s.Info.frame.MaxFileBytes = Some(size);
+    return Ok(());
+}
+
+pub fn Dib(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let d = fields.Word(s.Fixed, 14)?;
+    if d < 12 or d > s.Info.HeaderBytes() - 14 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Dib));
+    }
+    if d != 12 and d != 40 and d != 52 and d != 56 and d != 108 and d != 124 {
+        return Err(s.Fail(Kind.Unsupported, Field.Dib, d));
+    }
+    s.Info.bitmap.DibSize = d;
+    return Ok(());
+}
+
+fn Profile(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let d = s.Info.bitmap.DibSize;
+    let core = d == 12;
+    let w = if core then fields.Short(s.Fixed, 18)? else fields.Signed(s.Fixed, 18)?;
+    let h = if core then fields.Short(s.Fixed, 20)? else fields.Signed(s.Fixed, 22)?;
+    if w <= 0 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Width));
+    }
+    if h == 0 or h == -2147483648 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Height));
+    }
+    let p = if core then 22 else 26;
+    if fields.Short(s.Fixed, p)? != 1 {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Planes));
+    }
+    let bits = fields.Short(s.Fixed, p + 2)?;
+    if bits != 1 and bits != 4 and bits != 8 and bits != 24 and (core or (bits != 16 and bits != 32)) {
+        return Err(s.Fail(Kind.Unsupported, Field.Depth, bits));
+    }
+    let code = if core then 0 else fields.Word(s.Fixed, 30)?;
+    if code > 3 {
+        return Err(s.Fail(Kind.Unsupported, Field.Compression, code));
+    }
+    if (d == 52 or d == 56) and code != 3 {
+        return Err(s.Fail(Kind.Unsupported, Field.Dib, d));
+    }
+    if (code == 1 and bits != 8) or (code == 2 and bits != 4) or (code == 3 and bits != 16 and bits != 32) {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Compression));
+    }
+    if h < 0 and (code == 1 or code == 2) {
+        return Err(s.Fail(Kind.InvalidHeader, Field.Height));
+    }
+    s.Info.frame.Width = w;
+    s.Info.frame.Height = if h < 0 then -h else h;
+    s.Info.frame.Order = if h < 0 then Order.TopDown else Order.BottomUp;
+    s.Info.frame.BitsPerPixel = bits;
+    s.Info.bitmap.Compression = code;
+    if d > 56 {
+        let cs = fields.Word(s.Fixed, 70)?;
+        if cs != 0 and cs != 1934772034 and cs != 1466527264 {
+            return Err(s.Fail(Kind.Unsupported, Field.ColorSpace, cs));
+        }
+        s.Info.bitmap.ColorSpace = Some(U32(cs));
+        if d == 124 {
+            if fields.Word(s.Fixed, 126)? != 0 or fields.Word(s.Fixed, 130)? != 0 {
+                return Err(s.Fail(Kind.InvalidHeader, Field.Profile));
+            }
+            if fields.Word(s.Fixed, 134)? != 0 {
+                return Err(s.Fail(Kind.InvalidHeader, Field.Reserved));
+            }
+        }
+        let alpha = fields.Word(s.Fixed, 66)?;
+        if code == 0 and alpha != 0 {
+            return Err(s.Fail(Kind.Unsupported, Field.Mask, alpha));
+        }
+    }
+    return Ok(());
+}
+
+pub fn Fixed(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    Profile(edit s)?;
+    let d = s.Info.bitmap.DibSize;
+    let code = s.Info.bitmap.Compression;
+    let f = s.Info.frame;
+    let declared = if d == 12 then 0 else fields.Word(s.Fixed, 34)?;
+    var size = declared;
+    if code == 1 or code == 2 {
+        if declared < 2 or declared % 2 != 0 {
+            return Err(s.Fail(Kind.InvalidHeader, Field.ImageSize));
+        }
+    } else {
+        // Ejes LONG ya comprobados y profundidad <= 32.
+        let stride = 4 * Ceil(f.Width * f.BitsPerPixel, 32);
+        if stride > (9223372036854775807 - f.HeaderBytes) / f.Height {
+            return Err(s.Fail(Kind.Image(image.Error.SizeOverflow), Field.FileSize));
+        }
+        size = stride * f.Height;
+        if declared != 0 and declared != size {
+            return Err(s.Fail(Kind.SizeMismatch, Field.ImageSize));
+        }
+        s.Info.bitmap.Stride = Some(stride);
+    }
+    if f.HeaderBytes + size != f.MinFileBytes {
+        return Err(s.Fail(Kind.SizeMismatch, Field.FileSize));
+    }
+    let external = d == 40 and code == 3;
+    s.Base = 14 + d + (if external then 12 else 0);
+    if s.Base > f.HeaderBytes {
+        return Err(s.Fail(Kind.InvalidMask, Field.Mask));
+    }
+    if (code == 3 and not external) or (code == 0 and f.BitsPerPixel == 16) {
+        masks.Read(edit s)?;
+    }
+    var count = if d == 12 then 0 else fields.Word(s.Fixed, 46)?;
+    let important = if d == 12 then 0 else fields.Word(s.Fixed, 50)?;
+    if f.BitsPerPixel <= 8 {
+        let max = I64(U32(1).ShiftLeft(f.BitsPerPixel));
+        if count == 0 {
+            count = max;
+        }
+        if count > max {
+            return Err(s.Fail(Kind.InvalidPalette, Field.Palette));
+        }
+        s.Info.bitmap.PaletteSize = count;
+    }
+    let entry = if d == 12 then 3 else 4;
+    s.TableEnd = s.Base + entry * count;
+    if (count != 0 and important > count) or s.TableEnd > f.HeaderBytes {
+        return Err(s.Fail(Kind.InvalidPalette, Field.Palette));
+    }
+    let r = s.Info.limits.Raster;
+    if f.Width > r.MaxWidth {
+        return Err(s.Fail(Kind.Image(image.Error.WidthLimit), Field.Width));
+    }
+    if f.Height > r.MaxHeight {
+        return Err(s.Fail(Kind.Image(image.Error.HeightLimit), Field.Height));
+    }
+    if f.Width * f.Height > r.MaxPixels {
+        return Err(s.Fail(Kind.Image(image.Error.PixelLimit), Field.Raster));
+    }
+    return f.Admit(s.Info.limits, s.At);
+}
+
+pub fn Palette(s: edit State, byte: view U8) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let b = if s.Info.bitmap.DibSize == 12 then 3 else 4;
+    let i = s.At - 1 - s.Base;
+    s.Row[i % b] = byte;
+    if i % b == b - 1 {
+        if b == 4 and byte != 0 {
+            return Err(s.Fail(Kind.InvalidPalette, Field.Palette));
+        }
+        if s.Info.bitmap.PaletteSize > 0 {
+            s.Info.colors[i / b] = image.Rgb8(s.Row[2], s.Row[1], s.Row[0]);
+        }
+    }
+    return Ok(());
+}

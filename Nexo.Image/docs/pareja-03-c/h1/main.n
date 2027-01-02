@@ -1,0 +1,73 @@
+use std.test;
+use compression.binary;
+use compression.Error;
+use compression.Kind;
+
+fn Out16(value: move Result<U16, Error>) {
+    match move value {
+        Err(e) => {
+            AssertEq(e.Kind, Kind.OutOfRange);
+        },
+        Ok(_) => {
+            Fail("expected OutOfRange");
+        }
+    }
+}
+
+fn Out(value: move Result<U32, Error>) {
+    match move value {
+        Err(e) => {
+            AssertEq(e.Kind, Kind.OutOfRange);
+        },
+        Ok(_) => {
+            Fail("expected OutOfRange");
+        }
+    }
+}
+
+fn TestH1() {
+    let little: Bytes = [52, 18, 120, 86, 52, 18];
+    let big: Bytes = [18, 52, 18, 52, 86, 120];
+    AssertEq(test.Value(binary.ReadLittleU16(little, 0)), U16(4660));
+    AssertEq(test.Value(binary.ReadLittleU32(little, 2)), U32(305419896));
+    AssertEq(test.Value(binary.ReadBigU32(big, 2)), U32(305419896));
+    Out16(binary.ReadLittleU16(little, 5));
+    Out(binary.ReadLittleU32(little, 3));
+    Out(binary.ReadBigU32(big, 4));
+    var dst: Bytes = [165, 165, 165, 165, 165, 165];
+    test.Value(binary.WriteLittleU16(edit dst, 1, U16(4660)));
+    test.Value(binary.WriteLittleU32(edit dst, 2, U32(305419896)));
+    AssertEq(dst, [165, 52, 120, 86, 52, 18]);
+    var be: Bytes = [165, 165, 165, 165];
+    test.Value(binary.WriteBigU32(edit be, 0, U32(305419896)));
+    AssertEq(be, [18, 52, 86, 120]);
+    let beforeBe = be;
+    match binary.WriteBigU32(edit be, 1, U32(305419896)) {
+        Err(e) => {
+            AssertEq(e.Kind, Kind.OutOfRange);
+        },
+        Ok(_) => {
+            Fail("expected OutOfRange");
+        }
+    }
+    AssertEq(be, beforeBe);
+    let before = dst;
+    match binary.WriteLittleU32(edit dst, 3, U32(305419896)) {
+        Err(e) => {
+            AssertEq(e.Kind, Kind.OutOfRange);
+        },
+        Ok(_) => {
+            Fail("expected OutOfRange");
+        }
+    }
+    AssertEq(dst, before);
+    match binary.WriteLittleU16(edit dst, 5, U16(4660)) {
+        Err(e) => {
+            AssertEq(e.Kind, Kind.OutOfRange);
+        },
+        Ok(_) => {
+            Fail("expected OutOfRange");
+        }
+    }
+    AssertEq(dst, before);
+}

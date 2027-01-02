@@ -1,0 +1,50 @@
+// Los tramos incluyen exclusivamente muestras enteras ya admitidas en esta
+// fila. Ninguna de estas rutinas mira la siguiente fila ni necesita almacenarla.
+pub fn Swap24(src: view Slice<U8>, dst: edit Slice<U8>) with no_alloc, no_io, no_block, no_suspend {
+    for i in 0..<Len(src) / 3 {
+        let p = i * 3;
+        dst[p] = src[p + 2];
+        dst[p + 1] = src[p + 1];
+        dst[p + 2] = src[p];
+    }
+}
+
+pub fn Swap32(src: view Slice<U8>, dst: edit Slice<U8>) with no_alloc, no_io, no_block, no_suspend {
+    for i in 0..<Len(src) / 4 {
+        let p = i * 4;
+        dst[p] = src[p + 2];
+        dst[p + 1] = src[p + 1];
+        dst[p + 2] = src[p];
+        dst[p + 3] = src[p + 3];
+    }
+}
+
+pub fn Repeat(dst: edit Slice<U8>, pixel: view Array<U8, length: 4>, b: view I64) with no_alloc, no_io, no_block, no_suspend {
+    let r = pixel[0];
+    let g = pixel[1];
+    let blue = pixel[2];
+    let a = pixel[3];
+    if b == 4 {
+        for i in 0..<Len(dst) / 4 {
+            dst[i * 4] = r;
+            dst[i * 4 + 1] = g;
+            dst[i * 4 + 2] = blue;
+            dst[i * 4 + 3] = a;
+        }
+    } else if b == 3 {
+        for i in 0..<Len(dst) / 3 {
+            dst[i * 3] = r;
+            dst[i * 3 + 1] = g;
+            dst[i * 3 + 2] = blue;
+        }
+    } else if b == 2 {
+        for i in 0..<Len(dst) / 2 {
+            dst[i * 2] = r;
+            dst[i * 2 + 1] = g;
+        }
+    } else {
+        for edit x in dst {
+            x = r;
+        }
+    }
+}

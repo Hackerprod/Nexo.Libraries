@@ -1,0 +1,87 @@
+// Genera archivos con el producto y permite leer los de cada motor independiente.
+use std.cli;
+use std.fs;
+use std.parse;
+use std.test;
+use std.core;
+use image;
+use image.Rgb8;
+use codecs;
+use codecs.bmp;
+use codecs.qoi;
+
+fn Emit<P: image.Pixel8 and Copy and SuspendSafe>(data: view Slice<U8>, w: view I64, h: view I64, spec: view codecs.Spec) -> Bytes {
+    let shape = test.Value(image.Tight<P>(w, h));
+    let pixels = test.Value(shape.Bind(data));
+    return test.Value(codecs.Encode(pixels, spec));
+}
+
+fn Bmp(kind: view String, order: view codecs.Order) -> codecs.Spec {
+    if kind == "bgr24" {
+        return bmp.Bgr24(order);
+    }
+    if kind == "bgrx32" {
+        return bmp.Bgrx32(order);
+    }
+    if kind == "bgra32" {
+        return bmp.Bgra32(order);
+    }
+    if kind == "rgb555" {
+        return bmp.Rgb555(bmp.Precision.Round, order);
+    }
+    if kind == "rgb565" {
+        return bmp.Rgb565(bmp.Precision.Round, order);
+    }
+    let depth = test.Value(parse.I64(kind));
+    let n = if depth == 1 then 2 else if depth == 4 then 16 else 256;
+    var entries = core.FillList(Rgb8(0, 0, 0), n);
+    for i in 0..<n {
+        let x = 17 * i + 11;
+        entries[i] = Rgb8(x.WrappingU8(), (x + 53).WrappingU8(), (x + 106).WrappingU8());
+    }
+    return test.Value(bmp.Indexed(depth, entries, order));
+}
+
+fn TestBlue() {
+    let src: Bytes = [0, 0, 255];
+    let wire = Emit<image.Rgb8>(src, 1, 1, Bmp("bgr24", codecs.Order.TopDown));
+    AssertEq(Len(wire), 58);
+    AssertEq(wire[54], U8(255));
+    AssertEq(wire[55], U8(0));
+    AssertEq(wire[56], U8(0));
+    AssertEq(wire[57], U8(0));
+}
+
+fn Main() {
+    let mode = cli.Get(0).Or("");
+    let kind = cli.Get(1).Or("");
+    let data = test.Value(fs.ReadBytes(cli.Get(2).Or("")));
+    let target = cli.Get(3).Or("");
+    let w = test.Value(parse.I64(cli.Get(4).Or("0")));
+    let h = test.Value(parse.I64(cli.Get(5).Or("0")));
+    let b = test.Value(parse.I64(cli.Get(6).Or("0")));
+    if mode == "read" {
+        let answer = codecs.Decode(data);
+        match move answer {
+            Err(e) => {
+                let tag = if e.Format == Some(bmp.Format()) then 1 else if e.Format == Some(qoi.Format()) then 2 else 0;
+                Print("{e.Kind} {tag} {e.Byte} {e.Pixel} {e.Field} {e.Detail}");
+                return;
+            },
+            Ok(move decoded) => {
+                let info = test.Value(codecs.Inspect(data));
+                AssertEq(info.Width(), w);
+                AssertEq(info.Height(), h);
+                AssertEq(info.Format(), if kind == "bmp" then bmp.Format() else qoi.Format());
+
+                let bytes = move decoded.IntoBytes();
+                test.Value(fs.WriteBytes(target, bytes));
+                return;
+            }
+        }
+    }
+    let order = if cli.Get(7).Or("") == "top" then codecs.Order.TopDown else codecs.Order.BottomUp;
+    let spec = if kind == "srgb" then qoi.Srgb() else if kind == "linear" then qoi.Linear() else Bmp(kind, order);
+    let bytes = if b == 1 then Emit<image.Gray8>(data, w, h, spec) else if b == 3 then Emit<Rgb8>(data, w, h, spec) else Emit<image.Rgba8>(data, w, h, spec);
+    test.Value(fs.WriteBytes(target, bytes));
+}

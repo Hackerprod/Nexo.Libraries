@@ -1,0 +1,53 @@
+use std.test;
+use compression.binary;
+use compression.Error;
+use compression.Kind;
+
+fn Outside<T>(result: move Result<T, Error>) {
+    match move result {
+        Ok(_) => { Fail("se aceptó un rango exterior"); },
+        Err(error) => { AssertEq(error.Kind, Kind.OutOfRange); }
+    }
+}
+
+fn TestDeltaH1() {
+    let u16: Bytes = @LE16_wire@;
+    let u32: Bytes = @LE32_wire@;
+    let be32: Bytes = @BE32_wire@;
+    let le = U16(@LE16_value@);
+    let little = U32(@LE32_value@);
+    let big = U32(@BE32_value@);
+    var storage: Bytes = [161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172];
+    test.Value(binary.WriteLittleU16(edit storage[1..<11], 1, le));
+    test.Value(binary.WriteLittleU32(edit storage[1..<11], 4, little));
+    AssertEq(storage[0..<2], [161, 162]);
+    AssertEq(storage[2..<4], u16);
+    AssertEq(storage[4], U8(165));
+    AssertEq(storage[5..<9], u32);
+    AssertEq(storage[9..<12], [170, 171, 172]);
+    AssertEq(test.Value(binary.ReadLittleU16(storage[1..<11], 1)), le);
+    AssertEq(test.Value(binary.ReadLittleU32(storage[1..<11], 4)), little);
+    test.Value(binary.WriteBigU32(edit storage[2..<10], 2, big));
+    AssertEq(storage[4..<8], be32);
+    AssertEq(test.Value(binary.ReadBigU32(storage[2..<10], 2)), big);
+
+    let before = storage;
+    Outside(binary.ReadLittleU16(storage[2..<3], 0));
+    Outside(binary.ReadLittleU16(storage[1..<11], 9));
+    Outside(binary.ReadLittleU32(storage[2..<5], 0));
+    Outside(binary.ReadLittleU32(storage[1..<11], 7));
+    Outside(binary.ReadBigU32(storage[2..<5], 0));
+    Outside(binary.ReadBigU32(storage[1..<11], 7));
+    Outside(binary.WriteLittleU16(edit storage[2..<3], 0, le));
+    AssertEq(storage, before);
+    Outside(binary.WriteLittleU16(edit storage[1..<11], 9, le));
+    AssertEq(storage, before);
+    Outside(binary.WriteLittleU32(edit storage[2..<5], 0, little));
+    AssertEq(storage, before);
+    Outside(binary.WriteLittleU32(edit storage[1..<11], 7, little));
+    AssertEq(storage, before);
+    Outside(binary.WriteBigU32(edit storage[2..<5], 0, big));
+    AssertEq(storage, before);
+    Outside(binary.WriteBigU32(edit storage[1..<11], 7, big));
+    AssertEq(storage, before);
+}

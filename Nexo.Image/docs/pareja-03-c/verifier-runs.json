@@ -1,0 +1,104 @@
+[
+  {
+    "name": "pair_current_normal",
+    "argv": [
+      "python3",
+      "-B",
+      "pair_verify.py",
+      "--profile",
+      "pair"
+    ],
+    "expected_success": true,
+    "returncode": 0,
+    "stdout": "PASS pair codecs\nPASS pair codecs/tests\nPASS pair codecs/tests/external\nPASS pair codecs/tests/space\nPASS pair codecs/bench/nexo\nPASS pair examples/flow\n",
+    "stderr": "",
+    "pass": true
+  },
+  {
+    "name": "pair_current_optimized",
+    "argv": [
+      "python3",
+      "-O",
+      "-B",
+      "pair_verify.py",
+      "--profile",
+      "pair"
+    ],
+    "expected_success": true,
+    "returncode": 0,
+    "stdout": "PASS pair codecs\nPASS pair codecs/tests\nPASS pair codecs/tests/external\nPASS pair codecs/tests/space\nPASS pair codecs/bench/nexo\nPASS pair examples/flow\n",
+    "stderr": "",
+    "pass": true
+  },
+  {
+    "name": "historical_export_normal",
+    "argv": [
+      "python3",
+      "-B",
+      "pair_verify.py",
+      "--profile",
+      "historical",
+      "--root",
+      "<base>/Nexo.Image"
+    ],
+    "expected_success": true,
+    "returncode": 0,
+    "stdout": "PASS historical codecs\nPASS historical codecs/tests\nPASS historical codecs/tests/external\nPASS historical codecs/tests/space\nPASS historical codecs/bench/nexo\nPASS historical examples/flow\n",
+    "stderr": "",
+    "pass": true
+  },
+  {
+    "name": "historical_export_optimized",
+    "argv": [
+      "python3",
+      "-O",
+      "-B",
+      "pair_verify.py",
+      "--profile",
+      "historical",
+      "--root",
+      "<base>/Nexo.Image"
+    ],
+    "expected_success": true,
+    "returncode": 0,
+    "stdout": "PASS historical codecs\nPASS historical codecs/tests\nPASS historical codecs/tests/external\nPASS historical codecs/tests/space\nPASS historical codecs/bench/nexo\nPASS historical examples/flow\n",
+    "stderr": "",
+    "pass": true
+  },
+  {
+    "name": "cross_pair_on_historical_optimized",
+    "argv": [
+      "python3",
+      "-O",
+      "-B",
+      "pair_verify.py",
+      "--profile",
+      "pair",
+      "--root",
+      "<base>/Nexo.Image"
+    ],
+    "expected_success": false,
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "FAIL codecs: nexo.toml differs from pair\n",
+    "pass": true
+  },
+  {
+    "name": "cross_historical_on_current_optimized",
+    "argv": [
+      "python3",
+      "-O",
+      "-B",
+      "pair_verify.py",
+      "--profile",
+      "historical",
+      "--root",
+      "<pareja>/Nexo.Image"
+    ],
+    "expected_success": false,
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "FAIL codecs: nexo.toml differs from historical\n",
+    "pass": true
+  }
+]

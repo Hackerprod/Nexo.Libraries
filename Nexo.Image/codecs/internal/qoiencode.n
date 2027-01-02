@@ -1,0 +1,179 @@
+// La repetición abierta no se cierra por agotar un fragmento. Una muestra
+// distinta que la cierra permanece en Pixel hasta drenar el código RUN.
+use image;
+use package.Error;
+use package.Field;
+use package.Kind;
+use package.Limits;
+use package.internal.encode.State;
+use package.internal.qoiformat;
+
+pub struct Cursor {
+    cache: qoiformat.Cache;
+    run: I64;
+    first: I64;
+    file: I64;
+    work: I64;
+    queued: I64;
+    pub Marked: Bool;
+}
+
+pub fn Begin(limits: view Limits, pixels: view I64) -> Cursor with no_alloc, no_io, no_block, no_suspend {
+    return Cursor(qoiformat.Initial(), 0, 0, limits.MaxFile, limits.MaxWork - pixels, 14, false);
+}
+
+fn Charge(s: edit State, n: view I64, pixel: view I64, field: view Field = Field.Operation) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    if n > s.Qoi.file - s.Qoi.queued {
+        return Err(s.Fail(Kind.FileLimit, field, pixel));
+    }
+    if n > s.Qoi.work - s.Qoi.queued {
+        return Err(s.Fail(Kind.WorkLimit, field, pixel));
+    }
+    s.Qoi.queued += n;
+    s.Count = n;
+    return Ok(());
+}
+
+fn Run(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let start = s.Qoi.first;
+    Charge(edit s, 1, start)?;
+    s.Queue[0] = U8(191 + s.Qoi.run);
+    s.Qoi.run = 0;
+    return Ok(());
+}
+
+fn Delta(a: view U8, b: view U8) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return (I64(a) - I64(b) + 384) % 256 - 128;
+}
+
+fn Different(s: edit State, j: view I64) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let c = s.Pixel;
+    let prev = s.Qoi.cache.Prior;
+    let key = qoiformat.Hash(c);
+    if c == s.Qoi.cache.Entries[key] {
+        Charge(edit s, 1, j)?;
+        s.Queue[0] = U8(key);
+    } else if c.A != prev.A {
+        Charge(edit s, 5, j)?;
+        s.Queue[0] = 255;
+        s.Queue[1] = c.R;
+        s.Queue[2] = c.G;
+        s.Queue[3] = c.B;
+        s.Queue[4] = c.A;
+    } else {
+        let r = Delta(c.R, prev.R);
+        let g = Delta(c.G, prev.G);
+        let b = Delta(c.B, prev.B);
+        if r >= -2 and r <= 1 and g >= -2 and g <= 1 and b >= -2 and b <= 1 {
+            Charge(edit s, 1, j)?;
+            s.Queue[0] = U8(64 + 16 * (r + 2) + 4 * (g + 2) + b + 2);
+        } else if g >= -32 and g <= 31 and r - g >= -8 and r - g <= 7 and b - g >= -8 and b - g <= 7 {
+            Charge(edit s, 2, j)?;
+            s.Queue[0] = U8(160 + g);
+            s.Queue[1] = U8(16 * (r - g + 8) + b - g + 8);
+        } else {
+            Charge(edit s, 4, j)?;
+            s.Queue[0] = 254;
+            s.Queue[1] = c.R;
+            s.Queue[2] = c.G;
+            s.Queue[3] = c.B;
+        }
+    }
+    s.Qoi.cache.Prior = c;
+    s.Qoi.cache.Entries[key] = c;
+    return Ok(());
+}
+
+// true indica que la muestra quedó incorporada. Con false se retiene entera.
+pub fn Sample(s: edit State) -> Result<Bool, Error> with no_alloc, no_io, no_block, no_suspend {
+    let j = s.At / s.B - 1;
+    if j != 0 and s.Pixel == s.Qoi.cache.Prior {
+        if s.Qoi.run == 0 {
+            s.Qoi.first = j;
+        }
+        s.Qoi.run += 1;
+        if s.Qoi.run == 62 {
+            Run(edit s)?;
+        }
+        return Ok(true);
+    }
+    if s.Qoi.run != 0 {
+        Run(edit s)?;
+        return Ok(false);
+    }
+    // Negro opaco inicial produce DIFF 6a. No está aún en la caché.
+    Different(edit s, j)?;
+    return Ok(true);
+}
+
+pub fn Close(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    if s.Qoi.run != 0 {
+        return Run(edit s);
+    }
+    Charge(edit s, 8, -1, Field.Marker)?;
+    s.Queue = [0, 0, 0, 0, 0, 0, 0, 1];
+    s.Qoi.Marked = true;
+    return Ok(());
+}
+
+// Sólo entradas completas. Una repetición no cruza su límite de 62 y las
+// diferencias quedan en la vía general si aún hay que cerrar un RUN.
+pub fn Batch(s: edit State, src: view Slice<U8>, dst: edit Slice<U8>) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let avail = package.internal.Min(Len(src), s.Plan.RasterBytes() - s.At);
+    if s.B < 3 or avail < s.B {
+        return 0;
+    }
+    let p = s.Qoi.cache.Prior;
+    let cap = package.internal.Min(62 - s.Qoi.run, avail / s.B);
+    var count = 0;
+    if s.At != 0 {
+        for i in 0..<cap {
+            let k = i * s.B;
+            if src[k] != p.R or src[k + 1] != p.G or src[k + 2] != p.B or (s.B == 4 and src[k + 3] != p.A) {
+                break;
+            }
+            count += 1;
+        }
+    }
+    if count > 0 {
+        // El último repetido siempre usa Sample para cobrar su RUN inmediatamente.
+        if count + s.Qoi.run == 62 {
+            count -= 1;
+        }
+        if count > 0 {
+            if s.Qoi.run == 0 {
+                s.Qoi.first = s.At / s.B;
+            }
+            s.Qoi.run += count;
+            s.At += count * s.B;
+        }
+        return 0;
+    }
+    if s.Qoi.run > 0 or s.B != 4 {
+        return 0;
+    }
+    let budget = package.internal.Min(s.Qoi.file, s.Qoi.work) - s.Qoi.queued;
+    let n = package.internal.Min(avail / 4, package.internal.Min(Len(dst), budget) / 5);
+    for i in 0..<n {
+        let at = 4 * i;
+        let c = image.Rgba8(src[at], src[at + 1], src[at + 2], src[at + 3]);
+        if c.A == s.Qoi.cache.Prior.A {
+            break;
+        }
+        let hash = qoiformat.Hash(c);
+        if c == s.Qoi.cache.Entries[hash] {
+            break;
+        }
+        s.Qoi.cache.Entries[hash] = c;
+        s.Qoi.cache.Prior = c;
+        dst[5 * i] = 255;
+        dst[5 * i + 1] = c.R;
+        dst[5 * i + 2] = c.G;
+        dst[5 * i + 3] = c.B;
+        dst[5 * i + 4] = c.A;
+        count += 1;
+    }
+    s.At += 4 * count;
+    s.Qoi.queued += 5 * count;
+    return count * 5;
+}

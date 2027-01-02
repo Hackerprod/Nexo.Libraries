@@ -1,7 +1,9 @@
-"""Inventarios explícitos de API, efectos, reservas y primitivas admitidas en 0.2.0."""
+"""Inventarios explícitos de API, efectos, reservas y primitivas admitidas en 0.3.0."""
 
 from collections import defaultdict
+from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import tomllib
@@ -12,6 +14,8 @@ OLD = ('examples/consumer', 'examples/uses', 'tests/storage', 'tests/properties'
 NEW = ('examples/transform', 'tests/transform', 'bench/transform/nexo')
 EFFECTS = {'no_io', 'no_suspend', 'no_block'}
 FIXED = EFFECTS | {'no_alloc'}
+COMPILER = 'bc58b9b20bae1bdea09893579591d61b54f5f867'
+IMAGE = 'sha256:053fbac89aab3f56641e707e94ff3002117da59d9236f799dfb7647aec7e4642'
 UI = 'sha256:f833ddea603cbdfe8ac63cde1823895320c454f9e609eda65fe20e6a2745dfc7'
 # Las etiquetas corresponden a la semántica de la API, no sólo a la cabecera del
 # informe genérico. Hay que inspeccionar las especializaciones por Nexo#73.
@@ -23,6 +27,37 @@ OWNED = {
 }
 DIRECT = {'View<P>.ToBuffer', 'View<P>.ToRgba8', 'New', 'rows.Compact', 'NewWorkspace',
           'View<P>.Run', 'View<P>.ToGray8', 'View<P>.ToGrayAlpha8', 'color.Table'}
+
+
+def toolchain():
+    source = Path(os.environ['NEXO_REF'])
+    def git(*args):
+        return subprocess.check_output(['git', '-C', source, *args], text=True).strip()
+    assert git('rev-parse', 'HEAD') == COMPILER and not git('status', '--porcelain')
+    info = json.loads(subprocess.check_output(['nexo', 'version', '--json']))
+    assert info == dict(version='0.9.0', revision=COMPILER, dirty=False), info
+
+
+def fingerprint(obj):
+    raw = json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'))+'\n'
+    return sha256(raw.encode()).hexdigest()
+
+
+def inventory():
+    """El diagnóstico cambió en #73. La referencia procede de la publicación 0.2.0."""
+    path = SPEC/'inventory.json'
+    assert sha256(path.read_bytes()).hexdigest() == '89715cfa12480f08b27b3c76aa5d366b1edd977d0b225ab3a831ee8a2a14ab1b'
+    approved = json.loads(path.read_text())
+    assert fingerprint(approved) == '8cbfc3c9bcf0fbb92f516483a605c62f99b16be968cb1e940321980de5167587'
+    routes = approved['']['allocations']
+    output = ['FillList<U8>', 'List<U8>.Reserve']
+    routes['View<P>.Run'] = [['NewWorkspace', *output], output]
+    for key in ('View<P>.Apply', 'Buffer<P>.Transform'):
+        routes[key] = [['View<P>.Run', *output]]
+    for name in ('Crop', 'Orient', 'Resize', 'Rotate', 'Over'):
+        routes['View<P>.'+name] = [['View<P>.Apply', 'View<P>.Run', *output]]
+    assert fingerprint(approved) == '023149198be9daf141a33b06ddd497eec01106b522c58085e54f54f2d7148b6c'
+    return approved
 
 
 def signatures(doc):
@@ -56,11 +91,11 @@ def inspect_one(project, out, expectations):
         if proc.returncode:
             raise ValueError((project, args, proc.stdout, proc.stderr))
         return proc.stdout
-    expected = '0.1.0' if project in OLD else '0.2.0'
+    expected = '0.1.0' if project in OLD else '0.2.0' if project in NEW else '0.3.0'
     manifest = tomllib.loads((cwd/'nexo.toml').read_text())
     assert manifest['package']['version'] == expected, manifest
     if not project:
-        assert manifest == {'package': {'name': 'image', 'root': 'image.n', 'version': '0.2.0'}}
+        assert manifest == {'package': {'name': 'image', 'root': 'image.n', 'version': '0.3.0'}}
     checksum = None
     if project:
         capture('lock', '--check')
@@ -73,7 +108,7 @@ def inspect_one(project, out, expectations):
             if dependency == 'ui':
                 assert item['checksum'] == UI and item['version'] == '0.1.0'
             else:
-                assert item['version'] == '0.2.0' and (cwd/item['path']).resolve() == ROOT
+                assert item['version'] == '0.3.0' and item['checksum'] == IMAGE and (cwd/item['path']).resolve() == ROOT
                 checksum = item['checksum']
         assert checksum
     capture('check')
@@ -100,8 +135,9 @@ def inspect_one(project, out, expectations):
                 assert promises == EFFECTS, fn
             # Los atajos delegan todas sus reservas. Una asignación local en un
             # atajo cambia su inventario aunque la firma siga sin prometer no_alloc.
-            if key in OWNED - DIRECT:
-                assert not fn['allocations'] and fn['allocates'] == 'never', fn
+            if key in (OWNED - DIRECT) | {'View<P>.Run'}:
+                assert fn['allocates'] == 'maybe', fn
+                assert all(a['kind'] == 'grow_list' for a in fn['allocations']), fn
             if key in DIRECT:
                 assert fn['allocates'] != 'never', fn
                 assert all(a['kind'] in {'grow_list', 'call'} for a in fn['allocations']), fn
@@ -118,6 +154,9 @@ def inspect_one(project, out, expectations):
         previous = json.loads((SPEC/'api-01.json').read_text())
         assert len(previous) == 97
         current = signatures(doc)
+        assert len(current) == 200
+        assert fingerprint(current) == 'f5e992624036376cb07afb9e3cb9a2071220a7ce59aec53ccad9e8b9066cd589'
+        assert len(items) == 198 and sum('no_alloc' in fn['promises'] for fn in items.values()) == 144
         assert {k: current[k] for k in previous} == previous
         for key, val in previous.items():
             if val['kind'] in ('enum', 'trait'):
@@ -133,7 +172,8 @@ def inspect_one(project, out, expectations):
 
 
 def verify(out):
-    approved = json.loads((SPEC/'inventory.json').read_text())
+    toolchain()
+    approved = inventory()
     assert set(approved) == {'', *OLD, *NEW}
     sums = {inspect_one(project, out, approved) for project in ('', *OLD, *NEW)}
     assert len(sums) == 2 and None in sums

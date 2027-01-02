@@ -1,0 +1,22 @@
+use std.cli;
+mod files;
+mod apps;
+
+fn Main() {
+    let source = cli.Get(0).Or("");
+    if source == "" {
+        apps.Examples();
+        return;
+    }
+    let temporary = cli.Get(1).Or("");
+    let target = cli.Get(2).Or("");
+    if source == "--photo" {
+        apps.Photo(temporary, target);
+        return;
+    }
+    if temporary == "" or target == "" {
+        Print("Uso: flow origen temporal-nuevo destino-nuevo");
+        return;
+    }
+    Print(files.Convert(source, temporary, target));
+}

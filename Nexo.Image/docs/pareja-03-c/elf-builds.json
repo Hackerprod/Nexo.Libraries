@@ -1,0 +1,66 @@
+[
+  {
+    "profile": "base",
+    "cwd": "base",
+    "build_argv": [
+      "taskset",
+      "-c",
+      "0,1",
+      "nexo",
+      "build",
+      "main.n",
+      "-o",
+      "base.bin",
+      "--no-hot",
+      "--stack",
+      "8",
+      "--map-path",
+      "<base>=project"
+    ],
+    "build_returncode": 0,
+    "build_stdout": "",
+    "build_stderr": "",
+    "run_argv": [
+      "taskset",
+      "-c",
+      "0,1",
+      "./base.bin"
+    ],
+    "run_returncode": 0,
+    "run_stdout": "",
+    "run_stderr": "",
+    "sha256": "1caa8cb10a143119fda1b6fc23e7c931518149cac47522194015d048f8826ac4"
+  },
+  {
+    "profile": "pair",
+    "cwd": "pair",
+    "build_argv": [
+      "taskset",
+      "-c",
+      "0,1",
+      "nexo",
+      "build",
+      "main.n",
+      "-o",
+      "pair.bin",
+      "--no-hot",
+      "--stack",
+      "8",
+      "--map-path",
+      "<pair>=project"
+    ],
+    "build_returncode": 0,
+    "build_stdout": "",
+    "build_stderr": "",
+    "run_argv": [
+      "taskset",
+      "-c",
+      "0,1",
+      "./pair.bin"
+    ],
+    "run_returncode": 0,
+    "run_stdout": "",
+    "run_stderr": "",
+    "sha256": "0bbcce2ef36fb859820ffc8930509f24cf9a28de145520e2bab3cfba4036680f"
+  }
+]

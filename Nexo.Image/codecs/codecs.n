@@ -1,0 +1,616 @@
+// Archivos por bloques con presupuestos explícitos. No se retienen cortes del llamante.
+use std.core;
+use image;
+pub mod bmp;
+pub mod qoi;
+mod internal;
+
+// Identificador de un formato de archivo, independiente del formato de píxel.
+@derive(Format, PartialEq)
+pub struct Format {
+    tag: U8;
+}
+
+@derive(Format, PartialEq)
+pub enum Order {
+    TopDown,
+    BottomUp
+}
+
+@derive(Format, PartialEq)
+pub enum Alpha {
+    Absent,
+    Mask,
+    Possible
+}
+
+@derive(Format, PartialEq)
+pub enum Mode {
+    First,
+    Whole
+}
+
+@derive(Format, PartialEq)
+pub enum Intent {
+    Color,
+    Indices
+}
+
+@derive(Format, PartialEq)
+pub enum Status {
+    NeedInput,
+    NeedOutput,
+    RowEnd,
+    End
+}
+
+@derive(Format, PartialEq)
+pub enum Kind {
+    Image(image.Error),
+    InvalidState,
+    InvalidArgument,
+    UnknownFormat,
+    UnexpectedFormat,
+    Unsupported,
+    Truncated,
+    TrailingData,
+    FileLimit,
+    HeaderLimit,
+    WorkLimit,
+    OwnedLimit,
+    AllocationFailed,
+    InvalidHeader,
+    InvalidMask,
+    InvalidPalette,
+    SizeMismatch,
+    InvalidRun,
+    InvalidDelta,
+    InvalidIndex,
+    InvalidPadding,
+    InvalidMarker,
+    Unrepresentable
+}
+
+@derive(Format, PartialEq)
+pub enum Field {
+    None,
+    Signature,
+    FileSize,
+    Offset,
+    Dib,
+    Width,
+    Height,
+    Planes,
+    Depth,
+    Compression,
+    ImageSize,
+    Mask,
+    Palette,
+    ColorSpace,
+    Profile,
+    Reserved,
+    Channels,
+    Operation,
+    Padding,
+    Marker,
+    Raster
+}
+
+// Byte es el cursor de entrada exclusivo y Pixel el índice en orden físico o -1.
+// Detail sólo aporta el valor del campo rechazado con Unsupported.
+@derive(Format, PartialEq)
+pub struct Error {
+    pub Kind: Kind;
+    pub Format: Option<Format>;
+    pub Byte: I64;
+    pub Pixel: I64;
+    pub Field: Field;
+    pub Detail: I64;
+}
+
+// Topes inclusivos. MaxOwned sólo limita las listas de resultado propias.
+@derive(Format, PartialEq)
+pub struct Limits {
+    pub Raster: image.Limits;
+    pub MaxFile: I64;
+    pub MaxHeader: I64;
+    pub MaxOwned: I64;
+    pub MaxWork: I64;
+}
+
+pub fn DefaultLimits() -> Limits with no_alloc, no_io, no_block, no_suspend {
+    return Limits(image.DefaultLimits(), 536870912, 1048576, 536870912, 2147483648);
+}
+
+@derive(Format, PartialEq)
+pub struct HeadStep {
+    pub Consumed: I64;
+    pub Ready: Bool;
+}
+
+// Un tramo de una fila como máximo. Sin salida, Row es -1 y ByteX es cero.
+@derive(Format, PartialEq)
+pub struct ReadStep {
+    pub Consumed: I64;
+    pub Written: I64;
+    pub Status: Status;
+    pub Row: I64;
+    pub ByteX: I64;
+}
+
+@derive(Format, PartialEq)
+pub struct WriteStep {
+    pub Consumed: I64;
+    pub Written: I64;
+    pub Status: Status;
+}
+
+// Opciones propias. Incluyen una copia de la tabla si se elige una paleta.
+pub struct Spec {
+    profile: internal.Profile;
+    order: Order;
+    bits: I64;
+    count: I64;
+    colors: Array<image.Rgb8, length: 256>;
+    exact: Bool;
+}
+
+// Descripción independiente de la entrada. Inspect sólo valida la cabecera.
+pub struct Info {
+    frame: internal.Frame;
+    limits: Limits;
+    bitmap: bmp.Header;
+    space: qoi.Space;
+    channels: internal.masks.Channels;
+    colors: Array<image.Rgb8, length: 256>;
+}
+
+// Las cotas corresponden a archivos completos antes de imponer las cuotas.
+pub struct PlanInfo {
+    frame: internal.Frame;
+    raster: I64;
+}
+
+extend Info {
+    pub fn Format(self: view) -> Format with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Format;
+    }
+    pub fn Width(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Width;
+    }
+    pub fn Height(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Height;
+    }
+    pub fn Order(self: view) -> Order with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Order;
+    }
+    pub fn BitsPerPixel(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.BitsPerPixel;
+    }
+    pub fn Alpha(self: view) -> Alpha with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Alpha;
+    }
+    pub fn HeaderBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.HeaderBytes;
+    }
+    pub fn MinFileBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.MinFileBytes;
+    }
+    pub fn MaxFileBytes(self: view) -> Option<I64> with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.MaxFileBytes;
+    }
+}
+
+extend PlanInfo {
+    pub fn Format(self: view) -> Format with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Format;
+    }
+    pub fn Width(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Width;
+    }
+    pub fn Height(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Height;
+    }
+    pub fn Order(self: view) -> Order with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Order;
+    }
+    pub fn BitsPerPixel(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.BitsPerPixel;
+    }
+    pub fn Alpha(self: view) -> Alpha with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.Alpha;
+    }
+    pub fn HeaderBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.HeaderBytes;
+    }
+    pub fn MinFileBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.MinFileBytes;
+    }
+    pub fn MaxFileBytes(self: view) -> Option<I64> with no_alloc, no_io, no_block, no_suspend {
+        return self.frame.MaxFileBytes;
+    }
+}
+
+extend PlanInfo {
+    pub fn RasterBytes(self: view) -> I64 with no_alloc, no_io, no_block, no_suspend {
+        return self.raster;
+    }
+}
+
+extend Info {
+    pub fn Suggested(self: view) -> image.Format with no_alloc, no_io, no_block, no_suspend {
+        return if self.Alpha() == Alpha.Absent then image.Format.Rgb8 else image.Format.Rgba8;
+    }
+
+    // Comprueba geometría e intención. Las muestras se comprueban al recorrerlas.
+    pub fn Layout<P: image.Pixel8 and Copy and SuspendSafe>(self: view, intent: view Intent = Intent.Color) -> Result<image.Layout<P>, Error> with no_alloc, no_io, no_block, no_suspend {
+        let tight = internal.Geometry<P>(self.frame, self.limits, self.HeaderBytes())?;
+        if intent == Intent.Indices {
+            if self.bitmap.PaletteSize == 0 {
+                return Err(self.frame.Fail(Kind.InvalidArgument, self.HeaderBytes(), Field.Palette));
+            }
+            if tight.Kind() != image.Format.Gray8 {
+                return Err(self.frame.Fail(Kind.InvalidArgument, self.HeaderBytes(), Field.Raster));
+            }
+        }
+        return Ok(tight);
+    }
+}
+
+// Some si se conoce la firma, None para un prefijo propio.
+pub fn Detect(src: view Slice<U8>) -> Result<Option<Format>, Error> with no_alloc, no_io, no_block, no_suspend {
+    if Len(src) == 0 {
+        return Ok(None);
+    }
+    if src[0] == 113 {
+        let signature: Array<U8, length: 4> = [113, 111, 105, 102];
+        for i in 1..<internal.Min(Len(src), 4) {
+            if src[i] != signature[i] {
+                return Err(Error(Kind.UnknownFormat, None, i + 1, -1, Field.Signature, 0));
+            }
+        }
+        if Len(src) < 4 {
+            return Ok(None);
+        }
+        return Ok(Some(qoi.Format()));
+    }
+    if src[0] == 66 {
+        if Len(src) < 2 {
+            return Ok(None);
+        }
+        if src[1] == 77 {
+            return Ok(Some(bmp.Format()));
+        }
+        return Err(Error(Kind.UnknownFormat, None, 2, -1, Field.Signature, 0));
+    }
+    return Err(Error(Kind.UnknownFormat, None, 1, -1, Field.Signature, 0));
+}
+
+// Conservar el sufijo desde Consumed al pasar de Header a Feed.
+pub struct Reader {
+    state: internal.header.State;
+    closed: Bool;
+}
+
+pub fn NewReader(limits: view Limits = DefaultLimits(), only: view Option<Format> = None) -> Result<Reader, Error> with no_alloc, no_io, no_block, no_suspend {
+    internal.Check(limits, None)?;
+    return Ok(Reader(internal.header.Begin(limits, only), false));
+}
+
+extend Reader {
+    pub fn Header(self: edit, src: view Slice<U8>) -> Result<HeadStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        if self.closed or self.state.Ready {
+            return Err(self.state.Fail(Kind.InvalidState, Field.None));
+        }
+        self.closed = true;
+        let step = edit self.state.Take(src)?;
+        self.closed = false;
+        return Ok(step);
+    }
+
+    pub fn FinishHeader(self: edit) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+        if self.closed or self.state.Ready {
+            return Err(self.state.Fail(Kind.InvalidState, Field.None));
+        }
+        self.closed = true;
+        return Err(self.state.Fail(Kind.Truncated, self.state.Pending()));
+    }
+
+    pub fn Info(self: view) -> Result<Info, Error> with no_alloc, no_io, no_block, no_suspend {
+        if not self.state.Ready {
+            return Err(self.state.Fail(Kind.InvalidState, Field.None));
+        }
+        return Ok(self.state.Info);
+    }
+}
+
+// Valida únicamente la cabecera y los mínimos conocidos.
+pub fn Inspect(src: view Slice<U8>, limits: view Limits = DefaultLimits(), only: view Option<Format> = None) -> Result<Info, Error> with no_alloc, no_io, no_block, no_suspend {
+    var r = NewReader(limits, only)?;
+    let step = edit r.Header(src)?;
+    if not step.Ready {
+        edit r.FinishHeader()?;
+    }
+    return r.Info();
+}
+
+// Resultado provisional por tramos hasta observar End.
+pub struct Decoder<P> {
+    state: internal.decode.State;
+    closing: Bool;
+    closed: Bool;
+}
+
+fn Start<P>(info: view Info, layout: view image.Layout<P>, mode: view Mode, intent: view Intent) -> Decoder<P> with no_alloc, no_io, no_block, no_suspend {
+    let b = layout.RowBytes() / layout.Width();
+    return Decoder<P>(internal.decode.Start(info, b, mode, intent), false, false);
+}
+
+extend Reader {
+    // Transfiere la cabecera ya admitida, incluido el presupuesto que le queda.
+    pub fn Open<P: image.Pixel8 and Copy and SuspendSafe>(self: move, mode: view Mode = Mode.Whole, intent: view Intent = Intent.Color) -> Result<Decoder<P>, Error> with no_alloc, no_io, no_block, no_suspend {
+        if not self.state.Ready {
+            return Err(self.state.Fail(Kind.InvalidState, Field.None));
+        }
+        let layout = self.state.Info.Layout<P>(intent)?;
+        return Ok(Start(self.state.Info, layout, mode, intent));
+    }
+}
+
+extend Decoder<P> {
+    fn Advance(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<ReadStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        if self.closed or (self.closing and not eof) {
+            return Err(self.state.Fail(Kind.InvalidState, Field.None));
+        }
+        if Len(dst) == 0 {
+            return Err(self.state.Fail(Kind.InvalidArgument, Field.None));
+        }
+        self.closing = eof;
+        self.closed = true;
+        let step = edit self.state.Next(src, edit dst, eof)?;
+        self.closed = step.Status == Status.End;
+        return Ok(step);
+    }
+
+    // Tras RowEnd o NeedOutput reenviar el sufijo, aun si está vacío.
+    pub fn Feed(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<ReadStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        return edit self.Advance(src, edit dst, false);
+    }
+
+    // Declara EOF. En drenaje sólo se permite repetir Finish.
+    pub fn Finish(self: edit, dst: edit Slice<U8>) -> Result<ReadStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        let empty: Array<U8, length: 1> = [0];
+        return edit self.Advance(empty[0..<0], edit dst, true);
+    }
+}
+
+// Una pasada con destino fijo. Tras agotar src, Whole necesita Finish.
+fn DryRead<P>(src: view Slice<U8>, d: move Decoder<P>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    var reader = move d;
+    var sink: Array<U8, length: 4096> = core.FillArray(U8(0));
+    var at = reader.state.At;
+    while true {
+        let step = edit reader.Feed(src[at..<Len(src)], edit sink)?;
+        at += step.Consumed;
+        if step.Status == Status.NeedInput {
+            break;
+        }
+    }
+    while true {
+        let step = edit reader.Finish(edit sink)?;
+        if step.Status == Status.End {
+            break;
+        }
+    }
+    return Ok(());
+}
+
+fn ReadInto<P>(src: view Slice<U8>, target: view image.Layout<P>, dst: edit Slice<U8>, d: move Decoder<P>) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    var reader = move d;
+    var at = reader.state.At;
+    let row = target.RowBytes();
+    for j in 0..<target.Height() {
+        let y = reader.state.Info.frame.Row(j);
+        let base = target.Offset() + y * target.Stride();
+        let step = edit reader.Feed(src[at..<Len(src)], edit dst[base..<base + row])?;
+        at += step.Consumed;
+        if step.Status != Status.RowEnd {
+            return Err(reader.state.Fail(Kind.InvalidState, Field.Raster));
+        }
+    }
+    var control: Array<U8, length: 1> = [0];
+    let _tail = edit reader.Feed(src[at..<Len(src)], edit control)?;
+    let _end = edit reader.Finish(edit control)?;
+    return Ok(());
+}
+
+// Mismo analizador que DecodeAs, sin crear la imagen.
+pub fn Verify<P: image.Pixel8 and Copy and SuspendSafe>(src: view Slice<U8>, limits: view Limits = DefaultLimits(), only: view Option<Format> = None, intent: view Intent = Intent.Color) -> Result<Info, Error> with no_alloc, no_io, no_block, no_suspend {
+    let info = Inspect(src, limits, only)?;
+    let layout = info.Layout<P>(intent)?;
+    DryRead(src, Start(info, layout, Mode.Whole, intent))?;
+    return Ok(info);
+}
+
+fn Two(limits: view Limits, format: view Option<Format>) -> Result<Limits, Error> with no_alloc, no_io, no_block, no_suspend {
+    internal.Check(limits, format)?;
+    var cap = limits;
+    cap.MaxWork = cap.MaxWork / 2;
+    return Ok(cap);
+}
+
+// Los únicos crecimientos de listas del producto. TryReserve pide elementos
+// adicionales sobre una lista vacía. Ningún Push excede esa capacidad.
+fn Owned(n: view I64, error: view Error) -> Result<Bytes, Error> with no_io, no_block, no_suspend {
+    var data: Bytes = [];
+    (edit data.TryReserve(n)).OrErr(error)?;
+    for _ in 0..<n {
+        edit data.Push(0);
+    }
+    return Ok(move data);
+}
+
+// Imagen compacta independiente de la fuente, en orden de arriba abajo.
+pub fn DecodeAs<P: image.Pixel8 and Copy and SuspendSafe>(src: view Slice<U8>, limits: view Limits = DefaultLimits(), only: view Option<Format> = None, intent: view Intent = Intent.Color) -> Result<image.Buffer<P>, Error> with no_io, no_block, no_suspend {
+    let cap = Two(limits, None)?;
+    let info = Inspect(src, cap, only)?;
+    let layout = info.Layout<P>(intent)?;
+    if layout.ByteLen() > limits.MaxOwned {
+        return Err(info.frame.Fail(Kind.OwnedLimit, info.HeaderBytes(), Field.Raster));
+    }
+    let d = Start(info, layout, Mode.Whole, intent);
+    DryRead(src, d)?;
+    var data = Owned(layout.ByteLen(), info.frame.Fail(Kind.AllocationFailed, Len(src), Field.Raster))?;
+    ReadInto(src, layout, edit data, move d)?;
+    match image.Adopt<P>(info.Width(), info.Height(), move data, limits.Raster) {
+        Ok(move buffer) => {
+            return Ok(move buffer);
+        },
+        Err(e) => {
+            return Err(info.frame.Fail(Kind.Image(e), Len(src), Field.Raster));
+        }
+    }
+}
+
+pub fn Decode(src: view Slice<U8>, limits: view Limits = DefaultLimits(), only: view Option<Format> = None) -> Result<image.Buffer<image.Rgba8>, Error> with no_io, no_block, no_suspend {
+    return DecodeAs<image.Rgba8>(src, limits, only);
+}
+
+// Valida el archivo completo antes de modificar los bytes activos del destino.
+pub fn DecodeInto<P: image.Pixel8 and Copy and SuspendSafe>(src: view Slice<U8>, target: view image.Layout<P>, dst: edit Slice<U8>, limits: view Limits = DefaultLimits(), only: view Option<Format> = None, intent: view Intent = Intent.Color) -> Result<Info, Error> with no_alloc, no_io, no_block, no_suspend {
+    let cap = Two(limits, None)?;
+    if Len(dst) < target.End() {
+        return Err(Error(Kind.Image(image.Error.BufferTooShort), None, 0, -1, Field.Raster, 0));
+    }
+    let info = Inspect(src, cap, only)?;
+    let layout = info.Layout<P>(intent)?;
+    if target.Width() != layout.Width() or target.Height() != layout.Height() {
+        return Err(info.frame.Fail(Kind.Image(image.Error.DimensionMismatch), info.HeaderBytes(), Field.Raster));
+    }
+    if target.Span() > limits.Raster.MaxBytes {
+        return Err(info.frame.Fail(Kind.Image(image.Error.ByteLimit), info.HeaderBytes(), Field.Raster));
+    }
+    let d = Start(info, layout, Mode.Whole, intent);
+    DryRead(src, d)?;
+    ReadInto(src, target, edit dst, move d)?;
+    return Ok(info);
+}
+
+// Flujo de escritura. El plan fija el orden de las filas activas de entrada.
+pub struct Encoder<P> {
+    state: internal.encode.State;
+    closing: Bool;
+    closed: Bool;
+}
+
+pub fn Plan<P: image.Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, spec: view Spec, limits: view Limits = DefaultLimits()) -> Result<PlanInfo, Error> with no_alloc, no_io, no_block, no_suspend {
+    return internal.plan.Make<P>(width, height, spec, limits, 0, false);
+}
+
+pub fn NewEncoder<P: image.Pixel8 and Copy and SuspendSafe>(width: view I64, height: view I64, spec: view Spec, limits: view Limits = DefaultLimits()) -> Result<Encoder<P>, Error> with no_alloc, no_io, no_block, no_suspend {
+    let plan = Plan<P>(width, height, spec, limits)?;
+    return Ok(Encoder<P>(internal.encode.Begin(plan, spec, limits)?, false, false));
+}
+
+extend Encoder<P> {
+    pub fn Plan(self: view) -> PlanInfo with no_alloc, no_io, no_block, no_suspend {
+        return self.state.Plan;
+    }
+
+    fn Advance(self: edit, src: view Slice<U8>, dst: edit Slice<U8>, eof: view Bool) -> Result<WriteStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        if self.closed or (self.closing and not eof) {
+            return Err(self.state.Fail(Kind.InvalidState, Field.None));
+        }
+        if Len(dst) == 0 {
+            return Err(self.state.Fail(Kind.InvalidArgument, Field.None));
+        }
+        self.closing = eof;
+        self.closed = true;
+        let step = edit self.state.Next(src, edit dst, eof)?;
+        self.closed = step.Status == Status.End;
+        return Ok(step);
+    }
+
+    pub fn Feed(self: edit, src: view Slice<U8>, dst: edit Slice<U8>) -> Result<WriteStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        return edit self.Advance(src, edit dst, false);
+    }
+
+    pub fn Finish(self: edit, dst: edit Slice<U8>) -> Result<WriteStep, Error> with no_alloc, no_io, no_block, no_suspend {
+        let empty: Array<U8, length: 1> = [0];
+        return edit self.Advance(empty[0..<0], edit dst, true);
+    }
+}
+
+// En la pasada de medida se reutiliza el sumidero. En la de escritura
+// el último Finish puede necesitar un byte de control sin recibir datos.
+fn Write<P>(v: view image.View<P>, writer: move Encoder<P>, dst: edit Slice<U8>, dry: view Bool) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    var e = move writer;
+    var total = 0;
+    for j in 0..<v.Height() {
+        let y = e.state.Plan.frame.Row(j);
+        let row = v.Row(y).OrErr(e.state.Fail(Kind.InvalidState, Field.None))?;
+        var at = 0;
+        while true {
+            let out = if dry then 0 else total;
+            let step = edit e.Feed(row[at..<Len(row)], edit dst[out..<Len(dst)])?;
+            total += step.Written;
+            at += step.Consumed;
+            if step.Status == Status.NeedInput {
+                break;
+            }
+        }
+    }
+    var control: Array<U8, length: 1> = [0];
+    while true {
+        let out = if dry then 0 else total;
+        let result = if out == Len(dst) then (edit e.Finish(edit control)) else (edit e.Finish(edit dst[out..<Len(dst)]));
+        let step = result?;
+        total += step.Written;
+        if step.Status == Status.End {
+            break;
+        }
+    }
+    return Ok(total);
+}
+
+fn Count<P>(v: view image.View<P>, e: view Encoder<P>) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    var sink: Array<U8, length: 4096> = core.FillArray(U8(0));
+    return Write(v, e, edit sink, true);
+}
+
+fn ForView<P: image.Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, spec: view Spec, limits: view Limits, owned: view Bool) -> Result<Encoder<P>, Error> with no_alloc, no_io, no_block, no_suspend {
+    let p = internal.plan.Make<P>(v.Width(), v.Height(), spec, limits, v.Info().Span(), owned)?;
+    return Ok(Encoder<P>(internal.encode.Begin(p, spec, limits)?, false, false));
+}
+
+// Tamaño exacto en bytes, incluida la cabecera. Valida todos los canales.
+pub fn Measure<P: image.Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, spec: view Spec, limits: view Limits = DefaultLimits()) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    let e = ForView(v, spec, limits, false)?;
+    return Count(v, e);
+}
+
+// Mide antes de solicitar una única lista de resultado.
+pub fn Encode<P: image.Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, spec: view Spec, limits: view Limits = DefaultLimits()) -> Result<Bytes, Error> with no_io, no_block, no_suspend {
+    let cap = Two(limits, Some(internal.plan.Tag(spec)))?;
+    let e = ForView(v, spec, cap, true)?;
+    let n = Count(v, e)?;
+    let p = e.Plan();
+    if n > limits.MaxOwned {
+        return Err(p.frame.Fail(Kind.OwnedLimit, p.RasterBytes(), Field.FileSize));
+    }
+    var data = Owned(n, p.frame.Fail(Kind.AllocationFailed, p.RasterBytes(), Field.FileSize))?;
+    let _written = Write(v, move e, edit data, false)?;
+    return Ok(move data);
+}
+
+// Un error conserva todo el destino. En éxito escribe sólo el prefijo medido.
+pub fn EncodeInto<P: image.Pixel8 and Copy and SuspendSafe>(v: view image.View<P>, spec: view Spec, dst: edit Slice<U8>, limits: view Limits = DefaultLimits()) -> Result<I64, Error> with no_alloc, no_io, no_block, no_suspend {
+    let cap = Two(limits, Some(internal.plan.Tag(spec)))?;
+    let e = ForView(v, spec, cap, false)?;
+    let n = Count(v, e)?;
+    if n > Len(dst) {
+        let p = e.Plan();
+        return Err(p.frame.Fail(Kind.Image(image.Error.BufferTooShort), p.RasterBytes(), Field.FileSize));
+    }
+    return Write(v, move e, edit dst[0..<n], false);
+}

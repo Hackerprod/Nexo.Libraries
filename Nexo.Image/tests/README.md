@@ -1,15 +1,17 @@
-# Verificar Nexo.Image 0.2.0
+# Verificar Nexo.Image 0.3.0
 
-Desde `Nexo.Image/`, en Linux x86-64 con Nexo 0.9.0 [4badaa41](https://github.com/Hackerprod/Nexo/tree/4badaa41d921902731fe644de9a8f8d27aefe680/compilador), GCC 14.2 y Python 3.12.14, usa una carpeta temporal nueva y distinta del paquete.
+Desde `Nexo.Image/`, en Linux x86-64 con Nexo 0.9.0 [bc58b9b](https://github.com/Hackerprod/Nexo/tree/bc58b9b20bae1bdea09893579591d61b54f5f867/compilador), GCC 14.2 y Python 3.12.14, usa una carpeta temporal nueva y distinta del paquete.
 
 ```sh
+# NEXO_REF apunta al repositorio limpio de Nexo que produjo el ejecutable en PATH.
+export NEXO_REF=/ruta/a/Nexo
 work=$(mktemp -d)
 python3.12 -m venv "$work/env"
 "$work/env/bin/python" -m pip install -r tests/requirements.txt
 "$work/env/bin/python" -B tests/verify.py "$work/salidas"
 ```
 
-El proceso comprueba los bloqueos, costes, dependencias de confianza, documentación JSON, formato, pruebas de Nexo y ejemplos documentales. Contrasta `nexo run --no-hot` con `nexo build --no-hot --stack 8` en los nueve consumidores. Los seis proyectos previos conservan su versión 0.1.0 y los tres nuevos, examples/transform, tests/transform y bench/transform/nexo, declaran 0.2.0. Los nueve bloquean image 0.2.0. Los perfiles grandes usan el ejecutable. `tests/verify.py` comprueba versiones exactas y huellas, y deja los vectores, programas y diagnósticos en el directorio que recibe. No lee los resultados publicados como oráculo. Los formatos externos y el banco de trabajo tienen sus propios comparadores en `../bench/`.
+El proceso comprueba los bloqueos, costes, dependencias de confianza, documentación JSON, formato, pruebas de Nexo y ejemplos documentales. Contrasta `nexo run --no-hot` con `nexo build --no-hot --stack 8` en los nueve consumidores. Los seis proyectos previos conservan su versión 0.1.0 y los tres nuevos, examples/transform, tests/transform y bench/transform/nexo, declaran 0.2.0. Los nueve bloquean image 0.3.0. Los perfiles grandes usan el ejecutable. `tests/verify.py` comprueba versiones exactas y huellas, y deja los vectores, programas y diagnósticos en el directorio que recibe. No lee los resultados publicados como oráculo. Los formatos externos y el banco de trabajo tienen sus propios comparadores en `../bench/`.
 
 Para ejecutar también las cadenas, los errores ordenados, las estimaciones, los oráculos de color, los filtros y la compatibilidad con el motor previo, sigue la [guía de transformaciones](transform/README.md). El comando completo incluye la comprobación anterior. Si acabas de ejecutar esa comprobación sobre estas fuentes, puedes reutilizar sus binarios en la misma carpeta.
 

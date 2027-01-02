@@ -1,0 +1,556 @@
+{
+  "codecs": {
+    "api": "48434295ab057d8dd363cdaccb5fcbda48ff3b88330a09884707330af7898413",
+    "cost": "d800a073bfcc381bdcf41c3cfe83454e51f0d004af6a84b03d0eaf8e7dcc799d",
+    "functions": {
+      "maybe/estimated/no_block,no_io,no_suspend": [
+        "Decode",
+        "DecodeAs",
+        "Encode",
+        "Owned"
+      ],
+      "never/verified/no_alloc,no_block,no_io,no_suspend": [
+        "Count",
+        "DecodeInto",
+        "Decoder<P>.Advance",
+        "Decoder<P>.Feed",
+        "Decoder<P>.Finish",
+        "DefaultLimits",
+        "Detect",
+        "DryRead",
+        "EncodeInto",
+        "Encoder<P>.Advance",
+        "Encoder<P>.Feed",
+        "Encoder<P>.Finish",
+        "Encoder<P>.Plan",
+        "ForView",
+        "Info.Alpha",
+        "Info.BitsPerPixel",
+        "Info.Format",
+        "Info.HeaderBytes",
+        "Info.Height",
+        "Info.Layout",
+        "Info.MaxFileBytes",
+        "Info.MinFileBytes",
+        "Info.Order",
+        "Info.Suggested",
+        "Info.Width",
+        "Inspect",
+        "Measure",
+        "NewEncoder",
+        "NewReader",
+        "Plan",
+        "PlanInfo.Alpha",
+        "PlanInfo.BitsPerPixel",
+        "PlanInfo.Format",
+        "PlanInfo.HeaderBytes",
+        "PlanInfo.Height",
+        "PlanInfo.MaxFileBytes",
+        "PlanInfo.MinFileBytes",
+        "PlanInfo.Order",
+        "PlanInfo.RasterBytes",
+        "PlanInfo.Width",
+        "ReadInto",
+        "Reader.FinishHeader",
+        "Reader.Header",
+        "Reader.Info",
+        "Reader.Open",
+        "Start",
+        "Two",
+        "Verify",
+        "Write",
+        "bmp.Auto",
+        "bmp.Bgr24",
+        "bmp.Bgra32",
+        "bmp.Bgrx32",
+        "bmp.Choice",
+        "bmp.Color",
+        "bmp.Details",
+        "bmp.Format",
+        "bmp.Indexed",
+        "bmp.Rgb555",
+        "bmp.Rgb565",
+        "internal.Ceil",
+        "internal.Check",
+        "internal.Frame.Admit",
+        "internal.Frame.Fail",
+        "internal.Frame.Row",
+        "internal.Geometry",
+        "internal.Min",
+        "internal.bitmap.Dib",
+        "internal.bitmap.File",
+        "internal.bitmap.Fixed",
+        "internal.bitmap.Palette",
+        "internal.bitmap.Profile",
+        "internal.decode.Start",
+        "internal.decode.State.Color",
+        "internal.decode.State.Fail",
+        "internal.decode.State.Index",
+        "internal.decode.State.Next",
+        "internal.encode.Begin",
+        "internal.encode.State.Accept",
+        "internal.encode.State.Fail",
+        "internal.encode.State.Next",
+        "internal.encode.State.Process",
+        "internal.fields.Invariant",
+        "internal.fields.Short",
+        "internal.fields.Signed",
+        "internal.fields.Word",
+        "internal.fields.Write",
+        "internal.fields.WriteShort",
+        "internal.header.Begin",
+        "internal.header.State.Fail",
+        "internal.header.State.Identify",
+        "internal.header.State.Pending",
+        "internal.header.State.Take",
+        "internal.masks.Empty",
+        "internal.masks.Read",
+        "internal.output.Batch",
+        "internal.output.Header",
+        "internal.output.HeaderByte",
+        "internal.output.Reduce",
+        "internal.output.RoundTrip",
+        "internal.output.Sample",
+        "internal.plan.Bitmap",
+        "internal.plan.Make",
+        "internal.plan.Select",
+        "internal.plan.Tag",
+        "internal.qoidecode.Apply",
+        "internal.qoidecode.Batch",
+        "internal.qoidecode.Begin",
+        "internal.qoidecode.Next",
+        "internal.qoidecode.Shifted",
+        "internal.qoiencode.Batch",
+        "internal.qoiencode.Begin",
+        "internal.qoiencode.Charge",
+        "internal.qoiencode.Close",
+        "internal.qoiencode.Delta",
+        "internal.qoiencode.Different",
+        "internal.qoiencode.Run",
+        "internal.qoiencode.Sample",
+        "internal.qoiformat.Bounds",
+        "internal.qoiformat.Hash",
+        "internal.qoiformat.Header",
+        "internal.qoiformat.Initial",
+        "internal.qoiformat.Inspect",
+        "internal.raw.Batch",
+        "internal.raw.Begin",
+        "internal.raw.Masked",
+        "internal.raw.Next",
+        "internal.raw.Nibbles",
+        "internal.rle.BadSize",
+        "internal.rle.Batch",
+        "internal.rle.Begin",
+        "internal.rle.Command",
+        "internal.rle.Next",
+        "internal.rows.Repeat",
+        "internal.rows.Swap24",
+        "internal.rows.Swap32",
+        "qoi.Details",
+        "qoi.Format",
+        "qoi.Linear",
+        "qoi.Srgb"
+      ]
+    },
+    "symbols": [
+      "f64_bits",
+      "f64_of_bits",
+      "list_append",
+      "list_room",
+      "mem_capacity",
+      "mem_try_room",
+      "u64_high",
+      "u64_leading"
+    ],
+    "trust": "f48d9e7700ef16c852a8e86a1a76d64d900be18700d083172023440b0539e90f"
+  },
+  "codecs/bench/nexo": {
+    "api": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "cost": "f62e312a30c10dbe76820a9fb730b28988a5fbd2ada8a9444055c761ab987c14",
+    "functions": {
+      "always/verified/-": [
+        "TestTiny"
+      ],
+      "maybe/estimated/-": [
+        "Batch",
+        "Main",
+        "Number",
+        "Save",
+        "Signal",
+        "Source"
+      ],
+      "maybe/estimated/no_block,no_io,no_suspend": [
+        "Once"
+      ],
+      "never/verified/no_alloc,no_block,no_io,no_suspend": [
+        "Prepare",
+        "Read",
+        "Select",
+        "Write"
+      ]
+    },
+    "symbols": [
+      "app_note",
+      "cli_arg",
+      "console_fill",
+      "console_find",
+      "console_flush",
+      "console_take",
+      "console_write",
+      "f64_bits",
+      "f64_of_bits",
+      "file_open",
+      "file_read",
+      "file_write",
+      "fs_kind",
+      "list_append",
+      "list_room",
+      "mem_capacity",
+      "mem_try_room",
+      "system_windows",
+      "text_add_bytes",
+      "text_append",
+      "text_byte_at",
+      "text_byte_len",
+      "text_find_byte",
+      "text_slice",
+      "text_to_bytes",
+      "text_word_at",
+      "time_cpu_ticks",
+      "time_ticks",
+      "u64_high",
+      "u64_leading",
+      "u64_trailing"
+    ],
+    "trust": "c365fa5f4856ce43d5e92a7582485cbcf22cd49e93aee9878317e20b8a92ba5a"
+  },
+  "codecs/tests": {
+    "api": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "cost": "a3cdf62db5c7c8ffaf543b85054d0af5901b778eb9ab3171d7f165dffbf98d01",
+    "functions": {
+      "always/verified/-": [
+        "TestWrite",
+        "boundaries.B3",
+        "boundaries.Black",
+        "boundaries.TestCache",
+        "boundaries.TestMinima",
+        "boundaries.TestRun",
+        "policy.Matrix",
+        "policy.Qoi",
+        "policy.TestDimensions",
+        "policy.TestFlow",
+        "policy.TestIntent",
+        "policy.TestPriority",
+        "policy.TestVeryLarge"
+      ],
+      "always/verified/unrestricted": [
+        "boundaries.Check",
+        "policy.Check",
+        "promises.TestPromises"
+      ],
+      "maybe/estimated/-": [
+        "Main",
+        "Sample",
+        "TestDecode",
+        "TestHeader",
+        "boundaries.Trial",
+        "corpus.Decode",
+        "corpus.Dispatch",
+        "corpus.Encode",
+        "corpus.VerifyInto",
+        "parts.Source",
+        "policy.TestStride",
+        "promises.Check"
+      ],
+      "maybe/estimated/no_block,no_io,no_suspend": [
+        "promises.Owned"
+      ],
+      "maybe/estimated/unrestricted": [
+        "corpus.Run",
+        "parts.Read",
+        "parts.Write"
+      ],
+      "maybe/unknown/-": [
+        "boundaries.Failure",
+        "boundaries.Low",
+        "corpus.Reason",
+        "policy.Reject",
+        "policy.Wrong"
+      ],
+      "never/verified/-": [
+        "boundaries.Q",
+        "corpus.Equal",
+        "corpus.Number",
+        "corpus.Spec",
+        "corpus.Width",
+        "parts.Cuts.More",
+        "parts.Edges",
+        "parts.Poison",
+        "parts.Smaller",
+        "parts.Start",
+        "policy.B",
+        "policy.Cap",
+        "policy.E",
+        "policy.Expected",
+        "policy.Q"
+      ],
+      "never/verified/no_alloc,no_block,no_io,no_suspend": [
+        "promises.Fixed",
+        "promises.Sample.Kind",
+        "promises.Sample.Pack",
+        "promises.Sample.Unpack"
+      ]
+    },
+    "symbols": [
+      "app_note",
+      "cli_arg",
+      "f64_bits",
+      "f64_of_bits",
+      "file_open",
+      "file_read",
+      "fs_kind",
+      "list_append",
+      "list_room",
+      "mem_capacity",
+      "mem_try_room",
+      "system_windows",
+      "text_add_bytes",
+      "text_append",
+      "text_byte_at",
+      "text_byte_len",
+      "text_find_byte",
+      "text_slice",
+      "text_to_bytes",
+      "u64_high",
+      "u64_leading"
+    ],
+    "trust": "121f97bdfe99e3d0ec13ca02ae28ec3adf06b162e8acef90edfeef9ad0e9481c"
+  },
+  "codecs/tests/external": {
+    "api": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "cost": "c6147e5090f851eb1e4a0a9b727c6e20f372a894bbd7727e772c6b7609fd7f18",
+    "functions": {
+      "always/verified/-": [
+        "TestBlue"
+      ],
+      "maybe/estimated/-": [
+        "Bmp",
+        "Emit",
+        "Main"
+      ]
+    },
+    "symbols": [
+      "app_note",
+      "cli_arg",
+      "f64_bits",
+      "f64_of_bits",
+      "file_open",
+      "file_read",
+      "file_write",
+      "fs_kind",
+      "list_append",
+      "list_room",
+      "mem_capacity",
+      "mem_try_room",
+      "system_windows",
+      "text_add_bytes",
+      "text_append",
+      "text_byte_at",
+      "text_byte_len",
+      "text_find_byte",
+      "text_slice",
+      "text_to_bytes",
+      "text_word_at",
+      "u64_high",
+      "u64_leading",
+      "u64_trailing"
+    ],
+    "trust": "51c66c555c1a0a3e28c8cbe3a0dc94dbbe1d1f663f9eb24d453a74b5ab24be79"
+  },
+  "codecs/tests/io": {
+    "api": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "cost": "707559401fa865f7869871112412b2c6950baa29fb7d4e693f54f4c91ba1afa3",
+    "functions": {
+      "always/verified/-": [
+        "Main"
+      ],
+      "maybe/estimated/-": [
+        "Copy",
+        "Parts",
+        "Pipe",
+        "Write"
+      ],
+      "never/verified/-": [
+        "TestEmpty"
+      ],
+      "never/verified/no_suspend": [
+        "Binary"
+      ]
+    },
+    "symbols": [
+      "app_note",
+      "cli_arg",
+      "console_fill",
+      "console_find",
+      "console_flush",
+      "console_take",
+      "console_write",
+      "console_write_bytes",
+      "console_write_error",
+      "file_finish",
+      "file_open",
+      "file_read",
+      "file_write",
+      "fs_kind",
+      "list_room",
+      "system_windows",
+      "text_add_bytes",
+      "text_append",
+      "text_byte_at",
+      "text_byte_len",
+      "text_find_byte",
+      "text_slice",
+      "text_to_bytes"
+    ],
+    "trust": "be5431c9193dba6e83800e471b9fe241c4e3585bf22cb8e59f51c1b830f91e39"
+  },
+  "codecs/tests/space": {
+    "api": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "cost": "b8b97fa999e6e6b255e1b34328a3ec73fc0b2416265191e755e1ce5ed0f142de",
+    "functions": {
+      "always/verified/-": [
+        "Control"
+      ],
+      "maybe/estimated/-": [
+        "Decode",
+        "Encode",
+        "Extreme",
+        "Main",
+        "Sizes",
+        "Small",
+        "TestSizes",
+        "stream.Signal"
+      ],
+      "maybe/estimated/unrestricted": [
+        "stream.Pair"
+      ],
+      "maybe/unknown/-": [
+        "Expect"
+      ],
+      "never/verified/-": [
+        "stream.Drain",
+        "stream.Start"
+      ],
+      "never/verified/no_alloc,no_block,no_io,no_suspend": [
+        "Trace",
+        "stream.Value"
+      ]
+    },
+    "symbols": [
+      "app_note",
+      "cli_arg",
+      "console_fill",
+      "console_find",
+      "console_flush",
+      "console_take",
+      "console_write",
+      "f64_bits",
+      "f64_of_bits",
+      "file_open",
+      "file_read",
+      "fs_kind",
+      "list_append",
+      "list_room",
+      "mem_capacity",
+      "mem_size",
+      "mem_try_room",
+      "system_windows",
+      "text_add_bytes",
+      "text_append",
+      "text_byte_at",
+      "text_byte_len",
+      "text_find_byte",
+      "text_slice",
+      "text_to_bytes",
+      "text_word_at",
+      "u64_high",
+      "u64_leading",
+      "u64_trailing"
+    ],
+    "trust": "1c544d24ec305e46f326b3131ec562c723da1d589d5258945adf6d705cc1e9b5"
+  },
+  "examples/flow": {
+    "api": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "cost": "318d1db8854d62f0cb8a2722d92270d7b8986f90f777eb2c461cf4d802c53c6e",
+    "functions": {
+      "always/verified/-": [
+        "apps.TestAtlas",
+        "apps.TestEditor",
+        "apps.TestIcon",
+        "apps.TestLabels",
+        "apps.TestTensor"
+      ],
+      "always/verified/unrestricted": [
+        "apps.Examples",
+        "apps.Photo"
+      ],
+      "maybe/estimated/-": [
+        "Main",
+        "apps.Tensor",
+        "files.Check",
+        "files.Forward",
+        "files.Next",
+        "files.Publish",
+        "files.Start",
+        "files.Write"
+      ],
+      "maybe/estimated/unrestricted": [
+        "files.Convert"
+      ],
+      "maybe/unknown/-": [
+        "files.Data"
+      ],
+      "never/verified/-": [
+        "files.File"
+      ],
+      "never/verified/no_alloc,no_block,no_io,no_suspend": [
+        "apps.Label.Kind",
+        "apps.Label.Pack",
+        "apps.Label.Unpack"
+      ]
+    },
+    "symbols": [
+      "app_note",
+      "arena_tag",
+      "cli_arg",
+      "f64_bits",
+      "f64_of_bits",
+      "file_finish",
+      "file_open",
+      "file_read",
+      "file_write",
+      "fs_kind",
+      "fs_lock",
+      "fs_move",
+      "fs_remove",
+      "list_append",
+      "list_room",
+      "mem_capacity",
+      "mem_try_room",
+      "system_windows",
+      "text_add_bytes",
+      "text_append",
+      "text_byte_at",
+      "text_byte_len",
+      "text_find_byte",
+      "text_room",
+      "text_slice",
+      "text_to_bytes",
+      "text_word_at",
+      "u64_high",
+      "u64_leading",
+      "u64_trailing"
+    ],
+    "trust": "b21c85dfdcce72ed3200a6f32a0f7c854b5e24aefda185a8ee8cd04d3fdae1a6"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "compression_object": "abfc86cf20937765b556d5c750f87aaba596b0fd",
+  "manifest_template": "Nexo.Image/docs/pareja-03-c/h1/nexo.toml.in",
+  "package_location": "temporary sibling of Nexo.Compression",
+  "steps": [
+    {
+      "name": "lock_check",
+      "argv": [
+        "nexo",
+        "lock",
+        "--check"
+      ],
+      "returncode": 0,
+      "stdout": "todo está como en nexo.lock\n",
+      "stderr": ""
+    },
+    {
+      "name": "format",
+      "argv": [
+        "nexo",
+        "fmt",
+        "main.n",
+        "--check"
+      ],
+      "returncode": 0,
+      "stdout": "1 archivo, 0 sin formato\n",
+      "stderr": ""
+    },
+    {
+      "name": "test",
+      "argv": [
+        "taskset",
+        "-c",
+        "0,1",
+        "nexo",
+        "test",
+        "--json",
+        "main.n",
+        "--filter",
+        "TestH1"
+      ],
+      "returncode": 0,
+      "stdout": "{\"passed\":1,\"failed\":0,\"ms\":299,\"tests\":[{\"name\":\"TestH1\",\"file\":\"main.n\",\"line\":28,\"column\":4,\"fails\":null,\"passed\":true,\"failure\":null,\"stdout\":\"\",\"stderr\":\"\",\"ms\":156}],\"errors\":[],\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "name": "expected_lock",
+      "argv": [
+        "diff",
+        "-u",
+        "<repo>/Nexo.Image/docs/pareja-03-c/h1/nexo.lock.expected",
+        "nexo.lock"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ]
+}

@@ -1,0 +1,305 @@
+// Casos B1, B2 y B3 del dictamen. Todas las ramas usan la API externa.
+use std.core;
+use std.test;
+use std.mem;
+use image;
+use codecs;
+use codecs.Error;
+use codecs.Kind;
+use codecs.Field;
+use codecs.bmp;
+use codecs.qoi;
+use package.parts;
+
+fn Q(k: view Kind, u: view I64, i: view I64, field: view Field) -> Error {
+    return Error(k, Some(qoi.Format()), u, i, field, 0);
+}
+
+fn Black(n: view I64, channels: view I64, writing: view Bool) -> Bytes {
+    var file: Bytes = [113, 111, 105, 102, 0, 0, U8(n / 256), U8(n % 256), 0, 0, 0, 1, U8(channels), 0];
+    var rest = n;
+    if writing {
+        edit file.Push(106);
+        rest -= 1;
+    }
+    while rest != 0 {
+        let k = if rest > 62 then 62 else rest;
+        edit file.Push(U8(191 + k));
+        rest -= k;
+    }
+    for _ in 0..<7 {
+        edit file.Push(0);
+    }
+    edit file.Push(1);
+    return move file;
+}
+
+fn Failure<T>(r: move Result<T, Error>, expected: view Error) {
+    match move r {
+        Err(e) => {
+            AssertEq(e, expected);
+        },
+        Ok(_) => {
+            Fail("Se esperaba {expected}");
+        }
+    }
+}
+
+fn Low<P: image.Pixel8 and Copy and SuspendSafe>(n: view I64, b: view I64, full: view Bool) {
+    let channels = if b % 2 == 0 then 4 else 3;
+    let read = Black(n, channels, false);
+    let written = Black(n, channels, true);
+    let r = Len(read);
+    let f = Len(written);
+    let spec = qoi.Srgb();
+    let tight = test.Value(image.Tight<P>(n, 1));
+    var data = core.FillList(U8(0), n * b);
+    if b % 2 == 0 {
+        for i in 1..=n {
+            data[b * i - 1] = 255;
+        }
+    }
+    let v = test.Value(tight.Bind(data));
+    let plan = test.Value(codecs.Plan<P>(n, 1, spec));
+    AssertEq(plan.MinFileBytes(), f);
+    AssertEq(plan.MaxFileBytes(), Some(22 + n * (channels + 1)));
+    let info = test.Value(codecs.Inspect(read));
+    AssertEq(info.MinFileBytes(), r);
+    AssertEq(info.MaxFileBytes(), Some(22 + n * 5));
+    AssertEq(codecs.Encode(v, spec), Ok(written));
+    let photo = test.Value(codecs.DecodeAs<P>(read));
+    AssertEq(move photo.IntoBytes(), data);
+    if not full {
+        return;
+    }
+    for mode in 0..<3 {
+        let file = mode == 1;
+        let work = mode == 2;
+        let kind = if file then Kind.FileLimit else Kind.WorkLimit;
+        var input = codecs.Limits(image.DefaultLimits(), r, 14, 0, n + r);
+        var output = codecs.Limits(image.DefaultLimits(), f, 14, 0, n + f);
+        if file {
+            input.MaxFile -= 1;
+            output.MaxFile -= 1;
+        }
+        if work {
+            input.MaxWork -= 1;
+            output.MaxWork -= 1;
+        }
+        var readAll = input;
+        var writeAll = output;
+        readAll.MaxWork = 2 * input.MaxWork + (if work then 1 else 0);
+        writeAll.MaxWork = 2 * output.MaxWork + (if work then 1 else 0);
+        var dst = core.FillList(U8(219), n * b);
+        var encoded = core.FillList(U8(219), f);
+        if mode == 0 {
+            let _i = test.Value(codecs.Inspect(read, input));
+            let _v = test.Value(codecs.Verify<P>(read, input));
+            let _a = test.Value(codecs.DecodeInto(read, tight, edit dst, readAll));
+            AssertEq(dst, data);
+            readAll.MaxOwned = n * b;
+            let owned = test.Value(codecs.DecodeAs<P>(read, readAll));
+            AssertEq(move owned.IntoBytes(), dst);
+            if b == 4 {
+                let _d = test.Value(codecs.Decode(read, readAll));
+            }
+            let _p = test.Value(codecs.Plan<P>(n, 1, spec, output));
+            AssertEq(codecs.Measure(v, spec, output), Ok(f));
+            AssertEq(codecs.EncodeInto(v, spec, edit encoded, writeAll), Ok(f));
+            AssertEq(encoded, written);
+            writeAll.MaxOwned = f;
+            AssertEq(codecs.Encode(v, spec, writeAll), Ok(written));
+            writeAll.MaxOwned -= 1;
+            Failure(codecs.Encode(v, spec, writeAll), Q(Kind.OwnedLimit, 0, -1, Field.FileSize));
+            readAll.MaxOwned -= 1;
+            Failure(codecs.DecodeAs<P>(read, readAll), Q(Kind.OwnedLimit, 14, -1, Field.Raster));
+            AssertEq(parts.Read<P>(read, data, -1, 1, input, codecs.Intent.Color), Ok(()));
+            AssertEq(parts.Write<P>(data, written, -1, 1, output, n, 1, spec), Ok(()));
+        } else {
+            let er = Q(kind, 14, -1, Field.FileSize);
+            let ew = Q(kind, 0, -1, Field.FileSize);
+            Failure(codecs.Inspect(read, input), er);
+            Failure(codecs.Verify<P>(read, input), er);
+            var reader = test.Value(codecs.NewReader(input));
+            Failure(edit reader.Header(read), er);
+            Failure(codecs.DecodeInto(read, tight, edit dst, readAll), er);
+            Failure(codecs.DecodeAs<P>(read, readAll), er);
+            Failure(codecs.Decode(read, readAll), er);
+            Failure(codecs.Plan<P>(n, 1, spec, output), ew);
+            Failure(codecs.NewEncoder<P>(n, 1, spec, output), ew);
+            Failure(codecs.Measure(v, spec, output), ew);
+            Failure(codecs.EncodeInto(v, spec, edit encoded, writeAll), ew);
+            Failure(codecs.Encode(v, spec, writeAll), ew);
+            for x in dst {
+                AssertEq(x, U8(219));
+            }
+            for x in encoded {
+                AssertEq(x, U8(219));
+            }
+        }
+    }
+}
+
+fn TestMinima() {
+    let input: Bytes = [113, 111, 105, 102, 128, 0, 0, 0, 128, 0, 0, 0, 3, 0];
+    let m = 9223372036854775807;
+    let cap = codecs.Limits(image.Limits(m, m, m, m), m, 14, 0, m);
+    let info = test.Value(codecs.Inspect(input, cap));
+    AssertEq(info.MinFileBytes(), 74382032555280473);
+    AssertEq(info.MaxFileBytes().IsNone(), true);
+    let plan = test.Value(codecs.Plan<image.Gray8>(2147483648, 2147483648, qoi.Srgb(), cap));
+    AssertEq(plan.MinFileBytes(), 74382032555280474);
+    AssertEq(plan.MaxFileBytes().IsNone(), true);
+    Low<image.Rgb8>(2, 3, true);
+}
+
+fn TestCache() {
+    var file = Black(3, 3, false);
+    let ops: Bytes = [192, 127, 53];
+    var actual: Bytes = file[0..<14];
+    edit actual.Append(ops);
+    edit actual.Append(file[15..<23]);
+    let pixels: Bytes = [0, 0, 0, 1, 1, 1, 0, 0, 0];
+    let v = test.Value(test.Value(image.Tight<image.Rgb8>(3, 1)).Bind(pixels));
+    let answer = test.Value(codecs.DecodeAs<image.Rgb8>(actual));
+    AssertEq(move answer.IntoBytes(), pixels);
+    actual[14] = 106;
+    AssertEq(codecs.Encode(v, qoi.Srgb()), Ok(actual));
+}
+
+fn Trial(src: view Slice<U8>, file: view Slice<U8>, cut: view I64, size: view I64, limits: view codecs.Limits) -> Result<(), Error> {
+    return parts.Write<image.Rgba8>(src, file, cut, size, limits, 4, 1, qoi.Srgb());
+}
+
+fn TestRun() {
+    let data: Bytes = [1, 2, 3, 0, 4, 5, 6, 255, 4, 5, 6, 255, 7, 8, 9, 0];
+    var limits = codecs.DefaultLimits();
+    limits.MaxFile = 24;
+    let empty: Bytes = [];
+    AssertEq(Trial(data, empty, -1, 1, limits), Err(Q(Kind.FileLimit, 16, 2, Field.Operation)));
+    AssertEq(Trial(data[0..<15], empty, -1, 1, limits), Err(Q(Kind.Truncated, 15, 3, Field.Raster)));
+}
+
+fn B3() {
+    let data: Bytes = [1, 2, 3, 0, 4, 5, 6, 255, 4, 5, 6, 255, 7, 8, 9, 0];
+    let file: Bytes = [113, 111, 105, 102, 0, 0, 0, 4, 0, 0, 0, 1, 4, 0, 255, 1, 2, 3, 0, 255, 4, 5, 6, 255, 192, 255, 7, 8, 9, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+    var traces = 0;
+    let caps: Array<I64, length: 2> = [1, 32];
+    let v = test.Value(test.Value(image.Tight<image.Rgba8>(4, 1)).Bind(data));
+    let spec = qoi.Srgb();
+    var limits = codecs.DefaultLimits();
+    limits.MaxOwned = 0;
+    for size in caps {
+        for n in 12..=16 {
+            for cut in -1..=n {
+                for pair in 0..<3 {
+                    limits.MaxFile = if pair == 1 then 200 else 24;
+                    limits.MaxWork = if pair == 0 then 200 else 28;
+                    let kind = if pair == 1 then Kind.WorkLimit else Kind.FileLimit;
+                    let error = if n < 16 then Q(Kind.Truncated, n, 3, Field.Raster) else Q(kind, 16, 2, Field.Operation);
+                    AssertEq(Trial(data[0..<n], file, cut, size, limits), Err(error));
+                    traces += 1;
+                }
+            }
+        }
+    }
+    AssertEq(traces, 480);
+    for quota in 23..=38 {
+        limits.MaxFile = quota;
+        limits.MaxWork = 200;
+        let expected = if quota == 23 then Q(Kind.FileLimit, 0, -1, Field.FileSize) else if quota == 24 then Q(Kind.FileLimit, 16, 2, Field.Operation) else if quota <= 29 then Q(Kind.FileLimit, 16, 3, Field.Operation) else Q(Kind.FileLimit, 16, -1, Field.Marker);
+        if quota >= 24 {
+            for size in caps {
+                for cut in 0..=16 {
+                    let actual = Trial(data, file, cut, size, limits);
+                    if quota == 38 {
+                        AssertEq(actual, Ok(()));
+                    } else {
+                        AssertEq(actual, Err(expected));
+                    }
+                    traces += 1;
+                }
+            }
+        }
+        if quota < 38 {
+            Failure(codecs.Measure(v, spec, limits), expected);
+        }
+        var dst = core.FillList(U8(141), 40);
+        let original = dst;
+        let capacity = dst.Capacity();
+        limits.MaxWork *= 2;
+        if quota < 38 {
+            Failure(codecs.EncodeInto(v, spec, edit dst, limits), expected);
+            AssertEq(dst, original);
+            AssertEq(dst.Capacity(), capacity);
+            limits.MaxOwned = 200;
+            Failure(codecs.Encode(v, spec, limits), expected);
+            limits.MaxOwned = 0;
+        } else {
+            AssertEq(codecs.EncodeInto(v, spec, edit dst, limits), Ok(38));
+        }
+    }
+    AssertEq(traces, 990);
+    for n in 0..<3 {
+        limits.MaxWork = if n == 0 then 56 else if n == 1 then 83 else 84;
+        var dst = core.FillList(U8(13), 38);
+        let saved = dst;
+        let capacity = dst.Capacity();
+        if n < 2 {
+            let er = if n == 0 then Q(Kind.WorkLimit, 16, 2, Field.Operation) else Q(Kind.WorkLimit, 16, -1, Field.Marker);
+            Failure(codecs.EncodeInto(v, spec, edit dst, limits), er);
+            AssertEq(dst.Capacity(), capacity);
+            AssertEq(dst, saved);
+            limits.MaxOwned = 38;
+            Failure(codecs.Encode(v, spec, limits), er);
+            limits.MaxWork = limits.MaxWork / 2;
+            Failure(codecs.Measure(v, spec, limits), er);
+            limits.MaxOwned = 0;
+        } else {
+            AssertEq(codecs.EncodeInto(v, spec, edit dst, limits), Ok(38));
+            AssertEq(dst, file);
+        }
+    }
+    limits.MaxOwned = 23;
+    Failure(codecs.Encode(v, spec, limits), Q(Kind.OwnedLimit, 0, -1, Field.FileSize));
+    limits.MaxOwned = 37;
+    Failure(codecs.Encode(v, spec, limits), Q(Kind.OwnedLimit, 16, -1, Field.FileSize));
+    limits.MaxOwned = 38;
+    AssertEq(codecs.Encode(v, spec, limits), Ok(file));
+    let trio = test.Value(test.Value(image.Tight<image.Rgba8>(3, 1)).Bind(data[0..<12]));
+    AssertEq(codecs.Measure(trio, spec), Ok(33));
+    limits.MaxFile = 24;
+    limits.MaxWork = 200;
+    let empty: Bytes = [];
+    AssertEq(parts.Write<image.Rgba8>(data[0..<12], empty, 12, 32, limits, 3, 1, spec), Err(Q(Kind.FileLimit, 12, 2, Field.Operation)));
+    var long: Bytes = data[0..<8];
+    for _ in 0..<63 {
+        edit long.Append(data[12..<16]);
+    }
+    edit long.Append(data[0..<4]);
+    let longView = test.Value(test.Value(image.Tight<image.Rgba8>(66, 1)).Bind(long));
+    let full = test.Value(codecs.Encode(longView, spec));
+    AssertEq(Len(full), 39);
+    AssertEq(full[29], U8(253));
+    AssertEq(full[30], U8(34));
+    limits.MaxFile = 29;
+    let limit = Q(Kind.FileLimit, 260, 3, Field.Operation);
+    for i in 259..=264 {
+        AssertEq(parts.Write<image.Rgba8>(long, full, i, 1, limits, 66, 1, spec), Err(limit));
+    }
+    AssertEq(parts.Write<image.Rgba8>(long[0..<260], full, 260, 32, limits, 66, 1, spec), Err(limit));
+}
+
+pub fn Check() with unrestricted {
+    TestCache();
+    TestMinima();
+    TestRun();
+    B3();
+    for n in 1..=373 {
+        Low<image.Gray8>(n, 1, true);
+        Low<image.GrayAlpha8>(n, 2, true);
+        Low<image.Rgb8>(n, 3, true);
+        Low<image.Rgba8>(n, 4, true);
+    }
+    Print("1492 perfiles de mínimos. 990 trazas de repetición.");
+}

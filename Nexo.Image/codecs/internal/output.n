@@ -1,0 +1,140 @@
+// BMP sin huecos. La cabecera fija se completa una vez y la tabla sale por cursor.
+use package.Error;
+use package.Order;
+use package.Kind;
+use package.Field;
+use package.internal.fields;
+use package.internal.Profile;
+use package.internal.encode.State;
+use package.internal.Ceil;
+
+pub fn Header(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let f = s.Plan.frame;
+    let profile = s.Spec.profile;
+    let bgra = profile == Profile.Bgra;
+    let masks = bgra or profile == Profile.Rgb565;
+    let height = if f.Order == Order.TopDown then 4294967296 - f.Height else f.Height;
+    s.Fixed[0] = 66;
+    s.Fixed[1] = 77;
+    fields.Write(edit s.Fixed, 2, f.MinFileBytes)?;
+    fields.Write(edit s.Fixed, 10, f.HeaderBytes)?;
+    fields.Write(edit s.Fixed, 14, if bgra then 124 else 40)?;
+    fields.Write(edit s.Fixed, 18, f.Width)?;
+    fields.Write(edit s.Fixed, 22, height)?;
+    fields.WriteShort(edit s.Fixed, 26, 1)?;
+    fields.WriteShort(edit s.Fixed, 28, f.BitsPerPixel)?;
+    fields.Write(edit s.Fixed, 30, if masks then 3 else 0)?;
+    fields.Write(edit s.Fixed, 34, f.MinFileBytes - f.HeaderBytes)?;
+    let count = s.Spec.count;
+    fields.Write(edit s.Fixed, 46, count)?;
+    if bgra {
+        fields.Write(edit s.Fixed, 54, 16711680)?;
+        fields.Write(edit s.Fixed, 58, 65280)?;
+        fields.Write(edit s.Fixed, 62, 255)?;
+        fields.Write(edit s.Fixed, 66, 4278190080)?;
+        fields.Write(edit s.Fixed, 70, 1934772034)?;
+        fields.Write(edit s.Fixed, 122, 4)?;
+    } else if masks {
+        fields.Write(edit s.Fixed, 54, 63488)?;
+        fields.Write(edit s.Fixed, 58, 2016)?;
+        fields.Write(edit s.Fixed, 62, 31)?;
+    }
+    let bits = f.Width * f.BitsPerPixel;
+    s.Pad = 4 * Ceil(bits, 32) - Ceil(bits, 8);
+    return Ok(());
+}
+
+pub fn HeaderByte(s: view State, at: view I64) -> U8 with no_alloc, no_io, no_block, no_suspend {
+    if at < 54 or s.Spec.count == 0 {
+        return s.Fixed[at];
+    }
+    let n = at - 54;
+    let c = s.Spec.colors[n / 4];
+    return if n % 4 == 0 then c.B else if n % 4 == 1 then c.G else if n % 4 == 2 then c.R else U8(0);
+}
+
+fn Reduce(c: view U8, max: view I64) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    return (I64(c) * max + 127) / 255;
+}
+
+fn RoundTrip(n: view I64, max: view I64) -> U8 with no_alloc, no_io, no_block, no_suspend {
+    return U8((255 * n + max / 2) / max);
+}
+
+pub fn Sample(s: edit State) -> Result<(), Error> with no_alloc, no_io, no_block, no_suspend {
+    let profile = s.Spec.profile;
+    let c = s.Pixel;
+    let bits = s.Spec.bits;
+    let end = s.X == s.Plan.Width() - 1;
+    if profile == Profile.Indexed {
+        if I64(c.R) >= s.Spec.count {
+            return Err(s.Fail(Kind.InvalidIndex, Field.Palette, s.At / s.B - 1));
+        }
+        s.Bits += bits;
+        s.Packed = s.Packed.BitOr(c.R.ShiftLeft(8 - s.Bits));
+        if s.Bits == 8 or end {
+            s.Queue[0] = s.Packed;
+            s.Count = 1;
+            s.Packed = 0;
+            s.Bits = 0;
+        }
+    } else {
+        if c.A != 255 and profile != Profile.Bgra {
+            return Err(s.Fail(Kind.Unrepresentable, Field.Raster, s.At / s.B - 1));
+        }
+        if bits == 16 {
+            let green = if profile == Profile.Rgb565 then 63 else 31;
+            let r = Reduce(c.R, 31);
+            let g = Reduce(c.G, green);
+            let b = Reduce(c.B, 31);
+            if s.Spec.exact and (RoundTrip(r, 31) != c.R or RoundTrip(g, green) != c.G or RoundTrip(b, 31) != c.B) {
+                return Err(s.Fail(Kind.Unrepresentable, Field.Raster, s.At / s.B - 1));
+            }
+            fields.WriteShort(edit s.Queue, 0, (r * (green + 1) + g) * 32 + b)?;
+        } else {
+            s.Queue[0] = c.B;
+            s.Queue[1] = c.G;
+            s.Queue[2] = c.R;
+            s.Queue[3] = if profile == Profile.Bgra then c.A else U8(0);
+        }
+        s.Count = bits / 8;
+    }
+    if end {
+        for i in 0..<s.Pad {
+            s.Queue[s.Count + i] = 0;
+        }
+        s.Count += s.Pad;
+        s.X = 0;
+    } else {
+        s.X += 1;
+    }
+    // El BMP completo ya se cobró al planificarlo.
+    return Ok(());
+}
+
+// Transponer RGB o RGBA mientras haya píxeles enteros de una línea.
+// El relleno de una línea completa continúa por la misma cola que en Sample.
+pub fn Batch(s: edit State, src: view Slice<U8>, dst: edit Slice<U8>) -> I64 with no_alloc, no_io, no_block, no_suspend {
+    let b = s.B;
+    if not ((s.Spec.profile == Profile.Bgr and b == 3) or (s.Spec.profile == Profile.Bgra and b == 4)) {
+        return 0;
+    }
+    let room = package.internal.Min(Len(src), Len(dst)) / b;
+    let n = package.internal.Min(room, s.Plan.Width() - s.X);
+    let used = n * b;
+    if b == 3 {
+        package.internal.rows.Swap24(src[0..<used], edit dst[0..<used]);
+    } else {
+        package.internal.rows.Swap32(src[0..<used], edit dst[0..<used]);
+    }
+    s.At += used;
+    s.X += n;
+    if s.X == s.Plan.Width() {
+        s.X = 0;
+        for i in 0..<s.Pad {
+            s.Queue[i] = 0;
+        }
+        s.Count = s.Pad;
+    }
+    return used;
+}

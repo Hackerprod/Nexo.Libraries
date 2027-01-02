@@ -67,26 +67,39 @@ def contracts_negative(tmp):
     for src in [*contracts.ROOT.glob('*.n'), contracts.ROOT/'nexo.toml']:
         shutil.copy2(src, path)
     actual_root = contracts.ROOT
-    inventory = json.loads((contracts.SPEC/'inventory.json').read_text())
+    inventory = contracts.inventory()
     original = (path/'image.n').read_text()
     anchor = '        return self.Run(steps, layers, policy);'
     header = '@derive(Format, PartialEq)\npub struct Rgb8'
     assert original.count(anchor) == original.count(header) == 1
     try:
         contracts.ROOT = path
-        contracts.inspect_one('', path, inventory)
+        site = '        var scratch = NewWorkspace(need);'
+        assert original.count(site) == 1
         for tag, text in [
             ('D2', original.replace(anchor, '        let _copy = core.FillList(U8(0), self.layout.ByteLen());\n'+anchor)),
             ('D3', original.replace(header, '@derive(Format)\npub struct Rgb8')),
+            ('Run', original.replace(site, site+'\n        let _copy = core.FillList(U8(0), self.layout.ByteLen());')),
+            ('extra', original+'\nfn Unlisted() -> I64 { return 1; }\n'),
         ]:
+            (path/'image.n').write_text(original)
+            contracts.inspect_one('', path, inventory)
             (path/'image.n').write_text(text)
             try:
                 contracts.inspect_one('', path, inventory)
             except AssertionError:
-                if tag == 'D2':
+                if tag != 'D3':
                     report = json.loads((path/'image.costs.json').read_text())
-                    fn = next(f for f in report['functions'] if f['name'] == 'View<P>.Apply')
-                    assert any(a['kind'] == 'grow_list' and 'FillList<U8>' in a['calls'] for a in fn['allocations'])
+                    functions = {f['name']: f for f in report['functions']}
+                    if tag == 'extra':
+                        assert 'Unlisted' in functions
+                        continue
+                    key = 'View<P>.Apply' if tag == 'D2' else 'View<P>.Run'
+                    alloc = functions[key]['allocations']
+                    assert all(a['kind'] == 'grow_list' for a in alloc)
+                    expected = inventory['']['allocations'][key][:]
+                    expected.insert(0 if tag == 'D2' else 1, ['FillList<U8>', 'List<U8>.Reserve'])
+                    assert [a['calls'] for a in alloc] == expected
                 else:
                     doc = json.loads((path/'image.doc.json').read_text())
                     sig = contracts.signatures(doc)
@@ -102,7 +115,7 @@ def contracts_negative(tmp):
 def verify(tmp):
     pixels()
     contracts_negative(tmp)
-    print('D1, D2 y D3 detectados. Controles válidos admitidos.', flush=True)
+    print('D1, D2, D3, reserva adicional y función nueva detectados. Controles válidos admitidos.', flush=True)
 
 
 if __name__ == '__main__':

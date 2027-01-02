@@ -1,0 +1,400 @@
+// Comprobación separada de cuotas, precedencia y uso de los estados.
+use std.core;
+use std.test;
+use image;
+use image.Gray8;
+use image.Rgb8;
+use image.Rgba8;
+use codecs;
+use codecs.bmp;
+use codecs.qoi;
+use codecs.Error;
+use codecs.Kind;
+use codecs.Field;
+use codecs.Intent;
+use codecs.Status;
+
+fn Reject<T>(value: move Result<T, Error>, expected: view Error) {
+    match move value {
+        Err(e) => {
+            AssertEq(e, expected);
+        },
+        Ok(_) => {
+            Fail("Se esperaba un rechazo");
+        }
+    }
+}
+
+fn E(kind: view Kind, fmt: view codecs.Format, at: view I64, field: view Field) -> Error {
+    return Error(kind, Some(fmt), at, -1, field, 0);
+}
+
+fn Q(kind: view Kind, at: view I64, field: view Field) -> Error {
+    return E(kind, qoi.Format(), at, field);
+}
+
+fn B(kind: view Kind, at: view I64, field: view Field) -> Error {
+    return E(kind, bmp.Format(), at, field);
+}
+
+fn Qoi() -> Bytes {
+    return [113, 111, 105, 102, 0, 0, 0, 2, 0, 0, 0, 1, 4, 0, 193, 0, 0, 0, 0, 0, 0, 0, 1];
+}
+
+fn Wrong<P: image.Pixel8 and Copy and SuspendSafe>(src: view Slice<U8>, expected: view Error) {
+    let info = test.Value(codecs.Inspect(src));
+    Reject(info.Layout<P>(Intent.Indices), expected);
+    let _ok = test.Value(info.Layout<P>());
+    var reader = test.Value(codecs.NewReader());
+    let _h = test.Value(edit reader.Header(src));
+    Reject(move reader.Open<P>(intent: Intent.Indices), expected);
+    Reject(codecs.Verify<P>(src, intent: Intent.Indices), expected);
+    Reject(codecs.DecodeAs<P>(src, intent: Intent.Indices), expected);
+    var dst = core.FillList(U8(87), 16);
+    let before = dst;
+    Reject(codecs.DecodeInto(src, _ok, edit dst, intent: Intent.Indices), expected);
+    AssertEq(dst, before);
+}
+
+fn TestIntent() {
+    let src = Qoi();
+    let q = Q(Kind.InvalidArgument, 14, Field.Palette);
+    Wrong<Gray8>(src, q);
+    Wrong<Rgba8>(src, q);
+    let palette: Array<Rgb8, length: 3> = [Rgb8(0, 0, 0), Rgb8(51, 34, 17), Rgb8(239, 205, 171)];
+    Reject(bmp.Indexed(2, palette[0..<0]), B(Kind.InvalidArgument, 0, Field.Depth));
+    let bad = B(Kind.InvalidArgument, 0, Field.Palette);
+    Reject(bmp.Indexed(1, palette[0..<0]), bad);
+    Reject(bmp.Indexed(1, palette), bad);
+    for n in 1..<3 {
+        let spec = test.Value(bmp.Indexed(1, palette[0..<n]));
+        Reject(codecs.NewEncoder<Rgb8>(1, 1, spec), B(Kind.InvalidArgument, 0, Field.Raster));
+        Reject(codecs.Plan<Rgb8>(1, 1, spec), B(Kind.InvalidArgument, 0, Field.Raster));
+    }
+    let spec = test.Value(bmp.Indexed(4, palette));
+    let original = test.Value(image.Adopt<Gray8>(3, 1, [0, 1, 2]));
+    var indexed = test.Value(codecs.Encode(original.AsView(), spec));
+    indexed[67] = 47;
+    indexed[68] = 204;
+    indexed[69] = 204;
+    Wrong<Rgb8>(indexed, B(Kind.InvalidArgument, 66, Field.Raster));
+    let decoded = test.Value(codecs.DecodeAs<Gray8>(indexed, intent: Intent.Indices));
+    let values: Bytes = [0, 1, 2];
+    AssertEq(move decoded.IntoBytes(), values);
+}
+
+fn TestDimensions() {
+    let bad = Kind.Image(image.Error.InvalidDimensions);
+    for q in [false, true] {
+        let first = if q then 4294967296 else 2147483648;
+        let fmt = if q then qoi.Format() else bmp.Format();
+        let spec = if q then qoi.Srgb() else bmp.Bgr24();
+        for a in [0, first] {
+            for b in [0, first, 1] {
+                let e = E(bad, fmt, 0, Field.Width);
+                Reject(codecs.NewEncoder<Rgb8>(a, b, spec), e);
+                Reject(codecs.Plan<Rgb8>(a, b, spec), e);
+            }
+            let e = E(bad, fmt, 0, Field.Height);
+            Reject(codecs.NewEncoder<Rgb8>(1, a, spec), e);
+            Reject(codecs.Plan<Rgb8>(1, a, spec), e);
+        }
+    }
+}
+
+fn TestVeryLarge() {
+    let m = 9223372036854775807;
+    let raster = image.Limits(m, m, m, m);
+    let cap = codecs.Limits(raster, m, m, m, m);
+    let spec = qoi.Srgb();
+    let many = test.Value(codecs.Plan<Gray8>(4294967295, 1073741824, spec, cap));
+    AssertEq(many.RasterBytes(), 4611686017353646080);
+    AssertEq(many.MaxFileBytes(), None);
+    Reject(codecs.Plan<Gray8>(4294967295, 4294967295, spec, cap), Q(Kind.Image(image.Error.SizeOverflow), 0, Field.Raster));
+    let exact = test.Value(codecs.Plan<Gray8>(2147483648, 1, spec, cap));
+    AssertEq(exact.MaxFileBytes(), Some(8589934614));
+    Reject(codecs.Plan<Gray8>(2147483647, 1, bmp.Bgr24(), cap), B(Kind.Image(image.Error.SizeOverflow), 0, Field.FileSize));
+    Reject(codecs.Plan<Gray8>(32769, 1, bmp.Bgr24()), B(Kind.Image(image.Error.WidthLimit), 0, Field.Width));
+    for width in [32767, 32768] {
+        let plan = test.Value(codecs.Plan<Rgb8>(width, 1, bmp.Bgr24()));
+        AssertEq(plan.Width(), width);
+    }
+    let last = test.Value(image.Strided<Gray8>(1, 1, 1, m - 1, raster));
+    AssertEq(last.End(), m);
+    var data: Bytes = [2];
+    let invalid: Bytes = [];
+    let short = Error(Kind.Image(image.Error.BufferTooShort), None, 0, -1, Field.Raster, 0);
+    Reject(codecs.DecodeInto(invalid, last, edit data), short);
+    AssertEq(data[0], U8(2));
+}
+
+fn TestPriority() {
+    let src = Qoi();
+    let blank: Bytes = [];
+    var cap = codecs.DefaultLimits();
+    cap.MaxHeader = 0;
+    cap.MaxFile = 0;
+    cap.MaxWork = 0;
+    Reject(codecs.Inspect(blank, cap), Error(Kind.Truncated, None, 0, -1, Field.Signature, 0));
+    Reject(codecs.Inspect(src, cap), Error(Kind.FileLimit, None, 0, -1, Field.Signature, 0));
+    cap.MaxFile = 100;
+    Reject(codecs.Inspect(src, cap), Error(Kind.HeaderLimit, None, 0, -1, Field.Signature, 0));
+    cap.MaxHeader = 100;
+    Reject(codecs.Inspect(src, cap), Error(Kind.WorkLimit, None, 0, -1, Field.Signature, 0));
+    Reject(codecs.Inspect(src, only: Some(bmp.Format())), Q(Kind.UnexpectedFormat, 4, Field.Signature));
+    cap = codecs.DefaultLimits();
+    cap.MaxFile = 22;
+    cap.MaxWork = 24;
+    Reject(codecs.Inspect(src, cap), Q(Kind.FileLimit, 14, Field.FileSize));
+    let gap = package.Sample();
+    cap.MaxHeader = 56;
+    cap.MaxFile = 65;
+    cap.MaxWork = 66;
+    Reject(codecs.Inspect(gap, cap), B(Kind.HeaderLimit, 54, Field.Offset));
+    cap.MaxFile = 64;
+    Reject(codecs.Inspect(gap, cap), B(Kind.FileLimit, 54, Field.FileSize));
+}
+
+pub fn Check() with unrestricted {
+    Matrix();
+    TestFlow();
+    TestStride();
+    TestIntent();
+    TestDimensions();
+    TestVeryLarge();
+    TestPriority();
+}
+
+fn Cap(index: view I64, n: view I64) -> codecs.Limits {
+    var cap = codecs.DefaultLimits();
+    if index == 0 {
+        cap.Raster.MaxWidth = n;
+    }
+    if index == 1 {
+        cap.Raster.MaxHeight = n;
+    }
+    if index == 2 {
+        cap.Raster.MaxPixels = n;
+    }
+    if index == 3 {
+        cap.Raster.MaxBytes = n;
+    }
+    if index == 4 {
+        cap.MaxFile = n;
+    }
+    if index == 5 {
+        cap.MaxHeader = n;
+    }
+    if index == 6 {
+        cap.MaxOwned = n;
+    }
+    if index == 7 {
+        cap.MaxWork = n;
+    }
+    return cap;
+}
+
+fn Expected(index: view I64, n: view I64, q: view Bool, writing: view Bool) -> Error {
+    let fmt = if q then qoi.Format() else bmp.Format();
+    let h = if q then 14 else 138;
+    let at = if writing then 0 else h;
+    if n < 0 {
+        return Error(Kind.Image(image.Error.InvalidLimits), if writing then Some(fmt) else None, 0, -1, Field.None, 0);
+    }
+    if index == 0 {
+        return E(Kind.Image(image.Error.WidthLimit), fmt, at, Field.Width);
+    }
+    if index == 1 {
+        return E(Kind.Image(image.Error.HeightLimit), fmt, at, Field.Height);
+    }
+    if index == 2 {
+        return E(Kind.Image(image.Error.PixelLimit), fmt, at, Field.Raster);
+    }
+    if index == 3 {
+        return E(Kind.Image(image.Error.ByteLimit), fmt, at, Field.Raster);
+    }
+    if index == 6 {
+        return E(Kind.OwnedLimit, fmt, at, if writing then Field.FileSize else Field.Raster);
+    }
+    let kind = if index == 4 then Kind.FileLimit else if index == 5 then Kind.HeaderLimit else Kind.WorkLimit;
+    if not writing and n == 0 {
+        return Error(kind, None, 0, -1, Field.Signature, 0);
+    }
+    if index == 5 {
+        if writing {
+            return E(kind, fmt, 0, Field.Offset);
+        }
+        return E(kind, fmt, h - 1, if q then Field.ColorSpace else Field.Dib);
+    }
+    if not writing and q {
+        return Q(kind, 23, Field.Marker);
+    }
+    return E(kind, fmt, at, Field.FileSize);
+}
+
+// Un único tope varía por vez. Los demás mantienen sus valores predeterminados.
+fn Matrix() {
+    let raw: Bytes = [0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255];
+    let layout = test.Value(image.Tight<Rgba8>(2, 2));
+    let source = test.Value(layout.Bind(raw));
+    for q in [false, true] {
+        let spec = if q then qoi.Srgb() else bmp.Bgra32(codecs.Order.TopDown);
+        let wire = test.Value(codecs.Encode(source, spec));
+        let f = if q then 24 else 154;
+        let h = if q then 14 else 138;
+        AssertEq(Len(wire), f);
+        let cost: Array<I64, length: 8> = [2, 2, 4, 16, f, h, 16, 2 * (f + 4)];
+        for writing in [false, true] {
+            for index in 0..<8 {
+                let charge = if writing and index == 6 then f else cost[index];
+                for n in [-1, 0, charge - 1, charge, charge + 1] {
+                    let cap = Cap(index, n);
+                    let size = if writing then f else 16;
+                    var dst = core.FillList(U8(89), size + 5);
+                    let initial = dst;
+                    let capacity = dst.Capacity();
+                    let into = n >= charge or (n >= 0 and index == 6);
+                    let e = Expected(index, n, q, writing);
+                    if writing {
+                        let a = codecs.Encode(source, spec, cap);
+                        if n < charge {
+                            Reject(move a, e);
+                        } else {
+                            AssertEq(test.Value(move a), wire);
+                        }
+                        let b = codecs.EncodeInto(source, spec, edit dst, cap);
+                        if not into {
+                            Reject(move b, e);
+                        } else {
+                            AssertEq(test.Value(move b), f);
+                        }
+                    } else {
+                        let a = codecs.DecodeAs<Rgba8>(wire, cap);
+                        if n < charge {
+                            Reject(move a, e);
+                        } else {
+                            let pixels = test.Value(move a);
+                            AssertEq(move pixels.IntoBytes(), raw);
+                        }
+                        let b = codecs.DecodeInto(wire, layout, edit dst, cap);
+                        if not into {
+                            Reject(move b, e);
+                        } else {
+                            let _info = test.Value(move b);
+                        }
+                    }
+                    AssertEq(Len(dst), Len(initial));
+                    AssertEq(dst.Capacity(), capacity);
+                    for i in 0..<Len(dst) {
+                        let wanted = if not into or i >= size then U8(89) else if writing then wire[i] else raw[i];
+                        AssertEq(dst[i], wanted);
+                    }
+                }
+                let single = if index == 7 then f + 4 else if index == 6 then 0 else charge;
+                for n in [-1, 0, single - 1, single, single + 1] {
+                    let cap = Cap(index, n);
+                    let e = Expected(index, n, q, writing);
+                    if writing {
+                        let measured = codecs.Measure(source, spec, cap);
+                        if n < single {
+                            Reject(move measured, e);
+                        } else {
+                            AssertEq(test.Value(move measured), f);
+                        }
+                    } else {
+                        let verified = codecs.Verify<Rgba8>(wire, cap);
+                        if n < single {
+                            Reject(move verified, e);
+                        } else {
+                            let _info = test.Value(move verified);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn TestStride() {
+    let shape = test.Value(image.Strided<Rgb8>(1, 2, 7, 5));
+    var dst = core.FillList(U8(179), 15);
+    let before = dst;
+    let src = package.Sample();
+    var cap = codecs.DefaultLimits();
+    cap.Raster.MaxBytes = 9;
+    Reject(codecs.DecodeInto(src, shape, edit dst, cap), B(Kind.Image(image.Error.ByteLimit), 57, Field.Raster));
+    AssertEq(dst, before);
+    let view = test.Value(shape.Bind(dst));
+    Reject(codecs.Measure(view, qoi.Srgb(), cap), Q(Kind.Image(image.Error.ByteLimit), 0, Field.Raster));
+    cap.Raster.MaxBytes = 10;
+    let _n = test.Value(codecs.Measure(view, qoi.Srgb(), cap));
+    Drop(view);
+    let _ok = test.Value(codecs.DecodeInto(src, shape, edit dst, cap));
+}
+
+fn TestFlow() {
+    let raw: Bytes = [3, 5, 7];
+    let shape = test.Value(image.Tight<Rgb8>(1, 1));
+    let v = test.Value(shape.Bind(raw));
+    let spec = bmp.Bgrx32();
+    let file = test.Value(codecs.Encode(v, spec));
+    AssertEq(Len(file), 58);
+    var src = file;
+    for byte in file {
+        edit src.Push(byte);
+    }
+    var one: Bytes = [181];
+    for first in [false, true] {
+        var r = test.Value(codecs.NewReader());
+        Reject(r.Info(), Error(Kind.InvalidState, None, 0, -1, Field.None, 0));
+        AssertEq(test.Value(edit r.Header(src)), codecs.HeadStep(54, true));
+        Reject(edit r.Header(src), B(Kind.InvalidState, 54, Field.None));
+        let mode = if first then codecs.Mode.First else codecs.Mode.Whole;
+        var d = test.Value(move r.Open<Rgb8>(mode));
+        let a = test.Value(edit d.Feed(src[54..<116], edit one));
+        AssertEq(a, codecs.ReadStep(4, 1, Status.NeedOutput, 0, 0));
+        AssertEq(one[0], U8(3));
+        let wrong = B(Kind.InvalidArgument, 58, Field.None);
+        Reject(edit d.Feed(src[58..<116], edit one[0..<0]), wrong);
+        Reject(edit d.Finish(edit one[0..<0]), wrong);
+        AssertEq(one[0], U8(3));
+        let b = test.Value(edit d.Feed(src[58..<116], edit one));
+        AssertEq(b, codecs.ReadStep(0, 1, Status.NeedOutput, 0, 1));
+        AssertEq(one[0], U8(5));
+        let c = test.Value(edit d.Feed(src[58..<116], edit one));
+        AssertEq(c, codecs.ReadStep(0, 1, Status.RowEnd, 0, 2));
+        AssertEq(one[0], U8(7));
+        let suffix = edit d.Feed(src[58..<116], edit one);
+        if first {
+            AssertEq(test.Value(move suffix), codecs.ReadStep(0, 0, Status.End, -1, 0));
+        } else {
+            Reject(move suffix, B(Kind.TrailingData, 58, Field.None));
+        }
+        let bad = B(Kind.InvalidState, 58, Field.None);
+        Reject(edit d.Finish(edit one[0..<0]), bad);
+        Reject(edit d.Feed(src, edit one), bad);
+    }
+    var r = test.Value(codecs.NewReader());
+    let _h = test.Value(edit r.Header(file));
+    var d = test.Value(move r.Open<Rgb8>());
+    let _a = test.Value(edit d.Feed(file[54..<58], edit one));
+    AssertEq(test.Value(edit d.Finish(edit one)).Status, Status.NeedOutput);
+    Reject(edit d.Feed(raw, edit one[0..<0]), B(Kind.InvalidState, 58, Field.None));
+    AssertEq(test.Value(edit d.Finish(edit one)).Status, Status.RowEnd);
+    AssertEq(test.Value(edit d.Finish(edit one)).Status, Status.End);
+    Reject(edit d.Finish(edit one), B(Kind.InvalidState, 58, Field.None));
+
+    var e = test.Value(codecs.NewEncoder<Rgb8>(1, 1, spec));
+    var out = core.FillList(U8(171), 58);
+    let start = test.Value(edit e.Feed(raw[0..<1], edit out[0..<55]));
+    AssertEq(start, codecs.WriteStep(1, 54, Status.NeedInput));
+    Reject(edit e.Finish(edit one[0..<0]), B(Kind.InvalidArgument, 1, Field.None));
+    Reject(edit e.Feed(raw[1..<3], edit one[0..<0]), B(Kind.InvalidArgument, 1, Field.None));
+    let next = test.Value(edit e.Feed(raw[1..<3], edit out[54..<55]));
+    AssertEq(next, codecs.WriteStep(2, 1, Status.NeedOutput));
+    AssertEq(test.Value(edit e.Finish(edit out[55..<56])).Status, Status.NeedOutput);
+    Reject(edit e.Feed(raw, edit one), B(Kind.InvalidState, 3, Field.None));
+    AssertEq(test.Value(edit e.Finish(edit out[56..<58])).Status, Status.End);
+    Reject(edit e.Finish(edit one[0..<0]), B(Kind.InvalidState, 3, Field.None));
+    AssertEq(out, file);
+}

@@ -1,0 +1,146 @@
+// Tres bloques fijos de 64 KiB. El lector se abre una sola vez.
+use std.console;
+use std.core;
+use std.test;
+use std.fs;
+use image;
+use codecs;
+use codecs.Status;
+use package.Trace;
+
+fn Signal(line: view String) {
+    test.Value(console.Println(line));
+    test.Value(console.Flush());
+    AssertEq(test.Value(console.ReadLine()), Some("GO"));
+}
+
+fn Value(at: view I64, w: view I64, b: view I64) -> U8 with no_alloc, no_io, no_block, no_suspend {
+    if b == 4 {
+        return if at % 4 == 3 then U8(255) else U8(0);
+    }
+    let i = at / 3;
+    return (17 * (i % w) + 37 * (i / w) + 53 * (at % 3) + 11).WrappingU8();
+}
+
+struct Totals {
+    at: I64;
+    rows: I64;
+    file: I64;
+    w: I64;
+    b: I64;
+}
+
+fn Drain<P>(d: edit codecs.Decoder<P>, src: view Slice<U8>, dst: edit Slice<U8>, totals: edit Totals) {
+    var at = 0;
+    while true {
+        let step = test.Value(edit d.Feed(src[at..<Len(src)], edit dst));
+        at += step.Consumed;
+        if step.Written > 0 {
+            AssertEq(step.Row, totals.rows);
+            AssertEq(step.ByteX, totals.at % (totals.w * totals.b));
+        }
+        for i in 0..<step.Written {
+            if dst[i] != Value(totals.at + i, totals.w, totals.b) {
+                Fail("Color o posición incorrectos");
+            }
+        }
+        totals.at += step.Written;
+        if step.Status == Status.RowEnd {
+            totals.rows += 1;
+        }
+        if step.Status == Status.NeedInput {
+            break;
+        }
+    }
+    AssertEq(at, Len(src));
+    totals.file += at;
+}
+
+fn Start<P: image.Pixel8 and Copy and SuspendSafe>(src: view Slice<U8>, limits: view codecs.Limits) -> codecs.Decoder<P> {
+    var reader = test.Value(codecs.NewReader(limits));
+    let head = test.Value(edit reader.Header(src));
+    AssertEq(head, codecs.HeadStep(Len(src), true));
+    return test.Value(move reader.Open<P>());
+}
+
+pub fn Pair<P: image.Pixel8 and Copy and SuspendSafe>(w: view I64, h: view I64, b: view I64, reference: view String) with unrestricted {
+    var limits = codecs.DefaultLimits();
+    limits.MaxOwned = 0;
+    if w > limits.Raster.MaxWidth {
+        limits.Raster.MaxWidth = w;
+    }
+    let spec = if b == 3 then codecs.bmp.Bgr24(codecs.Order.TopDown) else codecs.qoi.Srgb();
+    var src = core.FillList(U8(173), 65536);
+    var file = core.FillList(U8(173), 65536);
+    var dst = core.FillList(U8(173), 65536);
+    var e = test.Value(codecs.NewEncoder<P>(w, h, spec, limits));
+    let header = test.Value(edit e.Feed(src[0..<0], edit file));
+    let n = header.Written;
+    AssertEq(n, e.Plan().HeaderBytes());
+    var totals = Totals(0, 0, n, w, b);
+    let active = w * h * b;
+    var paused = false;
+    if reference == "" {
+        var d = Start<P>(file[0..<n], limits);
+        Signal("P");
+        Trace(11);
+        var done = 0;
+        while done < active {
+            let count = if active - done < 65536 then active - done else 65536;
+            for i in 0..<count {
+                src[i] = Value(done + i, w, b);
+            }
+            var at = 0;
+            while true {
+                let step = test.Value(edit e.Feed(src[at..<count], edit file));
+                at += step.Consumed;
+                Drain(edit d, file[0..<step.Written], edit dst, edit totals);
+                if step.Status == Status.NeedInput {
+                    break;
+                }
+            }
+            AssertEq(at, count);
+            done += count;
+            if not paused and done >= active / 2 {
+                Trace(12);
+                Signal("M");
+                Trace(13);
+                paused = true;
+            }
+        }
+        while true {
+            let step = test.Value(edit e.Finish(edit file));
+            Drain(edit d, file[0..<step.Written], edit dst, edit totals);
+            if step.Status == Status.End {
+                break;
+            }
+        }
+        let end = test.Value(edit d.Finish(edit dst));
+        Trace(14);
+        AssertEq(end.Status, Status.End);
+    } else {
+        var f = test.Value(fs.OpenRead(reference));
+        AssertEq(test.Value(edit f.Read(edit file, n)), n);
+        var d = Start<P>(file, limits);
+        Signal("P");
+        while true {
+            let count = test.Value(edit f.Read(edit file));
+            if count == 0 {
+                break;
+            }
+            Drain(edit d, file[0..<count], edit dst, edit totals);
+            if not paused and totals.at >= active / 2 {
+                Signal("M");
+                paused = true;
+            }
+        }
+        AssertEq(test.Value(edit d.Finish(edit dst)).Status, Status.End);
+    }
+    AssertEq(totals.rows, h);
+    AssertEq(totals.at, active);
+    AssertEq(src.Capacity(), 65536);
+    AssertEq(file.Capacity(), 65536);
+    AssertEq(dst.Capacity(), 65536);
+    Signal("F");
+    Print("{totals.rows} {totals.at} {totals.file} {src.Capacity()} {file.Capacity()} {dst.Capacity()}");
+}

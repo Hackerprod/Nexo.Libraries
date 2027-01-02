@@ -1,0 +1,182 @@
+// Adaptador para una carpeta privada. El consumidor es dueño de los tres nombres.
+// Los errores de los códecs conservan cursor y formato, los de archivo su código.
+use std.fs;
+use std.core;
+use image.Rgba8;
+use codecs;
+use codecs.Status;
+
+@derive(Format)
+pub enum Failure {
+    File(I64),
+    Data(codecs.Error),
+    Order,
+    Length,
+    Temporary
+}
+
+fn File<T>(r: move Result<T, I64>) -> Result<T, Failure> {
+    match move r {
+        Ok(move v) => {
+            return Ok(move v);
+        },
+        Err(e) => {
+            return Err(Failure.File(e));
+        }
+    }
+}
+
+fn Data<T>(r: move Result<T, codecs.Error>) -> Result<T, Failure> {
+    match move r {
+        Ok(move v) => {
+            return Ok(move v);
+        },
+        Err(e) => {
+            return Err(Failure.Data(e));
+        }
+    }
+}
+
+struct Input {
+    decoder: codecs.Decoder<Rgba8>;
+    at: I64;
+    eof: Bool;
+    width: I64;
+    height: I64;
+    order: codecs.Order;
+}
+
+fn Start(src: edit fs.Reader, block: edit Bytes, limits: view codecs.Limits, only: view Option<codecs.Format>) -> Result<Input, Failure> {
+    var r = Data(codecs.NewReader(limits, only))?;
+    var at = 0;
+    while true {
+        if File(edit src.Read(edit block, 4093))? == 0 {
+            Data(edit r.FinishHeader())?;
+            break;
+        }
+        let step = Data(edit r.Header(block))?;
+        at = step.Consumed;
+        if step.Ready {
+            break;
+        }
+    }
+    let info = Data(r.Info())?;
+    let d = Data(move r.Open<Rgba8>(codecs.Mode.Whole))?;
+    return Ok(Input(move d, at, false, info.Width(), info.Height(), info.Order()));
+}
+
+// El sufijo pendiente siempre se vuelve a presentar antes de leer el bloque siguiente.
+// EOF llega sólo con una lectura de cero bytes.
+fn Next(input: edit Input, src: edit fs.Reader, block: edit Bytes, pixels: edit Bytes) -> Result<codecs.ReadStep, Failure> {
+    if input.eof {
+        return Data(edit input.decoder.Finish(edit pixels));
+    }
+    while true {
+        let step = Data(edit input.decoder.Feed(block[input.at..<Len(block)], edit pixels))?;
+        input.at += step.Consumed;
+        if step.Status != Status.NeedInput or step.Written > 0 {
+            return Ok(step);
+        }
+        input.at = 0;
+        if File(edit src.Read(edit block, 4093))? == 0 {
+            input.eof = true;
+            return Data(edit input.decoder.Finish(edit pixels));
+        }
+    }
+}
+
+fn Forward(e: edit codecs.Encoder<Rgba8>, dst: edit fs.Writer, output: edit Bytes, raw: view Slice<U8>) -> Result<I64, Failure> {
+    var i = 0;
+    var sent = 0;
+    while true {
+        let step = Data(edit e.Feed(raw[i..<Len(raw)], edit output))?;
+        i += step.Consumed;
+        if step.Written > 0 {
+            File(edit dst.Write(output[0..<step.Written]))?;
+            sent += step.Written;
+        }
+        if step.Status == Status.NeedInput {
+            return Ok(sent);
+        }
+    }
+}
+
+fn Write(source: view String, temporary: view String, limits: view codecs.Limits) -> Result<I64, Failure> {
+    var src = File(fs.OpenRead(source))?;
+    var block = core.FillList(U8(0), 4093);
+    var pixels = core.FillList(U8(0), 2051);
+    var output = core.FillList(U8(0), 4091);
+    var input = Start(edit src, edit block, limits, None)?;
+    var e = Data(codecs.NewEncoder<Rgba8>(input.width, input.height, codecs.qoi.Srgb(), limits))?;
+    if e.Plan().Order() != input.order {
+        return Err(Failure.Order);
+    }
+    var dst = File(fs.OpenWrite(temporary))?;
+    var sent = 0;
+    while true {
+        let step = Next(edit input, edit src, edit block, edit pixels)?;
+        if step.Written > 0 {
+            sent += Forward(edit e, edit dst, edit output, pixels[0..<step.Written])?;
+        }
+        if step.Status == Status.End {
+            break;
+        }
+    }
+    while true {
+        let step = Data(edit e.Finish(edit output))?;
+        if step.Written > 0 {
+            File(edit dst.Write(output[0..<step.Written]))?;
+            sent += step.Written;
+        }
+        if step.Status == Status.End {
+            break;
+        }
+    }
+    File(move dst.Finish())?;
+    return Ok(sent);
+}
+
+fn Check(temporary: view String, n: view I64, limits: view codecs.Limits) -> Result<(), Failure> {
+    if File(fs.Size(temporary))? != n {
+        return Err(Failure.Length);
+    }
+    var src = File(fs.OpenRead(temporary))?;
+    var block = core.FillList(U8(0), 4093);
+    var pixels = core.FillList(U8(0), 2051);
+    var input = Start(edit src, edit block, limits, Some(codecs.qoi.Format()))?;
+    while true {
+        let step = Next(edit input, edit src, edit block, edit pixels)?;
+        if step.Status == Status.End {
+            return Ok(());
+        }
+    }
+}
+
+fn Publish(source: view String, temporary: view String, target: view String) -> Result<I64, Failure> {
+    var limits = codecs.DefaultLimits();
+    limits.MaxOwned = 0;
+    limits.MaxFile = 67108864;
+    limits.MaxHeader = 65536;
+    limits.MaxWork = 268435456;
+    let n = Write(source, temporary, limits)?;
+    Check(temporary, n, limits)?;
+    File(fs.Rename(temporary, target))?;
+    return Ok(n);
+}
+
+pub fn Convert(source: view String, temporary: view String, target: view String) -> Result<I64, Failure> with unrestricted {
+    if temporary == target or fs.Exists(temporary) {
+        return Err(Failure.Temporary);
+    }
+    match Publish(source, temporary, target) {
+        Ok(n) => {
+            return Ok(n);
+        },
+        Err(e) => {
+            if fs.Exists(temporary) {
+                File(fs.Delete(temporary))?;
+            }
+            return Err(e);
+        }
+    }
+}

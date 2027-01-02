@@ -1,0 +1,20 @@
+[
+  {
+    "case": "compression.binary",
+    "returncode": 1,
+    "codes": [
+      "NX-E1311"
+    ],
+    "stdout": "[{\"code\":\"NX-E1311\",\"message\":\"`compression` no está entre las dependencias de `pair_external`\",\"help\":\"añade a `[dependencies]` de nexo.toml: `compression = { path = \\\"../Nexo.Compression\\\" }`\",\"file\":\"main.n\",\"line\":1,\"column\":5,\"start\":4,\"end\":15}]\n",
+    "stderr": ""
+  },
+  {
+    "case": "codecs.internal",
+    "returncode": 1,
+    "codes": [
+      "NX-E1308"
+    ],
+    "stdout": "[{\"code\":\"NX-E1308\",\"message\":\"`internal` es privado de `codecs`\",\"help\":\"es de otro paquete: usa lo que publica, que está en `nexo doc`\",\"file\":\"main.n\",\"line\":1,\"column\":12,\"start\":11,\"end\":19}]\n",
+    "stderr": ""
+  }
+]
