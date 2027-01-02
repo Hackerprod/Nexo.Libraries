@@ -1,0 +1,46 @@
+{
+  "source_commit": "274c88772504254e6b558d81cfe14ddf46baac7e",
+  "fast": {
+    "delays": [
+      90.0,
+      60.0,
+      30.0
+    ],
+    "limits": {
+      "stages": [
+        "calibration",
+        "warmup",
+        "sample",
+        "memory",
+        "arena"
+      ],
+      "at_limit": 5,
+      "rejected_live": 5,
+      "rejected_replay": 5
+    },
+    "eof": {
+      "stage": "calibration",
+      "op": "open",
+      "fragment": "REA",
+      "exception": "EOFError",
+      "elapsed_s": 0.051,
+      "failures": 1,
+      "cursor": 0,
+      "live": 0,
+      "resumed": 1,
+      "prior_failure_preserved": true
+    }
+  },
+  "ready": {
+    "ready": {
+      "stage": "calibration",
+      "op": "open",
+      "fragment": "READ",
+      "exception": "TimeoutError",
+      "elapsed_s": 90.065,
+      "failures": 1,
+      "cursor": 0,
+      "live": 0
+    }
+  }
+}

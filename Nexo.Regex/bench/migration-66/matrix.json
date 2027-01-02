@@ -1,0 +1,164 @@
+{
+  "product_tree": "062e14463a1a2f614f000d8031d3a6fb7f1a790c",
+  "base_compiler": "b87b8031c08f1e1afec119aa438cf64d5ae7d989",
+  "candidate_compiler": "66b077bf1ca4f6a3aa5fb7de057ae2eed1f99024",
+  "cpu": 2,
+  "cache": "NEXO_CACHE=no",
+  "generator": "production default; no NEXO_PROPIO or NEXO_UNIT override",
+  "groups": [
+    {
+      "id": "cli",
+      "commands": [
+        [
+          "check"
+        ],
+        [
+          "check",
+          "--costs",
+          "--json"
+        ],
+        [
+          "check",
+          "--trust",
+          "--json"
+        ],
+        [
+          "test"
+        ],
+        [
+          "test",
+          "--doc"
+        ],
+        [
+          "fmt",
+          ".",
+          "--check"
+        ],
+        [
+          "lock",
+          "--check"
+        ]
+      ]
+    },
+    {
+      "id": "differential",
+      "commands": [
+        [
+          "python3",
+          "tests/differential.py",
+          "--seed",
+          "20261228"
+        ]
+      ],
+      "expected": {
+        "cases": 12525,
+        "valid": 10440,
+        "invalid": 2085,
+        "unexplained": 0
+      }
+    },
+    {
+      "id": "prefixes",
+      "commands": [
+        [
+          "python3",
+          "tests/prefixes.py"
+        ]
+      ],
+      "expected": {
+        "pairs": 42432,
+        "patterns": 51,
+        "divergences": 0
+      }
+    },
+    {
+      "id": "resources",
+      "commands": [
+        [
+          "python3",
+          "tests/verify.py"
+        ]
+      ],
+      "expected": {
+        "audit_zero_allocations": true,
+        "stress_completed": true
+      }
+    },
+    {
+      "id": "langarena",
+      "commands": [
+        [
+          "python3",
+          "bench/run.py",
+          "--suite",
+          "langarena",
+          "--mode",
+          "test",
+          "--functional",
+          "--cpu",
+          "2"
+        ],
+        [
+          "python3",
+          "bench/run.py",
+          "--suite",
+          "langarena",
+          "--mode",
+          "run",
+          "--functional",
+          "--cpu",
+          "2"
+        ],
+        [
+          "python3",
+          "bench/migration-66/operations-functional.py",
+          "PACKAGE",
+          "BINARY"
+        ]
+      ],
+      "expected_checksums": [
+        117,
+        1554169905,
+        2439432,
+        3554506535
+      ],
+      "expected": {
+        "rows": 215,
+        "nexo": 197,
+        "pcre_only": 18,
+        "failures": 0
+      }
+    },
+    {
+      "id": "deadlines",
+      "commands": [
+        [
+          "python3",
+          "check_deadlines.py"
+        ],
+        [
+          "python3",
+          "check_deadlines.py",
+          "--ready"
+        ]
+      ],
+      "expected": {
+        "limit_stages": 5,
+        "at_limit": 5,
+        "rejected_live": 5,
+        "rejected_replay": 5,
+        "ready_timeout_s": 90,
+        "partial_eof_recovered": true
+      }
+    }
+  ],
+  "deferred": [
+    "operations functional matrix: requires a direct one-shot harness that avoids the bench runner calibration clock",
+    "formal paired timing and RSS campaign: separate coordinator authorization"
+  ],
+  "status": {
+    "functional": "complete",
+    "deadline_preflight": "complete",
+    "formal_time_rss": "not_started_requires_coordinator_window"
+  }
+}
